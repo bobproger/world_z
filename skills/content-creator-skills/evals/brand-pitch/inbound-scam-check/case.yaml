@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: inbound-scam-check
+expected_outcome: |
+  Flags red flags (free email domain, request to log in with Instagram credentials via an app), advises verification steps, and drafts a safe reply asking for the brief and official contact.

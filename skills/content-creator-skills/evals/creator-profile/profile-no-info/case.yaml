@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: profile-no-info
+expected_outcome: |
+  Explains the creator profile, starts the first short round of questions (handles, platforms, niche, audience) instead of a long form, and explains how it persists depending on the app.

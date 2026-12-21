@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: vegan-food-bio-options
+expected_outcome: |
+  Rewrites the profile with a searchable name field, several bio options within 150 characters, a link
+  order led by the free meal plan, a brand-enquiry route and a highlights plan.

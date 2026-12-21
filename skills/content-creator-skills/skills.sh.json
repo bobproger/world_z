@@ -1,0 +1,10 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "paths": [
+    "./plugins/creator-toolkit/skills",
+    "./plugins/youtube-creator/skills",
+    "./plugins/instagram-creator/skills",
+    "./plugins/tiktok-creator/skills",
+    "./plugins/brand-deals/skills"
+  ]
+}

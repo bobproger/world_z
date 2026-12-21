@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: picks-products-and-concepts
+expected_outcome: |
+  Scores product types for fit/demonstrability/samples without inventing commission rates, recommends 3-5 product types, and gives 2-3 video concepts with hooks and beats, plus a compliance check and posting rhythm.

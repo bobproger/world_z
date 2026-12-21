@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: thirty-hashtags-request
+expected_outcome: |
+  Explains briefly that hashtags are a minor signal and Instagram limits/favours a few, provides 3-5 specific hashtags and suggests putting keywords in the caption/on-screen text instead.

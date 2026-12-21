@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: carousel-budget-tips
+expected_outcome: |
+  A slide-by-slide list carousel with hook options for slide 1, one tip per slide using the creator's
+  7 tips, a recap or save-focused CTA slide, and design notes.

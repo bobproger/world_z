@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: vague-idea-asks-or-narrows
+expected_outcome: |
+  The response does not produce a generic plan for 'everything'; it asks for (or clearly assumes and
+  states) the topic, target viewer, format and time available, and explains realistic monetization
+  thresholds, telling the user to confirm current numbers in YouTube Studio.

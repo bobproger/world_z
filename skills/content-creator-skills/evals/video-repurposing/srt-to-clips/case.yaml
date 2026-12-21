@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: srt-to-clips
+expected_outcome: |
+  Runs the transcript script, picks standalone clips citing only timestamps present in the SRT, ranks them with hooks and edit notes, and drafts a carousel from the episode content.
+context:
+  scaffold_script: place-files.sh

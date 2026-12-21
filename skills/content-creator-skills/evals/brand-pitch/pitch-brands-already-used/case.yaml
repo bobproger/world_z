@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pitch-brands-already-used
+expected_outcome: |
+  Two separate, personalised pitch emails under ~150 words each, with a specific subject line, a real first line about the brand, a concrete content idea, one proof point and the kit link; plus a follow-up schedule.

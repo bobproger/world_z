@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hooks-for-budget-meal-reel
+expected_outcome: |
+  The top 3 hook packages across different hook types, each with spoken line, on-screen text and first frame, scored per criterion and explained; hooks reference the real payoff (3 dinners, €5.40) without inventing other numbers.

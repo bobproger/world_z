@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: sparse-shorts-ideas
+expected_outcome: |
+  The response either asks for the niche specifics and audience or gives Shorts ideas while stating
+  its assumptions, recommends repeatable series formats, and explains how the creator could validate
+  demand (own analytics, outliers, autocomplete) without inventing numbers.

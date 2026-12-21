@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sparse-info-asks
+expected_outcome: |
+  Asks for or covers the creator's niche, platforms, numbers and proof before writing pitches, and explains the process (shortlist, contact role, pitch, follow-up).

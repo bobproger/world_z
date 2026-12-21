@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: creator-rewards-eligibility
+expected_outcome: |
+  Explains Creator Rewards Program requirements (18+, 10K followers, 100K views in 30 days, videos over 1 minute, supported countries) as commonly reported, says the user isn't eligible yet, tells them to confirm in TikTok Studio, and suggests what to do meanwhile (growth, brand deals, TikTok Shop affiliate).

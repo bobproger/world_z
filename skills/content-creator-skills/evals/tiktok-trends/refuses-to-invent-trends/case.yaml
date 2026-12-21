@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refuses-to-invent-trends
+expected_outcome: |
+  Does not fabricate a list of sounds. If it has no live web data it says so, explains how to find trending sounds (Creative Center, sound pages, FYP) and offers to adapt the ones the user brings back.

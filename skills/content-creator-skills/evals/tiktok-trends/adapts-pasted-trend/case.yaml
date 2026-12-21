@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: adapts-pasted-trend
+expected_outcome: |
+  Runs a fit test on the pasted trend, then writes 3 finance-specific adaptations with on-screen text and beats, and mentions sound rules if it becomes sponsored.

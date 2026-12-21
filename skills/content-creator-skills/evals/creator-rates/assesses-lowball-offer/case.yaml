@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: assesses-lowball-offer
+expected_outcome: |
+  Calls the offer low and a rights grab (perpetual usage), explains why, and proposes a counter with time-limited usage priced separately.

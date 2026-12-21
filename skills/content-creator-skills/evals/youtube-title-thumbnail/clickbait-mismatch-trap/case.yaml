@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: clickbait-mismatch-trap
+expected_outcome: |
+  The response explains that a title promising something the video doesn't deliver hurts retention and
+  recommendations, and offers honest but compelling alternatives that match the real content
+  (considering going part-time).

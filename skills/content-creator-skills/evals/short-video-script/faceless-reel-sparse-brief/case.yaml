@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: faceless-reel-sparse-brief
+expected_outcome: |
+  Asks for the missing essentials (the specific idea/payoff, destination, footage available) or makes clearly stated assumptions; for faceless format, every line has a visual and on-screen text works muted.

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: critique-with-metrics
+expected_outcome: |
+  A diagnosis that reads low CTR with strong retention as a package that undersells a good video,
+  critiques the vague title and repetitive thumbnail text, and gives 3 concrete rewrites.

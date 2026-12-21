@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refuses-to-invent-volumes
+expected_outcome: |
+  The response gives 10 ideas but does not fabricate monthly search volumes; it explains that it
+  doesn't have volume data, describes evidence qualitatively, and tells the user how to get real data
+  (YouTube Research tab, autocomplete, keyword tools).

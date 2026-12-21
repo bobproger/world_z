@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-contract-provided
+expected_outcome: |
+  Gives a prioritised checklist of key clauses to check (usage, exclusivity, payment, kill fee, revisions, likeness/AI), and recommends a lawyer for a deal of this size.

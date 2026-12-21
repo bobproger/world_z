@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: best-time-to-post
+expected_outcome: |
+  Explains there's no universal best time, points to Insights' most active times with a testing
+  method, and gives a clearly labelled starting guess if the creator has no data.

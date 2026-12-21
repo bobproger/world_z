@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: points-pricing-to-rates
+expected_outcome: |
+  Gives guidance that separates creation from ad usage, points to or applies creator-rates logic for numbers, and flags usage rights/contract checks.

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: growth-audit-with-numbers
+expected_outcome: |
+  Diagnoses low non-follower reach and low sends from the numbers given, without inventing other
+  stats, and gives a 30-day plan with trial reels, send-worthy angles and weekly checks.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rewrite-weak-hook
+expected_outcome: |
+  Diagnoses why the hook is weak (slow start, vague, no payoff) and gives 3 rewrites using different hook types; asks or notes what the video's actual payoff is if unknown.

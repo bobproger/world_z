@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: full-metadata-with-chapters
+expected_outcome: |
+  A primary query and related queries, 3 SEO title options, a ready-to-paste description with the
+  promise in the first lines, the provided chapters with searchable names starting at 0:00, the
+  affiliate link marked as affiliate, 5–15 tags within 500 characters, and a checker result.

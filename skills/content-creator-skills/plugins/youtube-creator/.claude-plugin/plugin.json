@@ -1,0 +1,26 @@
+{
+  "name": "youtube-creator",
+  "displayName": "YouTube Creator Skills",
+  "version": "2.1.1",
+  "description": "YouTube skills: channel launch, video ideas, long-form scripts, titles and thumbnails, and YouTube SEO (descriptions, chapters, tags).",
+  "author": {
+    "name": "CreatorsJet",
+    "url": "https://www.creatorsjet.com"
+  },
+  "homepage": "https://github.com/CreatorsJet/content-creator-skills/tree/main/plugins/youtube-creator",
+  "repository": "https://github.com/CreatorsJet/content-creator-skills",
+  "license": "MIT",
+  "keywords": [
+    "youtube",
+    "youtube-script",
+    "youtube-title",
+    "thumbnail",
+    "youtube-seo",
+    "youtube-channel"
+  ],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://github.com/CreatorsJet/content-creator-skills/blob/main/plugins/youtube-creator/README.md",
+  "supportUrl": "https://github.com/CreatorsJet/content-creator-skills/issues",
+  "privacyPolicyUrl": "https://www.creatorsjet.com/privacy-policies",
+  "termsOfServiceUrl": "https://www.creatorsjet.com/terms"
+}

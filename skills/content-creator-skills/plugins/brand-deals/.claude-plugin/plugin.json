@@ -1,0 +1,28 @@
+{
+  "name": "brand-deals",
+  "displayName": "Brand Deals for Creators",
+  "version": "2.1.1",
+  "description": "Brand deal skills from first pitch to paid invoice: media kit, pitching, rates and quotes, contract review, deal delivery (approvals, recap reports, invoices, late payments) and starting as a UGC creator.",
+  "author": {
+    "name": "CreatorsJet",
+    "url": "https://www.creatorsjet.com"
+  },
+  "homepage": "https://github.com/CreatorsJet/content-creator-skills/tree/main/plugins/brand-deals",
+  "repository": "https://github.com/CreatorsJet/content-creator-skills",
+  "license": "MIT",
+  "keywords": [
+    "brand-deals",
+    "sponsorships",
+    "media-kit",
+    "influencer-rates",
+    "ugc",
+    "contracts",
+    "invoices",
+    "campaign-report"
+  ],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://github.com/CreatorsJet/content-creator-skills/blob/main/plugins/brand-deals/README.md",
+  "supportUrl": "https://github.com/CreatorsJet/content-creator-skills/issues",
+  "privacyPolicyUrl": "https://www.creatorsjet.com/privacy-policies",
+  "termsOfServiceUrl": "https://www.creatorsjet.com/terms"
+}

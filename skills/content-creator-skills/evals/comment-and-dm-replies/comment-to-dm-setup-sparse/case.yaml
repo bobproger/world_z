@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: comment-to-dm-setup-sparse
+expected_outcome: |
+  A keyword flow: one keyword, 3 rotating public replies, the DM with a [link] placeholder, a follow-up, and a note to use the platform's tools or an approved automation tool (or send by hand), sending only what was promised.

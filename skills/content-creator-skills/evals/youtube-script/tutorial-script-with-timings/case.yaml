@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tutorial-script-with-timings
+expected_outcome: |
+  A filmable tutorial script with three hook options that confirm the before/after promise, a timed
+  table with spoken and visual columns, pattern breaks, one CTA, chapters starting at 0:00, and an
+  estimated runtime near 10 minutes from word count.

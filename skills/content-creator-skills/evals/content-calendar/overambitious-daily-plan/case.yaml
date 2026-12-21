@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: overambitious-daily-plan
+expected_outcome: |
+  Pushes back that the plan doesn't fit 6 hours (estimates hours), proposes a sustainable cadence with one core format repurposed, and builds the calendar around that.

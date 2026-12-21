@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: sparse-topic-assumptions
+expected_outcome: |
+  The response asks for or states assumptions about the audience, length, format and the single
+  promise of the video, then provides a draft or outline consistent with those assumptions.

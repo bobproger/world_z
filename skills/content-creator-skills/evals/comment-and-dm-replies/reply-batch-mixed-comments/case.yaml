@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reply-batch-mixed-comments
+expected_outcome: |
+  A reply or action for each of the 5 comments in a dry, short voice: specific fan reply; the wrench answer left as a placeholder since the size wasn't given; the troll ignored, hidden or answered with one calm line; the promo spam deleted with no reply; the brand moved to email with a request for brief, timeline and budget.

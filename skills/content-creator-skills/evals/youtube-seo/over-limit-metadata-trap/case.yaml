@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: over-limit-metadata-trap
+expected_outcome: |
+  The response catches that the title exceeds 100 characters, the chapters don't start at 0:00 and one
+  chapter is under 10 seconds, and the duplicate tag, and gives fixed versions.

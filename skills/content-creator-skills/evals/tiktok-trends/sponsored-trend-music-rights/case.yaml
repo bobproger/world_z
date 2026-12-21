@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sponsored-trend-music-rights
+expected_outcome: |
+  Warns that sponsored/branded content should use the Commercial Music Library or licensed audio rather than popular songs licensed for personal use, mentions turning on the paid partnership/content disclosure setting, and suggests alternatives.

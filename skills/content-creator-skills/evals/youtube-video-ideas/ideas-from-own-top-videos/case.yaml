@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: ideas-from-own-top-videos
+expected_outcome: |
+  A ranked idea bank of about 20 long-form ideas that build on the creator's winning patterns (long-
+  term reviews, budget comparisons, troubleshooting), each with evidence described in words, 1–5
+  scores for demand, fit, packaging and effort, search vs browse labels, and a thumbnail seed, plus a
+  top 3 to film next.

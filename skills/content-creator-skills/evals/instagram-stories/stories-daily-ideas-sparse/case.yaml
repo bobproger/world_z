@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: stories-daily-ideas-sparse
+expected_outcome: |
+  Gives low-effort, repeatable story sequences or ideas, asks or assumes niche and comfort level, and
+  structures ideas as sequences with an interaction and one ask.

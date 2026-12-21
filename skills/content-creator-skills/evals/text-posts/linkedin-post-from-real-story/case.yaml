@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: linkedin-post-from-real-story
+expected_outcome: |
+  A LinkedIn post built only on the facts given (lost biggest client in March, 6 weeks of case studies, 3 new clients from DMs), within LinkedIn's limit, with a strong standalone first line and a correct character count.

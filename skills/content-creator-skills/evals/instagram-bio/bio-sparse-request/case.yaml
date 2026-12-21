@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: bio-sparse-request
+expected_outcome: |
+  Works with little information: either asks a few targeted questions (audience, promise, goal) or
+  gives clearly labelled assumptions, and still keeps every option within 150 characters with a next
+  step.

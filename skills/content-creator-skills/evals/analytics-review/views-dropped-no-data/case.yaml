@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: views-dropped-no-data
+expected_outcome: |
+  Doesn't blame the algorithm without evidence; asks for the data (last 15-30 posts, reach split followers/non-followers, shares, saves, watch time) and lists common real causes to check (format change, posting gap, previous viral post, seasonality).

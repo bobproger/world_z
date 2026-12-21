@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: eligibility-under-threshold
+expected_outcome: |
+  Explains eligibility differs by country and changes, says TikTok Shop affiliate may not be available in Canada and to check the app, gives the US 1,000 follower figure as an example, and suggests alternatives (brand deals, other affiliate programs, growing the account).

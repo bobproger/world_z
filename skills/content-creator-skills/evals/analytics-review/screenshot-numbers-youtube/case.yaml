@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: screenshot-numbers-youtube
+expected_outcome: |
+  Reads CTR and retention together: high-CTR videos have lower retention (possible over-promise or slow intro), low-CTR practical videos retain well (packaging undersells); notes only 5 videos; suggests packaging fixes for the practical ones and intro fixes for the others.

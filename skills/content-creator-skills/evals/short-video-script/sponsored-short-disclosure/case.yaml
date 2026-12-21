@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sponsored-short-disclosure
+expected_outcome: |
+  Includes spoken and on-screen disclosure early, reminds to toggle the platform paid-promotion setting, integrates product naturally with code SLEEP15, and flags/declines the 'cure insomnia' medical claim, suggesting compliant wording.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: asks-missing-numbers
+expected_outcome: |
+  Asks for average views per video (and niche, integration length, usage) or explains that YouTube pricing is based on average views; does not give one made-up exact price.

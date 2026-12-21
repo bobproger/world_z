@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: build-profile-from-info
+expected_outcome: |
+  Produces the profile in the exact template with today's date, numbers as given (typical views as a range, not inflated), voice described with tone and style notes, brand work listed; asks briefly for missing items (voice samples, audience location, hours) and tells where to save it.

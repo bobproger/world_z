@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: chase-late-payment
+expected_outcome: |
+  Works out the invoice is overdue (due around Oct 20, about two weeks late), and gives one firm reminder message citing invoice #007, $850, the due date and the net-30 terms, with a concrete next step if unpaid.

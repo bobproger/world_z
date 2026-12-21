@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: invoice-sparse
+expected_outcome: |
+  Gives an invoice layout with every required field as clearly marked placeholders and asks for the missing details (brand legal name, deliverables, amount, payment terms), without inventing amounts or company details.

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: csv-monthly-review
+expected_outcome: |
+  Runs or replicates the summarizer, compares to median, notices the 'Why I stopped buying bread' outlier, identifies higher shares/saves per view on practical meal content vs low on kitchen tour/Q&A, flags small sample, and gives 3 concrete actions.
+context:
+  scaffold_script: place-files.sh
