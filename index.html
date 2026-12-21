@@ -2,338 +2,217 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WORLD Z Academy — трейдинг, ИИ и контент</title>
-  <meta name="description" content="Мануал и онлайн-обучение: трейдинг, работа с нейросетями, создание контента. Практика, шаблоны и поддержка." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WORLD Z Academy</title>
+  <meta name="description" content="Мануал и онлайн-курсы: трейдинг, работа с нейросетями, создание контента. Доступ сразу после оплаты." />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="bg">
-    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-    <div class="grid-lines"></div>
-  </div>
 
-  <!-- NAV -->
   <header class="nav">
-    <div class="container nav-inner">
-      <a href="#" class="logo"><span class="logo-mark">Z</span> WORLD&nbsp;Z</a>
-      <nav class="nav-links" id="navLinks">
-        <a href="#products">Продукты</a>
+    <div class="nav-in">
+      <a href="#" class="logo">WORLD Z</a>
+      <nav class="links" id="links">
+        <a href="#courses">Курсы</a>
         <a href="#program">Программа</a>
         <a href="#bundle">Комплект</a>
-        <a href="#faq">FAQ</a>
+        <a href="#faq">Вопросы</a>
       </nav>
-      <a href="#products" class="btn btn-sm btn-primary nav-cta">Выбрать курс</a>
-      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span></button>
+      <button class="buy nav-buy" data-product="bundle">Купить</button>
+      <button class="burger" id="burger" aria-label="Меню" aria-expanded="false"><span></span><span></span></button>
     </div>
   </header>
 
-  <!-- HERO -->
-  <section class="hero">
-    <div class="container hero-inner">
-      <div class="hero-text reveal">
-        <span class="pill"><span class="dot"></span> Набор открыт · доступ сразу после оплаты</span>
-        <h1>Прокачай навыки,<br />которые <span class="grad">приносят деньги</span></h1>
-        <p class="lead">Трейдинг, нейросети и создание контента — в одном месте. Пошаговые уроки, готовые шаблоны и практика без воды.</p>
-        <div class="hero-actions">
-          <a href="#products" class="btn btn-primary">Смотреть курсы <span class="arrow">→</span></a>
-          <a href="#bundle" class="btn btn-ghost">Всё со скидкой −40%</a>
-        </div>
-        <div class="hero-stats">
-          <div><b data-count="120">0</b><span>+ уроков</span></div>
-          <div><b data-count="4">0</b><span>продукта</span></div>
-          <div><b>24/7</b><span>доступ</span></div>
-        </div>
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <h1>Учитесь тому,<br />что работает.</h1>
+      <p class="sub">Трейдинг, нейросети и контент. Короткие уроки, которые удобно смотреть с телефона.</p>
+      <div class="actions">
+        <a href="#courses" class="btn">Выбрать курс</a>
+        <button class="link buy" data-product="bundle">Всё вместе за $199</button>
       </div>
 
-      <div class="hero-visual reveal">
-        <div class="glass card-chart">
-          <div class="cc-head"><span>BTC / USDT</span><span class="up">+4.82%</span></div>
-          <svg viewBox="0 0 300 120" class="chart">
-            <defs>
-              <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stop-color="#7c5cff" stop-opacity=".55" />
-                <stop offset="100%" stop-color="#7c5cff" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <path class="area" d="M0,95 L25,88 L50,92 L75,70 L100,76 L125,58 L150,64 L175,42 L200,50 L225,30 L250,36 L275,18 L300,22 L300,120 L0,120 Z" fill="url(#g1)" />
-            <path class="line" d="M0,95 L25,88 L50,92 L75,70 L100,76 L125,58 L150,64 L175,42 L200,50 L225,30 L250,36 L275,18 L300,22" />
-          </svg>
-        </div>
-        <div class="glass float f1"><span class="ico">🤖</span><div><b>ИИ-ассистент</b><small>промпт готов за 3 сек</small></div></div>
-        <div class="glass float f2"><span class="ico">🎬</span><div><b>Reels / Shorts</b><small>сценарий + монтаж</small></div></div>
-        <div class="glass float f3"><span class="ico">📘</span><div><b>Мануал</b><small>PDF · 140 страниц</small></div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MARQUEE -->
-  <div class="marquee">
-    <div class="marquee-track">
-      <span>Трейдинг</span><span>✦</span><span>Нейросети</span><span>✦</span><span>Контент</span><span>✦</span><span>Риск-менеджмент</span><span>✦</span><span>Промпт-инжиниринг</span><span>✦</span><span>Монтаж</span><span>✦</span><span>Личный бренд</span><span>✦</span>
-      <span>Трейдинг</span><span>✦</span><span>Нейросети</span><span>✦</span><span>Контент</span><span>✦</span><span>Риск-менеджмент</span><span>✦</span><span>Промпт-инжиниринг</span><span>✦</span><span>Монтаж</span><span>✦</span><span>Личный бренд</span><span>✦</span>
-    </div>
-  </div>
-
-  <!-- PRODUCTS -->
-  <section class="section" id="products">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Продукты</span>
-        <h2>Выбери своё направление</h2>
-        <p>Каждый продукт — самостоятельный. Начни с одного или возьми всё комплектом.</p>
-      </div>
-
-      <div class="products">
-        <article class="product glass reveal" data-accent="violet">
-          <div class="p-top">
-            <span class="p-icon">📘</span>
-            <span class="tag">Старт</span>
+      <div class="iphone" aria-hidden="true">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i><i></i></span></div>
+          <div class="app">
+            <p class="app-kicker">Трейдинг, урок 12 из 40</p>
+            <p class="app-title">Размер позиции и стоп‑лосс</p>
+            <svg class="candles" viewBox="0 0 240 130" preserveAspectRatio="none">
+              <line x1="0" y1="96" x2="240" y2="96" class="stop" />
+              <g class="g">
+                <line x1="14" y1="70" x2="14" y2="108" /><rect x="8" y="80" width="12" height="20" rx="2" />
+                <line x1="62" y1="52" x2="62" y2="92" /><rect x="56" y="58" width="12" height="26" rx="2" />
+                <line x1="110" y1="40" x2="110" y2="78" /><rect x="104" y="46" width="12" height="24" rx="2" />
+                <line x1="182" y1="16" x2="182" y2="60" /><rect x="176" y="22" width="12" height="30" rx="2" />
+                <line x1="222" y1="6" x2="222" y2="40" /><rect x="216" y="10" width="12" height="22" rx="2" />
+              </g>
+              <g class="r">
+                <line x1="38" y1="64" x2="38" y2="100" /><rect x="32" y="70" width="12" height="18" rx="2" />
+                <line x1="86" y1="50" x2="86" y2="84" /><rect x="80" y="56" width="12" height="16" rx="2" />
+                <line x1="134" y1="38" x2="134" y2="72" /><rect x="128" y="46" width="12" height="18" rx="2" />
+                <line x1="158" y1="30" x2="158" y2="70" /><rect x="152" y="40" width="12" height="20" rx="2" />
+                <line x1="202" y1="18" x2="202" y2="50" /><rect x="196" y="24" width="12" height="16" rx="2" />
+              </g>
+            </svg>
+            <div class="calc">
+              <div><span>Депозит</span><b>$1 000</b></div>
+              <div><span>Риск на сделку</span><b>1%</b></div>
+              <div><span>Стоп</span><b>2,5%</b></div>
+              <div class="res"><span>Объём позиции</span><b>$400</b></div>
+            </div>
+            <div class="progress"><i style="width:30%"></i></div>
+            <div class="app-btn">Следующий урок</div>
           </div>
-          <h3>Мануал</h3>
-          <p class="p-desc">Подробное руководство в PDF: от базовых понятий до готовых чек-листов. Читай в своём темпе.</p>
-          <ul class="checks">
-            <li>140+ страниц, понятный язык</li>
-            <li>Чек-листы и шаблоны</li>
-            <li>Бесплатные обновления</li>
-          </ul>
-          <div class="p-bottom">
-            <div class="price"><b>1 490 ₽</b><s>2 990 ₽</s></div>
-            <button class="btn btn-primary buy" data-product="manual">Купить</button>
-          </div>
-        </article>
-
-        <article class="product glass reveal featured" data-accent="green">
-          <div class="ribbon">Хит</div>
-          <div class="p-top">
-            <span class="p-icon">📈</span>
-            <span class="tag">Курс</span>
-          </div>
-          <h3>Обучение трейдингу</h3>
-          <p class="p-desc">Технический анализ, работа с графиком, управление рисками и психология сделки. Разборы на реальных примерах.</p>
-          <ul class="checks">
-            <li>40+ видеоуроков</li>
-            <li>Риск- и мани-менеджмент</li>
-            <li>Торговый журнал и стратегии</li>
-            <li>Закрытый чат участников</li>
-          </ul>
-          <div class="p-bottom">
-            <div class="price"><b>9 900 ₽</b><s>14 900 ₽</s></div>
-            <button class="btn btn-primary buy" data-product="trading">Купить</button>
-          </div>
-        </article>
-
-        <article class="product glass reveal" data-accent="blue">
-          <div class="p-top">
-            <span class="p-icon">🤖</span>
-            <span class="tag">Курс</span>
-          </div>
-          <h3>Обучение по ИИ</h3>
-          <p class="p-desc">ChatGPT, Claude, Midjourney и другие инструменты: как писать промпты и автоматизировать рутину.</p>
-          <ul class="checks">
-            <li>Промпт-инжиниринг с нуля</li>
-            <li>Генерация текста, фото, видео</li>
-            <li>Библиотека 300+ промптов</li>
-            <li>Автоматизация задач</li>
-          </ul>
-          <div class="p-bottom">
-            <div class="price"><b>6 900 ₽</b><s>9 900 ₽</s></div>
-            <button class="btn btn-primary buy" data-product="ai">Купить</button>
-          </div>
-        </article>
-
-        <article class="product glass reveal" data-accent="pink">
-          <div class="p-top">
-            <span class="p-icon">🎬</span>
-            <span class="tag">Курс</span>
-          </div>
-          <h3>Создание контента</h3>
-          <p class="p-desc">Reels, Shorts, TikTok и Telegram: идеи, сценарии, съёмка на телефон, монтаж и рост аудитории.</p>
-          <ul class="checks">
-            <li>Формулы вирусных роликов</li>
-            <li>Монтаж в CapCut</li>
-            <li>Контент-план на 30 дней</li>
-            <li>Упаковка профиля</li>
-          </ul>
-          <div class="p-bottom">
-            <div class="price"><b>6 900 ₽</b><s>9 900 ₽</s></div>
-            <button class="btn btn-primary buy" data-product="content">Купить</button>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- WHY -->
-  <section class="section">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Почему мы</span>
-        <h2>Учиться — удобно</h2>
-      </div>
-      <div class="features">
-        <div class="feature glass reveal"><span>⚡</span><h4>Мгновенный доступ</h4><p>Ссылка на материалы приходит на почту сразу после оплаты.</p></div>
-        <div class="feature glass reveal"><span>🎯</span><h4>Только практика</h4><p>Короткие уроки по 10–15 минут и задания после каждого модуля.</p></div>
-        <div class="feature glass reveal"><span>♾️</span><h4>Доступ навсегда</h4><p>Покупаешь один раз — пересматриваешь когда угодно, с обновлениями.</p></div>
-        <div class="feature glass reveal"><span>💬</span><h4>Сообщество</h4><p>Закрытый чат, где можно задать вопрос и найти единомышленников.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PROGRAM -->
-  <section class="section" id="program">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Программа</span>
-        <h2>Что внутри</h2>
-      </div>
-      <div class="tabs reveal">
-        <div class="tab-btns">
-          <button class="tab-btn active" data-tab="t-trading">📈 Трейдинг</button>
-          <button class="tab-btn" data-tab="t-ai">🤖 ИИ</button>
-          <button class="tab-btn" data-tab="t-content">🎬 Контент</button>
-          <button class="tab-btn" data-tab="t-manual">📘 Мануал</button>
-        </div>
-        <div class="tab-panel active" id="t-trading">
-          <ol class="modules">
-            <li><b>Модуль 1.</b> Как устроен рынок: биржи, инструменты, терминал</li>
-            <li><b>Модуль 2.</b> Свечной анализ, уровни, тренды</li>
-            <li><b>Модуль 3.</b> Индикаторы и объёмы — что работает, а что нет</li>
-            <li><b>Модуль 4.</b> Риск-менеджмент: размер позиции, стоп-лосс</li>
-            <li><b>Модуль 5.</b> Психология трейдера и торговый журнал</li>
-            <li><b>Модуль 6.</b> Сборка собственной торговой системы</li>
-          </ol>
-        </div>
-        <div class="tab-panel" id="t-ai">
-          <ol class="modules">
-            <li><b>Модуль 1.</b> Обзор нейросетей и как выбрать нужную</li>
-            <li><b>Модуль 2.</b> Промпт-инжиниринг: структура, роли, примеры</li>
-            <li><b>Модуль 3.</b> Тексты, посты, письма и сценарии с ИИ</li>
-            <li><b>Модуль 4.</b> Генерация изображений и видео</li>
-            <li><b>Модуль 5.</b> Автоматизация задач и ИИ-ассистенты</li>
-            <li><b>Модуль 6.</b> Как зарабатывать на навыках работы с ИИ</li>
-          </ol>
-        </div>
-        <div class="tab-panel" id="t-content">
-          <ol class="modules">
-            <li><b>Модуль 1.</b> Ниша, позиционирование, упаковка профиля</li>
-            <li><b>Модуль 2.</b> Идеи и сценарии: формулы удержания</li>
-            <li><b>Модуль 3.</b> Съёмка на телефон: свет, звук, кадр</li>
-            <li><b>Модуль 4.</b> Монтаж в CapCut: от базы до трендов</li>
-            <li><b>Модуль 5.</b> Алгоритмы платформ и аналитика</li>
-            <li><b>Модуль 6.</b> Монетизация: реклама, продукты, коллаборации</li>
-          </ol>
-        </div>
-        <div class="tab-panel" id="t-manual">
-          <ol class="modules">
-            <li><b>Глава 1.</b> Фундамент: основные понятия и термины</li>
-            <li><b>Глава 2.</b> Пошаговые инструкции по инструментам</li>
-            <li><b>Глава 3.</b> Типичные ошибки новичков и как их избежать</li>
-            <li><b>Глава 4.</b> Чек-листы, шаблоны и таблицы</li>
-            <li><b>Глава 5.</b> Полезные ресурсы и дальнейшее развитие</li>
-          </ol>
+          <div class="home"></div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- BUNDLE -->
-  <section class="section" id="bundle">
-    <div class="container">
-      <div class="bundle glass reveal">
-        <div class="bundle-text">
-          <span class="eyebrow">Лучшее предложение</span>
-          <h2>Всё включено</h2>
-          <p>Мануал + 3 курса + закрытый чат. Экономия больше 10 000 ₽.</p>
-          <ul class="checks two-col">
-            <li>Мануал (PDF)</li>
-            <li>Трейдинг</li>
-            <li>Нейросети / ИИ</li>
-            <li>Создание контента</li>
-            <li>Все будущие обновления</li>
-            <li>Приоритетная поддержка</li>
-          </ul>
+    <!-- COURSES -->
+    <section class="tiles" id="courses">
+      <article class="tile dark">
+        <div class="t-text">
+          <h2>Трейдинг</h2>
+          <p>График, уровни, риск и психология сделки. 40 видеоуроков и торговый журнал.</p>
+          <div class="t-row"><b class="price">$129</b><button class="btn buy" data-product="trading">Купить</button><a class="link" href="#program" data-tab="trading">Программа</a></div>
         </div>
-        <div class="bundle-price">
-          <div class="timer" id="timer">
-            <div><b id="h">00</b><small>часов</small></div>
-            <div><b id="m">00</b><small>минут</small></div>
-            <div><b id="s">00</b><small>секунд</small></div>
-          </div>
-          <div class="price big"><s>25 190 ₽</s><b>14 900 ₽</b></div>
-          <button class="btn btn-primary btn-lg buy" data-product="bundle">Забрать комплект <span class="arrow">→</span></button>
-          <small class="muted">Оплата картой РФ, СБП или зарубежной картой</small>
-        </div>
-      </div>
-    </div>
-  </section>
+        <svg class="art" viewBox="0 0 320 180">
+          <polyline class="line-g" points="0,150 40,138 80,144 120,110 160,118 200,80 240,90 280,48 320,30" />
+          <circle cx="320" cy="30" r="6" fill="#30d158" />
+        </svg>
+      </article>
 
-  <!-- FAQ -->
-  <section class="section" id="faq">
-    <div class="container narrow">
-      <div class="section-head reveal">
-        <span class="eyebrow">FAQ</span>
-        <h2>Частые вопросы</h2>
+      <article class="tile">
+        <div class="t-text">
+          <h2>Нейросети</h2>
+          <p>ChatGPT, Claude и Midjourney в работе: промпты, картинки, видео и автоматизация.</p>
+          <div class="t-row"><b class="price">$89</b><button class="btn buy" data-product="ai">Купить</button><a class="link" href="#program" data-tab="ai">Программа</a></div>
+        </div>
+        <div class="art chat">
+          <p class="me">Напиши 5 идей для поста про утренние привычки</p>
+          <p class="bot">1. Почему я встаю в 6:30 и не жалею<br />2. Три вещи, которые я делаю до телефона<br />3. …</p>
+        </div>
+      </article>
+
+      <article class="tile">
+        <div class="t-text">
+          <h2>Контент</h2>
+          <p>Reels, Shorts и TikTok: сценарий, съёмка на телефон, монтаж в CapCut и рост аудитории.</p>
+          <div class="t-row"><b class="price">$89</b><button class="btn buy" data-product="content">Купить</button><a class="link" href="#program" data-tab="content">Программа</a></div>
+        </div>
+        <div class="art timeline">
+          <div class="clips"><i style="flex:3"></i><i style="flex:2"></i><i style="flex:4"></i><i style="flex:2"></i></div>
+          <div class="clips audio"><i style="flex:11"></i></div>
+          <div class="head"></div>
+        </div>
+      </article>
+
+      <article class="tile blue">
+        <div class="t-text">
+          <h2>Мануал</h2>
+          <p>140 страниц в PDF: основы, пошаговые инструкции, чек-листы и шаблоны.</p>
+          <div class="t-row"><b class="price">$19</b><button class="btn light buy" data-product="manual">Купить</button><a class="link" href="#program" data-tab="manual">Содержание</a></div>
+        </div>
+        <div class="art book">
+          <div class="cover"><span>WORLD Z</span><b>Мануал</b></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="band">
+      <h2 class="h2">Как проходит обучение</h2>
+      <div class="facts">
+        <div><b>10–15 мин</b><p>длится урок. Удобно смотреть в дороге и в перерывах.</p></div>
+        <div><b>1–2 мин</b><p>и ссылка на материалы уже у вас на почте после оплаты.</p></div>
+        <div><b>Навсегда</b><p>остаётся доступ, вместе со всеми будущими обновлениями.</p></div>
+        <div><b>Чат</b><p>участников, где можно задать вопрос по любому уроку.</p></div>
       </div>
+    </section>
+
+    <!-- PROGRAM -->
+    <section class="band grey" id="program">
+      <h2 class="h2">Программа</h2>
+      <div class="seg" role="tablist" id="seg">
+        <button role="tab" data-tab="trading" class="on">Трейдинг</button>
+        <button role="tab" data-tab="ai">Нейросети</button>
+        <button role="tab" data-tab="content">Контент</button>
+        <button role="tab" data-tab="manual">Мануал</button>
+      </div>
+      <ol class="list" id="modules"></ol>
+    </section>
+
+    <!-- BUNDLE -->
+    <section class="band bundle" id="bundle">
+      <h2 class="h2">Всё вместе</h2>
+      <p class="sub">Три курса, мануал и чат участников.</p>
+      <div class="sum">
+        <div class="row"><span>Трейдинг</span><span>$129</span></div>
+        <div class="row"><span>Нейросети</span><span>$89</span></div>
+        <div class="row"><span>Контент</span><span>$89</span></div>
+        <div class="row"><span>Мануал</span><span>$19</span></div>
+        <div class="row total"><span>По отдельности</span><s>$326</s></div>
+        <div class="row final"><span>Комплектом</span><b>$199</b></div>
+      </div>
+      <button class="btn big buy" data-product="bundle">Купить комплект</button>
+      <p class="note">Visa, Mastercard, Apple Pay и Google Pay</p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="band" id="faq">
+      <h2 class="h2">Вопросы</h2>
       <div class="faq">
-        <details class="glass reveal"><summary>Как я получу доступ?</summary><p>После оплаты на указанную почту приходит письмо со ссылкой на материалы. Обычно это занимает 1–2 минуты.</p></details>
-        <details class="glass reveal"><summary>Подойдёт ли новичку?</summary><p>Да. Все курсы начинаются с основ и постепенно переходят к продвинутым темам.</p></details>
-        <details class="glass reveal"><summary>Какие способы оплаты?</summary><p>Банковские карты РФ, СБП, зарубежные карты. Оплата проходит на защищённой странице платёжного сервиса.</p></details>
-        <details class="glass reveal"><summary>Можно вернуть деньги?</summary><p>Если материалы не подошли — напишите в поддержку в течение 7 дней после покупки.</p></details>
-        <details class="glass reveal"><summary>Гарантируете ли вы доход от трейдинга?</summary><p>Нет. Мы обучаем навыкам и подходам. Торговля на финансовых рынках связана с риском потери средств, результат зависит от ваших решений.</p></details>
+        <details><summary>Как я получу доступ?</summary><p>После оплаты на вашу почту приходит письмо со ссылкой на материалы. Обычно за 1–2 минуты.</p></details>
+        <details><summary>Подойдёт, если я новичок?</summary><p>Да. Каждый курс начинается с основ и постепенно переходит к сложным темам.</p></details>
+        <details><summary>Как оплатить?</summary><p>Картой Visa или Mastercard, через Apple Pay или Google Pay. Оплата проходит на защищённой странице платёжного сервиса.</p></details>
+        <details><summary>Можно вернуть деньги?</summary><p>Да, в течение 7 дней после покупки. Напишите в поддержку.</p></details>
+        <details><summary>Вы гарантируете доход от трейдинга?</summary><p>Нет. Курс учит подходам и управлению риском. Торговля на рынках может привести к потере денег, и результат зависит от ваших решений.</p></details>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <!-- CTA -->
-  <section class="section">
-    <div class="container">
-      <div class="cta glass reveal">
-        <h2>Начни сегодня — <span class="grad">завтра будешь благодарен</span></h2>
-        <a href="#products" class="btn btn-primary btn-lg">Выбрать обучение <span class="arrow">→</span></a>
-      </div>
-    </div>
-  </section>
-
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div>
-        <a href="#" class="logo"><span class="logo-mark">Z</span> WORLD&nbsp;Z</a>
-        <p class="muted small">© <span id="year"></span> WORLD Z Academy</p>
-      </div>
-      <div class="footer-links">
-        <a href="#" data-doc="offer">Публичная оферта</a>
-        <a href="#" data-doc="privacy">Политика конфиденциальности</a>
-        <a href="https://t.me/" target="_blank" rel="noopener">Поддержка в Telegram</a>
-      </div>
-    </div>
-    <div class="container">
-      <p class="disclaimer">Материалы носят образовательный характер и не являются индивидуальной инвестиционной рекомендацией. Торговля на финансовых рынках связана с высоким риском потери средств.</p>
+  <footer class="foot">
+    <p>Материалы курсов носят образовательный характер и не являются инвестиционной рекомендацией. Торговля на финансовых рынках связана с риском потери средств.</p>
+    <div class="foot-row">
+      <span>© <span id="year"></span> WORLD Z Academy</span>
+      <nav>
+        <a href="#" data-doc="offer">Оферта</a>
+        <a href="#" data-doc="privacy">Конфиденциальность</a>
+        <a href="#" data-doc="support">Поддержка</a>
+      </nav>
     </div>
   </footer>
 
-  <!-- CHECKOUT MODAL -->
-  <div class="modal" id="modal" aria-hidden="true">
-    <div class="modal-backdrop" data-close></div>
-    <div class="modal-box glass">
-      <button class="modal-close" data-close aria-label="Закрыть">✕</button>
-      <span class="eyebrow">Оформление</span>
-      <h3 id="mTitle">Курс</h3>
-      <div class="m-price" id="mPrice">0 ₽</div>
-      <form id="checkoutForm">
-        <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required /></label>
-        <label>Email<input type="email" name="email" placeholder="you@mail.com" required /></label>
-        <label class="check"><input type="checkbox" required /> <span>Согласен с офертой и политикой конфиденциальности</span></label>
-        <button type="submit" class="btn btn-primary btn-lg full">Перейти к оплате <span class="arrow">→</span></button>
-        <small class="muted center">🔒 Оплата на защищённой странице платёжного сервиса</small>
+  <!-- CHECKOUT SHEET -->
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="scrim" data-close></div>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+      <div class="grab"></div>
+      <button class="x" data-close aria-label="Закрыть">✕</button>
+      <h3 id="sTitle">Курс</h3>
+      <p class="s-price" id="sPrice"></p>
+      <form id="form">
+        <label for="f-name">Имя</label>
+        <input id="f-name" name="name" type="text" autocomplete="name" required />
+        <label for="f-email">Email для доступа</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required />
+        <label class="agree"><input id="f-agree" type="checkbox" required /><span>Принимаю оферту и политику конфиденциальности</span></label>
+        <button class="btn big" type="submit">Перейти к оплате</button>
       </form>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
 
   <script src="config.js"></script>
   <script src="script.js"></script>

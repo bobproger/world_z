@@ -1,105 +1,110 @@
-(() => {
+{
   const cfg = window.SHOP_CONFIG || { products: {}, docs: {} };
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
 
-  // Year
   $("#year").textContent = new Date().getFullYear();
 
-  // Mobile menu
-  $("#burger").addEventListener("click", () => document.body.classList.toggle("menu-open"));
-  $$("#navLinks a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("menu-open")));
-
-  // Nav shadow on scroll
-  const nav = $(".nav");
-  const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 10);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  // Reveal on scroll
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-    });
-  }, { threshold: 0.12 });
-  $$(".reveal").forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
-
-  // Counters
-  $$("[data-count]").forEach(el => {
-    const target = +el.dataset.count;
-    const start = performance.now();
-    const tick = now => {
-      const p = Math.min((now - start) / 1400, 1);
-      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  // Menu (phone)
+  const burger = $("#burger");
+  burger.addEventListener("click", () => {
+    const open = document.body.classList.toggle("menu");
+    burger.setAttribute("aria-expanded", open);
   });
+  $$("#links a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("menu")));
 
-  // Tabs
-  $$(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
-    $$(".tab-btn").forEach(b => b.classList.remove("active"));
-    $$(".tab-panel").forEach(p => p.classList.remove("active"));
-    btn.classList.add("active");
-    $("#" + btn.dataset.tab).classList.add("active");
-  }));
-
-  // Countdown to end of day (resets daily)
-  const pad = n => String(n).padStart(2, "0");
-  const updateTimer = () => {
-    const now = new Date();
-    const end = new Date(now); end.setHours(23, 59, 59, 999);
-    let d = Math.max(0, Math.floor((end - now) / 1000));
-    $("#h").textContent = pad(Math.floor(d / 3600));
-    $("#m").textContent = pad(Math.floor((d % 3600) / 60));
-    $("#s").textContent = pad(d % 60);
+  // Program
+  const modules = {
+    trading: [
+      ["Как устроен рынок", "Биржи, инструменты, терминал"],
+      ["Свечи и уровни", "Читаем график и находим тренд"],
+      ["Индикаторы и объёмы", "Что работает, а что только мешает"],
+      ["Риск-менеджмент", "Размер позиции и стоп-лосс"],
+      ["Психология", "Дисциплина и торговый журнал"],
+      ["Своя система", "Собираем правила входа и выхода"],
+    ],
+    ai: [
+      ["Какую нейросеть выбрать", "ChatGPT, Claude, Midjourney и другие"],
+      ["Промпты", "Структура запроса, роли, примеры"],
+      ["Тексты", "Посты, письма, сценарии"],
+      ["Картинки и видео", "Генерация и доработка"],
+      ["Автоматизация", "Ассистенты для рутинных задач"],
+      ["Заработок на навыке", "Услуги, фриланс, свои продукты"],
+    ],
+    content: [
+      ["Ниша и профиль", "Позиционирование и упаковка"],
+      ["Идеи и сценарии", "Как удержать зрителя первые 3 секунды"],
+      ["Съёмка на телефон", "Свет, звук, кадр"],
+      ["Монтаж в CapCut", "От базы до трендовых приёмов"],
+      ["Алгоритмы и аналитика", "Что смотреть в статистике"],
+      ["Монетизация", "Реклама, продукты, коллаборации"],
+    ],
+    manual: [
+      ["Основы", "Понятия и термины"],
+      ["Инструкции", "Пошагово по каждому инструменту"],
+      ["Ошибки новичков", "И как их избежать"],
+      ["Чек-листы и шаблоны", "Готовые таблицы для работы"],
+      ["Что дальше", "Ресурсы для развития"],
+    ],
   };
-  updateTimer(); setInterval(updateTimer, 1000);
+  const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const showTab = key => {
+    $$("#seg button").forEach(b => {
+      const on = b.dataset.tab === key;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on);
+    });
+    $("#modules").innerHTML = modules[key]
+      .map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("");
+  };
+  $$("#seg button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  $$(".tile a[data-tab]").forEach(a => a.addEventListener("click", () => showTab(a.dataset.tab)));
+  showTab("trading");
 
   // Toast
   const toast = msg => {
     const t = $("#toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 3500);
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => t.classList.remove("show"), 3200);
   };
 
-  // Checkout modal
-  const modal = $("#modal");
+  // Checkout sheet
+  const sheet = $("#sheet");
   let current = null;
-  const openModal = key => {
+  const open = key => {
     current = key;
     const p = cfg.products[key] || {};
-    $("#mTitle").textContent = p.title || "Продукт";
-    $("#mPrice").textContent = p.price || "";
-    modal.classList.add("open");
-    modal.setAttribute("aria-hidden", "false");
-    setTimeout(() => $("#checkoutForm input[name=name]").focus(), 200);
+    $("#sTitle").textContent = p.title || "";
+    $("#sPrice").textContent = p.price || "";
+    sheet.classList.add("open");
+    sheet.setAttribute("aria-hidden", "false");
+    document.body.classList.add("lock");
   };
-  const closeModal = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); };
+  const close = () => {
+    sheet.classList.remove("open");
+    sheet.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("lock");
+  };
+  $$(".buy").forEach(b => b.addEventListener("click", () => open(b.dataset.product)));
+  $$("[data-close]").forEach(el => el.addEventListener("click", close));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 
-  $$(".buy").forEach(b => b.addEventListener("click", () => openModal(b.dataset.product)));
-  $$("[data-close]").forEach(el => el.addEventListener("click", closeModal));
-  document.addEventListener("keydown", e => e.key === "Escape" && closeModal());
-
-  $("#checkoutForm").addEventListener("submit", e => {
+  $("#form").addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const p = cfg.products[current] || {};
-    if (!p.payUrl) {
-      toast("Оплата ещё не подключена — добавьте ссылку в config.js");
-      return;
-    }
-    const url = p.payUrl
+    if (!p.payUrl) { toast("Оплата пока не подключена. Добавьте ссылку в config.js"); return; }
+    window.location.href = p.payUrl
       .replace("{email}", encodeURIComponent(fd.get("email")))
       .replace("{name}", encodeURIComponent(fd.get("name")));
-    window.location.href = url;
   });
 
-  // Docs links
-  $$("[data-doc]").forEach(a => a.addEventListener("click", e => {
+  // Footer links
+  $$("[data-doc]").forEach(a => {
     const href = cfg.docs[a.dataset.doc];
-    if (href) { a.href = href; return; }
-    e.preventDefault();
-    toast("Документ ещё не добавлен — укажите ссылку в config.js");
-  }));
-})();
+    if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; return; }
+    a.addEventListener("click", e => { e.preventDefault(); toast("Ссылка пока не добавлена в config.js"); });
+  });
+}
