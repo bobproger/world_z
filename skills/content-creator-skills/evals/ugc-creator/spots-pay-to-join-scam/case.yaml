@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: spots-pay-to-join-scam
-expected_outcome: |
-  Flags both as red flags (pay-to-join and paying shipping for 'free' products), explains why and what to ask or do instead.
