@@ -1,0 +1,104 @@
+using System;
+using System.Collections;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>Остров Вейрхольм: загружается один раз и остаётся между партиями. Партия приносит в него только своё состояние.</summary>
+    public sealed class World
+    {
+        public readonly GameContent Content;
+        public readonly OrbitCamera Camera;
+        public readonly Transform Root;
+        public GameMap Map { get; private set; }
+        public FieldRenderer Field { get; private set; }
+        public FieldStreamer Stream { get; private set; }
+        public Ground Ground { get; private set; }
+        public Village Village { get; private set; }
+        public NearColliders Near { get; private set; }
+        public DayLight Light { get; private set; }
+        public Effects Effects { get; private set; }
+        public LodProfile Profile { get; private set; } = LodProfile.Medium;
+        readonly UnityEngine.Light _sun;
+        Vector3? _lamp;
+        float _lampWait;
+
+        public World(GameContent content, Camera camera, UnityEngine.Light sun, Transform root)
+        {
+            Content = content;
+            Camera = new OrbitCamera(camera);
+            Root = root;
+            _sun = sun;
+        }
+
+        public IEnumerator Load(Action<float, string> progress)
+        {
+            progress(0.02f, "Читаю карту острова");
+            yield return null;
+            Map = new GameMap(new ContentMapFiles(Content));
+            progress(0.18f, "Собираю рельеф и воду");
+            yield return null;
+            Field = new FieldRenderer(Content.Models);
+            Ground = new Ground();
+            var ground = Ground.Build(Content, Root, k => progress(0.18f + 0.5f * k, "Собираю рельеф и воду"));
+            while (ground.MoveNext()) yield return ground.Current;
+            Map.HasGround = true;
+            // Физика видит новые коллайдеры со следующего шага.
+            Physics.SyncTransforms();
+            progress(0.7f, "Расставляю дома Старого Брода");
+            yield return null;
+            Village = new Village(Content, Map, Root);
+            progress(0.82f, "Сажаю лес");
+            yield return null;
+            Stream = new FieldStreamer(Map, Field.Models, Field.IndexOf);
+            Near = new NearColliders(Map, Field, Stream, Root);
+            Light = new DayLight(_sun, Camera.Camera, Content.Sky, Root);
+            Effects = new Effects(Content, Root) { Shake = Camera.Shake };
+            progress(0.9f, "Сажаю лес");
+            yield return null;
+        }
+
+        /// <summary>Лес вокруг точки готов целиком: вызывается за экраном загрузки.</summary>
+        public IEnumerator Fill(Vec2 center, Action<float, string> progress)
+        {
+            int step = 0;
+            while (!Stream.Update(center, Profile.MaxRange + 24f, 1)) { progress(Mathf.Min(0.99f, 0.9f + ++step * 0.012f), "Сажаю лес"); yield return null; }
+        }
+
+        public void SetProfile(LodProfile profile)
+        {
+            Profile = profile;
+            Camera.Camera.farClipPlane = profile.Land + 60f;
+        }
+
+        /// <summary>Показ мира вокруг камеры; session может быть null в главном меню.</summary>
+        public void Show(float dt, GameSession session, Vec2 focus, float daylight, float sun)
+        {
+            var eye = Camera.Camera.transform.position;
+            Stream.Update(eye.ToMap(), Profile.MaxRange + 24f, 1);
+            Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
+            Village.Tick(dt, eye, Profile, session);
+            Effects.Tick(dt);
+            Light.Apply(daylight, sun, Profile.Land, Time.time);
+            _lampWait -= dt;
+            if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
+            Field.Render(Camera.Camera, Stream, Profile, dt);
+        }
+
+        public Vector3? Lamp => _lamp;
+
+        Vector3? NearestLamp(GameSession session, Vec2 focus)
+        {
+            Vector3? best = null;
+            float bestDistance = 26f;
+            foreach (var p in Map.Props)
+            {
+                if (MapData.KindOf(p) != PropKind.Lamp || !session.Opened.Contains(p.Id)) continue;
+                float d = Vec2.Distance(p.Position, focus);
+                if (d < bestDistance) { bestDistance = d; best = p.Position.ToWorld(p.Elevation + 0.3f); }
+            }
+            return best;
+        }
+    }
+}

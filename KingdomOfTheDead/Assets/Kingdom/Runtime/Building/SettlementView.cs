@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
+    public sealed class SettlementView
+    {
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops; public Vector3 GlowAt; public float Grow, Shake, Health; }
+        sealed class Ruin { public Transform Root; public float Time; }
+
+        readonly GameContent _content;
+        readonly GameSession _session;
+        readonly Effects _effects;
+        readonly Transform _root;
+        readonly Dictionary<int, View> _views = new Dictionary<int, View>();
+        readonly List<Ruin> _ruins = new List<Ruin>();
+        float _wait;
+
+        public SettlementView(GameContent content, GameSession session, Effects effects, Transform parent)
+        {
+            _content = content; _session = session; _effects = effects;
+            _root = parent.Child("Поселение").transform;
+            foreach (var b in session.Buildings) Add(b, 1f);
+            session.BuildingAdded += b => { Add(b, 0f); _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Dust, 0.6f + b.Footprint.Radius * 0.3f); };
+            session.BuildingHurt += Hurt;
+            session.BuildingRemoved += Remove;
+        }
+
+        void Add(Building b, float grown)
+        {
+            var t = _root.Child($"{b.Def.Name} {b.Id}").transform;
+            t.SetPositionAndRotation(b.Position.ToWorld(b.Elevation), Space3.Facade(b.Yaw));
+            var model = new ModelView(_content.Building(b.Def.Type), t, Layers.Buildings);
+            switch (b.Def.Type)
+            {
+                // По этим моделям ходят внутри или вплотную: стены точные.
+                case BuildingType.Hut: case BuildingType.Storage: case BuildingType.Tower: case BuildingType.Gate: case BuildingType.Heart: case BuildingType.Stable:
+                    model.AddMeshCollider("Body");
+                    model.AddBoxCollider("Door");
+                    break;
+                case BuildingType.Farm: break;
+                default:
+                    var box = t.gameObject.AddComponent<BoxCollider>();
+                    t.gameObject.layer = Layers.Buildings;
+                    box.center = new Vector3(0f, b.Def.Height * 0.5f - 0.25f, 0f);
+                    box.size = new Vector3(b.Def.Width, b.Def.Height + 0.5f, b.Def.Depth);
+                    break;
+            }
+            var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health };
+            var glow = model.Renderer("Glow");
+            if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
+            var crops = model.Renderer("Extra");
+            if (crops != null) v.Crops = crops.transform;
+            _views[b.Id] = v;
+            Pose(v);
+        }
+
+        void Hurt(Building b)
+        {
+            if (!_views.TryGetValue(b.Id, out var v)) return;
+            // Этим же событием партия сообщает о ремонте: тогда прочность выросла.
+            if (b.Health < v.Health) v.Shake = 1f;
+            else _effects.Clang(b.Position.ToWorld(b.Elevation + 1f));
+            v.Health = b.Health;
+        }
+
+        void Remove(Building b)
+        {
+            if (!_views.TryGetValue(b.Id, out var v)) return;
+            _views.Remove(b.Id);
+            foreach (var c in v.Model.Root.GetComponentsInChildren<Collider>()) c.enabled = false;
+            for (int i = 0; i < 3; i++) _effects.Crumble(b.Footprint.Point(i - 1, 0f).ToWorld(b.Elevation + 0.4f), b.Def.Type == BuildingType.Heart ? Effects.Rock : Effects.Wood, 1f);
+            _ruins.Add(new Ruin { Root = v.Model.Root });
+        }
+
+        public Vector3? HeartFire
+        {
+            get
+            {
+                var h = _session.Heart;
+                return h != null ? h.Position.ToWorld(h.Elevation + 1.55f) : (Vector3?)null;
+            }
+        }
+
+        public void Tick(float dt, Vector3 camera, LodProfile profile, float time)
+        {
+            foreach (var v in _views.Values)
+            {
+                v.Model.MoveDoor(v.Building.DoorOpen, dt);
+                if (v.Grow < 1f || v.Shake > 0f)
+                {
+                    v.Grow = Mathf.Min(1f, v.Grow + dt / 0.4f);
+                    v.Shake = Mathf.Max(0f, v.Shake - dt * 3.2f);
+                    Pose(v);
+                }
+                if (v.Glow != null)
+                {
+                    v.Glow.localPosition = v.GlowAt + Vector3.up * Mathf.Sin(time * 1.4f) * 0.05f;
+                    v.Glow.localRotation = Quaternion.Euler(0f, time * 26f % 360f, 0f);
+                    if (Random.value < dt * 5f) _effects.Embers(v.Glow.position + Random.insideUnitSphere * 0.4f);
+                }
+                if (v.Crops != null)
+                {
+                    // Урожай дают утром, поэтому грядки поднимаются за день.
+                    float grown = _session.Cycle.Phase == DayPhase.Day ? Mathf.Lerp(0.3f, 1f, _session.Cycle.SunProgress) : 1f;
+                    v.Crops.localScale = new Vector3(1f, grown, 1f);
+                }
+            }
+            for (int i = _ruins.Count - 1; i >= 0; i--)
+            {
+                var r = _ruins[i];
+                r.Time += dt;
+                r.Root.position += Vector3.down * dt * (0.6f + r.Time * 3f);
+                r.Root.rotation *= Quaternion.Euler(9f * dt, 0f, 5f * dt);
+                if (r.Time < 1.7f) continue;
+                Object.Destroy(r.Root.gameObject);
+                _ruins.RemoveAt(i);
+            }
+            _wait -= dt;
+            if (_wait > 0f) return;
+            _wait = 0.25f;
+            foreach (var v in _views.Values)
+            {
+                float d = Vector3.Distance(v.Model.Root.position, camera);
+                v.Model.SetLod(d > profile.BuildingFar ? -1 : d < profile.BuildingLod ? 0 : 1, d < profile.ShadowDistance + 6f);
+            }
+        }
+
+        static void Pose(View v)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, v.Grow), shake = v.Shake * v.Shake;
+            var b = v.Building;
+            v.Model.Root.localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, k), 1f);
+            v.Model.Root.SetPositionAndRotation(b.Position.ToWorld(b.Elevation),
+                Space3.Facade(b.Yaw) * Quaternion.Euler(Mathf.Sin(v.Shake * 31f) * 1.6f * shake, 0f, Mathf.Sin(v.Shake * 23f) * 1.2f * shake));
+        }
+    }
+}

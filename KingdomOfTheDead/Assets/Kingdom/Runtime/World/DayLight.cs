@@ -1,0 +1,107 @@
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Солнце, луна, небо, туман и огонь сердца. Цвета и дальности — из Light_Profiles комплекта карты:
+    /// тёплый свет, холодные тени, лёгкая дымка, без засветки и чёрных полос.
+    /// </summary>
+    public sealed class DayLight
+    {
+        static readonly Color Sun = Hex(0xFFE5B4), LowSun = Hex(0xFFB070), Moon = Hex(0x8BABFF);
+        static readonly Color DaySky = Hex(0x91B6C8), DayGround = Hex(0x4D5B48), NightSky = Hex(0x34496C), NightGround = Hex(0x202D3C);
+        static readonly Color DayFog = Hex(0x829C9C), DuskFog = Hex(0xA08A78), NightFog = Hex(0x23384B);
+        static readonly int Exposure = Shader.PropertyToID("_Exposure"), Tint = Shader.PropertyToID("_Tint"), Turn = Shader.PropertyToID("_Rotation");
+
+        readonly Light _main, _heart, _lamp;
+        readonly Material _sky;
+        readonly Camera _camera;
+        float _night = -1f;
+
+        public DayLight(Light main, Camera camera, Material sky, Transform parent)
+        {
+            _main = main;
+            _camera = camera;
+            _sky = new Material(sky);
+            RenderSettings.skybox = _sky;
+            RenderSettings.sun = main;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            main.type = LightType.Directional;
+            main.shadows = LightShadows.Soft;
+            _heart = Point(parent, "Свет сердца", new Color(1f, 0.48f, 0.2f), 15f);
+            _lamp = Point(parent, "Свет фонаря", new Color(1f, 0.72f, 0.38f), 9f);
+        }
+
+        static Light Point(Transform parent, string name, Color color, float range)
+        {
+            var l = parent.Child(name).AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.range = range;
+            l.shadows = LightShadows.None;
+            l.enabled = false;
+            return l;
+        }
+
+        static Color Hex(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+
+        /// <summary>0 — ночь, 1 — день. progress — путь солнца от восхода до заката.</summary>
+        public void Apply(float daylight, float progress, float landRange, float time)
+        {
+            float high = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress));
+            // Пока света меньше пятой части, солнце уже погасло, а луна ещё не взошла: смена источника не видна.
+            bool sun = daylight > 0.2f;
+            float strength = sun ? Mathf.InverseLerp(0.2f, 1f, daylight) : 1f - Mathf.InverseLerp(0f, 0.2f, daylight);
+            if (sun)
+            {
+                _main.transform.rotation = Quaternion.Euler(Mathf.Lerp(16f, 47f, high), 270f + 180f * progress, 0f);
+                _main.color = Color.Lerp(LowSun, Sun, Mathf.Clamp01(high * 1.8f));
+                _main.intensity = 1.15f * strength;
+                _main.shadowStrength = 0.72f;
+            }
+            else
+            {
+                _main.transform.rotation = Quaternion.Euler(52f, 205f, 0f);
+                _main.color = Moon;
+                _main.intensity = 0.42f * strength;
+                _main.shadowStrength = 0.55f;
+            }
+            float dusk = sun ? (1f - high) * 0.55f * daylight : 0f;
+            var ambient = Color.Lerp(NightSky, DaySky, daylight);
+            var ground = Color.Lerp(NightGround, DayGround, daylight);
+            RenderSettings.ambientSkyColor = ambient;
+            RenderSettings.ambientEquatorColor = Color.Lerp(ambient, ground, 0.45f);
+            RenderSettings.ambientGroundColor = ground;
+            var fog = Color.Lerp(Color.Lerp(NightFog, DayFog, daylight), DuskFog, dusk);
+            RenderSettings.fogColor = fog;
+            RenderSettings.fogStartDistance = Mathf.Lerp(35f, landRange * 0.28f, daylight);
+            RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Min(180f, landRange), landRange * 1.01f, daylight);
+            _camera.backgroundColor = fog;
+            _sky.SetFloat(Exposure, Mathf.Lerp(0.16f, 1f, daylight));
+            _sky.SetColor(Tint, Color.Lerp(Color.Lerp(new Color(0.36f, 0.44f, 0.62f), new Color(0.5f, 0.5f, 0.5f), daylight), new Color(0.62f, 0.5f, 0.42f), dusk));
+            _sky.SetFloat(Turn, time * 0.15f % 360f);
+            if (Mathf.Abs(_night - daylight) > 0.02f) { _night = daylight; DynamicGI.UpdateEnvironment(); }
+        }
+
+        /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>
+        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, float daylight, float time)
+        {
+            float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
+            _heart.enabled = heart.HasValue;
+            if (heart.HasValue)
+            {
+                _heart.transform.position = heart.Value;
+                _heart.intensity = 3.4f * flicker * dark * Mathf.Lerp(0.45f, 1f, heartHealth);
+            }
+            _lamp.enabled = lamp.HasValue;
+            if (!lamp.HasValue) return;
+            _lamp.transform.position = lamp.Value;
+            _lamp.intensity = 2.2f * flicker * dark;
+        }
+    }
+}

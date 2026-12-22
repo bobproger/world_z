@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Kotd.Game
+{
+    /// <summary>Дома Старого Брода: в них можно войти, двери открываются и помнят своё состояние по ID дома.</summary>
+    public sealed class Village
+    {
+        sealed class House { public SettlementBuilding Data; public ModelView View; public Vector3 Center; public bool Moving; }
+
+        readonly List<House> _houses = new List<House>();
+        float _wait;
+        public bool DoorsChanged;
+
+        public Village(GameContent content, GameMap map, Transform parent)
+        {
+            var root = parent.Child("Старый Брод").transform;
+            foreach (var h in map.Village)
+            {
+                ModelEntry entry = null;
+                foreach (var m in content.Houses) if (m.Name == h.Model) entry = m;
+                if (entry == null) { Debug.LogError("Нет модели дома " + h.Model); continue; }
+                var t = root.Child(h.Id).transform;
+                t.SetPositionAndRotation(h.Position.ToWorld(h.Elevation), Space3.FromMap(h.YawDeg));
+                t.localScale = Vector3.one * h.Scale;
+                var view = new ModelView(entry, t, Layers.Static);
+                view.AddMeshCollider("Body");
+                view.AddBoxCollider("Door");
+                _houses.Add(new House { Data = h, View = view, Center = t.TransformPoint(entry.Bounds.center) });
+            }
+        }
+
+        public void Tick(float dt, Vector3 camera, LodProfile profile, GameSession session)
+        {
+            foreach (var h in _houses)
+            {
+                bool moving = h.View.MoveDoor(session != null && session.Opened.Contains(h.Data.Id), dt);
+                if (h.Moving && !moving) DoorsChanged = true;
+                h.Moving = moving;
+            }
+            _wait -= dt;
+            if (_wait > 0f) return;
+            _wait = 0.25f;
+            foreach (var h in _houses)
+            {
+                float d = Vector3.Distance(h.Center, camera);
+                h.View.SetLod(d > profile.BuildingFar ? -1 : d < profile.BuildingLod ? 0 : 1, d < profile.ShadowDistance + 8f);
+            }
+        }
+
+        public void AddNavSources(List<NavMeshBuildSource> sources, Bounds area)
+        {
+            foreach (var h in _houses)
+            {
+                if (!area.Contains(new Vector3(h.Center.x, area.center.y, h.Center.z))) continue;
+                var body = h.View.Entry.Part("Body");
+                sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = body.Lod(1), transform = h.View.Root.localToWorldMatrix, area = 0 });
+                if (!h.View.HasDoor || h.View.DoorOpen > 0.5f) continue;
+                var door = h.View.Entry.Part("Door");
+                var leaf = h.View.Renderer("Door").transform;
+                var b = door.Lods[0].bounds;
+                sources.Add(new NavMeshBuildSource
+                {
+                    shape = NavMeshBuildSourceShape.Box, size = Vector3.Max(b.size, Vector3.one * 0.3f), area = NavWorld.Blocked,
+                    transform = leaf.localToWorldMatrix * Matrix4x4.Translate(b.center)
+                });
+            }
+        }
+    }
+}

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>Все зомби на сцене. Тела берутся из запаса: во время волны ничего не создаётся и не удаляется.</summary>
+    public sealed class Crowd
+    {
+        readonly GameContent _content;
+        readonly GameMap _map;
+        readonly GameSession _session;
+        readonly NavWorld _nav;
+        readonly Transform _root;
+        readonly Dictionary<Enemy, ZombieActor> _active = new Dictionary<Enemy, ZombieActor>();
+        readonly Dictionary<ZombieType, Stack<ZombieActor>> _spare = new Dictionary<ZombieType, Stack<ZombieActor>>();
+        readonly List<Enemy> _order = new List<Enemy>();
+        /// <summary>Удар дошёл до цели: герой и постройки показывают последствия.</summary>
+        public event Action<ZombieActor, HitReport, Building> Struck;
+
+        public Crowd(GameContent content, GameMap map, GameSession session, NavWorld nav, Transform parent)
+        {
+            _content = content; _map = map; _session = session; _nav = nav;
+            _root = parent.Child("Зомби").transform;
+            foreach (var e in session.Enemies) Spawn(e);
+            session.EnemySpawned += Spawn;
+        }
+
+        void Spawn(Enemy e)
+        {
+            var actor = _spare.TryGetValue(e.Def.Type, out var pool) && pool.Count > 0 ? pool.Pop() : new ZombieActor(_content.Zombie(e.Def.Type), e.Def, _map, _root);
+            actor.Bind(e);
+            _active[e] = actor;
+        }
+
+        /// <summary>Заранее готовит тела ближайшей ночи: первый зомби не вызывает рывка.</summary>
+        public void Prepare(int night)
+        {
+            var need = new Dictionary<ZombieType, int>();
+            foreach (var t in WaveTable.Compose(night, _session.Seed)) { need.TryGetValue(t, out int n); need[t] = n + 1; }
+            foreach (var kv in need)
+            {
+                if (!_spare.TryGetValue(kv.Key, out var pool)) _spare[kv.Key] = pool = new Stack<ZombieActor>();
+                if (pool.Count >= Mathf.Min(kv.Value, 5)) continue;
+                var actor = new ZombieActor(_content.Zombie(kv.Key), ZombieDef.Get(kv.Key), _map, _root);
+                actor.Release();
+                pool.Push(actor);
+                return; // не больше одного тела за вызов
+            }
+        }
+
+        public ZombieActor Find(Enemy e) => _active.TryGetValue(e, out var a) ? a : null;
+
+        public void Tick(float dt)
+        {
+            _order.Clear();
+            _order.AddRange(_session.Enemies);
+            foreach (var e in _order)
+            {
+                if (!_active.TryGetValue(e, out var actor)) continue;
+                bool gone = actor.Tick(dt, _session, _nav, out var intent);
+                if (intent.Contact)
+                {
+                    var target = e.Brain.Target == TargetKind.Hero ? null : e.Brain.TargetBuilding;
+                    var report = _session.ResolveEnemyContact(e);
+                    if (report.Landed) Struck?.Invoke(actor, report, target);
+                }
+                if (!gone) continue;
+                _active.Remove(e);
+                _session.Forget(e);
+                actor.Release();
+                if (!_spare.TryGetValue(e.Def.Type, out var pool)) _spare[e.Def.Type] = pool = new Stack<ZombieActor>();
+                pool.Push(actor);
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var a in _active.Values) a.Dispose();
+            foreach (var pool in _spare.Values) foreach (var a in pool) a.Dispose();
+            _active.Clear();
+            _spare.Clear();
+        }
+    }
+}

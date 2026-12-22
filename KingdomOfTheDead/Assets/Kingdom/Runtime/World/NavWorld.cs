@@ -1,0 +1,217 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// NavMesh вокруг места обороны. Строится на лету из рельефа, домов, стволов, камней, построек и глубокой воды
+    /// и обновляется при каждом изменении: новая стена, срубленное дерево, открытые ворота. Крупным зомби нужен свой радиус.
+    /// </summary>
+    public sealed class NavWorld
+    {
+        /// <summary>Встроенная область Not Walkable.</summary>
+        public const int Blocked = 1;
+        const float Half = 78f, Shift = 22f;
+
+        sealed class Layer
+        {
+            public NavMeshBuildSettings Settings;
+            public NavMeshData Data;
+            public NavMeshDataInstance Instance;
+            public bool Ready;
+        }
+
+        readonly GameMap _map;
+        readonly Ground _ground;
+        readonly Village _village;
+        readonly GameSession _session;
+        readonly Layer _small, _large;
+        readonly List<NavMeshBuildSource> _sources = new List<NavMeshBuildSource>();
+        readonly List<Obstacle> _obstacles = new List<Obstacle>();
+        readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
+        readonly NavMeshPath _path = new NavMeshPath();
+        Layer _building;
+        AsyncOperation _job;
+        Vec2 _center;
+        bool _dirty = true, _largeStale = true;
+        int _version = -1;
+        float _delay;
+
+        public NavWorld(GameMap map, Ground ground, Village village, GameSession session)
+        {
+            _map = map; _ground = ground; _village = village; _session = session;
+            _small = Create(0.36f, 1.9f);
+            _large = Create(0.64f, 2.6f);
+        }
+
+        static Layer Create(float radius, float height)
+        {
+            var s = NavMesh.CreateSettings();
+            s.agentRadius = radius;
+            s.agentHeight = height;
+            s.agentSlope = 42f;
+            s.agentClimb = 0.42f;
+            s.minRegionArea = 2f;
+            // Крупнее обычного: участок 156 м на телефоне должен строиться около секунды, а не десяти.
+            s.overrideVoxelSize = true;
+            s.voxelSize = 0.17f;
+            s.overrideTileSize = true;
+            s.tileSize = 128;
+            var data = new NavMeshData(s.agentTypeID);
+            return new Layer { Settings = s, Data = data, Instance = NavMesh.AddNavMeshData(data) };
+        }
+
+        public void Dispose()
+        {
+            foreach (var l in new[] { _small, _large })
+            {
+                l.Instance.Remove();
+                NavMesh.RemoveSettings(l.Settings.agentTypeID);
+                Object.Destroy(l.Data);
+            }
+        }
+
+        Layer For(ZombieDef def) => def.Radius > 0.45f ? _large : _small;
+        public int AgentType(ZombieDef def) => For(def).Settings.agentTypeID;
+        public bool IsReady(ZombieDef def) => For(def).Ready;
+        /// <summary>Растёт после каждой перестройки: по нему зомби пересматривают путь.</summary>
+        public int Revision { get; private set; }
+        public void MarkDirty() => _dirty = true;
+
+        /// <summary>Крупные зомби появляются с седьмой ночи: до этого их сетка не строится.</summary>
+        bool NeedsLarge
+        {
+            get
+            {
+                foreach (var e in _session.Enemies) if (e.Def.Radius > 0.45f) return true;
+                foreach (var t in WaveTable.Compose(_session.Cycle.Day, _session.Seed)) if (ZombieDef.Get(t).Radius > 0.45f) return true;
+                return false;
+            }
+        }
+
+        public void Tick(float dt)
+        {
+            if (_job != null)
+            {
+                if (!_job.isDone) return;
+                _job = null;
+                _building.Ready = true;
+                Revision++;
+                if (_building == _small && _largeStale && NeedsLarge) { _largeStale = false; Start(_large); }
+                return;
+            }
+            _delay -= dt;
+            if (_delay > 0f) return;
+            _delay = 0.35f;
+            var focus = _session.Heart != null ? _session.Heart.Position : _session.Hero.Position;
+            bool stale = _dirty || _village.DoorsChanged || _version != _session.BuildingsVersion || Vec2.Distance(focus, _center) > Shift || !_small.Ready;
+            if (!stale)
+            {
+                if (_largeStale && NeedsLarge) { _largeStale = false; Start(_large); }
+                return;
+            }
+            _dirty = _village.DoorsChanged = false;
+            _version = _session.BuildingsVersion;
+            _center = focus;
+            _largeStale = true;
+            Collect();
+            Start(_small);
+        }
+
+        void Start(Layer layer)
+        {
+            float y = _map.Grid.Elevation(_center);
+            _building = layer;
+            _job = NavMeshBuilder.UpdateNavMeshDataAsync(layer.Data, layer.Settings, _sources, new Bounds(_center.ToWorld(y), new Vector3(Half * 2f, 160f, Half * 2f)));
+        }
+
+        void Collect()
+        {
+            _sources.Clear();
+            var area = new Bounds(_center.ToWorld(_map.Grid.Elevation(_center)), new Vector3(Half * 2f, 400f, Half * 2f));
+            _ground.AddNavSources(_sources, area);
+            _village.AddNavSources(_sources, area);
+
+            _trees.Clear();
+            _map.Nearby(_center, Half * 1.42f, _trees, null);
+            foreach (var t in _trees)
+            {
+                var state = _session.Harvest.StateOf(t.Id);
+                if (state == HarvestState.Removed) continue;
+                var s = _map.SpeciesOf(t);
+                float r = s.Trunk * t.Scale * 1.7f, h = state == HarvestState.Intact ? 3f : s.Cut * t.Scale;
+                Solid(t.Position.ToWorld(t.Elevation + h * 0.5f - 0.3f), Quaternion.identity, new Vector3(r, h + 0.6f, r));
+            }
+            _obstacles.Clear();
+            _map.Obstacles(_center, Half, _obstacles);
+            foreach (var o in _obstacles)
+                if (o.Kind != PlacementError.Tree && o.Radius > 0.3f)
+                    Solid(o.Position.ToWorld(_map.Grid.Elevation(o.Position) + 0.5f), Quaternion.identity, new Vector3(o.Radius * 1.5f, 1.8f, o.Radius * 1.5f));
+
+            foreach (var b in _session.Buildings)
+            {
+                var rotation = Quaternion.Euler(0f, b.Yaw, 0f);
+                if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.4f), rotation, new Vector3(b.Def.Width, b.Def.Height + 0.8f, b.Def.Depth));
+                else if (b.Def.Type == BuildingType.Foundation)
+                    _sources.Add(new NavMeshBuildSource
+                    {
+                        shape = NavMeshBuildSourceShape.Box, size = new Vector3(b.Def.Width, b.Def.Height + 0.6f, b.Def.Depth), area = 0,
+                        transform = Matrix4x4.TRS(b.Position.ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.3f), rotation, Vector3.one)
+                    });
+            }
+            Water();
+        }
+
+        void Solid(Vector3 center, Quaternion rotation, Vector3 size) =>
+            _sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = size, area = Blocked, transform = Matrix4x4.TRS(center, rotation, Vector3.one) });
+
+        /// <summary>Глубже 0,85 м не ходят: клетки 2 м склеены в полосы, чтобы источников было немного.</summary>
+        void Water()
+        {
+            const float step = PlanningGrid.Step;
+            for (float z = _center.Z - Half; z <= _center.Z + Half; z += step)
+            {
+                float from = float.NaN;
+                for (float x = _center.X - Half; x <= _center.X + Half + step; x += step)
+                {
+                    var p = new Vec2(x, z);
+                    bool deep = x <= _center.X + Half && _map.Grid.NearWater(p) && _map.WaterDepth(p) > MapData.WadeDepth;
+                    if (deep) { if (float.IsNaN(from)) from = x; continue; }
+                    if (float.IsNaN(from)) continue;
+                    float width = x - from;
+                    _sources.Add(new NavMeshBuildSource
+                    {
+                        shape = NavMeshBuildSourceShape.ModifierBox, size = new Vector3(width, 400f, step), area = Blocked,
+                        transform = Matrix4x4.Translate(new Vector3(from + width * 0.5f - step * 0.5f, 0f, z))
+                    });
+                    from = float.NaN;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Есть ли полный путь до цели. goal — точка у поверхности цели, slack — насколько далеко от неё путь ещё считается дошедшим:
+        /// сердце и герой за сплошной стеной недостижимы, даже если стена стоит вплотную.
+        /// </summary>
+        public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point)
+        {
+            var filter = new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = NavMesh.AllAreas };
+            point = goal;
+            if (!NavMesh.SamplePosition(goal, out var hit, slack + 1.5f, filter)) return false;
+            point = hit.position;
+            var d = hit.position - goal;
+            if (d.x * d.x + d.z * d.z > slack * slack) return false;
+            return NavMesh.CalculatePath(from, point, filter, _path) && _path.status == NavMeshPathStatus.PathComplete;
+        }
+
+        public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point)
+        {
+            var filter = new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = NavMesh.AllAreas };
+            bool ok = NavMesh.SamplePosition(near, out var hit, distance, filter);
+            point = ok ? hit.position : near;
+            return ok;
+        }
+    }
+}
