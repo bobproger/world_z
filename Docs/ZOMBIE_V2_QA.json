@@ -1,0 +1,476 @@
+[
+  {
+    "asset": "Ordinary_Zombie.glb",
+    "triangles": 2400,
+    "skin_bones": 53,
+    "materials": 1,
+    "height_m": 1.79,
+    "clips": [
+      {
+        "name": "Idle",
+        "duration_s": 1.333,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.513,
+        "p99_ratio": 1.286,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.4,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.667,
+        "p99_ratio": 1.332,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.767,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0009,
+        "max_ratio": 1.713,
+        "p99_ratio": 1.422,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Attack_01",
+        "duration_s": 1.8,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.001,
+        "max_ratio": 1.854,
+        "p99_ratio": 1.381,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 0.433,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 2.106,
+        "p99_ratio": 1.552,
+        "edges_over2_worstframe": 12,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.333,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.568,
+        "p99_ratio": 1.197,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.367,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 2.026,
+        "p99_ratio": 1.48,
+        "edges_over2_worstframe": 2,
+        "loop_gap_m": null
+      }
+    ]
+  },
+  {
+    "asset": "Fast_Zombie.glb",
+    "triangles": 1996,
+    "skin_bones": 23,
+    "materials": 1,
+    "height_m": 1.82,
+    "clips": [
+      {
+        "name": "Idle",
+        "duration_s": 1.27,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.564,
+        "p99_ratio": 1.351,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.333,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0006,
+        "max_ratio": 1.805,
+        "p99_ratio": 1.137,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.708,
+        "min_floor_m": 0.0002,
+        "end_floor_m": 0.001,
+        "max_ratio": 1.818,
+        "p99_ratio": 1.184,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Attack_01",
+        "duration_s": 1.44,
+        "min_floor_m": 0.0003,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.802,
+        "p99_ratio": 1.419,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 0.387,
+        "min_floor_m": -0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.864,
+        "p99_ratio": 1.49,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.433,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.467,
+        "p99_ratio": 1.144,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.367,
+        "min_floor_m": 0.0004,
+        "end_floor_m": 0.0004,
+        "max_ratio": 1.849,
+        "p99_ratio": 1.386,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      }
+    ]
+  },
+  {
+    "asset": "ArmoredZombie.glb",
+    "triangles": 2796,
+    "skin_bones": 23,
+    "materials": 1,
+    "height_m": 1.94,
+    "clips": [
+      {
+        "name": "Attack_01",
+        "duration_s": 2.0,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 2.387,
+        "p99_ratio": 1.597,
+        "edges_over2_worstframe": 10,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 1.152,
+        "min_floor_m": 0.0029,
+        "end_floor_m": 0.003,
+        "max_ratio": 1.994,
+        "p99_ratio": 1.571,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.417,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 1.564,
+        "p99_ratio": 1.418,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.601,
+        "min_floor_m": 0.0022,
+        "end_floor_m": 0.003,
+        "max_ratio": 2.535,
+        "p99_ratio": 1.642,
+        "edges_over2_worstframe": 14,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Idle",
+        "duration_s": 2.367,
+        "min_floor_m": 0.0025,
+        "end_floor_m": 0.0025,
+        "max_ratio": 1.954,
+        "p99_ratio": 1.566,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.434,
+        "min_floor_m": 0.0021,
+        "end_floor_m": 0.0025,
+        "max_ratio": 1.819,
+        "p99_ratio": 1.302,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.887,
+        "min_floor_m": 0.0022,
+        "end_floor_m": 0.0025,
+        "max_ratio": 1.873,
+        "p99_ratio": 1.326,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      }
+    ]
+  },
+  {
+    "asset": "Giant_Mutant.glb",
+    "triangles": 3395,
+    "skin_bones": 23,
+    "materials": 1,
+    "height_m": 2.5,
+    "clips": [
+      {
+        "name": "Idle",
+        "duration_s": 1.732,
+        "min_floor_m": -0.0,
+        "end_floor_m": 0.0,
+        "max_ratio": 1.881,
+        "p99_ratio": 1.36,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.633,
+        "min_floor_m": 0.0002,
+        "end_floor_m": 0.0002,
+        "max_ratio": 1.746,
+        "p99_ratio": 1.324,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Attack_01",
+        "duration_s": 0.556,
+        "min_floor_m": -0.0001,
+        "end_floor_m": -0.0,
+        "max_ratio": 3.331,
+        "p99_ratio": 1.571,
+        "edges_over2_worstframe": 26,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 2.278,
+        "min_floor_m": -0.001,
+        "end_floor_m": 0.0,
+        "max_ratio": 2.613,
+        "p99_ratio": 1.446,
+        "edges_over2_worstframe": 14,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.407,
+        "min_floor_m": -0.0,
+        "end_floor_m": 0.0,
+        "max_ratio": 1.5,
+        "p99_ratio": 1.294,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.958,
+        "min_floor_m": -0.0004,
+        "end_floor_m": 0.0,
+        "max_ratio": 2.504,
+        "p99_ratio": 1.449,
+        "edges_over2_worstframe": 10,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.867,
+        "min_floor_m": 0.0002,
+        "end_floor_m": 0.0002,
+        "max_ratio": 1.972,
+        "p99_ratio": 1.4,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      }
+    ]
+  },
+  {
+    "asset": "InfectedKnight.glb",
+    "triangles": 3499,
+    "skin_bones": 23,
+    "materials": 1,
+    "height_m": 2.02,
+    "clips": [
+      {
+        "name": "Attack_01",
+        "duration_s": 0.777,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 2.102,
+        "p99_ratio": 1.555,
+        "edges_over2_worstframe": 4,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 1.667,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 2.318,
+        "p99_ratio": 1.673,
+        "edges_over2_worstframe": 20,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.456,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 1.657,
+        "p99_ratio": 1.4,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.367,
+        "min_floor_m": 0.003,
+        "end_floor_m": 0.003,
+        "max_ratio": 2.624,
+        "p99_ratio": 1.75,
+        "edges_over2_worstframe": 34,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Idle",
+        "duration_s": 3.067,
+        "min_floor_m": 0.0025,
+        "end_floor_m": 0.0025,
+        "max_ratio": 2.285,
+        "p99_ratio": 1.638,
+        "edges_over2_worstframe": 6,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.367,
+        "min_floor_m": 0.0025,
+        "end_floor_m": 0.0025,
+        "max_ratio": 1.903,
+        "p99_ratio": 1.346,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.917,
+        "min_floor_m": 0.0018,
+        "end_floor_m": 0.0025,
+        "max_ratio": 1.759,
+        "p99_ratio": 1.335,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": 0.0
+      }
+    ]
+  },
+  {
+    "asset": "Undead_King.glb",
+    "triangles": 4797,
+    "skin_bones": 29,
+    "materials": 1,
+    "height_m": 2.55,
+    "clips": [
+      {
+        "name": "Idle",
+        "duration_s": 3.049,
+        "min_floor_m": -0.0,
+        "end_floor_m": 0.0,
+        "max_ratio": 2.141,
+        "p99_ratio": 1.475,
+        "edges_over2_worstframe": 2,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Walk",
+        "duration_s": 1.3,
+        "min_floor_m": 0.0002,
+        "end_floor_m": 0.0002,
+        "max_ratio": 2.224,
+        "p99_ratio": 1.22,
+        "edges_over2_worstframe": 4,
+        "loop_gap_m": 0.0
+      },
+      {
+        "name": "Attack_01",
+        "duration_s": 1.026,
+        "min_floor_m": -0.0,
+        "end_floor_m": 0.0,
+        "max_ratio": 3.824,
+        "p99_ratio": 1.463,
+        "edges_over2_worstframe": 36,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Attack_02",
+        "duration_s": 2.0,
+        "min_floor_m": -0.0001,
+        "end_floor_m": 0.0,
+        "max_ratio": 3.956,
+        "p99_ratio": 1.514,
+        "edges_over2_worstframe": 36,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Hit_01",
+        "duration_s": 0.355,
+        "min_floor_m": -0.0,
+        "end_floor_m": 0.0,
+        "max_ratio": 1.63,
+        "p99_ratio": 1.26,
+        "edges_over2_worstframe": 0,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Death",
+        "duration_s": 2.659,
+        "min_floor_m": -0.0,
+        "end_floor_m": -0.0,
+        "max_ratio": 3.169,
+        "p99_ratio": 1.607,
+        "edges_over2_worstframe": 38,
+        "loop_gap_m": null
+      },
+      {
+        "name": "Run",
+        "duration_s": 0.933,
+        "min_floor_m": 0.0002,
+        "end_floor_m": 0.0002,
+        "max_ratio": 3.175,
+        "p99_ratio": 1.37,
+        "edges_over2_worstframe": 20,
+        "loop_gap_m": 0.0
+      }
+    ]
+  }
+]

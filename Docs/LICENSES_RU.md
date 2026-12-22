@@ -7,3 +7,5 @@
 - Сохранять вложенные README, QA и license-файлы. Не заявлять реальную Android производительность без измерений.
 
 - Optional_Actor_Run для Fast Zombie: The 100STYLE Dataset - Ian Mason, CC BY 4.0, реальная запись Zombie_FR, отрезок и ретаргет. Обязательна атрибуция, как для 100STYLE героя.
+
+- Зомби V2: ходьба/бег на основе реальных записей The 100STYLE Dataset - Ian Mason, CC BY 4.0, https://www.ianxmason.com/100style/ ; часть движений Quaternius/KinemIQ CC0. Указать эти источники в credits. Точная запись для каждого клипа в README и манифесте.

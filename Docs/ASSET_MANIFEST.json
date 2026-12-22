@@ -1,25 +1,37 @@
 {
   "project": "KINGDOM OF THE DEAD",
-  "version": "2026-12-22",
-  "status": "Asset handoff; zombie locomotion revision pending",
+  "version": "2026-12-22-V2",
+  "status": "Asset handoff with revised zombie locomotion; Unity validation pending",
   "files": [
     {
       "path": "Docs/CLAUDE_TASK_RU.md",
-      "bytes": 6778,
-      "sha256": "501d87e85b5dc16445d33415b35ff8353ddeb14b4bdc5111ecbab047928f8f28",
-      "git_blob": "8bd2364eba8347295b7cce11a867fb9988a4a0a8"
+      "bytes": 6784,
+      "sha256": "b46ad51e8f02493a5371490c150760a32076c7dc087445de4a62b12ef3f4045c",
+      "git_blob": "5301bf5a5cd3b4f73a372a1618b8f68cee5294cf"
     },
     {
       "path": "Docs/LICENSES_RU.md",
-      "bytes": 1720,
-      "sha256": "ee0ccc4693e99e60e904ac734791771d6dade3d55dced0852e72b6e2973341fb",
-      "git_blob": "536764174c2a9c77177c71c1e1aa82c276e18402"
+      "bytes": 2088,
+      "sha256": "e4eefe59890d3065ed3019207ee808fb5007a7dfc3297970498602c044c76037",
+      "git_blob": "3939a3ddc971a8384bb88ac98fe0ce94c9067f98"
     },
     {
       "path": "Docs/TZ_RU.md",
-      "bytes": 9959,
-      "sha256": "cd98194a98297cceb80450492bbbdafbacdaa9ec22e42cfe78948b7952e76715",
-      "git_blob": "edf6c7e9ff2d1cecedad14394c22491a562c308a"
+      "bytes": 10039,
+      "sha256": "dc666e8d5271e4b3bc68cd4da598f37bfdeadca9556a325e44ead79dcc9130d3",
+      "git_blob": "c0a7f7bf01300cab7d2a7952947a278d5514e862"
+    },
+    {
+      "path": "Docs/ZOMBIE_LOCOMOTION_V2_RU.md",
+      "bytes": 3361,
+      "sha256": "45ba541ea235606bead1075028a5f7d4d1bb13e0950ca253696b099005ed0799",
+      "git_blob": "6da15908383df091741c3f504a50d16df3618764"
+    },
+    {
+      "path": "Docs/ZOMBIE_V2_QA.json",
+      "bytes": 11471,
+      "sha256": "eefb0480020e5c2076a6da91e1a98bef761ae27018ce3f9fd016ad107bd48ed9",
+      "git_blob": "b5ade3d483dfa1afc12d72e05d39061666d1f6ce"
     },
     {
       "path": "Dragon/Dragon_Game_V3.glb",
@@ -53,57 +65,57 @@
     },
     {
       "path": "Enemies/Zombies/01_Ordinary/Ordinary_Zombie.blend",
-      "bytes": 5370739,
-      "sha256": "1909a3c65a36a34c0a554baa49f6931e0dd98410d1d899a9acb1833e1bb87204",
-      "git_blob": "66a8c20ba8aef7ebf49bfef79434717c8e9207f1"
+      "bytes": 5484527,
+      "sha256": "7167b789223ec96d3a09347a2d18b0da5f87f1eae8688c510bd502549c34c169",
+      "git_blob": "e4fd5e297df1ae1007b17697c171f07487997a56"
     },
     {
       "path": "Enemies/Zombies/01_Ordinary/Ordinary_Zombie.fbx",
-      "bytes": 4937132,
-      "sha256": "fb852544d1b3329e685b8e24755488bce54897173cad2964516bc78223b27642",
-      "git_blob": "197d3cf43bc4e7357783f681c957eb5c3d326e86"
+      "bytes": 5378268,
+      "sha256": "8c5c6816d45399df86c6a6a42c54b9229ed73af76141f2d80fe05864157e57e3",
+      "git_blob": "271787b3471786427138dbd4fc7a1c552f4b9bc1"
     },
     {
       "path": "Enemies/Zombies/01_Ordinary/Ordinary_Zombie.glb",
-      "bytes": 4936412,
-      "sha256": "97d1fe53e13f12cc0f5bde839e39428adedabcca17d23e23884e5a171e4b1c30",
-      "git_blob": "20b05c73b031831d72cf94a875d50536ad1754b9"
+      "bytes": 5074368,
+      "sha256": "0af0fe6f89d3cd3a2deba232917ce2b52243e84adfd7cd8aaba6322efb33b152",
+      "git_blob": "e4095ca7260857256192bea05b2fbf341c1faf88"
     },
     {
       "path": "Enemies/Zombies/01_Ordinary/Textures_And_Docs.zip",
-      "bytes": 4306198,
-      "sha256": "1a74ae95189eb536de2cb8a28fbc30ba5a45821d1a0c797085e5012e0c1b1bda",
-      "git_blob": "c5403e22076d1c6a4bb707c50a7db3664a1190ac"
+      "bytes": 4306803,
+      "sha256": "dbe1098a6313075e2be7c7b29fcae205f93e0c88c5948d71af786cf359292dfa",
+      "git_blob": "2cf458595e451c178473749d8a9e9327d267030a"
     },
     {
       "path": "Enemies/Zombies/02_Fast.zip",
-      "bytes": 3737823,
-      "sha256": "8b7dac4d10e1aa4e0be71f7c194815a7e85fb57b284b4f00142221385538d1e4",
-      "git_blob": "a04357be435227fd37b206c0ea30243196d512d2"
+      "bytes": 3894729,
+      "sha256": "7833d730cf0a1c3d0ffaaab423ee977622734035ee8d96385a5ae54ab0659c53",
+      "git_blob": "e59b9661f14a59317e638f68acf83cee5e5336d1"
     },
     {
       "path": "Enemies/Zombies/03_Armored.zip",
-      "bytes": 4984307,
-      "sha256": "7ef93eb684b15bfbdfb3027eeacc4ccf043f649832f88730e4f342dd8c9b6ad7",
-      "git_blob": "1ed29e3f83823bd0ef973a8864f4602cc7165aa6"
+      "bytes": 5544457,
+      "sha256": "1fec364120cbdd9150eb701fa0f9be09ac8ed90c3b1e181736b9c5bd92016604",
+      "git_blob": "5f30971dd3cf71bb629826085f85baa5858bc15d"
     },
     {
       "path": "Enemies/Zombies/04_Mutant.zip",
-      "bytes": 4737655,
-      "sha256": "eb512b2fc00f47bd6bcd0ef8091036ddb5d059b44a7fbb4e75397315b90926bb",
-      "git_blob": "091f1623b388dc8983f79c9e15d78967a2157c04"
+      "bytes": 5074096,
+      "sha256": "84ef22940ea28d254a32b63be571a42f06faaed7896b6367f691600b9589b481",
+      "git_blob": "e8b7cd1072fe58834e93231dfe9ec5a44a75fb08"
     },
     {
       "path": "Enemies/Zombies/05_Knight.zip",
-      "bytes": 4667808,
-      "sha256": "3d02e8f95fc3e4ee8eace09ce3b1dde53dbd5d7e0bdffbd7d59080d8597bf821",
-      "git_blob": "46b6f98f4ead224103782345da43ce3cced0ac6b"
+      "bytes": 5353466,
+      "sha256": "908751b2fed012b3ed8a39571bf70aea4e51e576898872fdfc839bacd04a7c15",
+      "git_blob": "3ee87d93cfd2f1eed9238a68c7f4cf9998a93b85"
     },
     {
       "path": "Enemies/Zombies/06_King.zip",
-      "bytes": 5222573,
-      "sha256": "701eb88107de588bdd69a15c13864592e3392834ac54b01cf83a2cbfa967d826",
-      "git_blob": "785a038e81e51e28630c4ce070de92eef6176ec5"
+      "bytes": 5564891,
+      "sha256": "92bac58c3ba2a17b262a4c78f216d5444a901fc61dec80e68342c392f4c116d4",
+      "git_blob": "44c5617c82d7fae2c10b14281598f71e6e51eb2f"
     },
     {
       "path": "Enemies/Zombies/Optional_Actor_Run/Clips.json",
@@ -274,6 +286,12 @@
       "git_blob": "acab65be6af4f94fcd977aa3043ea2aa66d770ca"
     },
     {
+      "path": "Previews/Armored_Knight_Walk_Run_V2.mp4",
+      "bytes": 1183533,
+      "sha256": "fc5fb79beb523fc2716be02a2917154764a6937fed97780899550fda5fe39e28",
+      "git_blob": "c86e09fa0bc1eb8fafe5d935351f4431a94af28a"
+    },
+    {
       "path": "Previews/Dragon_Additional_Preview.mp4",
       "bytes": 2375578,
       "sha256": "62da062fa670508e6a6f7faecb556b019bdbca3e5260a4a9bd633873c9250f3e",
@@ -290,6 +308,18 @@
       "bytes": 1179512,
       "sha256": "dead297d799e9ff9eed5ae2b0fe12dc3964aadaf6f93e8512d82f3ed4c561c1a",
       "git_blob": "18a6211c458b4b3a87dbe50c5cb0dd564f33e982"
+    },
+    {
+      "path": "Previews/Fast_Walk_Run.mp4",
+      "bytes": 1644589,
+      "sha256": "9cbc9aabe1669773f19cdef232408c6ddb53d12aadcd7b553d1c3e353fa8e144",
+      "git_blob": "9f564eab94cc3e8a8cdb1d76acef2a5a6ae96d52"
+    },
+    {
+      "path": "Previews/Giant_King_Walk_Run_V2.mp4",
+      "bytes": 3212199,
+      "sha256": "f6823ce2b167c3aa090d14e5585ba77db47fc5d694f7a9ee5dea30004780017c",
+      "git_blob": "b3fed3deb890624b38252402598563ae8278c4e8"
     },
     {
       "path": "Previews/Giant_and_King_Real_Motions.mp4",
@@ -316,6 +346,12 @@
       "git_blob": "f956905da470611c7f178f2afb81f3d5172ccb94"
     },
     {
+      "path": "Previews/Ordinary_Walk_Run.mp4",
+      "bytes": 1610004,
+      "sha256": "96c116636862920a6da529c1aecdd347ae6b57f0e7bbdabedaa6a0b847086e4b",
+      "git_blob": "0479217baee150ba24ef40169699510c74863470"
+    },
+    {
       "path": "Previews/Veyrholm_Final_World_Map.jpg",
       "bytes": 334612,
       "sha256": "403710658456011cd24a63dbe5dc5e1f9553df00d0c30539e6fadb25739601d9",
@@ -329,9 +365,9 @@
     },
     {
       "path": "README.md",
-      "bytes": 3441,
-      "sha256": "1f79f962675db9fca5381d2cee0385a60437b8eed1bffdc6c6b57deaba10d53c",
-      "git_blob": "2e7cb614eccb7b730121ff9d562b27b2e2969d06"
+      "bytes": 3671,
+      "sha256": "81fd339eb6f9ac77850a5f46c31bfdbe4c291743d7ecb65ccb2f09ea3e88c39c",
+      "git_blob": "2a05dd5ced1a2d60b9706a99d721bb6c752b8748"
     }
   ]
 }
