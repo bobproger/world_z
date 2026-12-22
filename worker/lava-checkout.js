@@ -8,7 +8,7 @@
  *
  * Настройки в Cloudflare (Settings → Variables and Secrets):
  *   LAVA_API_KEY  — секрет: API-ключ Lava.top
- *   LAVA_OFFER_ID — ID оффера продукта с «Ценой по запросу через API»
+ *   LAVA_OFFER_ID — (необязательно) ID оффера, если поменяете продукт
  */
 
 // Цены должны совпадать с SHOP.items в index.html
@@ -18,6 +18,8 @@ const PRICES = {
 };
 const ALLOWED_ORIGINS = ["https://bobproger.github.io"];
 const RETURN_URL = "https://bobproger.github.io/world_z/";
+// Оффер продукта «БУРГЕР МАГАЗИН» с ценой по запросу через API
+const OFFER_ID = "e6538225-3601-4931-8ae3-d1524190def3";
 
 const cors = origin => ({
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
@@ -56,7 +58,7 @@ export default {
       headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Api-Key": env.LAVA_API_KEY },
       body: JSON.stringify({
         email,
-        offerId: env.LAVA_OFFER_ID,
+        offerId: env.LAVA_OFFER_ID || OFFER_ID,
         currency: "USD",
         amount: total,
         buyerLanguage: "RU",
