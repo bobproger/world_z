@@ -42,7 +42,9 @@ namespace Kotd.Game
         public void Apply(GameContent content, World world)
         {
             int q = Mathf.Clamp(Quality, 0, 2);
-            if (q < content.Pipelines.Length && content.Pipelines[q] != null) QualitySettings.renderPipeline = content.Pipelines[q];
+            // Уровни качества проекта идут в том же порядке и уже держат нужный ассет URP; прямое назначение — на случай, если их поменяли.
+            if (QualitySettings.names.Length == content.Pipelines.Length) QualitySettings.SetQualityLevel(q, true);
+            if (QualitySettings.renderPipeline != content.Pipelines[q]) QualitySettings.renderPipeline = content.Pipelines[q];
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = FrameRate;
             world.SetProfile(LodProfile.All[q]);

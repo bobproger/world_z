@@ -15,6 +15,8 @@ namespace Kotd.Game
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
+        /// <summary>Щепа и пыль рисуются без освещения, поэтому ночью их приглушает сам эффект. Искры светятся всегда.</summary>
+        public float Daylight = 1f;
         /// <summary>Просьба встряхнуть камеру: сила 0–1.</summary>
         public System.Action<float> Shake;
 
@@ -58,6 +60,8 @@ namespace Kotd.Game
 
         void Burst(ParticleSystem ps, Vector3 at, Vector3 push, Color color, int count, float speed, float life)
         {
+            if (ps == _debris) color *= Mathf.Lerp(0.3f, 1f, Daylight);
+            color.a = 1f;
             for (int i = 0; i < count; i++)
             {
                 var e = new ParticleSystem.EmitParams
@@ -65,7 +69,7 @@ namespace Kotd.Game
                     position = at + Random.insideUnitSphere * 0.08f,
                     velocity = push + Random.insideUnitSphere * speed + Vector3.up * speed * 0.6f,
                     startLifetime = life * Random.Range(0.6f, 1.2f),
-                    startColor = Color.Lerp(color, color * 0.6f, Random.value)
+                    startColor = Color.Lerp(color, new Color(color.r * 0.6f, color.g * 0.6f, color.b * 0.6f), Random.value)
                 };
                 ps.Emit(e, 1);
             }

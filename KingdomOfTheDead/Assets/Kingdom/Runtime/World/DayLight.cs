@@ -18,13 +18,14 @@ namespace Kotd.Game
         readonly Light _main, _heart, _lamp;
         readonly Material _sky;
         readonly Camera _camera;
+        readonly GroundGlow _heartGlow, _lampGlow;
         float _night = -1f;
 
-        public DayLight(Light main, Camera camera, Material sky, Transform parent)
+        public DayLight(Light main, Camera camera, GameContent content, GameMap map, Transform parent)
         {
             _main = main;
             _camera = camera;
-            _sky = new Material(sky);
+            _sky = new Material(content.Sky);
             RenderSettings.skybox = _sky;
             RenderSettings.sun = main;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -35,6 +36,8 @@ namespace Kotd.Game
             main.shadows = LightShadows.Soft;
             _heart = Point(parent, "Свет сердца", new Color(1f, 0.48f, 0.2f), 15f);
             _lamp = Point(parent, "Свет фонаря", new Color(1f, 0.72f, 0.38f), 9f);
+            _heartGlow = new GroundGlow(map, content.Glow, parent, "Отсвет сердца", 9f);
+            _lampGlow = new GroundGlow(map, content.Glow, parent, "Отсвет фонаря", 5.5f);
         }
 
         static Light Point(Transform parent, string name, Color color, float range)
@@ -92,16 +95,22 @@ namespace Kotd.Game
         public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, float daylight, float time)
         {
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
-            _heart.enabled = heart.HasValue;
-            if (heart.HasValue)
-            {
-                _heart.transform.position = heart.Value;
-                _heart.intensity = 3.4f * flicker * dark * Mathf.Lerp(0.45f, 1f, heartHealth);
-            }
-            _lamp.enabled = lamp.HasValue;
-            if (!lamp.HasValue) return;
-            _lamp.transform.position = lamp.Value;
-            _lamp.intensity = 2.2f * flicker * dark;
+            // Днём отсвет на земле не виден: солнце ярче огня.
+            float ground = flicker * Mathf.Lerp(1f, 0.1f, daylight), life = Mathf.Lerp(0.45f, 1f, heartHealth);
+            Fire(_heart, _heartGlow, heart, 3.4f * flicker * dark * life, new Color(0.5f, 0.33f, 0.19f) * (ground * life));
+            Fire(_lamp, _lampGlow, lamp, 2.2f * flicker * dark, new Color(0.42f, 0.33f, 0.21f) * ground);
         }
+
+        static void Fire(Light light, GroundGlow glow, Vector3? at, float intensity, Color color)
+        {
+            light.enabled = at.HasValue;
+            if (!at.HasValue) { glow.Hide(); return; }
+            light.transform.position = at.Value;
+            light.intensity = intensity;
+            glow.Show(at.Value, color);
+        }
+
+        /// <summary>Партия закрыта: её огни в меню не нужны.</summary>
+        public void Extinguish() => Fires(null, 0f, null, 1f, 0f);
     }
 }

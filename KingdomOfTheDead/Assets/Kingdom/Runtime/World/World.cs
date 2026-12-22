@@ -53,7 +53,7 @@ namespace Kotd.Game
             yield return null;
             Stream = new FieldStreamer(Map, Field.Models, Field.IndexOf);
             Near = new NearColliders(Map, Field, Stream, Root);
-            Light = new DayLight(_sun, Camera.Camera, Content.Sky, Root);
+            Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
             progress(0.9f, "Сажаю лес");
             yield return null;
@@ -79,6 +79,7 @@ namespace Kotd.Game
             Stream.Update(eye.ToMap(), Profile.MaxRange + 24f, 1);
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
+            Effects.Daylight = daylight;
             Effects.Tick(dt);
             Light.Apply(daylight, sun, Profile.Land, Time.time);
             _lampWait -= dt;

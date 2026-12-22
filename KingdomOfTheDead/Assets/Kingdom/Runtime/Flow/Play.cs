@@ -209,6 +209,7 @@ namespace Kotd.Game
             Crowd.Dispose();
             Nav.Dispose();
             World.Effects.Clear();
+            World.Light.Extinguish();
             UnityEngine.Object.Destroy(_root);
         }
     }
