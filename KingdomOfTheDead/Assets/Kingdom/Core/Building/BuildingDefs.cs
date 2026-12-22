@@ -17,6 +17,8 @@ namespace Kotd.Core
         public float MaxDrop;
         public int StorageSlots;
         public bool HasDoor;
+        /// <summary>Расстояние от центра до двери вдоль фасада.</summary>
+        public float DoorOffset;
         /// <summary>Не даёт пройти: зомби обязаны обойти или сломать.</summary>
         public bool Blocks = true;
         /// <summary>Стена ставится вплотную к соседней: короткие края могут касаться.</summary>
@@ -43,11 +45,11 @@ namespace Kotd.Core
             new BuildingDef { Type = BuildingType.Workbench, Name = "Верстак", Hint = "Топор и кирка", Width = 1.9f, Depth = 0.9f, Height = 0.95f, MaxHealth = 150,
                 Cost = Cost.Of(ItemId.Wood, 10), MaxDrop = 0.3f },
             new BuildingDef { Type = BuildingType.Hut, Name = "Хижина", Hint = "Отдых: лечит у порога", Width = 6.6f, Depth = 6.2f, Height = 5.6f, MaxHealth = 600,
-                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 0.7f, HasDoor = true },
+                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 0.7f, HasDoor = true, DoorOffset = 2.37f },
             new BuildingDef { Type = BuildingType.Farm, Name = "Ферма", Hint = "Еда каждое утро", Width = 4.8f, Depth = 3.8f, Height = 0.9f, MaxHealth = 150,
                 Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.45f, Blocks = false },
             new BuildingDef { Type = BuildingType.Storage, Name = "Амбар", Hint = "40 ячеек, участвует в стройке", Width = 6.4f, Depth = 8.6f, Height = 6.0f, MaxHealth = 700,
-                Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40, HasDoor = true },
+                Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40 },
             new BuildingDef { Type = BuildingType.Stable, Name = "Конюшня", Hint = "Для верхового коня", Width = 5.4f, Depth = 3.6f, Height = 3.1f, MaxHealth = 350,
                 Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f, Locked = "Откроется вместе с верховым конём" }
         };
@@ -82,6 +84,7 @@ namespace Kotd.Core
         }
 
         public Obb Footprint => new Obb(Position, Def.Width, Def.Depth, Yaw);
+        public Vec2 Door => Position + Vec2.FromYaw(Yaw) * Def.DoorOffset;
         public bool IsAlive => Health > 0f;
         /// <summary>Перекрывает ли проход прямо сейчас: открытые ворота пропускают всех, и зомби тоже.</summary>
         public bool BlocksPath => IsAlive && Def.Blocks && !(Def.Type == BuildingType.Gate && DoorOpen);

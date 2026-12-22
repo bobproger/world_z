@@ -4,6 +4,10 @@
     <AssemblyName>Kotd.Runtime</AssemblyName>
     <!-- Собирается как сборка игрока: код под UNITY_EDITOR проверяется в проекте Editor. -->
     <DefineConstants>$(DefineConstants);UNITY_2021_3_OR_NEWER;UNITY_ANDROID;ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+    <!-- dotnet build Runtime -p:Desktop=true проверяет ещё и ветки для редактора и компьютера. -->
+    <DefineConstants Condition="'$(Desktop)' == 'true'">$(DefineConstants);UNITY_EDITOR;UNITY_STANDALONE</DefineConstants>
+    <IntermediateOutputPath Condition="'$(Desktop)' == 'true'">$(BaseIntermediateOutputPath)desktop/</IntermediateOutputPath>
+    <OutputPath Condition="'$(Desktop)' == 'true'">$(BaseOutputPath)desktop/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/Kingdom/Runtime/**/*.cs" />

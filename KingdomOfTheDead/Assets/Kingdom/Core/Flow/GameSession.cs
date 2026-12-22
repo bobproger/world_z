@@ -98,6 +98,16 @@ namespace Kotd.Core
             Cycle.PhaseChanged += OnPhase;
         }
 
+        /// <summary>Новая партия: герой с мечом просыпается в лесу лицом к ближайшему месту для лагеря.</summary>
+        public static GameSession Begin(GameConfig config, int seed, MapData map)
+        {
+            var s = new GameSession(config, seed, map.Grid) { StartPosition = map.Start.Position };
+            s.Hero.Position = map.Start.Position;
+            s.Hero.Elevation = map.Start.Elevation;
+            s.Hero.Yaw = (map.StartLook - map.Start.Position).Yaw;
+            return s;
+        }
+
         // ---------------------------------------------------------------- время
 
         public void Tick(float dt)

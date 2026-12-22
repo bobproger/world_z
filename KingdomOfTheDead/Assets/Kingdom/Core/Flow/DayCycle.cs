@@ -62,7 +62,7 @@ namespace Kotd.Core
             }
         }
 
-        /// <summary>«Ждать ночи» у сердца и отладка: день можно только приблизить к закату, не перепрыгнуть.</summary>
+        /// <summary>Только для проверок и автопрогона: приближает закат. В обычной игре время не ускоряется.</summary>
         public void SkipTo(float timeToNight) { if (Phase == DayPhase.Day && TimeToNight > timeToNight) PhaseTime = _config.DayLength - timeToNight; }
 
         void Enter(DayPhase phase) { Phase = phase; PhaseTime = 0f; PhaseChanged?.Invoke(phase); }

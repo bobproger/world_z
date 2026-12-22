@@ -59,6 +59,10 @@ for name, (path, yaw, roll, only) in ICONS.items():
         bsdf = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
         bsdf.inputs['Roughness'].default_value = .85
         bsdf.inputs['Metallic'].default_value = 0
+        # Импортёр сам подключает альфу текстуры к прозрачности, а у комнатного атласа в ней гладкость.
+        for link in [l for l in nt.links if l.to_node == bsdf and l.to_socket.name == 'Alpha']:
+            nt.links.remove(link)
+        bsdf.inputs['Alpha'].default_value = 1
         key = m.name.split('.')[0]
         if key == 'KD_HeartGlow':
             bsdf.inputs['Base Color'].default_value = (.95, .2, .06, 1)

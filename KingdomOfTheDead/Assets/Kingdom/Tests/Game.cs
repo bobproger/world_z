@@ -8,14 +8,7 @@ namespace Kotd.Tests
     /// <summary>Быстрая подготовка партии к нужному моменту.</summary>
     static class Game
     {
-        public static GameSession New(int seed = 7, GameConfig config = null)
-        {
-            var map = TestMap.Shared;
-            var s = new GameSession(config ?? new GameConfig(), seed, map.Grid) { StartPosition = map.Start.Position };
-            s.Hero.Position = map.Start.Position;
-            s.Hero.Elevation = map.Start.Elevation;
-            return s;
-        }
+        public static GameSession New(int seed = 7, GameConfig config = null) => GameSession.Begin(config ?? new GameConfig(), seed, TestMap.Shared);
 
         public static void ToNight(GameSession s)
         {

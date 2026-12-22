@@ -57,17 +57,18 @@ namespace Kotd.Tests
         public void HudFitsEveryScreen(float width)
         {
             // Вырез камеры и скругления: безопасная область уже экрана.
-            foreach (float inset in new[] { 0f, 90f })
+            foreach (var (inset, height) in new[] { (0f, HudLayout.Height), (90f, HudLayout.Height), (90f, 1016f) })
                 foreach (var mode in new[] { HudMode.Play, HudMode.Build })
                 {
                     float w = width - inset;
                     var rects = new List<(HudSlot slot, HudRect r)>();
                     foreach (var s in HudLayout.All)
-                        if ((s.Mode & mode) != 0) rects.Add((s, s.Id == "Palette" ? HudLayout.Palette(w) : s.Resolve(w)));
+                        if ((s.Mode & mode) != 0) rects.Add((s, s.Id == "Palette" ? HudLayout.Palette(w) : s.Resolve(w, height)));
+                    if (mode == HudMode.Build) rects.Add((new HudSlot("PaletteInfo", HudCorner.Bottom, 0, 0, 0, 0, HudMode.Build, false, false), HudLayout.PaletteInfo(w)));
                     foreach (var (s, r) in rects)
                     {
                         Assert.That(r.X, Is.GreaterThanOrEqualTo(0), s.Id); Assert.That(r.Y, Is.GreaterThanOrEqualTo(0), s.Id);
-                        Assert.That(r.Right, Is.LessThanOrEqualTo(w), s.Id); Assert.That(r.Top, Is.LessThanOrEqualTo(HudLayout.Height), s.Id);
+                        Assert.That(r.Right, Is.LessThanOrEqualTo(w), s.Id); Assert.That(r.Top, Is.LessThanOrEqualTo(height), s.Id);
                         if (s.Touch) Assert.That(Math.Min(r.W, r.H), Is.GreaterThanOrEqualTo(HudLayout.MinTouch), s.Id);
                     }
                     for (int i = 0; i < rects.Count; i++)
@@ -75,7 +76,7 @@ namespace Kotd.Tests
                         {
                             var (a, ra) = rects[i]; var (b, rb) = rects[k];
                             float gap = Gap(a, ra, b, rb);
-                            Assert.That(gap, Is.GreaterThanOrEqualTo(a.Touch && b.Touch ? 8f : 0f), $"{a.Id} и {b.Id}, ширина {w}, режим {mode}");
+                            Assert.That(gap, Is.GreaterThanOrEqualTo(a.Touch && b.Touch ? 8f : 0f), $"{a.Id} и {b.Id}, экран {w}×{height}, режим {mode}");
                         }
                 }
         }
@@ -141,6 +142,16 @@ namespace Kotd.Tests
             Assert.AreEqual("Закрыть", act.Find(s).Verb);
             act.Use(s, act.Find(s));
             Assert.IsFalse(s.Opened.Contains(house.Id));
+            // Изнутри закрытого дома дверь тоже открывается, хотя створка закрывает вид наружу: герой не окажется в ловушке.
+            foreach (var h in map.Village)
+            {
+                if (!Interactor.HasDoor(h.Model)) continue;
+                var outside = (h.Entry - h.Position).Normalized;
+                s.Hero.Position = h.Door - outside * 0.6f; s.Hero.Elevation = h.Elevation; s.Hero.Yaw = outside.Yaw;
+                Assert.AreEqual(h, act.Find(s, (p, y) => false).House, h.Id);
+                s.Hero.Position = h.Entry + outside * 0.2f; s.Hero.Yaw = (outside * -1f).Yaw;
+                Assert.AreEqual(h, act.Find(s, (p, y) => false).House, h.Id + " снаружи");
+            }
 
             var heart = Game.Heart(s, map);
             s.Hero.Position = heart.Position + new Vec2(0, 2.6f); s.Hero.Elevation = heart.Elevation; s.Hero.Yaw = 180;

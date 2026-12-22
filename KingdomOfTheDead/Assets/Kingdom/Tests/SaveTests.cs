@@ -137,5 +137,69 @@ namespace Kotd.Tests
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = old; }
         }
+
+        [Test]
+        public void LateBackgroundWriteNeverReplacesNewerSave()
+        {
+            var map = TestMap.Shared;
+            var desk = new SaveDesk(_dir, new GameConfig(), map.Grid);
+            var s = Game.New(3);
+            for (int i = 1; i <= 20; i++)
+            {
+                s.Bag.Add(ItemId.Gold, 1);
+                var late = desk.SaveLater(s);
+                s.Bag.Add(ItemId.Gold, 1);
+                Assert.IsTrue(desk.Save(s, out string problem), problem);
+                late.Wait();
+                Assert.IsTrue(desk.Load(out var r, out problem), problem);
+                Assert.AreEqual(i * 2, r.Bag.Count(ItemId.Gold), "на диске осталось последнее состояние");
+            }
+        }
+
+        [Test]
+        public void DefeatReturnsToEveningAndDropsPendingSaves()
+        {
+            var map = TestMap.Shared;
+            var desk = new SaveDesk(_dir, new GameConfig(), map.Grid);
+            Assert.IsFalse(desk.Load(out _, out string problem));
+            Assert.IsNull(problem, "нет сохранения — это не ошибка");
+            Assert.IsFalse(desk.ReturnToEvening());
+
+            var s = Game.New(3);
+            var heart = Game.Heart(s, map);
+            desk.SaveEvening(s).Wait();
+            Game.ToNight(s);
+            s.DamageBuilding(heart, heart.Health - 1);
+            var pending = desk.SaveLater(s);
+            s.DamageBuilding(heart, 10);
+            Assert.AreEqual(SessionStatus.Defeat, s.Status);
+            Assert.IsTrue(desk.ReturnToEvening());
+            pending.Wait();
+            Assert.IsTrue(desk.Load(out var r, out _));
+            Assert.AreEqual(SessionStatus.Playing, r.Status);
+            Assert.AreEqual(DayPhase.Day, r.Cycle.Phase);
+            Assert.AreEqual(heart.Def.MaxHealth, r.Heart.Health);
+            desk.Clear();
+            Assert.IsFalse(desk.Exists);
+        }
+
+        [Test]
+        public void UnreadableSaveFallsBackAndNeverThrows()
+        {
+            var map = TestMap.Shared;
+            var desk = new SaveDesk(_dir, new GameConfig(), map.Grid);
+            var s = Game.New(3);
+            desk.Save(s, out _);
+            s.Bag.Add(ItemId.Gold, 5);
+            desk.Save(s, out _);
+            var raw = new SaveStore(_dir);
+            // Контрольная сумма верна, а содержимое непонятно: такое бывает у файла из другой версии.
+            raw.Write("{\"version\":1,\"buildings\":[{\"type\":77}]}");
+            Assert.IsTrue(desk.Load(out var r, out _), "взята предыдущая копия");
+            Assert.AreEqual(5, r.Bag.Count(ItemId.Gold));
+            raw.Write("[]");
+            Assert.IsFalse(desk.Load(out _, out string problem));
+            Assert.IsNotEmpty(problem);
+        }
     }
 }

@@ -51,6 +51,8 @@ namespace Kotd.Core
             new HudSlot("Objective", HudCorner.TopLeft, 290, 188, 520, 60, HudMode.Both, false, false),
             new HudSlot("Cycle", HudCorner.Top, 0, 64, 380, 88, HudMode.Both, false, false),
             new HudSlot("HeartBar", HudCorner.Top, 0, 134, 320, 34, HudMode.Both, false, false),
+            new HudSlot("Toasts", HudCorner.Top, 0, 320, 660, 170, HudMode.Both, false, false),
+            new HudSlot("Gains", HudCorner.BottomLeft, 177, 610, 306, 270, HudMode.Both, false, false),
             new HudSlot("Pause", HudCorner.TopRight, 90, 84, 120, 120, HudMode.Both),
             new HudSlot("Bag", HudCorner.TopRight, 226, 84, 120, 120, HudMode.Play),
             new HudSlot("Map", HudCorner.TopRight, 362, 84, 120, 120, HudMode.Play),
@@ -62,6 +64,7 @@ namespace Kotd.Core
             new HudSlot("Build", HudCorner.BottomRight, 104, 580, 132, 132, HudMode.Play),
             new HudSlot("Heal", HudCorner.BottomRight, 270, 540, 124, 124, HudMode.Play),
             new HudSlot("Interact", HudCorner.BottomRight, 566, 356, 152, 152, HudMode.Play),
+            new HudSlot("Prompt", HudCorner.BottomRight, 566, 466, 360, 48, HudMode.Play, false, false),
             new HudSlot("Repair", HudCorner.BottomRight, 604, 176, 124, 124, HudMode.Play),
 
             new HudSlot("Confirm", HudCorner.BottomRight, 170, 380, 196, 196, HudMode.Build),
@@ -80,6 +83,8 @@ namespace Kotd.Core
 
         /// <summary>Лента построек занимает всё место между джойстиком и правым краем, какой бы ширины ни был экран.</summary>
         public static HudRect Palette(float width) => new HudRect(480f, 22f, width - 480f - Margin, 190f);
+        /// <summary>Строка с названием, ценой и причиной отказа над лентой построек.</summary>
+        public static HudRect PaletteInfo(float width) => new HudRect(480f, 220f, width - 480f - 620f, 96f);
     }
 
     /// <summary>Имена картинок в атласе UI_Atlas.</summary>

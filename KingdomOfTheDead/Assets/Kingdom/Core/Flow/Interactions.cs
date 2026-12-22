@@ -52,13 +52,14 @@ namespace Kotd.Core
             if (!s.Hero.Alive) return best;
             var hero = s.Hero.Position;
 
-            void Consider(in Interaction i, float distance, float reach, float bias)
+            // Сама дверь или постройка — преграда для взгляда, поэтому прямая видимость нужна только предметам.
+            void Consider(in Interaction i, float distance, float reach, float bias, bool item = true)
             {
                 if (distance > reach || MathF.Abs(i.Elevation - s.Hero.Elevation) > 1.9f) return;
                 float turn = distance < 0.4f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (i.Position - hero).Yaw)) / 180f;
                 float score = distance / reach + turn * 0.8f + bias;
                 if (score >= bestScore) return;
-                if (sight != null && !sight(i.Position, i.Elevation)) return;
+                if (item && sight != null && !sight(i.Position, i.Elevation)) return;
                 bestScore = score;
                 best = i;
             }
@@ -82,7 +83,7 @@ namespace Kotd.Core
 
             foreach (var h in _map.Village)
                 if (HasDoor(h.Model))
-                    Consider(new Interaction(InteractionKind.Door, "Дверь", s.Opened.Contains(h.Id) ? "Закрыть" : "Открыть", h.Entry, h.Elevation, house: h), Vec2.Distance(h.Entry, hero), 1.9f, 0.1f);
+                    Consider(new Interaction(InteractionKind.Door, "Дверь", s.Opened.Contains(h.Id) ? "Закрыть" : "Открыть", h.Door, h.Elevation, house: h), Vec2.Distance(h.Door, hero), 1.75f, 0.1f, false);
 
             foreach (var b in s.Buildings)
             {
@@ -92,14 +93,16 @@ namespace Kotd.Core
                 var at = b.Footprint.Closest(hero);
                 switch (b.Def.Type)
                 {
-                    case BuildingType.Gate: case BuildingType.Hut:
-                        Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f); break;
+                    case BuildingType.Hut: case BuildingType.Gate:
+                        // У ворот дверь во всю ширину, у хижины — посередине фасада, и открыть её можно с обеих сторон.
+                        if (b.Def.Type == BuildingType.Hut) { at = b.Door; d = Vec2.Distance(at, hero); }
+                        Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
                     case BuildingType.Chest: case BuildingType.Storage:
-                        Consider(new Interaction(InteractionKind.Storage, b.Def.Name, "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f); break;
+                        Consider(new Interaction(InteractionKind.Storage, b.Def.Name, "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Workbench:
-                        Consider(new Interaction(InteractionKind.Craft, b.Def.Name, "Работать", at, b.Elevation, building: b), d, 1.6f, 0f); break;
+                        Consider(new Interaction(InteractionKind.Craft, b.Def.Name, "Работать", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Heart:
-                        Consider(new Interaction(InteractionKind.Heart, b.Def.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f); break;
+                        Consider(new Interaction(InteractionKind.Heart, b.Def.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f, false); break;
                 }
             }
 
