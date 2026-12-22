@@ -82,6 +82,9 @@ main h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 28p
 .foot { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .total { display: flex; justify-content: space-between; font-size: 22px; font-weight: 800; margin-bottom: 12px; }
 .pay { width: 100%; min-height: 56px; border-radius: 28px; background: var(--red); color: #fff; font-weight: 700; font-size: 18px; }
+#email { width: 100%; height: 52px; margin-bottom: 12px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg2); font: inherit; font-size: 17px; color: var(--ink); outline: none; }
+#email:focus { border-color: var(--red); }
+#email[hidden] { display: none; }
 .hint { color: var(--ink2); font-size: 14px; margin-top: 10px; text-align: center; }
 .empty { padding: 40px 20px; text-align: center; color: var(--ink2); }
 
@@ -133,6 +136,7 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
     <div class="lines" id="lines"></div>
     <div class="foot">
       <div class="total"><span>Итого</span><span id="total">$0</span></div>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="Email для чека" aria-label="Email для чека" />
       <button class="pay" id="pay">Оплатить</button>
       <p class="hint" id="hint"></p>
     </div>
@@ -144,12 +148,13 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
 <script>
 /* ===== НАСТРОЙКИ МАГАЗИНА =====
    price  — цена в $.
-   payUrl — продукт Lava.top: открывается, если в корзине ровно 1 штука.
-   donateUrl — донат-ссылка Lava.top: для корзины из нескольких штук,
-               покупатель вводит итоговую сумму сам. */
+   payUrl — продукт Lava.top (запасной вариант для 1 штуки).
+   checkoutApi — адрес Cloudflare Worker (worker/lava-checkout.js):
+                 создаёт счёт Lava.top ровно на сумму корзины.
+   Если меняете цены, поменяйте их и в worker/lava-checkout.js. */
 const SHOP = {
   currency: "$",
-  donateUrl: "",
+  checkoutApi: "",
   items: [
     { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "burger" },
     { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "cheese" },
@@ -293,16 +298,39 @@ const SHOP = {
 
   // ---- Оплата ----
   const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t.tm); t.tm = setTimeout(() => t.classList.remove("show"), 3500); };
-  const orderText = () => Object.entries(cart).map(([id, q]) => `${byId[id].name} × ${q}`).join(", ") + `. Итого ${money(sum())}`;
   const pay = async () => {
     const ids = Object.keys(cart);
-    // Ровно 1 штука — сразу на страницу продукта
-    if (count() === 1 && byId[ids[0]].payUrl) { window.open(byId[ids[0]].payUrl, "_blank", "noopener"); return; }
-    if (!SHOP.donateUrl) { toast("Оплата корзины из нескольких позиций пока не подключена"); return; }
-    try { await navigator.clipboard.writeText(orderText()); } catch (e) {}
-    $("#hint").textContent = `На странице оплаты выберите «Другая сумма» и укажите ${money(sum())}. Состав заказа скопирован: вставьте его в комментарий.`;
-    window.open(SHOP.donateUrl, "_blank", "noopener");
+    if (!SHOP.checkoutApi) {
+      // Пока сервер оплаты не подключён: 1 штука — сразу на страницу продукта
+      if (count() === 1 && byId[ids[0]].payUrl) { window.open(byId[ids[0]].payUrl, "_blank", "noopener"); return; }
+      toast("Оплата корзины из нескольких позиций пока не подключена"); return;
+    }
+    const emailEl = $("#email");
+    const email = emailEl.value.trim();
+    if (!emailEl.checkValidity() || !email) { emailEl.focus(); toast("Укажите email: на него придёт чек"); return; }
+    const btn = $("#pay");
+    btn.disabled = true; btn.textContent = "Создаём платёж…";
+    try {
+      const r = await fetch(SHOP.checkoutApi, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, items: cart }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.paymentUrl) throw new Error(d.error || "Не удалось создать платёж");
+      window.location.href = d.paymentUrl;
+    } catch (e) {
+      toast(e.message || "Не удалось создать платёж. Попробуйте ещё раз.");
+      btn.disabled = false; btn.textContent = "Оплатить";
+    }
   };
+
+  // Возврат после успешной оплаты
+  if (new URLSearchParams(location.search).get("paid") === "1") {
+    cart = {}; save();
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => toast("Спасибо! Оплата прошла."), 300);
+  }
+  if (!SHOP.checkoutApi) $("#email").hidden = true;
 
   $("#year").textContent = new Date().getFullYear();
   drawChips(); drawMenu(); update();
