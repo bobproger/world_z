@@ -1,0 +1,96 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Kotd.EditorTools
+{
+    /// <summary>
+    /// Настройки импорта по папкам. Без них Unity переставит корни моделей, посчитает лишние данные
+    /// и примет линейные карты за цветные, поэтому правила живут в коде, а не в чьей-то памяти.
+    /// </summary>
+    sealed class ImportRules : AssetPostprocessor
+    {
+        /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
+        public override uint GetVersion() => 1;
+
+        static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
+        static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/");
+
+        // ---------------------------------------------------------------- модели
+
+        void OnPreprocessModel()
+        {
+            if (!Ours(assetPath)) return;
+            var m = (ModelImporter)assetImporter;
+            bool character = IsCharacter(assetPath);
+            m.globalScale = 1f;
+            m.useFileScale = true;
+            // Корень всегда свой: иначе пути костей в файлах анимаций и в модели героя разойдутся.
+            m.preserveHierarchy = true;
+            m.materialImportMode = ModelImporterMaterialImportMode.None;
+            m.importBlendShapes = m.importVisibility = m.importCameras = m.importLights = false;
+            m.meshCompression = ModelImporterMeshCompression.Off;
+            m.generateSecondaryUV = m.addCollider = m.swapUVChannels = m.optimizeGameObjects = false;
+            m.isReadable = !character;
+            m.importNormals = ModelImporterNormals.Import;
+            m.importTangents = character || assetPath == Paths.Terrain ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
+            m.importAnimation = character;
+            m.animationType = character ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+            if (!character) return;
+            m.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            m.animationCompression = ModelImporterAnimationCompression.Optimal;
+            m.animationRotationError = 0.25f;
+            m.animationPositionError = 0.25f;
+        }
+
+        void OnPreprocessAnimation()
+        {
+            if (!IsCharacter(assetPath)) return;
+            var m = (ModelImporter)assetImporter;
+            var clips = m.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                c.name = ClipName(assetPath, c.name, clips.Length == 1);
+                c.loopTime = Loops(c.name);
+            }
+            if (clips.Length > 0) m.clipAnimations = clips;
+        }
+
+        /// <summary>У героя клип назван по файлу, у зомби — по записи внутри FBX: «Zombie_Rig|Walk» становится «Walk».</summary>
+        internal static string ClipName(string path, string take, bool single)
+        {
+            if (single && path.Contains("/Animations/")) return System.IO.Path.GetFileNameWithoutExtension(path).Replace("_InPlace", "");
+            return take.Substring(take.LastIndexOf('|') + 1);
+        }
+
+        static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Jog" || clip == "Run" || clip == "Sprint";
+
+        // ---------------------------------------------------------------- картинки
+
+        void OnPreprocessTexture()
+        {
+            if (!Ours(assetPath)) return;
+            var t = (TextureImporter)assetImporter;
+            string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
+            bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+            t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            t.sRGBTexture = !data;
+            t.npotScale = TextureImporterNPOTScale.None;
+            t.mipmapEnabled = !ui && !sky;
+            t.alphaSource = TextureImporterAlphaSource.FromInput;
+            t.alphaIsTransparency = ui || name == "VH_Dried_Stains";
+            t.wrapMode = ui || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            // У панорамы неба края по горизонтали сходятся, а полюса — нет.
+            if (sky) t.wrapModeV = TextureWrapMode.Clamp;
+            bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || name.EndsWith("Road_Detail");
+            t.filterMode = ground ? FilterMode.Trilinear : FilterMode.Bilinear;
+            t.anisoLevel = ground ? 4 : 1;
+
+            // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
+            bool character = IsCharacter(assetPath);
+            var format = character && !normal ? TextureImporterFormat.ASTC_6x6 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
+        }
+    }
+}

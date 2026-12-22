@@ -25,6 +25,10 @@ crashlytics-build.properties
 .idea/
 .vscode/
 
+# Выпеченные модели, материалы, ассеты URP и сцена: их собирает меню Kingdom → 1. Собрать проект
+/Assets/Kingdom/Generated/
+/Assets/Kingdom/Generated.meta
+
 # Проекты для проверки вне редактора нужны в репозитории
 !/Tools/verify/**/*.csproj
 /Tools/verify/.build/

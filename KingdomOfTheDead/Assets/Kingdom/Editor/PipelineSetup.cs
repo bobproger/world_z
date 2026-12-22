@@ -1,0 +1,121 @@
+using System;
+using Kotd.Core;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Kotd.EditorTools
+{
+    /// <summary>
+    /// Три ассета URP под низкое, среднее и высокое качество. Набор возможностей у них один и тот же, отличаются только числа:
+    /// иначе Unity собрала бы втрое больше вариантов шейдеров, а при смене качества объекты могли бы стать розовыми.
+    /// </summary>
+    static class PipelineSetup
+    {
+        const string PackagePath = "Packages/com.unity.render-pipelines.universal";
+        static readonly string[] FileNames = { "Low", "Medium", "High" };
+        static readonly int[] Samples = { 1, 2, 4 };
+
+        public static RenderPipelineAsset[] Create(Report report)
+        {
+            Assets.Folder(Paths.Pipelines);
+            var renderer = LoadOrCreate(Paths.Pipelines + "Renderer.asset", ScriptableObject.CreateInstance<UniversalRendererData>);
+            // Без постобработки: стиль держится на цвете света и тумана, а телефону это бесплатно.
+            Apply(renderer, report, ("m_RenderingMode", 0), ("m_IntermediateTextureMode", 0));
+            Reload(renderer, report);
+
+            var list = new RenderPipelineAsset[LodProfile.All.Length];
+            for (int i = 0; i < list.Length; i++)
+            {
+                var p = LodProfile.All[i];
+                var asset = LoadOrCreate(Paths.Pipelines + FileNames[i] + ".asset", () => UniversalRenderPipelineAsset.Create(renderer));
+                Apply(asset, report,
+                    ("m_RequireDepthTexture", false), ("m_RequireOpaqueTexture", false), ("m_SupportsHDR", false),
+                    ("m_MSAA", Samples[i]), ("m_RenderScale", p.RenderScale),
+                    ("m_MainLightRenderingMode", 1), ("m_MainLightShadowsSupported", true), ("m_MainLightShadowmapResolution", p.ShadowMap),
+                    // Шейдеры рельефа, дорог и фундаментов комплекта умеют дополнительный свет только по вершинам (значение 2).
+                    ("m_AdditionalLightsRenderingMode", 2), ("m_AdditionalLightsPerObjectLimit", 2), ("m_AdditionalLightShadowsSupported", false),
+                    ("m_ShadowDistance", p.ShadowDistance), ("m_ShadowCascadeCount", 2), ("m_Cascade2Split", 0.3f),
+                    ("m_SoftShadowsSupported", true), ("m_SoftShadowQuality", 1),
+                    ("m_ReflectionProbeBlending", false), ("m_ReflectionProbeBoxProjection", false), ("m_SupportsLightLayers", false), ("m_SupportsLightCookies", false),
+                    ("m_UseSRPBatcher", true), ("m_SupportsDynamicBatching", false));
+                list[i] = asset;
+            }
+            Quality(list, report);
+            report.Line("качество: " + string.Join(", ", Array.ConvertAll(LodProfile.All, p => $"{p.Name} ×{p.RenderScale:0.0}")));
+            return list;
+        }
+
+        static T LoadOrCreate<T>(string path, Func<T> create) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = create();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        /// <summary>Пишет поля по именам: часть настроек URP не имеет открытых свойств. Пропавшее имя видно в отчёте, а не молчит.</summary>
+        static void Apply(ScriptableObject target, Report report, params (string Name, object Value)[] fields)
+        {
+            var so = new SerializedObject(target);
+            foreach (var f in fields)
+            {
+                var p = so.FindProperty(f.Name);
+                if (p == null) { report.Warn($"URP: у {target.GetType().Name} нет поля {f.Name}, осталось значение по умолчанию"); continue; }
+                switch (f.Value)
+                {
+                    case bool b: p.boolValue = b; break;
+                    case float x: p.floatValue = x; break;
+                    case int n: p.intValue = n; break;
+                }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+        }
+
+        /// <summary>Подтягивает служебные шейдеры URP в созданный из кода рендерер — то же делает меню Create. Класс ищется по имени: в разных версиях он менялся.</summary>
+        static void Reload(ScriptableObject target, Report report)
+        {
+            var type = typeof(RenderPipelineManager).Assembly.GetType("UnityEngine.Rendering.ResourceReloader") ?? Type.GetType("UnityEngine.Rendering.ResourceReloader, Unity.RenderPipelines.Core.Runtime");
+            var method = type?.GetMethod("ReloadAllNullIn", new[] { typeof(object), typeof(string) });
+            if (method == null) { report.Line("URP сам подгружает свои ресурсы (ResourceReloader не найден)"); return; }
+            method.Invoke(null, new object[] { target, PackagePath });
+            EditorUtility.SetDirty(target);
+        }
+
+        /// <summary>Уровни качества проекта: по ним сборка понимает, какие ассеты URP и варианты шейдеров нужны.</summary>
+        static void Quality(RenderPipelineAsset[] pipelines, Report report)
+        {
+            GraphicsSettings.defaultRenderPipeline = pipelines[1];
+            var settings = ProjectSetup.Singleton("ProjectSettings/QualitySettings.asset");
+            var levels = settings?.FindProperty("m_QualitySettings");
+            if (levels == null) { report.Fail("Не читаются настройки качества"); return; }
+            levels.arraySize = pipelines.Length;
+            for (int i = 0; i < pipelines.Length; i++)
+            {
+                var level = levels.GetArrayElementAtIndex(i);
+                void Set(string name, Action<SerializedProperty> write) { var p = level.FindPropertyRelative(name); if (p != null) write(p); else report.Warn("В уровне качества нет поля " + name); }
+                Set("name", p => p.stringValue = LodProfile.All[i].Name);
+                Set("customRenderPipeline", p => p.objectReferenceValue = pipelines[i]);
+                Set("vSyncCount", p => p.intValue = 0);
+                Set("anisotropicTextures", p => p.intValue = 1);
+                Set("realtimeReflectionProbes", p => p.boolValue = false);
+                Set("streamingMipmapsActive", p => p.boolValue = false);
+                Set("skinWeights", p => p.intValue = i == 0 ? 2 : 4);
+                Set("lodBias", p => p.floatValue = 1f);
+                Set("excludedTargetPlatforms", p => p.arraySize = 0);
+            }
+            var defaults = settings.FindProperty("m_PerPlatformDefaultQuality");
+            for (int i = 0; defaults != null && i < defaults.arraySize; i++)
+            {
+                var pair = defaults.GetArrayElementAtIndex(i);
+                var value = pair.FindPropertyRelative("second");
+                if (value != null) value.intValue = pair.FindPropertyRelative("first").stringValue == "Android" || pair.FindPropertyRelative("first").stringValue == "iPhone" ? 1 : 2;
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            QualitySettings.SetQualityLevel(2, true);
+        }
+    }
+}

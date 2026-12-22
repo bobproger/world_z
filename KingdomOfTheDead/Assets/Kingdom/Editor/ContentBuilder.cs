@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Kotd.Core;
+using Kotd.Game;
+using UnityEditor;
+using UnityEngine;
+
+namespace Kotd.EditorTools
+{
+    /// <summary>
+    /// Собирает GameContent: карту, модели, персонажей, материалы и интерфейс. Модели комплекта не меняются,
+    /// их копии в игровых осях лежат в папке Generated.
+    /// </summary>
+    sealed class ContentBuilder
+    {
+        readonly Report _report;
+        readonly MeshBaker _baker;
+        readonly MaterialKit _materials;
+        readonly Dictionary<string, List<MeshBaker.Node>> _files = new Dictionary<string, List<MeshBaker.Node>>();
+        readonly Dictionary<string, Mesh> _meshes = new Dictionary<string, Mesh>();
+
+        public ContentBuilder(Report report, MeshBaker baker, MaterialKit materials) { _report = report; _baker = baker; _materials = materials; }
+
+        public void Fill(GameContent c)
+        {
+            _report.Progress("Рельеф, вода и дороги", 0.2f);
+            c.Ground = Ground();
+            _report.Progress("Лес, камни и предметы", 0.35f);
+            c.Models = Models();
+            _report.Progress("Дома и постройки", 0.6f);
+            c.Houses = Houses();
+            c.Buildings = Buildings();
+            _report.Progress("Герой и зомби", 0.7f);
+            var characters = new CharacterBuilder(_report, _materials);
+            c.Hero = characters.Hero();
+            c.Zombies = characters.Zombies();
+            _report.Progress("Карта и интерфейс", 0.8f);
+            MapFiles(c);
+            Interface(c);
+            c.GhostGood = _materials.GhostGood;
+            c.GhostBad = _materials.GhostBad;
+            c.Sky = _materials.Sky;
+            c.Particle = _materials.Particle;
+            c.Line = _materials.Line;
+            c.Glow = _materials.Glow;
+            c.Stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
+            _report.Line($"кусков земли {c.Ground.Length}, моделей {c.Models.Length}, домов {c.Houses.Length}, построек {c.Buildings.Length}, файлов карты {c.MapNames.Length}");
+            if (_baker.Turned.Count > 0) _report.Line("вывернутые грани исправлены: " + string.Join(", ", _baker.Turned));
+        }
+
+        // ---------------------------------------------------------------- земля
+
+        GroundPart[] Ground()
+        {
+            var parts = new List<GroundPart>();
+            foreach (string file in new[] { Paths.Terrain, Paths.Roads })
+                foreach (var node in _baker.Read(file))
+                {
+                    var kind = node.Name.StartsWith("VH_Land_") ? GroundKind.Land : node.Name.StartsWith("VH_Ocean") ? GroundKind.Ocean
+                        : node.Name.StartsWith("VH_Stream") ? GroundKind.Stream : node.Name.StartsWith("VH5_ROAD_") ? GroundKind.Road : GroundKind.Foundation;
+                    var material = kind == GroundKind.Land ? _materials.Terrain : kind == GroundKind.Ocean ? _materials.Ocean
+                        : kind == GroundKind.Stream ? _materials.Stream : kind == GroundKind.Road ? _materials.Roads : _materials.Foundations;
+                    // Рельеф остаётся в мировых метрах, как просит документация: без перецентровки.
+                    parts.Add(new GroundPart { Name = node.Name, Kind = kind, Mesh = _baker.Bake(node.Name, Vector3.zero, true, node), Material = material });
+                }
+            return parts.ToArray();
+        }
+
+        // ---------------------------------------------------------------- модели
+
+        ModelEntry[] Models()
+        {
+            var list = new List<ModelEntry>();
+            foreach (string folder in Directory.GetDirectories(Paths.Map + "Trees"))
+            {
+                string name = Path.GetFileName(folder);
+                if (name != "Textures") list.Add(Tree(name));
+            }
+            foreach (string f in Assets.Files(Paths.Map + "Nature/FBX", ".fbx"))
+            {
+                string name = Path.GetFileNameWithoutExtension(f);
+                list.Add(Simple(name, name.Substring(0, name.IndexOf('_')), _materials.Field, f));
+            }
+            foreach (string f in Assets.Files(Paths.Map + "Shrubs/FBX", "_LOD0.fbx"))
+                list.Add(Simple(Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), "shrub", _materials.Undergrowth, f, f.Replace("_LOD0", "_LOD1"), f.Replace("_LOD0", "_LOD2")));
+            foreach (string f in Assets.Files(Paths.Map + "SettlementProps/FBX", ".fbx"))
+            {
+                string name = Path.GetFileNameWithoutExtension(f);
+                list.Add(Simple(name, "prop", name.StartsWith("Wildflowers") ? _materials.SettlementLeaves : _materials.Settlement, f));
+            }
+            foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
+            foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
+            foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));
+            return list.ToArray();
+        }
+
+        ModelEntry Tree(string name)
+        {
+            var files = new string[3];
+            for (int i = 0; i < 3; i++) files[i] = $"{Paths.Map}Trees/{name}/{name}_LOD{i}.fbx";
+            // Верх падает вокруг места реза: его начало координат в комплекте уже стоит на срезе.
+            var fell = Part(name, "Fell", _materials.Forest, "_Fell", true, files);
+            var stump = Part(name, "Stump", _materials.Forest, "_Stump", false, files);
+            var whole = new ModelPart { Role = "Whole", Material = _materials.Forest, Lods = new Mesh[3] };
+            for (int i = 0; i < 3; i++) whole.Lods[i] = Mesh($"{name}_Whole_LOD{i}", Vector3.zero, Nodes(files[i]).ToArray());
+            return Finish(name, "tree", whole, fell, stump);
+        }
+
+        /// <summary>Модель из одного файла на уровень детализации: тело и, если есть, крышка на своём шарнире.</summary>
+        ModelEntry Simple(string name, string category, Material material, params string[] files)
+        {
+            var parts = new List<ModelPart> { Part(name, "Body", material, null, false, files) };
+            if (Has(files[0], "Lid")) parts.Add(Part(name, "Lid", material, "Lid", true, files[0]));
+            return Finish(name, category, parts.ToArray());
+        }
+
+        ModelEntry[] Houses()
+        {
+            var list = new List<ModelEntry>();
+            foreach (string folder in Directory.GetDirectories(Paths.Map + "Buildings"))
+            {
+                string name = Path.GetFileName(folder);
+                if (name != "Textures") list.Add(House(name, name));
+            }
+            return list.ToArray();
+        }
+
+        ModelEntry House(string name, string model)
+        {
+            string near = $"{Paths.Map}Buildings/{model}/{model}_LOD0.fbx", far = near.Replace("_LOD0", "_LOD1");
+            var parts = new List<ModelPart> { Part(model, "Body", _materials.Heritage, "_Structure", false, near, far) };
+            if (Has(near, "_Door"))
+            {
+                var door = Part(model, "Door", _materials.Heritage, "_Door", true, near, far);
+                // В комплекте двери стоят распахнутыми внутрь.
+                door.Shut = 90f;
+                door.Open = 0f;
+                parts.Add(door);
+            }
+            return Finish(name, "house", parts.ToArray());
+        }
+
+        ModelEntry[] Buildings()
+        {
+            var list = new List<ModelEntry>();
+            foreach (var def in BuildingDef.All)
+            {
+                string name = def.Type.ToString();
+                switch (def.Type)
+                {
+                    case BuildingType.Hut: list.Add(House(name, "HearthCottage")); break;
+                    case BuildingType.Storage: list.Add(House(name, "ProvisionBarn")); break;
+                    case BuildingType.Fence: list.Add(Borrowed(name, "Fence_01", "SettlementProps", _materials.Settlement)); break;
+                    case BuildingType.Chest: list.Add(Borrowed(name, "Chest_01", "SettlementProps", _materials.Settlement)); break;
+                    case BuildingType.Workbench: list.Add(Borrowed(name, "Bench_Joiner", "InteriorFurniture", _materials.Indoor)); break;
+                    case BuildingType.Heart: list.Add(Own(name, "KD_Heart", ("Glow", "_Crystal", _materials.HeartGlow))); break;
+                    case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
+                    case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
+                    case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
+                    case BuildingType.Tower: list.Add(Own(name, "KD_Watchtower")); break;
+                    case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
+                    case BuildingType.Gate:
+                        var gate = Own(name, "KD_Palisade_Gate", ("Door", "_Leaf", _materials.Heritage));
+                        // Створка ворот смоделирована закрытой и открывается внутрь двора.
+                        gate.Part("Door").Open = -100f;
+                        list.Add(gate);
+                        break;
+                    default: _report.Fail("Для постройки нет модели: " + def.Name); break;
+                }
+            }
+            return list.ToArray();
+        }
+
+        ModelEntry Borrowed(string name, string model, string folder, Material material) => Rename(name, Simple(model, "building", material, $"{Paths.Map}{folder}/FBX/{model}.fbx"));
+
+        ModelEntry Own(string name, string model, params (string Role, string Node, Material Material)[] extra)
+        {
+            string file = $"{Paths.Structures}{model}.fbx";
+            var parts = new List<ModelPart> { Part(model, "Body", _materials.Heritage, "_Body", false, file) };
+            foreach (var e in extra) parts.Add(Part(model, e.Role, e.Material, e.Node, true, file));
+            return Finish(name, "building", parts.ToArray());
+        }
+
+        static ModelEntry Rename(string name, ModelEntry e) { e.Name = name; return e; }
+
+        // ---------------------------------------------------------------- части
+
+        List<MeshBaker.Node> Nodes(string file)
+        {
+            if (!_files.TryGetValue(file, out var nodes)) _files[file] = nodes = _baker.Read(file);
+            return nodes;
+        }
+
+        bool Has(string file, string node) => Nodes(file).Exists(n => n.Name.Contains(node));
+
+        /// <summary>node == null — всё, кроме крышки. ownPivot оставляет начало координат на шарнире или срезе.</summary>
+        ModelPart Part(string model, string role, Material material, string node, bool ownPivot, params string[] files)
+        {
+            var part = new ModelPart { Role = role, Material = material, Lods = new Mesh[files.Length] };
+            for (int i = 0; i < files.Length; i++)
+            {
+                var nodes = Nodes(files[i]).FindAll(n => node == null ? !n.Name.Contains("Lid") : n.Name.Contains(node));
+                if (nodes.Count == 0) { _report.Fail($"В {files[i]} нет части {node}"); continue; }
+                if (i == 0 && ownPivot) part.Pivot = nodes[0].Origin;
+                part.Lods[i] = Mesh($"{model}_{role}_LOD{i}", part.Pivot, nodes.ToArray());
+            }
+            return part;
+        }
+
+        /// <summary>Хижина и дом, сундук и сундук деревни берут одну и ту же сетку.</summary>
+        Mesh Mesh(string name, Vector3 pivot, MeshBaker.Node[] nodes)
+        {
+            if (!_meshes.TryGetValue(name, out var mesh)) _meshes[name] = mesh = _baker.Bake(name, pivot, false, nodes);
+            return mesh;
+        }
+
+        static ModelEntry Finish(string name, string category, params ModelPart[] parts)
+        {
+            var bounds = new Bounds();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                // Распахнутая створка и дерево по частям габарит не определяют.
+                if (parts[i].Role == "Door" || parts[i].Role == "Fell" || parts[i].Role == "Stump" || parts[i].Lods[0] == null) continue;
+                var b = parts[i].Lods[0].bounds;
+                b.center += parts[i].Pivot;
+                if (bounds.size == Vector3.zero) bounds = b; else bounds.Encapsulate(b);
+            }
+            return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds };
+        }
+
+        // ---------------------------------------------------------------- файлы карты и интерфейс
+
+        void MapFiles(GameContent c)
+        {
+            var names = new List<string>();
+            var files = new List<TextAsset>();
+            void Take(string name)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.Data + name);
+                if (asset == null) { _report.Fail("Нет файла карты " + name); return; }
+                names.Add(name);
+                files.Add(asset);
+            }
+            foreach (string name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes", "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv",
+                "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
+            foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
+            // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
+            foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));
+            c.MapNames = names.ToArray();
+            c.MapFiles = files.ToArray();
+        }
+
+        void Interface(GameContent c)
+        {
+            T Load<T>(string path) where T : UnityEngine.Object
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<T>(Paths.Kingdom + path);
+                if (asset == null) _report.Fail("Нет файла " + Paths.Kingdom + path);
+                return asset;
+            }
+            c.UiAtlas = Load<Texture2D>("UI/UI_Atlas.png");
+            c.UiSprites = Load<TextAsset>("UI/UI_Atlas.csv");
+            c.FontLicense = Load<TextAsset>("Fonts/Lora-OFL.txt");
+            c.Font = Load<Font>("Fonts/Lora-Regular.ttf");
+            c.FontBold = Load<Font>("Fonts/Lora-Bold.ttf");
+        }
+    }
+}
