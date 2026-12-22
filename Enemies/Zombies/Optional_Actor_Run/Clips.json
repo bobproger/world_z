@@ -1,0 +1,23 @@
+[
+  {
+    "clip": "Run_Stagger_Actor",
+    "playback_rate": 1.0,
+    "duration_s": 0.767,
+    "loop": true,
+    "suggested_contact_s": null,
+    "net_forward_speed_for_controller_mps": 1.346,
+    "lowest_vertex_m": -0.0,
+    "loop_first_last_max_m": 0.0,
+    "edge_ratio_p99": 1.397,
+    "edge_ratio_max": 1.771,
+    "source_bvh": "Zombie_FR.bvh",
+    "source_fps": 60,
+    "source_bvh_frames_inclusive_zero_based": [
+      530,
+      576
+    ],
+    "source_samples_inclusive": 47,
+    "output_samples_inclusive": 24,
+    "measured_source_actor_speed_mps": 1.607
+  }
+]
