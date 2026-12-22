@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Сухой прогон: настоящий код игры и сборщика на подмене движка. Запуск описан в Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Kotd.DryRun</AssemblyName>
+    <RootNamespace>Kotd.DryRun</RootNamespace>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TieredPGO>true</TieredPGO>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);UNITY_2021_3_OR_NEWER;UNITY_STANDALONE;ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+    <!-- Поля заполняет сериализация; подмена намеренно повторяет имена Unity и хранит меньше. -->
+    <NoWarn>$(NoWarn);CS0649;CS0660;CS0661;CS0114;CS0108;CS0169;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Engine/*.cs;*.cs" />
+    <Compile Include="../Editor/UrpStubs.cs" />
+    <Compile Include="../../../Assets/Kingdom/Runtime/**/*.cs;../../../Assets/Kingdom/Editor/**/*.cs" />
+    <ProjectReference Include="../Core/Kotd.Core.csproj" />
+  </ItemGroup>
+</Project>
