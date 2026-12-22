@@ -13,11 +13,11 @@
  */
 window.SHOP_CONFIG = {
   products: {
-    manual:  { title: "Мануал",            price: "$19",  payUrl: "" },
-    trading: { title: "Трейдинг",          price: "$129", payUrl: "" },
-    ai:      { title: "Нейросети",         price: "$89",  payUrl: "" },
-    content: { title: "Контент",           price: "$89",  payUrl: "" },
-    bundle:  { title: "Комплект: всё вместе", price: "$199", payUrl: "" },
+    manual:  { title: "Мануал",            price: "$300",  payUrl: "" },
+    trading: { title: "Трейдинг",          price: "$300", payUrl: "https://app.lava.top/products/44878d24-6e16-42ce-b48b-2107b248567e" },
+    ai:      { title: "Нейросети",         price: "$300",  payUrl: "" },
+    content: { title: "Контент",           price: "$300",  payUrl: "" },
+    bundle:  { title: "Комплект: всё вместе", price: "$799", payUrl: "" },
   },
   docs: {
     offer: "",    // ссылка на публичную оферту
