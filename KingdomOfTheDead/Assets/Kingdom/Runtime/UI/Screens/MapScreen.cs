@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Kotd.Game
+{
+    /// <summary>Карта острова: рисуется из высот, неразведанное скрыто, метки — герой, сердце, деревня и места для лагеря.</summary>
+    public sealed class MapScreen : Modal
+    {
+        const float Width = 1080f, Height = 810f;
+        readonly RawImage _land, _fog;
+        readonly RectTransform _marks;
+        readonly List<RectTransform> _pins = new List<RectTransform>();
+        readonly Image _hero, _heart;
+        readonly Text _where;
+        Texture2D _landTexture, _fogTexture;
+        Play _play;
+
+        public MapScreen(UiKit ui) : base(ui, "Вейрхольм", 1190f, 1010f, true, 0.72f)
+        {
+            Title.rectTransform.anchoredPosition = new Vector2(44f, -14f);
+            var frame = UiKit.Rect(Panel, "Карта");
+            UiKit.Top(frame, 55f, 116f, Width, Height);
+            _land = UiKit.Rect(frame, "Остров").gameObject.AddComponent<RawImage>();
+            UiKit.Stretch(_land.rectTransform);
+            _fog = UiKit.Rect(frame, "Неизвестное").gameObject.AddComponent<RawImage>();
+            UiKit.Stretch(_fog.rectTransform);
+            _land.raycastTarget = _fog.raycastTarget = false;
+            _marks = UiKit.Rect(frame, "Метки");
+            UiKit.Stretch(_marks);
+            _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
+            _hero = ui.Picture(_marks, "I_Arrow", Color.white);
+            _where = UiKit.Top(ui.Label(Panel, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 55f, 934f, Width, 48f);
+        }
+
+        public void Open(Play play)
+        {
+            _play = play;
+            if (_landTexture == null) Paint(play.World.Map);
+        }
+
+        void Paint(GameMap map)
+        {
+            const int w = 640, h = 480;
+            _landTexture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _landTexture.LoadRawTextureData(MapPainter.Paint(map.Grid, map.Village, w, h));
+            _landTexture.Apply(false, true);
+            _land.texture = _landTexture;
+            _fogTexture = new Texture2D(ExplorationMap.Columns, ExplorationMap.Rows, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _fog.texture = _fogTexture;
+            Pin(map.VillageCenter, "Старый Брод", "I_Pin", UiKit.Amber);
+            foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f));
+            _heart.transform.SetAsLastSibling();
+            _hero.transform.SetAsLastSibling();
+        }
+
+        void Pin(Vec2 at, string name, string icon, Color color)
+        {
+            var pin = Ui.Picture(_marks, icon, color);
+            Place(pin.rectTransform, at, 34f);
+            var label = Ui.Label(pin.transform, name, 25, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Center(label, 0f, -32f, 300f, 34f);
+            _pins.Add(pin.rectTransform);
+        }
+
+        static void Place(RectTransform r, Vec2 p, float size)
+        {
+            r.anchorMin = r.anchorMax = new Vector2((p.X - PlanningGrid.OriginEast) / (-2f * PlanningGrid.OriginEast), (p.Z - PlanningGrid.OriginNorth) / (-2f * PlanningGrid.OriginNorth));
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = new Vector2(size, size);
+        }
+
+        public override void Refresh()
+        {
+            if (_play == null) return;
+            var s = _play.Session;
+            var pixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
+            for (int r = 0; r < ExplorationMap.Rows; r++)
+                for (int c = 0; c < ExplorationMap.Columns; c++)
+                    pixels[r * ExplorationMap.Columns + c] = new Color32(24, 22, 22, s.Explored.IsSeen(c, r) ? (byte)0 : (byte)226);
+            _fogTexture.SetPixels32(pixels);
+            _fogTexture.Apply(false);
+            Place(_hero.rectTransform, s.Hero.Position, 46f);
+            _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
+            UiKit.Show(_heart, s.Heart != null);
+            if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
+            _where.text = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
+                : "Кружки — удобные места для лагеря, но строить можно в любом подходящем";
+        }
+    }
+}

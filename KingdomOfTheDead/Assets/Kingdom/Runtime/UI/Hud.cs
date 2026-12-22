@@ -1,0 +1,414 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Kotd.Game
+{
+    /// <summary>Игровой экран: джойстик, камера, кнопки действий, здоровье, день и ночь, подсказки. Места кнопок — HudLayout.</summary>
+    public sealed class Hud
+    {
+        sealed class Toast { public Text Text; public float Life; }
+        sealed class Gain { public RectTransform Root; public Image Icon; public Text Text; public float Life; public ItemId Item; public int Count; }
+        sealed class HealthBar { public ProgressBar Bar; public ZombieActor Actor; public float Life; }
+
+        readonly UiKit _ui;
+        readonly Controls _controls;
+        readonly GameSettings _settings;
+        readonly Dictionary<string, RectTransform> _slots = new Dictionary<string, RectTransform>();
+        readonly Dictionary<string, ActionButton> _buttons = new Dictionary<string, ActionButton>();
+        readonly List<Toast> _toasts = new List<Toast>();
+        readonly List<Gain> _gains = new List<Gain>();
+        readonly List<HealthBar> _bars = new List<HealthBar>();
+        public readonly RectTransform Root;
+        readonly RectTransform _overlay;
+        readonly Stick _stick;
+        readonly ProgressBar _health, _stamina, _heart;
+        readonly Text _healthText, _day, _dayHint, _objective, _prompt, _heartText, _healCount, _frames;
+        readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
+        public readonly BuildPanel Build;
+        Play _play;
+        float _slow, _hurtPower, _tired, _frameTime = 0.02f, _worst;
+        string _lastNotice;
+        float _lastNoticeTime;
+
+        public System.Action PausePressed, BagPressed, MapPressed;
+        /// <summary>Пикселей экрана в единице интерфейса.</summary>
+        public float Scale => _ui.Scale;
+
+        public Hud(UiKit ui, Controls controls, GameSettings settings)
+        {
+            _ui = ui; _controls = controls; _settings = settings;
+            _overlay = UiKit.Rect(ui.Canvas, "Поверх мира");
+            UiKit.Stretch(_overlay);
+            _overlay.SetAsFirstSibling();
+            _hurt = ui.Picture(_overlay, "C_Vignette", new Color(0.62f, 0.05f, 0.03f, 0f));
+            UiKit.Stretch(_hurt.rectTransform);
+            _black = ui.Picture(_overlay, "P_White", new Color(0f, 0f, 0f, 0f));
+            UiKit.Stretch(_black.rectTransform, -20f, -20f, -20f, -20f);
+
+            Root = UiKit.Rect(ui.Safe, "Игровой экран");
+            UiKit.Stretch(Root);
+            var pad = UiKit.Rect(Root, "Камера").gameObject.AddComponent<Image>();
+            pad.color = new Color(0f, 0f, 0f, 0f);
+            UiKit.Stretch(pad.rectTransform, -200f, -200f, -200f, -200f);
+            pad.gameObject.AddComponent<LookPad>().Look = d => Look(d, 1f);
+
+            _stick = MakeStick();
+
+            // Здоровье и силы
+            var vitals = Slot("Vitals");
+            var heartIcon = UiKit.Top(ui.Picture(vitals, "I_Heart", UiKit.Red), 0f, 4f, 48f, 48f);
+            heartIcon.preserveAspect = true;
+            _health = ui.Bar(vitals, UiKit.Red);
+            UiKit.Top(_health.Back, 58f, 8f, 376f, 40f);
+            _healthText = ui.Label(_health.Back.transform, "", 28, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            UiKit.Stretch(_healthText.rectTransform);
+            var bolt = UiKit.Top(ui.Picture(vitals, "I_Stamina", UiKit.Amber), 6f, 60f, 36f, 36f);
+            bolt.preserveAspect = true;
+            _stamina = ui.Bar(vitals, UiKit.Amber);
+            _staminaFill = _stamina.Fill;
+            UiKit.Top(_stamina.Back, 58f, 64f, 300f, 26f);
+
+            _objective = ui.Label(Slot("Objective"), "", 31, TextAnchor.MiddleLeft, UiKit.Ink, false, true);
+            UiKit.Stretch(_objective.rectTransform, 6f);
+
+            // День, ночь, враги
+            var cycle = Slot("Cycle");
+            var back = ui.Picture(cycle, "P_White", UiKit.Shade);
+            UiKit.Stretch(back.rectTransform);
+            _dayIcon = UiKit.Top(ui.Picture(cycle, "I_Sun", UiKit.Amber), 14f, 14f, 60f, 60f);
+            _day = UiKit.Top(ui.Label(cycle, "", 38, TextAnchor.MiddleLeft, UiKit.Ink, true), 90f, 4f, 280f, 48f);
+            _dayHint = UiKit.Top(ui.Label(cycle, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 90f, 48f, 280f, 36f);
+            var heart = Slot("HeartBar");
+            _heart = ui.Bar(heart, new Color32(236, 128, 56, 255));
+            UiKit.Stretch(_heart.Back.rectTransform);
+            _heartText = ui.Label(heart, "", 25, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            UiKit.Stretch(_heartText.rectTransform);
+            _arrow = ui.Picture(heart, "I_Arrow", UiKit.Amber);
+            UiKit.Center(_arrow, 190f, 0f, 44f, 44f);
+
+            Button("Pause", "I_Pause", () => PausePressed?.Invoke(), 0.5f);
+            Button("Bag", "I_Bag", () => BagPressed?.Invoke(), 0.56f);
+            Button("Map", "I_Map", () => MapPressed?.Invoke(), 0.56f);
+
+            var attack = Button("Attack", "I_Attack", () => _controls.Attack = true, 0.52f);
+            attack.Holding = on => _controls.AttackHeld = on;
+            attack.Look = d => Look(d, 0.8f);
+            var block = Button("Block", "I_Block", null, 0.52f);
+            block.Holding = on => _controls.Block = on;
+            block.Look = d => Look(d, 0.8f);
+            Button("Jump", "I_Jump", () => _controls.Jump = true, 0.5f);
+            Button("Dodge", "I_Dodge", () => _controls.Dodge = true, 0.56f);
+            Button("Build", "I_Build", () => Build.Open(), 0.56f);
+            _interactIcon = Button("Interact", "I_Hand", () => _controls.Interact = true, 0.54f).transform.GetChild(0).GetComponent<Image>();
+            _healIcon = Button("Heal", "Item_Food", () => _controls.Heal = true, 0.66f).transform.GetChild(0).GetComponent<Image>();
+            _healCount = ui.Label(_slots["Heal"], "", 30, TextAnchor.LowerRight, UiKit.Ink, true, true);
+            UiKit.Stretch(_healCount.rectTransform, 0f, 6f, 12f);
+            Button("Repair", "I_Repair", () => _controls.Repair = true, 0.52f);
+            _prompt = ui.Label(Slot("Prompt"), "", 31, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            _prompt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Stretch(_prompt.rectTransform);
+
+            Slot("Toasts");
+            Slot("Gains");
+            _frames = ui.Label(Root, "", 24, TextAnchor.UpperRight, UiKit.Ink, false, true);
+
+            Build = new BuildPanel(ui, this, controls);
+            Layout();
+            Visible(false);
+        }
+
+        // ---------------------------------------------------------------- сборка
+
+        RectTransform Slot(string id) { var r = UiKit.Rect(Root, id); _slots[id] = r; return r; }
+
+        public ActionButton Button(string id, string icon, System.Action press, float iconShare)
+        {
+            var r = Slot(id);
+            var back = r.gameObject.AddComponent<Image>();
+            back.sprite = _ui.Sprite("C_Button");
+            back.color = new Color(1f, 1f, 1f, 0.86f);
+            var i = _ui.Picture(r, icon, icon.StartsWith("Item_", System.StringComparison.Ordinal) ? Color.white : UiKit.Ink);
+            i.preserveAspect = true;
+            var ir = i.rectTransform;
+            float inset = (1f - iconShare) * 0.5f;
+            ir.anchorMin = new Vector2(inset, inset);
+            ir.anchorMax = new Vector2(1f - inset, 1f - inset);
+            ir.offsetMin = ir.offsetMax = Vector2.zero;
+            var b = r.gameObject.AddComponent<ActionButton>();
+            b.Pressed = press;
+            _buttons[id] = b;
+            return b;
+        }
+
+        Stick MakeStick()
+        {
+            var zone = UiKit.Rect(Root, "Зона джойстика");
+            zone.anchorMin = zone.anchorMax = zone.pivot = Vector2.zero;
+            zone.sizeDelta = new Vector2(620f, 600f);
+            var touch = zone.gameObject.AddComponent<Image>();
+            touch.color = new Color(0f, 0f, 0f, 0f);
+            var r = UiKit.Rect(zone, "Джойстик");
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.sizeDelta = new Vector2(290f, 290f);
+            var disc = _ui.Picture(r, "C_Disc", new Color(0f, 0f, 0f, 0.26f));
+            UiKit.Stretch(disc.rectTransform);
+            var ring = _ui.Picture(r, "C_Ring", Color.white);
+            UiKit.Stretch(ring.rectTransform);
+            var knob = UiKit.Center(_ui.Picture(r, "C_Button", new Color(1f, 1f, 1f, 0.95f)), 0f, 0f, 124f, 124f);
+            zone.gameObject.SetActive(false);
+            var s = zone.gameObject.AddComponent<Stick>();
+            s.Controls = _controls;
+            s.Base = r;
+            s.Knob = knob.rectTransform;
+            s.Ring = ring;
+            zone.gameObject.SetActive(true);
+            return s;
+        }
+
+        /// <summary>Расставляет элементы по текущему размеру безопасной области.</summary>
+        public void Layout()
+        {
+            float w = Root.rect.width, h = Root.rect.height;
+            if (w < 10f) return;
+            foreach (var kv in _slots) UiKit.Put(kv.Value, HudLayout.Get(kv.Key).Resolve(w, h));
+            var stick = HudLayout.Get("Stick").Resolve(w, h);
+            _stick.Home = new Vector2(stick.CenterX, stick.CenterY);
+            _stick.Rest();
+            UiKit.Put(_frames.rectTransform, new HudRect(w - 560f, h - 270f, 540f, 100f));
+            Build.Layout(w, h);
+        }
+
+        public void Visible(bool on)
+        {
+            UiKit.Show(Root, on);
+            if (on) return;
+            _controls.Clear();
+        }
+
+        void Look(Vector2 pixels, float k)
+        {
+            // Полный мах через экран по высоте — около 170°: одинаково на телефоне любой плотности.
+            float scale = 170f / Mathf.Max(320, Screen.height) * _settings.Sensitivity * k;
+            _controls.Look += new Vector2(pixels.x * scale, -pixels.y * scale * 0.72f);
+        }
+
+        public void Bind(Play play)
+        {
+            _play = play;
+            Build.Bind(play);
+            foreach (var t in _toasts) UiKit.Show(t.Text, false);
+            foreach (var g in _gains) { g.Life = 0f; UiKit.Show(g.Root, false); }
+            foreach (var b in _bars) { b.Actor = null; UiKit.Show(b.Bar.Back, false); }
+            _hurtPower = 0f;
+            _slow = 0f;
+            if (play == null) return;
+            play.Session.Message += Say;
+            play.Session.ItemGained += Gained;
+            play.Notice += Say;
+            play.Notice += text => { if (text == "Нет сил") _tired = 1f; };
+            play.HeroStruck += (power, blocked) => { if (!blocked) _hurtPower = Mathf.Max(_hurtPower, 0.35f + power * 0.6f); };
+            play.EnemyHurt += ShowBar;
+        }
+
+        // ---------------------------------------------------------------- сообщения
+
+        public void Say(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text == _lastNotice && Time.unscaledTime - _lastNoticeTime < 1.6f) return;
+            _lastNotice = text;
+            _lastNoticeTime = Time.unscaledTime;
+            Toast free = null;
+            foreach (var t in _toasts) if (t.Life <= 0f) free = t;
+            if (free == null && _toasts.Count < 3)
+            {
+                free = new Toast { Text = _ui.Label(_slots["Toasts"], "", 38, TextAnchor.MiddleCenter, UiKit.Ink, true, true) };
+                _toasts.Add(free);
+            }
+            if (free == null) { free = _toasts[0]; foreach (var t in _toasts) if (t.Life < free.Life) free = t; }
+            _toasts.Remove(free);
+            _toasts.Insert(0, free);
+            free.Text.text = text;
+            free.Life = 3.2f;
+            UiKit.Show(free.Text, true);
+        }
+
+        void Gained(ItemStack s)
+        {
+            Gain g = null;
+            foreach (var x in _gains) if (x.Life > 0.4f && x.Item == s.Item) g = x;
+            if (g == null) foreach (var x in _gains) if (x.Life <= 0f) g = x;
+            if (g == null && _gains.Count < 5)
+            {
+                var r = UiKit.Rect(_slots["Gains"], "Добыча");
+                var back = _ui.Picture(r, "P_White", UiKit.Shade);
+                UiKit.Stretch(back.rectTransform);
+                g = new Gain { Root = r, Icon = UiKit.Top(_ui.Picture(r, "Item_Wood", Color.white), 6f, 2f, 48f, 48f), Text = _ui.Label(r, "", 29, TextAnchor.MiddleLeft, UiKit.Ink, true) };
+                g.Icon.preserveAspect = true;
+                UiKit.Stretch(g.Text.rectTransform, 64f);
+                _gains.Add(g);
+            }
+            if (g == null) g = _gains[0];
+            if (g.Life <= 0f || g.Item != s.Item) g.Count = 0;
+            g.Item = s.Item;
+            g.Count += s.Count;
+            g.Life = 2.6f;
+            g.Icon.sprite = _ui.Sprite(Icons.Of(s.Item));
+            g.Text.text = $"+{g.Count}  {Items.Name(s.Item)}";
+            UiKit.Show(g.Root, true);
+        }
+
+        void ShowBar(ZombieActor actor)
+        {
+            HealthBar bar = null;
+            foreach (var b in _bars) if (b.Actor == actor) bar = b;
+            if (bar == null) foreach (var b in _bars) if (b.Life <= 0f) bar = b;
+            if (bar == null && _bars.Count < 6)
+            {
+                bar = new HealthBar { Bar = _ui.Bar(_overlay, UiKit.Red) };
+                _bars.Add(bar);
+            }
+            if (bar == null) bar = _bars[0];
+            bar.Actor = actor;
+            bar.Life = 4f;
+        }
+
+        // ---------------------------------------------------------------- кадр
+
+        public void Tick(float dt)
+        {
+            if (_play == null) return;
+            var s = _play.Session;
+            var h = s.Hero;
+            bool building = _play.Build.Active;
+            _health.Set(h.Health / HeroState.MaxHealth);
+            _stamina.Set(h.Stamina / HeroState.MaxStamina);
+            _tired = Mathf.Max(0f, _tired - dt * 1.8f);
+            _staminaFill.color = Color.Lerp(UiKit.Amber, UiKit.Red, Mathf.PingPong(_tired * 4f, 1f) * (_tired > 0f ? 1f : 0f));
+
+            foreach (var kv in _slots)
+            {
+                var mode = HudLayout.Get(kv.Key).Mode;
+                bool on = (mode & (building ? HudMode.Build : HudMode.Play)) != 0 && h.Alive;
+                switch (kv.Key)
+                {
+                    case "Interact": on &= _play.Current.Exists; break;
+                    case "Prompt": on &= _play.Current.Exists || _play.Damaged != null; break;
+                    case "Repair": on &= _play.Damaged != null; break;
+                    case "Heal": on &= s.BestHeal() != ItemId.None; break;
+                    case "HeartBar": on = s.Heart != null; break;
+                    case "Build": on &= s.Status != SessionStatus.Defeat; break;
+                    case "Demolish": on &= _play.Build.Pointed != null; break;
+                    case "Vitals": case "Objective": case "Cycle": case "Toasts": case "Gains": case "Pause": on = true; break;
+                }
+                UiKit.Show(kv.Value, on);
+            }
+            if (!h.Alive && _stick.gameObject.activeSelf) _stick.gameObject.SetActive(false);
+            else if (h.Alive && !_stick.gameObject.activeSelf) _stick.gameObject.SetActive(true);
+            Build.Tick(building);
+
+            _slow -= dt;
+            if (_slow <= 0f) { _slow = 0.15f; Texts(s, h); }
+            Messages(dt);
+            Bars(dt);
+
+            _hurtPower = Mathf.Max(0f, _hurtPower - dt * 1.7f);
+            float low = h.Alive ? Mathf.InverseLerp(38f, 6f, h.Health) * (0.34f + 0.1f * Mathf.Sin(Time.time * 4.5f)) : 0.5f;
+            _hurt.color = new Color(0.62f, 0.05f, 0.03f, Mathf.Clamp01(_hurtPower + low));
+            _black.color = new Color(0f, 0f, 0f, Mathf.MoveTowards(_black.color.a, h.Alive ? 0f : 0.72f, dt * (h.Alive ? 1.6f : 0.45f)));
+            Frames();
+        }
+
+        void Texts(GameSession s, HeroState h)
+        {
+            var c = s.Cycle;
+            UiKit.Set(_healthText, Mathf.CeilToInt(h.Health).ToString());
+            bool night = c.IsNight;
+            var icon = _ui.Sprite(night ? "I_Moon" : "I_Sun");
+            if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : (Color32)UiKit.Amber; }
+            UiKit.Set(_day, (night ? "Ночь " : "День ") + c.Day);
+            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, $"врагов: {s.Wave.Remaining} из {s.Wave.Total}");
+            else if (c.Phase == DayPhase.Day)
+            {
+                int left = Mathf.CeilToInt(c.TimeToNight);
+                UiKit.Set(_dayHint, $"до ночи {left / 60}:{left % 60:00}");
+            }
+            else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "тишина");
+            _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
+            UiKit.Set(_objective, s.Objective);
+
+            if (s.Heart != null)
+            {
+                _heart.Set(s.Heart.Health / s.Heart.Def.MaxHealth);
+                float d = Vec2.Distance(s.Heart.Position, h.Position);
+                UiKit.Set(_heartText, d > 30f ? $"Сердце — {d:0} м" : "Сердце");
+                UiKit.Show(_arrow, d > 30f);
+                _arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -Angles.Delta(_play.World.Camera.Yaw, (s.Heart.Position - h.Position).Yaw));
+            }
+
+            var i = _play.Current;
+            if (i.Exists)
+            {
+                UiKit.Set(_prompt, $"{i.Verb}: {i.Title}");
+                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : "I_Hand";
+                _interactIcon.sprite = _ui.Sprite(sprite);
+            }
+            else if (_play.Damaged != null) UiKit.Set(_prompt, "Ремонт: " + _play.Damaged.Def.Cost.Scaled(0.6f * Mathf.Min(0.25f, 1f - _play.Damaged.Health / _play.Damaged.Def.MaxHealth), true));
+
+            var heal = s.BestHeal();
+            if (heal != ItemId.None) { _healIcon.sprite = _ui.Sprite(Icons.Of(heal)); UiKit.Set(_healCount, s.Bag.Count(heal).ToString()); }
+        }
+
+        void Messages(float dt)
+        {
+            int row = 0;
+            foreach (var t in _toasts)
+            {
+                if (t.Life <= 0f) continue;
+                t.Life -= dt;
+                if (t.Life <= 0f) { UiKit.Show(t.Text, false); continue; }
+                UiKit.Top(t.Text, 0f, row * 54f, 660f, 54f);
+                t.Text.color = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, Mathf.Clamp01(t.Life * 1.6f) * (row == 0 ? 1f : 0.72f));
+                row++;
+            }
+            int line = 0;
+            foreach (var g in _gains)
+            {
+                if (g.Life <= 0f) continue;
+                g.Life -= dt;
+                if (g.Life <= 0f) { UiKit.Show(g.Root, false); continue; }
+                UiKit.Top(g.Root, 0f, line++ * 58f, 300f, 52f);
+            }
+        }
+
+        void Bars(float dt)
+        {
+            var camera = _play.World.Camera.Camera;
+            foreach (var b in _bars)
+            {
+                if (b.Life > 0f) b.Life -= dt;
+                bool on = b.Life > 0f && b.Actor != null && b.Actor.Enemy != null && b.Actor.Enemy.Alive;
+                Vector3 p = default;
+                if (on) { p = camera.WorldToScreenPoint(b.Actor.Head); on = p.z > 0.5f && p.z < 45f; }
+                UiKit.Show(b.Bar.Back, on);
+                if (!on) continue;
+                float k = 1f / _ui.Scale;
+                UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
+                b.Bar.Set(b.Actor.Enemy.Health / b.Actor.Enemy.Def.Health);
+            }
+        }
+
+        /// <summary>Счётчик кадров для замеров на настоящем телефоне: включается в настройках.</summary>
+        void Frames()
+        {
+            float ms = Time.unscaledDeltaTime;
+            _frameTime = Mathf.Lerp(_frameTime, ms, 0.05f);
+            _worst = Mathf.Max(_worst * 0.995f, ms);
+            UiKit.Show(_frames, _settings.ShowFrames);
+            if (!_settings.ShowFrames || Time.frameCount % 15 != 0) return;
+            long memory = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024);
+            _frames.text = $"{1f / _frameTime:0} к/с   {_frameTime * 1000f:0.0} мс   худший {_worst * 1000f:0} мс\nобъектов {_play.World.Field.Drawn}, пачек {_play.World.Field.Calls}, память {memory} МБ";
+        }
+    }
+}

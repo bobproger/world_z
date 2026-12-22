@@ -1,0 +1,51 @@
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Kotd.Game
+{
+    /// <summary>Сердце поселения: прочность, ремонт и что ждёт этой ночью.</summary>
+    public sealed class HeartScreen : Modal
+    {
+        readonly ProgressBar _health;
+        readonly Text _healthText, _night, _note, _repairText;
+        readonly Button _repair;
+        Play _play;
+
+        public HeartScreen(UiKit ui) : base(ui, "Сердце поселения", 960f, 640f)
+        {
+            _health = ui.Bar(Panel, new Color32(236, 128, 56, 255));
+            UiKit.Top(_health.Back, 50f, 124f, 860f, 56f);
+            _healthText = ui.Label(_health.Back.transform, "", 34, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            UiKit.Stretch(_healthText.rectTransform);
+            _night = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 50f, 206f, 860f, 210f);
+            _repair = UiKit.Top(ui.TextButton(Panel, "", Repair, "I_Repair"), 50f, 432f, 860f, 100f);
+            _repairText = _repair.GetComponentInChildren<Text>();
+            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 548f, 860f, 56f);
+        }
+
+        public void Open(Play play) { _play = play; _note.text = ""; }
+
+        public override void Refresh()
+        {
+            var s = _play?.Session;
+            if (s?.Heart == null) return;
+            var h = s.Heart;
+            _health.Set(h.Health / h.Def.MaxHealth);
+            _healthText.text = $"{Mathf.CeilToInt(h.Health)} из {h.Def.MaxHealth:0}";
+            int walls = 0, towers = 0;
+            foreach (var b in s.Buildings) { if (b.Def.IsWall) walls++; if (b.Def.Type == BuildingType.Tower) towers++; }
+            string ahead = s.Cycle.Phase == DayPhase.Day ? $"Этой ночью придут: {WaveTable.Compose(s.Cycle.Day, s.Seed).Count}" : $"Врагов осталось: {s.Wave.Remaining}";
+            _night.text = $"{ahead}\nСтен и ворот: {walls}, башен: {towers}\nПока сердце бьётся, павший герой возвращается к нему.\nБудет разрушено — поражение.";
+            bool damaged = h.Health < h.Def.MaxHealth - 0.5f;
+            _repair.interactable = damaged;
+            _repairText.text = damaged ? "Починить: " + h.Def.Cost.Scaled(0.6f * Mathf.Min(0.25f, 1f - h.Health / h.Def.MaxHealth), true) : "Сердце цело";
+        }
+
+        void Repair()
+        {
+            _note.text = _play.Session.Repair(_play.Session.Heart, out string problem) ? "Прочность восстановлена" : problem;
+            Refresh();
+        }
+    }
+}

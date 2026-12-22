@@ -1,0 +1,165 @@
+using System;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Kotd.Game
+{
+    /// <summary>Главное меню поверх живого острова.</summary>
+    public sealed class MenuScreen
+    {
+        readonly RectTransform _root;
+        readonly Button _continue;
+        readonly Text _saved, _error;
+
+        public MenuScreen(UiKit ui, Action resume, Action fresh, Action settings, Action credits)
+        {
+            _root = UiKit.Rect(ui.Canvas, "Главное меню");
+            UiKit.Stretch(_root);
+            var shade = ui.Picture(_root, "C_Vignette", new Color(0f, 0f, 0f, 0.78f));
+            UiKit.Stretch(shade.rectTransform, -60f, -60f, -60f, -60f);
+            var column = ui.Picture(_root, "P_White", new Color(0.03f, 0.025f, 0.025f, 0.55f));
+            var r = column.rectTransform;
+            r.anchorMin = new Vector2(0f, 0f);
+            r.anchorMax = new Vector2(0f, 1f);
+            r.pivot = new Vector2(0f, 0.5f);
+            r.sizeDelta = new Vector2(760f, 40f);
+            var body = UiKit.Rect(_root, "Колонка");
+            body.anchorMin = body.anchorMax = body.pivot = new Vector2(0f, 0.5f);
+            body.anchoredPosition = new Vector2(130f, 0f);
+            body.sizeDelta = new Vector2(560f, 900f);
+            UiKit.Top(ui.Label(body, "KINGDOM\nOF THE DEAD", 92, TextAnchor.UpperLeft, UiKit.Ink, true, true), 0f, 20f, 700f, 210f).horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 50f);
+            _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 326f, 520f, 106f);
+            _saved = UiKit.Top(ui.Label(body, "", 27, TextAnchor.UpperLeft, UiKit.Dim), 6f, 438f, 560f, 40f);
+            UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 486f, 520f, 106f);
+            UiKit.Top(ui.TextButton(body, "Настройки", settings, "I_Settings", 42), 0f, 606f, 520f, 106f);
+            UiKit.Top(ui.TextButton(body, "Об игре", credits, "I_Pin", 42), 0f, 726f, 520f, 106f);
+            _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 842f, 620f, 80f);
+            UiKit.Show(_root, false);
+        }
+
+        public void Show(bool on, string saved = null, string error = null)
+        {
+            UiKit.Show(_root, on);
+            if (!on) return;
+            _continue.interactable = saved != null;
+            _saved.text = saved ?? "Сохранений пока нет";
+            _error.text = error ?? "";
+        }
+    }
+
+    public sealed class PauseScreen : Modal
+    {
+        readonly Text _saved;
+
+        public PauseScreen(UiKit ui, Action resume, Func<string> save, Action settings, Action menu) : base(ui, "Пауза", 700f, 720f)
+        {
+            UiKit.Top(ui.TextButton(Panel, "Продолжить", resume, "I_Arrow"), 60f, 126f, 580f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Сохранить", () => _saved.text = save(), "I_Save"), 60f, 242f, 580f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Настройки", settings, "I_Settings"), 60f, 358f, 580f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Главное меню", menu, "I_Door"), 60f, 474f, 580f, 100f);
+            _saved = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.MiddleCenter, UiKit.Dim), 60f, 594f, 580f, 90f);
+        }
+
+        public override void Refresh() => _saved.text = "Игра сохраняется сама каждую минуту";
+    }
+
+    public sealed class SettingsScreen : Modal
+    {
+        readonly GameSettings _settings;
+        readonly Action _apply;
+        readonly System.Collections.Generic.List<Action> _refresh = new System.Collections.Generic.List<Action>();
+        float _row = 128f;
+
+        public SettingsScreen(UiKit ui, GameSettings settings, Action apply) : base(ui, "Настройки", 1220f, 790f)
+        {
+            _settings = settings;
+            _apply = apply;
+            Choice("Качество", new[] { "Низкое", "Среднее", "Высокое" }, () => settings.Quality, v => settings.Quality = v);
+            Choice("Кадров в секунду", new[] { "30", "60" }, () => settings.FrameRate <= 30 ? 0 : 1, v => settings.FrameRate = v == 0 ? 30 : 60);
+            Choice("Чувствительность", new[] { "0,6", "0,8", "1", "1,3", "1,7" }, () => Index(settings.Sensitivity), v => settings.Sensitivity = Levels[v]);
+            Choice("Камера вслед за бегом", new[] { "Нет", "Да" }, () => settings.FollowCamera ? 1 : 0, v => settings.FollowCamera = v == 1);
+            Choice("Счётчик кадров", new[] { "Нет", "Да" }, () => settings.ShowFrames ? 1 : 0, v => settings.ShowFrames = v == 1);
+        }
+
+        static readonly float[] Levels = { 0.6f, 0.8f, 1f, 1.3f, 1.7f };
+        static int Index(float v) { int best = 0; for (int i = 1; i < Levels.Length; i++) if (Mathf.Abs(Levels[i] - v) < Mathf.Abs(Levels[best] - v)) best = i; return best; }
+
+        void Choice(string name, string[] options, Func<int> get, Action<int> set)
+        {
+            UiKit.Top(Ui.Label(Panel, name, 36, TextAnchor.MiddleLeft, UiKit.Ink), 50f, _row, 460f, 96f);
+            float width = 640f / options.Length;
+            var buttons = new Image[options.Length];
+            for (int i = 0; i < options.Length; i++)
+            {
+                int index = i;
+                var b = UiKit.Top(Ui.TextButton(Panel, options[i], () => { set(index); _settings.Save(); _apply(); Refresh(); }, null, options.Length > 3 ? 32 : 36), 520f + i * width, _row, width - 12f, 96f);
+                buttons[i] = b.GetComponent<Image>();
+            }
+            _refresh.Add(() => { int now = get(); for (int i = 0; i < buttons.Length; i++) buttons[i].color = i == now ? new Color(1f, 0.8f, 0.5f) : new Color(0.62f, 0.6f, 0.58f); });
+            _row += 122f;
+        }
+
+        public override void Refresh() { foreach (var r in _refresh) r(); }
+    }
+
+    /// <summary>Источники и лицензии: CC BY требует указания авторства внутри игры.</summary>
+    public sealed class CreditsScreen : Modal
+    {
+        public CreditsScreen(UiKit ui, string version) : base(ui, "Об игре", 1240f, 860f)
+        {
+            var content = ui.Scroll(Panel, false, out var frame);
+            UiKit.Top(frame, 50f, 116f, 1140f, 700f);
+            var text = UiKit.Top(ui.Label(content, Text(version), 30, TextAnchor.UpperLeft, UiKit.Ink), 0f, 0f, 1120f, 1180f);
+            text.lineSpacing = 1.08f;
+            content.sizeDelta = new Vector2(0f, 1200f);
+        }
+
+        static string Text(string version) =>
+            $"KINGDOM OF THE DEAD, версия {version}. Офлайн-игра.\n\n" +
+            "<b>Мир, герой и враги</b>\nРыцарь, мертвецы, остров Вейрхольм, дома и предметы изготовлены для этой игры.\n\n" +
+            "<b>Движения</b>\n" +
+            "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022). Лицензия CC BY 4.0, creativecommons.org/licenses/by/4.0. ianxmason.com/100style. Движения перенесены на модели игры и обработаны.\n" +
+            "Quaternius, Universal Animation Library — CC0 1.0. quaternius.com\n" +
+            "KinemIQ, Free Animation Pack — CC0 1.0. kinemiq.app\n" +
+            "ACCAD, The Ohio State University — часть движений щитом и мечом, условия в документах комплекта героя.\n\n" +
+            "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1. Текст лицензии лежит рядом со шрифтом в проекте.\n\n" +
+            "<b>Управление</b>\n" +
+            "Левый палец — движение; потяни дальше края, чтобы бежать изо всех сил. Правый палец — камера. " +
+            "Меч рубит и врагов, и деревья, и камни: удерживай кнопку для серии ударов. Щит держит удар, пока хватает сил. " +
+            "Рывок в сторону спасает от удара. Молот открывает стройку: камера выбирает место, галочка подтверждает.\n\n" +
+            "<b>Цель</b>\nНайди место, поставь сердце поселения и продержись десять ночей. Сердце разрушено — поражение.";
+    }
+
+    public sealed class ResultScreen : Modal
+    {
+        readonly Text _text;
+        readonly Button _first, _second;
+        readonly Text _firstText;
+        public override bool CanClose => false;
+
+        public ResultScreen(UiKit ui, Action first, Action second, Action menu) : base(ui, "", 940f, 700f, false, 0.72f)
+        {
+            _text = UiKit.Top(ui.Label(Panel, "", 36, TextAnchor.UpperCenter, UiKit.Ink), 60f, 122f, 820f, 210f);
+            _first = UiKit.Top(ui.TextButton(Panel, "", first), 170f, 344f, 600f, 98f);
+            _firstText = _first.GetComponentInChildren<Text>();
+            _second = UiKit.Top(ui.TextButton(Panel, "Новая игра", second), 170f, 456f, 600f, 98f);
+            UiKit.Top(ui.TextButton(Panel, "Главное меню", menu), 170f, 568f, 600f, 98f);
+        }
+
+        public void Set(GameSession s, bool canRetry)
+        {
+            bool win = s.Status == SessionStatus.Victory;
+            Title.text = win ? "Десять ночей позади" : "Королевство пало";
+            Title.color = win ? UiKit.Amber : UiKit.Red;
+            int nights = win ? s.Cycle.Day : Mathf.Max(0, s.Cycle.Day - 1);
+            var time = TimeSpan.FromSeconds(s.PlayTime);
+            string reason = win ? "Вейрхольм снова принадлежит живым." : s.Hero.Alive ? "Сердце поселения разрушено." : "Герой пал, и возвращаться ему некуда.";
+            _text.text = $"{reason}\n\nПережито ночей: {nights}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
+            _firstText.text = win ? "Играть дальше" : "Вернуться к вечеру";
+            _first.interactable = win || canRetry;
+            UiKit.Show(_second, !win);
+        }
+    }
+}

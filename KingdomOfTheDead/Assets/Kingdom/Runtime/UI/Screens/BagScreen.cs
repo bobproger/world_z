@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Kotd.Game
+{
+    /// <summary>Сумка, хранилище и ремесло на одном экране.</summary>
+    public sealed class BagScreen : Modal
+    {
+        sealed class Cell { public Image Back, Icon; public Text Count; }
+
+        /// <summary>Сетка ячеек одного инвентаря.</summary>
+        sealed class Grid
+        {
+            readonly UiKit _ui;
+            readonly RectTransform _content;
+            readonly List<Cell> _cells = new List<Cell>();
+            readonly Action<int> _tap;
+            readonly int _columns;
+            readonly float _size;
+            public readonly RectTransform Frame;
+
+            public Grid(UiKit ui, Transform parent, float x, float y, float width, float height, int columns, Action<int> tap)
+            {
+                _ui = ui;
+                _tap = tap;
+                _columns = columns;
+                _size = width / columns;
+                _content = ui.Scroll(parent, false, out Frame);
+                UiKit.Top(Frame, x, y, width, height);
+            }
+
+            public void Fill(Inventory inventory, int selected)
+            {
+                for (int i = _cells.Count; i < inventory.SlotCount; i++)
+                {
+                    int index = i;
+                    var b = _ui.TextButton(_content, "", () => _tap(index));
+                    var back = b.GetComponent<Image>();
+                    back.sprite = _ui.Sprite("P_Slot");
+                    UiKit.Top(b, i % _columns * _size, i / _columns * _size, _size - 10f, _size - 10f);
+                    var icon = UiKit.Center(_ui.Picture(b.transform, "Item_Wood", Color.white), 0f, 4f, _size - 34f, _size - 34f);
+                    icon.preserveAspect = true;
+                    var count = _ui.Label(b.transform, "", 28, TextAnchor.LowerRight, UiKit.Ink, true, true);
+                    UiKit.Stretch(count.rectTransform, 0f, 4f, 10f);
+                    _cells.Add(new Cell { Back = back, Icon = icon, Count = count });
+                }
+                for (int i = 0; i < _cells.Count; i++)
+                {
+                    bool exists = i < inventory.SlotCount;
+                    UiKit.Show(_cells[i].Back, exists);
+                    if (!exists) continue;
+                    var s = inventory[i];
+                    UiKit.Show(_cells[i].Icon, !s.IsEmpty);
+                    if (!s.IsEmpty) _cells[i].Icon.sprite = _ui.Sprite(Icons.Of(s.Item));
+                    UiKit.Set(_cells[i].Count, s.IsEmpty || Items.MaxStack(s.Item) == 1 ? "" : s.Count.ToString());
+                    _cells[i].Back.color = i == selected ? new Color(1f, 0.78f, 0.45f) : Color.white;
+                }
+                _content.sizeDelta = new Vector2(0f, Mathf.CeilToInt(inventory.SlotCount / (float)_columns) * _size);
+            }
+        }
+
+        sealed class Row { public Recipe Recipe; public Text Cost; public Button Make; }
+
+        readonly RectTransform _things, _store, _craft;
+        readonly Grid _bag, _left, _right;
+        readonly Image _icon;
+        readonly Text _name, _about, _note, _useText;
+        readonly Button _use, _drop, _tabThings, _tabCraft;
+        readonly List<Row> _rows = new List<Row>();
+        Play _play;
+        Building _storage;
+        int _selected = -1;
+        bool _crafting;
+
+        public BagScreen(UiKit ui) : base(ui, "Сумка", 1290f, 850f)
+        {
+            _tabThings = UiKit.Top(ui.TextButton(Panel, "Вещи", () => { _crafting = false; Refresh(); }), 500f, 22f, 290f, 82f);
+            _tabCraft = UiKit.Top(ui.TextButton(Panel, "Ремесло", () => { _crafting = true; Refresh(); }), 806f, 22f, 290f, 82f);
+
+            _things = Area("Вещи");
+            _bag = new Grid(ui, _things, 40f, 0f, 740f, 600f, 5, i => { _selected = _selected == i ? -1 : i; Refresh(); });
+            _icon = UiKit.Top(ui.Picture(_things, "Item_Wood", Color.white), 920f, 0f, 180f, 180f);
+            _icon.preserveAspect = true;
+            _name = UiKit.Top(ui.Label(_things, "", 42, TextAnchor.MiddleCenter, UiKit.Ink, true), 810f, 186f, 430f, 56f);
+            _about = UiKit.Top(ui.Label(_things, "", 30, TextAnchor.UpperCenter, UiKit.Dim), 810f, 246f, 430f, 170f);
+            _use = UiKit.Top(ui.TextButton(_things, "", Use), 830f, 424f, 390f, 92f);
+            _useText = _use.GetComponentInChildren<Text>();
+            _drop = UiKit.Top(ui.TextButton(_things, "Выбросить", () => { _play.Session.DropSlot(_selected); Refresh(); }), 830f, 526f, 390f, 92f);
+
+            _store = Area("Хранилище");
+            UiKit.Top(ui.Label(_store, "Сумка", 32, TextAnchor.MiddleLeft, UiKit.Dim), 44f, -6f, 300f, 40f);
+            UiKit.Top(ui.Label(_store, "Хранилище", 32, TextAnchor.MiddleLeft, UiKit.Dim), 664f, -6f, 300f, 40f);
+            _left = new Grid(ui, _store, 40f, 40f, 590f, 580f, 5, i => Move(true, i));
+            _right = new Grid(ui, _store, 660f, 40f, 590f, 580f, 5, i => Move(false, i));
+
+            _craft = Area("Ремесло");
+            for (int i = 0; i < Recipe.All.Length; i++)
+            {
+                var recipe = Recipe.All[i];
+                var back = UiKit.Top(ui.Picture(_craft, "P_Slot", Color.white), 40f, i * 168f, 1210f, 154f);
+                var picture = UiKit.Top(ui.Picture(back.transform, Icons.Of(recipe.Result.Item), Color.white), 24f, 17f, 120f, 120f);
+                picture.preserveAspect = true;
+                UiKit.Top(ui.Label(back.transform, Items.Name(recipe.Result.Item) + (recipe.NeedsWorkbench ? "  (у верстака)" : ""), 38, TextAnchor.MiddleLeft, UiKit.Ink, true), 176f, 22f, 660f, 50f);
+                var row = new Row { Recipe = recipe, Cost = UiKit.Top(ui.Label(back.transform, "", 32, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 80f, 660f, 44f) };
+                row.Make = UiKit.Top(ui.TextButton(back.transform, "Сделать", () => Make(row.Recipe), "I_Craft"), 860f, 29f, 320f, 96f);
+                _rows.Add(row);
+            }
+            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 40f, 758f, 1210f, 60f);
+        }
+
+        RectTransform Area(string name)
+        {
+            var r = UiKit.Rect(Panel, name);
+            UiKit.Top(r, 0f, 126f, 1290f, 630f);
+            return r;
+        }
+
+        public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
+        public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
+        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = "Коснись стопки, чтобы переложить её"; }
+
+        public override void Refresh()
+        {
+            if (_play == null) return;
+            var s = _play.Session;
+            bool store = _storage != null && _storage.IsAlive;
+            Title.text = store ? _storage.Def.Name : _crafting ? "Ремесло" : "Сумка";
+            UiKit.Show(_tabThings, !store);
+            UiKit.Show(_tabCraft, !store);
+            _tabThings.GetComponent<Image>().color = _crafting ? new Color(0.62f, 0.6f, 0.58f) : new Color(1f, 0.8f, 0.5f);
+            _tabCraft.GetComponent<Image>().color = _crafting ? new Color(1f, 0.8f, 0.5f) : new Color(0.62f, 0.6f, 0.58f);
+            UiKit.Show(_things, !store && !_crafting);
+            UiKit.Show(_store, store);
+            UiKit.Show(_craft, !store && _crafting);
+            if (store) { _left.Fill(s.Bag, -1); _right.Fill(_storage.Storage, -1); return; }
+            if (_crafting)
+            {
+                var pool = s.Resources();
+                foreach (var r in _rows)
+                {
+                    bool can = pool.Has(r.Recipe.Cost);
+                    string missing = can ? "" : "   не хватает: " + pool.Missing(r.Recipe.Cost);
+                    UiKit.Set(r.Cost, r.Recipe.Cost + missing);
+                    r.Cost.color = can ? UiKit.Green : UiKit.Red;
+                    r.Make.interactable = can;
+                }
+                return;
+            }
+            if (_selected >= s.Bag.SlotCount || _selected >= 0 && s.Bag[_selected].IsEmpty) _selected = -1;
+            _bag.Fill(s.Bag, _selected);
+            bool any = _selected >= 0;
+            UiKit.Show(_icon, any);
+            UiKit.Show(_drop, any);
+            var item = any ? s.Bag[_selected] : default;
+            UiKit.Show(_use, any && Items.IsUsable(item.Item) && !Items.IsTool(item.Item));
+            UiKit.Set(_name, any ? item.ToString() : "");
+            UiKit.Set(_about, any ? About(item.Item) : "Коснись ячейки, чтобы рассмотреть вещь");
+            if (!any) return;
+            _icon.sprite = Ui.Sprite(Icons.Of(item.Item));
+            _useText.text = item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : "Перевязать";
+        }
+
+        static string About(ItemId item)
+        {
+            switch (item)
+            {
+                case ItemId.Wood: return "Основа любой постройки. Рубится мечом и топором.";
+                case ItemId.Stone: return "Добывается из валунов, быстрее всего киркой.";
+                case ItemId.Iron: return "Ворота, башни и инструменты. Ищи в домах Старого Брода.";
+                case ItemId.Food: return "Возвращает 22 здоровья.";
+                case ItemId.Water: return "Возвращает силы и немного здоровья. Нужна ферме.";
+                case ItemId.Cloth: return "Хижина и повязки.";
+                case ItemId.Crystal: return "Осколок сердца. Пригодится позже.";
+                case ItemId.Gold: return "Монеты старого королевства. Пригодятся для торговли.";
+                case ItemId.Axe: return "Герой сам берёт его, когда рубит дерево.";
+                case ItemId.Pickaxe: return "Герой сам берёт её, когда разбивает камень.";
+                case ItemId.Bandage: return "Возвращает 45 здоровья.";
+                default: return "";
+            }
+        }
+
+        void Use()
+        {
+            if (_selected < 0) return;
+            _play.Session.Use(_play.Session.Bag[_selected].Item, out string problem);
+            _note.text = problem ?? "";
+            Refresh();
+        }
+
+        void Make(Recipe recipe)
+        {
+            _note.text = _play.Session.Craft(recipe, out string problem) ? $"Готово: {recipe.Result}" : problem;
+            Refresh();
+        }
+
+        void Move(bool toStorage, int slot)
+        {
+            var from = toStorage ? _play.Session.Bag : _storage.Storage;
+            var to = toStorage ? _storage.Storage : _play.Session.Bag;
+            if (from[slot].IsEmpty) return;
+            if (from.MoveSlotTo(slot, to) == 0) _note.text = "Нет места";
+            Refresh();
+        }
+    }
+}

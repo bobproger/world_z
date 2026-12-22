@@ -1,0 +1,215 @@
+using System;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Идущая партия на сцене: связывает состояние из ядра с героем, зомби, стройкой и миром.
+    /// Правил здесь нет — только показ и передача действий.
+    /// </summary>
+    public sealed class Play
+    {
+        public readonly World World;
+        public readonly GameSession Session;
+        public readonly HeroActor Hero;
+        public readonly Crowd Crowd;
+        public readonly NavWorld Nav;
+        public readonly SettlementView Settlement;
+        public readonly BuildMode Build;
+        public readonly Interactor Interactor;
+        /// <summary>Что сделает кнопка взаимодействия сейчас.</summary>
+        public Interaction Current { get; private set; }
+        public Building Damaged { get; private set; }
+
+        /// <summary>Нужен экран: хранилище, верстак, сердце.</summary>
+        public event Action<Interaction> ScreenWanted;
+        public event Action<string> Notice;
+        /// <summary>Герой получил удар: сила 0–1, заблокирован ли.</summary>
+        public event Action<float, bool> HeroStruck;
+        /// <summary>Враг ранен: над ним показывают полоску здоровья.</summary>
+        public event Action<ZombieActor> EnemyHurt;
+
+        readonly GameObject _root;
+        float _look, _prepare;
+
+        public Play(World world, GameSession session)
+        {
+            World = world;
+            Session = session;
+            var map = world.Map;
+            map.Bind(session);
+            world.Stream.Bind(session);
+            world.Effects.Clear();
+            world.Near.Dirty = true;
+            _root = world.Root.Child("Партия");
+            var root = _root.transform;
+            Nav = new NavWorld(map, world.Ground, world.Village, session);
+            Settlement = new SettlementView(world.Content, session, world.Effects, root);
+            Hero = new HeroActor(world.Content, map, session, root);
+            Crowd = new Crowd(world.Content, map, session, Nav, root);
+            Build = new BuildMode(world.Content, map, session, world.Camera, root);
+            Interactor = new Interactor(map);
+            new PileViews(world.Field, map, session, root);
+            Wire();
+            world.Camera.Snap(session.Hero.Yaw);
+        }
+
+        void Wire()
+        {
+            var fx = World.Effects;
+            Hero.Hit += (enemy, r) =>
+            {
+                var actor = Crowd.Find(enemy);
+                if (actor == null || !r.Landed) return;
+                var away = (enemy.Position - Session.Hero.Position).Normalized;
+                actor.Flash();
+                fx.Hit(actor.Chest, away.ToWorld(0.2f));
+                if (enemy.Def.Armor > 0.2f) fx.Clang(actor.Chest);
+                World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
+                EnemyHurt?.Invoke(actor);
+            };
+            Hero.Chopped += OnChopped;
+            Hero.Tired += () => Notice?.Invoke("Нет сил");
+            Crowd.Struck += (actor, r, building) =>
+            {
+                if (building != null)
+                {
+                    var at = building.Footprint.Closest(actor.Enemy.Position).ToWorld(building.Elevation + 0.9f);
+                    fx.Chips(at, (actor.Enemy.Position - building.Position).Normalized.ToWorld(0.3f), building.Def.Type == BuildingType.Heart ? Effects.Rock : Effects.Wood);
+                    return;
+                }
+                if (Build.Active) Build.Close();
+                Hero.OnStruck(r, actor.Enemy.Position);
+                if (r.Blocked) fx.Clang(Hero.Chest + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * 0.45f);
+                World.Camera.Shake(r.Blocked ? 0.3f : 0.55f);
+                HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
+            };
+            Session.TowerShot += (tower, enemy) =>
+            {
+                var actor = Crowd.Find(enemy);
+                if (actor == null) return;
+                fx.Arrow(tower.Position.ToWorld(tower.Elevation + 4.6f), actor.Chest);
+                actor.Flash();
+                EnemyHurt?.Invoke(actor);
+            };
+            Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); };
+            Session.BuildingRemoved += b => { World.Stream.OnBuildingsChanged(b); Near(); };
+            Session.HeroRespawned += () => { Hero.Place(); World.Camera.Snap(World.Camera.Yaw); };
+        }
+
+        void Near() => World.Near.Dirty = true;
+
+        void OnChopped(VhmpRecord record, bool rock, HarvestResult r)
+        {
+            var hero = Session.Hero.Position;
+            var away = (record.Position - hero).Normalized;
+            float size = rock ? 0.35f : 1.0f;
+            var at = (record.Position - away * (rock ? 0.3f : World.Map.SpeciesOf(record).Trunk * record.Scale * 0.8f)).ToWorld(record.Elevation + size);
+            World.Effects.Chips(at, (away * -1f).ToWorld(0.35f), rock ? Effects.Rock : Effects.Wood);
+            World.Camera.Shake(r.Finished ? 0.36f : 0.2f);
+            if (!r.Finished) return;
+            World.Stream.OnHarvest(record.Id, r.State);
+            World.Near.Dirty = true;
+            Nav.MarkDirty();
+            if (!rock && r.State == HarvestState.Felled)
+            {
+                var tip = record.Position + away * 6f;
+                World.Effects.Fell(World.Field.Entry(World.Map.NameOf(record)), record, away.ToWorld(0f), World.Map.Elevation(tip));
+            }
+            else World.Effects.Crumble(record.Position.ToWorld(record.Elevation), rock ? Effects.Rock : Effects.Wood, 0.7f * record.Scale);
+        }
+
+        // ---------------------------------------------------------------- кадр
+
+        public void Tick(float dt, Controls c)
+        {
+            if (dt <= 0f) return;
+            Session.Tick(dt);
+            Nav.Tick(dt);
+            Hero.Tick(dt, c, World.Camera.Yaw);
+            Crowd.Tick(dt);
+            World.Near.Tick(Session.Hero.Position, Session);
+            if (!Session.Hero.Alive && Build.Active) Build.Close();
+            Build.Tick(dt);
+
+            _look -= dt;
+            if (_look <= 0f)
+            {
+                _look = 0.12f;
+                Current = Build.Active || Hero.Attacking ? default : Interactor.Find(Session, Hero.Sees);
+                Damaged = Build.Active ? null : Interactor.FindDamaged(Session);
+            }
+            _prepare -= dt;
+            if (_prepare <= 0f)
+            {
+                _prepare = 0.8f;
+                // Тела ближайшей волны собираются по одному в сумерках, чтобы ночь началась без рывка.
+                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) Crowd.Prepare(Session.Cycle.Day);
+            }
+            if (c.Interact) Interact();
+            if (c.Repair) Repair();
+            if (c.Heal) Heal();
+        }
+
+        /// <summary>После движения: камера, постройки, дома, лес и свет.</summary>
+        public void Show(float dt, Controls c, bool follow)
+        {
+            var camera = World.Camera;
+            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f);
+            var eye = camera.Camera.transform.position;
+            Settlement.Tick(dt, eye, World.Profile, Time.time);
+            World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
+            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.Def.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
+        }
+
+        // ---------------------------------------------------------------- действия
+
+        public void Interact()
+        {
+            var i = Current;
+            if (!i.Exists || Hero.Busy) return;
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart) { ScreenWanted?.Invoke(i); return; }
+            bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
+            Hero.StartUse(i.Position, pickUp, () => Apply(i));
+        }
+
+        void Apply(Interaction i)
+        {
+            bool opened = i.Prop != null && Session.Loot.IsOpened(i.Prop.Id);
+            Interactor.Use(Session, i);
+            _look = 0f;
+            if (i.Kind != InteractionKind.Loot) return;
+            int index = World.Stream.PropTable.IndexOf(i.Prop);
+            World.Stream.RefreshProp(index);
+            if (MapData.KindOf(i.Prop) == PropKind.Container) { if (!opened) World.Field.AnimateLid(FieldStreamer.PropKey(index)); return; }
+            if (!Session.Loot.IsEmptied(i.Prop.Id)) return;
+            World.Near.Dirty = true;
+            if (MapData.SolidRadius(i.Prop.Model) > 0f) Nav.MarkDirty();
+        }
+
+        public void Repair()
+        {
+            var b = Damaged;
+            if (b == null || Hero.Busy) return;
+            Hero.StartUse(b.Footprint.Closest(Session.Hero.Position), false, () => { if (!Session.Repair(b, out string problem)) Notice?.Invoke(problem); });
+        }
+
+        public void Heal()
+        {
+            var item = Session.BestHeal();
+            if (item == ItemId.None) return;
+            if (!Session.Use(item, out string problem) && problem != null) Notice?.Invoke(problem);
+        }
+
+        public void Dispose()
+        {
+            if (Build.Active) Build.Close();
+            Hero.Dispose();
+            Crowd.Dispose();
+            Nav.Dispose();
+            World.Effects.Clear();
+            UnityEngine.Object.Destroy(_root);
+        }
+    }
+}
