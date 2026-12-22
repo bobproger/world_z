@@ -48,6 +48,40 @@ namespace Kotd.Tests
             Assert.IsFalse(wall.Raycast(new Vec2(0, 0), new Vec2(0, 4), out _), "отрезок не дотягивается");
         }
 
+        /// <summary>Куб из шести отдельных граней, как после развёртки: у каждой свои вершины.</summary>
+        static void Cube(System.Collections.Generic.List<float> positions, System.Collections.Generic.List<int> triangles, float x, bool inverted, int faces = 6)
+        {
+            for (int f = 0; f < faces; f++)
+            {
+                int axis = f / 2, start = positions.Count / 3;
+                float side = f % 2 * 2 - 1;
+                for (int k = 0; k < 4; k++)
+                {
+                    float u = k == 1 || k == 2 ? 1 : -1, v = k >= 2 ? 1 : -1;
+                    var c = new float[3];
+                    c[axis] = side; c[(axis + 1) % 3] = u; c[(axis + 2) % 3] = v;
+                    positions.Add(c[0] + x); positions.Add(c[1]); positions.Add(c[2]);
+                }
+                foreach (int i in side > 0 != inverted ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 }) triangles.Add(start + i);
+            }
+        }
+
+        [Test]
+        public void OnlyClosedInvertedPiecesAreTurned()
+        {
+            var p = new System.Collections.Generic.List<float>();
+            var t = new System.Collections.Generic.List<int>();
+            Cube(p, t, 0f, false);
+            Cube(p, t, 10f, true);
+            // Коробка без крышки: у неё нет внутренней стороны, такие листы не трогаем.
+            Cube(p, t, 20f, true, 5);
+            var turned = MeshIslands.Inverted(p.ToArray(), t.ToArray());
+            Assert.AreEqual(12, turned.Count);
+            foreach (int i in turned) Assert.That(i, Is.InRange(12, 23));
+            foreach (int i in turned) (t[i * 3 + 1], t[i * 3 + 2]) = (t[i * 3 + 2], t[i * 3 + 1]);
+            Assert.AreEqual(0, MeshIslands.Inverted(p.ToArray(), t.ToArray()).Count, "после разворота всё смотрит наружу");
+        }
+
         [Test]
         public void RandomIsStableAcrossPlatforms()
         {

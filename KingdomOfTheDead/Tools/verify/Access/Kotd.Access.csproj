@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Справочные DLL UnityEngine с nuget.org открыты целиком: компилятор не замечает вызов закрытого метода.
+       Эта программа сверяет каждый вызов игры с настоящей UnityEngine.dll из пакета Unity3D.SDK. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Kotd.Access</AssemblyName>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />
+    <AssemblyMetadata Include="Sdk" Value="$(PkgUnity3D_SDK)/lib" />
+  </ItemGroup>
+</Project>

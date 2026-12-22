@@ -7,6 +7,6 @@ namespace UnityEngine.Rendering.Universal
     public class UniversalRenderPipelineAsset : RenderPipelineAsset
     {
         public static UniversalRenderPipelineAsset Create(ScriptableRendererData rendererData = null) => CreateInstance<UniversalRenderPipelineAsset>();
-        protected override RenderPipeline CreatePipeline() => null;
+        public override RenderPipeline CreatePipeline() => null;
     }
 }
