@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>Числа в сохранениях: не менять.</summary>
+    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12 }
+
+    public sealed class BuildingDef
+    {
+        public BuildingType Type;
+        public string Name, Hint;
+        /// <summary>Пятно застройки, м. Ширина — вдоль фасада.</summary>
+        public float Width, Depth, Height;
+        public float MaxHealth;
+        public Cost Cost;
+        /// <summary>Допустимый перепад рельефа под пятном, м.</summary>
+        public float MaxDrop;
+        public int StorageSlots;
+        public bool HasDoor;
+        /// <summary>Не даёт пройти: зомби обязаны обойти или сломать.</summary>
+        public bool Blocks = true;
+        /// <summary>Стена ставится вплотную к соседней: короткие края могут касаться.</summary>
+        public bool IsWall;
+        /// <summary>Причина, по которой постройка пока закрыта; null — доступна.</summary>
+        public string Locked;
+
+        public static readonly BuildingDef[] All =
+        {
+            new BuildingDef { Type = BuildingType.Heart, Name = "Сердце поселения", Hint = "Защищай его: разрушено — поражение", Width = 3.0f, Depth = 3.0f, Height = 2.5f, MaxHealth = 1200,
+                Cost = Cost.Of(ItemId.Wood, 12, ItemId.Stone, 6), MaxDrop = 0.6f },
+            new BuildingDef { Type = BuildingType.Palisade, Name = "Частокол", Hint = "Держит зомби снаружи", Width = 3.0f, Depth = 0.5f, Height = 2.4f, MaxHealth = 260,
+                Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 1.1f, IsWall = true },
+            new BuildingDef { Type = BuildingType.Gate, Name = "Ворота", Hint = "Открываются и закрываются", Width = 3.0f, Depth = 0.6f, Height = 2.7f, MaxHealth = 320,
+                Cost = Cost.Of(ItemId.Wood, 10, ItemId.Iron, 2), MaxDrop = 0.6f, IsWall = true, HasDoor = true },
+            new BuildingDef { Type = BuildingType.Fence, Name = "Ограда", Hint = "Дешёвая преграда", Width = 2.2f, Depth = 0.25f, Height = 0.95f, MaxHealth = 80,
+                Cost = Cost.Of(ItemId.Wood, 3), MaxDrop = 0.8f, IsWall = true },
+            new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Стреляет по зомби в 18 м", Width = 3.0f, Depth = 3.0f, Height = 6.3f, MaxHealth = 450,
+                Cost = Cost.Of(ItemId.Wood, 24, ItemId.Stone, 8, ItemId.Iron, 2), MaxDrop = 0.8f },
+            new BuildingDef { Type = BuildingType.Foundation, Name = "Фундамент", Hint = "Ровная площадка для построек", Width = 4.0f, Depth = 4.0f, Height = 0.36f, MaxHealth = 400,
+                Cost = Cost.Of(ItemId.Wood, 8, ItemId.Stone, 8), MaxDrop = 0.65f, Blocks = false },
+            new BuildingDef { Type = BuildingType.Chest, Name = "Сундук", Hint = "12 ячеек, участвует в стройке", Width = 1.05f, Depth = 0.7f, Height = 0.65f, MaxHealth = 120,
+                Cost = Cost.Of(ItemId.Wood, 6, ItemId.Iron, 1), MaxDrop = 0.25f, StorageSlots = 12 },
+            new BuildingDef { Type = BuildingType.Workbench, Name = "Верстак", Hint = "Топор и кирка", Width = 1.9f, Depth = 0.9f, Height = 0.95f, MaxHealth = 150,
+                Cost = Cost.Of(ItemId.Wood, 10), MaxDrop = 0.3f },
+            new BuildingDef { Type = BuildingType.Hut, Name = "Хижина", Hint = "Отдых: лечит у порога", Width = 6.6f, Depth = 6.2f, Height = 5.6f, MaxHealth = 600,
+                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 0.7f, HasDoor = true },
+            new BuildingDef { Type = BuildingType.Farm, Name = "Ферма", Hint = "Еда каждое утро", Width = 4.8f, Depth = 3.8f, Height = 0.9f, MaxHealth = 150,
+                Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.45f, Blocks = false },
+            new BuildingDef { Type = BuildingType.Storage, Name = "Амбар", Hint = "40 ячеек, участвует в стройке", Width = 6.4f, Depth = 8.6f, Height = 6.0f, MaxHealth = 700,
+                Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40, HasDoor = true },
+            new BuildingDef { Type = BuildingType.Stable, Name = "Конюшня", Hint = "Для верхового коня", Width = 5.4f, Depth = 3.6f, Height = 3.1f, MaxHealth = 350,
+                Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f, Locked = "Откроется вместе с верховым конём" }
+        };
+
+        static readonly Dictionary<BuildingType, BuildingDef> ByType = Index();
+        static Dictionary<BuildingType, BuildingDef> Index()
+        {
+            var d = new Dictionary<BuildingType, BuildingDef>();
+            foreach (var b in All) d[b.Type] = b;
+            return d;
+        }
+
+        public static BuildingDef Get(BuildingType type) => ByType[type];
+        public static bool Exists(BuildingType type) => ByType.ContainsKey(type);
+    }
+
+    /// <summary>Поставленная постройка: состояние, которое сохраняется.</summary>
+    public sealed class Building
+    {
+        public readonly int Id;
+        public readonly BuildingDef Def;
+        public readonly Vec2 Position;
+        public readonly float Elevation, Yaw;
+        public float Health;
+        public bool DoorOpen;
+        public readonly Inventory Storage;
+
+        public Building(int id, BuildingDef def, Vec2 position, float elevation, float yaw)
+        {
+            Id = id; Def = def; Position = position; Elevation = elevation; Yaw = yaw; Health = def.MaxHealth;
+            Storage = def.StorageSlots > 0 ? new Inventory(def.StorageSlots) : null;
+        }
+
+        public Obb Footprint => new Obb(Position, Def.Width, Def.Depth, Yaw);
+        public bool IsAlive => Health > 0f;
+        /// <summary>Перекрывает ли проход прямо сейчас: открытые ворота пропускают всех, и зомби тоже.</summary>
+        public bool BlocksPath => IsAlive && Def.Blocks && !(Def.Type == BuildingType.Gate && DoorOpen);
+
+        public Cost RepairCost => Health >= Def.MaxHealth ? Cost.Free : Def.Cost.Scaled(0.6f * (1f - Health / Def.MaxHealth), true);
+    }
+}

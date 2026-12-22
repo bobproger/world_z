@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ядро собирается тем же языком и API, что и в Unity: C# 9, .NET Standard 2.1. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>Kotd.Core</AssemblyName>
+    <RootNamespace>Kotd.Core</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/Kingdom/Core/**/*.cs" />
+  </ItemGroup>
+</Project>

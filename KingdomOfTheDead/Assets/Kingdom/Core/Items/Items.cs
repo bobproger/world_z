@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
+    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, Bandage = 30 }
+
+    public readonly struct ItemStack
+    {
+        public readonly ItemId Item;
+        public readonly int Count;
+        public ItemStack(ItemId item, int count) { Item = item; Count = count; }
+        public bool IsEmpty => Item == ItemId.None || Count <= 0;
+        public override string ToString() => $"{Items.Name(Item)} ×{Count}";
+    }
+
+    public static class Items
+    {
+        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage };
+
+        public static string Name(ItemId id)
+        {
+            switch (id)
+            {
+                case ItemId.Wood: return "Дерево";
+                case ItemId.Stone: return "Камень";
+                case ItemId.Iron: return "Железо";
+                case ItemId.Food: return "Еда";
+                case ItemId.Water: return "Вода";
+                case ItemId.Cloth: return "Ткань";
+                case ItemId.Crystal: return "Кристалл";
+                case ItemId.Gold: return "Золото";
+                case ItemId.Axe: return "Топор";
+                case ItemId.Pickaxe: return "Кирка";
+                case ItemId.Bandage: return "Повязка";
+                default: return "Пусто";
+            }
+        }
+
+        public static int MaxStack(ItemId id)
+        {
+            switch (id)
+            {
+                case ItemId.Wood: case ItemId.Stone: return 50;
+                case ItemId.Iron: case ItemId.Cloth: return 30;
+                case ItemId.Food: case ItemId.Water: return 20;
+                case ItemId.Gold: return 100;
+                case ItemId.Crystal: case ItemId.Bandage: return 10;
+                default: return 1;
+            }
+        }
+
+        public static bool IsTool(ItemId id) => id == ItemId.Axe || id == ItemId.Pickaxe;
+        public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || IsTool(id);
+        public static bool IsKnown(ItemId id) => Array.IndexOf(All, id) >= 0;
+    }
+
+    /// <summary>Набор «предмет → количество» для цен, рецептов и добычи.</summary>
+    public sealed class Cost
+    {
+        public static readonly Cost Free = new Cost();
+        public readonly ItemStack[] Parts;
+        public Cost(params ItemStack[] parts) { Parts = parts; }
+
+        public static Cost Of(ItemId a, int na, ItemId b = ItemId.None, int nb = 0, ItemId c = ItemId.None, int nc = 0)
+        {
+            var list = new List<ItemStack>(3);
+            if (na > 0) list.Add(new ItemStack(a, na));
+            if (nb > 0) list.Add(new ItemStack(b, nb));
+            if (nc > 0) list.Add(new ItemStack(c, nc));
+            return new Cost(list.ToArray());
+        }
+
+        /// <summary>Доля цены с округлением вверх (ремонт) или вниз (возврат при сносе).</summary>
+        public Cost Scaled(float k, bool roundUp)
+        {
+            var list = new List<ItemStack>(Parts.Length);
+            foreach (var p in Parts)
+            {
+                float v = p.Count * k;
+                int n = roundUp ? (int)MathF.Ceiling(v - 1e-4f) : (int)MathF.Floor(v + 1e-4f);
+                if (n > 0) list.Add(new ItemStack(p.Item, n));
+            }
+            return new Cost(list.ToArray());
+        }
+
+        public override string ToString()
+        {
+            if (Parts.Length == 0) return "бесплатно";
+            var names = new string[Parts.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = $"{Items.Name(Parts[i].Item)} {Parts[i].Count}";
+            return string.Join(", ", names);
+        }
+    }
+}

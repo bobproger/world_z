@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>Откуда берутся файлы карты: в игре это ассеты проекта, в тестах — папка MapData.</summary>
+    public interface IMapFiles
+    {
+        /// <summary>null, если файла нет (у воды нет чанка).</summary>
+        byte[] Bytes(string name);
+        string Text(string name);
+    }
+
+    /// <summary>Порода дерева: размеры ствола и пня измерены по сечениям LOD0 при масштабе 1.</summary>
+    public readonly struct Species
+    {
+        public readonly string Name;
+        /// <summary>Радиус ствола для столкновений, радиус корней для стройки, высота реза, высота дерева.</summary>
+        public readonly float Trunk, Root, Cut, Height;
+        Species(string name, float trunk, float root, float cut, float height) { Name = name; Trunk = trunk; Root = root; Cut = cut; Height = height; }
+
+        static readonly Species[] All =
+        {
+            new Species("ElderOak", 0.66f, 1.00f, 0.54f, 14.0f),
+            new Species("StreamAlder", 0.33f, 0.50f, 0.38f, 13.2f),
+            new Species("HighlandFir", 0.47f, 0.70f, 0.48f, 16.2f),
+            new Species("YoungFir", 0.24f, 0.38f, 0.34f, 7.5f)
+        };
+
+        public static Species Get(string name)
+        {
+            foreach (var s in All) if (s.Name == name) return s;
+            throw new ArgumentException("Неизвестная порода: " + name);
+        }
+    }
+
+    /// <summary>Чанк 256 м, разложенный по назначению.</summary>
+    public sealed class MapChunk
+    {
+        public readonly int East, North;
+        public readonly VhmpRecord[] Trees, Rocks, Plants;
+        public readonly List<ShrubPlacement> Shrubs;
+        public MapChunk(int east, int north, VhmpRecord[] trees, VhmpRecord[] rocks, VhmpRecord[] plants, List<ShrubPlacement> shrubs)
+        { East = east; North = north; Trees = trees; Rocks = rocks; Plants = plants; Shrubs = shrubs; }
+    }
+
+    /// <summary>Как ведёт себя реквизит при взаимодействии.</summary>
+    public enum PropKind { Decor, Container, Pickup, Water, Lamp }
+
+    /// <summary>
+    /// Карта Вейрхольм: чанки читаются по мере приближения, деревня и точки — сразу. Источник препятствий для стройки.
+    /// VHMP и CSV — два представления одних ID, поэтому читается только VHMP.
+    /// </summary>
+    public class MapData : IPlacementWorld
+    {
+        public const int ChunksEast = 10, ChunksNorth = 8;
+        /// <summary>Охраняемая зона Старого Брода из планировочной карты комплекта.</summary>
+        public const float VillageRadius = 80f;
+
+        public readonly PlanningGrid Grid;
+        public readonly string[] AssetNames;
+        public readonly List<SettlementBuilding> Village;
+        public readonly List<PropPlacement> Props, Furniture, Stains;
+        public readonly List<MapPoint> Camps, WaterAccess;
+        public readonly MapPoint Start;
+        public readonly Vec2 StartLook, VillageCenter;
+        /// <summary>Состояние вырубки: срубленное дерево оставляет пень, убранное место свободно. Подключает партия.</summary>
+        public HarvestLedger Harvest;
+        public Func<string, bool> IsPropTaken;
+
+        readonly IMapFiles _files;
+        readonly bool[] _treeAsset, _rockAsset;
+        readonly Dictionary<int, MapChunk> _chunks = new Dictionary<int, MapChunk>();
+        readonly Dictionary<int, List<PropPlacement>> _solidProps = new Dictionary<int, List<PropPlacement>>();
+        readonly struct StreamSample { public readonly Vec2 Position; public readonly float Surface, HalfWidth; public StreamSample(Vec2 p, float surface, float half) { Position = p; Surface = surface; HalfWidth = half; } }
+        readonly Dictionary<int, List<StreamSample>> _stream = new Dictionary<int, List<StreamSample>>();
+
+        public MapData(IMapFiles files)
+        {
+            _files = files;
+            Grid = new PlanningGrid(Need(files.Bytes("Height_2m_Centimetres_I16_LE.bytes"), "высоты"), Need(files.Bytes("Navigation_2m_Flags_U8.bytes"), "признаки"));
+
+            var names = new List<string>();
+            var tree = new List<bool>();
+            var rock = new List<bool>();
+            foreach (var a in new JsonNode(Json.Parse(Need(files.Text("Asset_Catalog.json"), "каталог"))).Items)
+            {
+                names.Add(a["name"].Str);
+                tree.Add(a["kind"].Str == "tree");
+                rock.Add(a["category"].Exists && a["category"].Str == "Rock");
+            }
+            AssetNames = names.ToArray();
+            _treeAsset = tree.ToArray();
+            _rockAsset = rock.ToArray();
+
+            Village = SettlementBuilding.Parse(Need(files.Text("Settlement_Buildings.csv"), "дома"));
+            Props = PropPlacement.Parse(Need(files.Text("Settlement_Props.csv"), "реквизит"));
+            Furniture = PropPlacement.Parse(Need(files.Text("Interior_Placements.csv"), "мебель"));
+            Stains = PropPlacement.Parse(Need(files.Text("Horror_Stains.csv"), "следы"));
+            Camps = MapPoint.Parse(Need(files.Text("Camp_Candidates.csv"), "лагеря"));
+            WaterAccess = MapPoint.Parse(Need(files.Text("Water_Access.csv"), "вода"));
+            string startCsv = Need(files.Text("Player_Start.csv"), "старт");
+            Start = MapPoint.Parse(startCsv)[0];
+            var look = new Csv(startCsv);
+            StartLook = new Vec2(look.Float(0, "look_toward_east_m"), look.Float(0, "look_toward_north_m"));
+
+            LoadStream(new Csv(Need(files.Text("Planning8m/stream.csv"), "ручей")));
+
+            var sum = new Vec2(0, 0);
+            foreach (var v in Village) sum += v.Position;
+            VillageCenter = sum * (1f / Village.Count);
+
+            foreach (var p in Props)
+                if (SolidRadius(p.Model) > 0f)
+                {
+                    int key = PropCell(p.Position);
+                    if (!_solidProps.TryGetValue(key, out var list)) _solidProps[key] = list = new List<PropPlacement>();
+                    list.Add(p);
+                }
+        }
+
+        void LoadStream(Csv csv)
+        {
+            for (int i = 0; i < csv.Rows.Count; i++)
+            {
+                var s = new StreamSample(new Vec2(csv.Float(i, "east"), csv.Float(i, "north")), csv.Float(i, "water_elev_m"), csv.Float(i, "half_width_m"));
+                // Русло кладётся во все ячейки, до которых достаёт его ширина.
+                int c0 = PropCell(s.Position - new Vec2(14, 14)), c1 = PropCell(s.Position + new Vec2(14, 14));
+                for (int z = c0 >> 16; z <= c1 >> 16; z++)
+                    for (int x = c0 & 0xFFFF; x <= (c1 & 0xFFFF); x++)
+                    {
+                        if (!_stream.TryGetValue(z << 16 | x, out var list)) _stream[z << 16 | x] = list = new List<StreamSample>();
+                        list.Add(s);
+                    }
+            }
+        }
+
+        static T Need<T>(T value, string what) where T : class => value ?? throw new FormatException("Нет данных карты: " + what);
+
+        // ---------------------------------------------------------------- чанки
+
+        /// <summary>Чанк по индексу сетки; null за краем и в открытом море.</summary>
+        public MapChunk Chunk(int east, int north)
+        {
+            if (east < 0 || north < 0 || east >= ChunksEast || north >= ChunksNorth) return null;
+            int key = north * ChunksEast + east;
+            if (!_chunks.TryGetValue(key, out var chunk)) _chunks[key] = chunk = Load(east, north);
+            return chunk;
+        }
+
+        public bool IsLoaded(int east, int north) => _chunks.ContainsKey(north * ChunksEast + east);
+        public int LoadedCount => _chunks.Count;
+        public void Unload(int east, int north) => _chunks.Remove(north * ChunksEast + east);
+
+        MapChunk Load(int east, int north)
+        {
+            string name = VhmpChunk.Name(east, north);
+            var data = _files.Bytes("Chunks/" + name + ".bytes");
+            string shrubs = _files.Text("ShrubChunks/" + name + ".csv");
+            if (data == null && shrubs == null) return null;
+            var trees = new List<VhmpRecord>();
+            var rocks = new List<VhmpRecord>();
+            var plants = new List<VhmpRecord>();
+            if (data != null)
+                foreach (var r in VhmpChunk.Parse(data))
+                    (_treeAsset[r.Asset] ? trees : _rockAsset[r.Asset] ? rocks : plants).Add(r);
+            return new MapChunk(east, north, trees.ToArray(), rocks.ToArray(), plants.ToArray(), shrubs != null ? ShrubPlacement.Parse(shrubs) : new List<ShrubPlacement>());
+        }
+
+        /// <summary>Обходит деревья и камни вокруг точки, включая соседние чанки.</summary>
+        public void Nearby(Vec2 center, float radius, List<VhmpRecord> trees, List<VhmpRecord> rocks)
+        {
+            float sqr = radius * radius;
+            for (int n = VhmpChunk.IndexNorth(center.Z - radius); n <= VhmpChunk.IndexNorth(center.Z + radius); n++)
+                for (int e = VhmpChunk.IndexEast(center.X - radius); e <= VhmpChunk.IndexEast(center.X + radius); e++)
+                {
+                    var chunk = Chunk(e, n);
+                    if (chunk == null) continue;
+                    if (trees != null) foreach (var t in chunk.Trees) if (Vec2.SqrDistance(t.Position, center) <= sqr) trees.Add(t);
+                    if (rocks != null) foreach (var r in chunk.Rocks) if (Vec2.SqrDistance(r.Position, center) <= sqr) rocks.Add(r);
+                }
+        }
+
+        public string NameOf(in VhmpRecord r) => AssetNames[r.Asset];
+        public Species SpeciesOf(in VhmpRecord tree) => Species.Get(AssetNames[tree.Asset]);
+
+        // ---------------------------------------------------------------- препятствия для стройки
+
+        public virtual float Elevation(Vec2 p) => Grid.Elevation(p);
+        public bool IsWater(Vec2 p) => Grid.NearWater(p) || Elevation(p) < 0.35f;
+        /// <summary>Глубже этого герой и зомби не заходят: ручей переходят только вброд.</summary>
+        public const float WadeDepth = 0.85f;
+
+        /// <summary>Глубина воды, м: море на нуле, у ручья своя поверхность по stream.csv. 0 — суша.</summary>
+        public float WaterDepth(Vec2 p)
+        {
+            float ground = Elevation(p);
+            float depth = -ground;
+            if (_stream.TryGetValue(PropCell(p), out var samples))
+            {
+                float best = float.MaxValue, surface = 0f;
+                foreach (var s in samples)
+                {
+                    float d = Vec2.SqrDistance(s.Position, p);
+                    if (d < best && d < (s.HalfWidth + 3f) * (s.HalfWidth + 3f)) { best = d; surface = s.Surface; }
+                }
+                if (best < float.MaxValue) depth = MathF.Max(depth, surface - ground);
+            }
+            return MathF.Max(0f, depth);
+        }
+
+        public bool InVillage(Vec2 p) => Vec2.SqrDistance(p, VillageCenter) < VillageRadius * VillageRadius;
+
+        readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
+
+        public void Obstacles(Vec2 center, float radius, List<Obstacle> result)
+        {
+            _trees.Clear();
+            _rocks.Clear();
+            // Запас на самый крупный валун и дуб: их центр может лежать вне пятна.
+            Nearby(center, radius + 3f, _trees, _rocks);
+            foreach (var t in _trees)
+                if (Harvest == null || Harvest.StateOf(t.Id) != HarvestState.Removed)
+                    result.Add(new Obstacle(t.Position, SpeciesOf(t).Root * t.Scale, PlacementError.Tree));
+            foreach (var r in _rocks)
+                if (Harvest == null || Harvest.StateOf(r.Id) != HarvestState.Removed)
+                    result.Add(new Obstacle(r.Position, RockRadius(NameOf(r)) * r.Scale, PlacementError.Rock));
+            int c0 = PropCell(new Vec2(center.X - radius, center.Z - radius)), c1 = PropCell(new Vec2(center.X + radius, center.Z + radius));
+            for (int z = c0 >> 16; z <= c1 >> 16; z++)
+                for (int x = c0 & 0xFFFF; x <= (c1 & 0xFFFF); x++)
+                    if (_solidProps.TryGetValue(z << 16 | x, out var list))
+                        foreach (var p in list)
+                            if (IsPropTaken == null || !IsPropTaken(p.Id))
+                                result.Add(new Obstacle(p.Position, SolidRadius(p.Model) * p.Scale, PlacementError.Prop));
+        }
+
+        static int PropCell(Vec2 p) => (int)((p.Z + 960f) / 32f) << 16 | (int)((p.X + 1280f) / 32f);
+
+        /// <summary>Горизонтальный радиус валуна при масштабе 1 (по габаритам моделей).</summary>
+        public static float RockRadius(string model)
+        {
+            switch (model)
+            {
+                case "Rock_01": return 0.66f;
+                case "Rock_02": return 0.60f;
+                case "Rock_03": return 0.38f;
+                case "Rock_04": return 0.58f;
+                case "Rock_05": return 0.65f;
+                default: return 0.44f;
+            }
+        }
+
+        /// <summary>Радиус плотных предметов; 0 — мелочь без столкновений (цветы, грибы, мох, щепа).</summary>
+        public static float SolidRadius(string model)
+        {
+            switch (model)
+            {
+                case "Fallen_Log_01": case "Cart_Broken_01": return 1.0f;
+                case "Fence_01": case "Gate_Broken_01": return 0.9f;
+                case "Well_01": return 0.85f;
+                case "Root_Snag_01": case "Trough_01": case "Bench_01": return 0.6f;
+                case "Stump_01": case "Chest_01": case "Crate_01": case "Crate_Open_01": case "Stone_Rubble_01": return 0.5f;
+                case "Barrel_01": case "Barrel_Fallen_01": case "Sacks_01": case "Firewood_01": case "Hearth_01": case "Wheel_01": return 0.4f;
+                case "Sack_01": case "Waymarker_01": return 0.25f;
+                default: return 0f;
+            }
+        }
+
+        /// <summary>Сундуки и ящики открываются и остаются; мелкую добычу герой забирает вместе с предметом.</summary>
+        public static PropKind KindOf(PropPlacement p)
+        {
+            if (p.Model == "Lantern_01" && !p.HasLoot) return PropKind.Lamp;
+            if (p.Model == "Well_01" || p.Model == "Trough_01") return PropKind.Water;
+            if (!p.HasLoot) return PropKind.Decor;
+            switch (p.Model)
+            {
+                case "Chest_01": case "Crate_01": case "Crate_Open_01": case "Coffer_Linen": case "Barrel_01": case "Barrel_Fallen_01": case "Cart_Broken_01": return PropKind.Container;
+                default: return PropKind.Pickup;
+            }
+        }
+
+        public static string TitleOf(string model)
+        {
+            switch (model)
+            {
+                case "Chest_01": return "Сундук";
+                case "Coffer_Linen": return "Ларь";
+                case "Crate_01": case "Crate_Open_01": return "Ящик";
+                case "Barrel_01": case "Barrel_Fallen_01": return "Бочка";
+                case "Cart_Broken_01": return "Сломанная телега";
+                case "Fallen_Log_01": return "Поваленное бревно";
+                case "Stump_01": return "Старый пень";
+                case "Sack_01": case "Sacks_01": return "Мешок";
+                case "Jug_01": return "Кувшин";
+                case "Bottles_01": return "Бутылки";
+                case "Provisions_01": return "Припасы";
+                case "Firewood_01": return "Дрова";
+                case "Stone_Rubble_01": return "Обломки камня";
+                case "Wheel_01": return "Колесо";
+                case "Bucket_01": return "Ведро";
+                case "Lantern_01": return "Фонарь";
+                case "Well_01": return "Колодец";
+                case "Trough_01": return "Корыто";
+                default: return "Находка";
+            }
+        }
+    }
+}

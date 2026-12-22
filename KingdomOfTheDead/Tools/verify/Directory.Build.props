@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- Всё собранное лежит вне Assets и не попадает в git. -->
+    <KotdBuild Condition="'$(KotdBuild)' == ''">$(MSBuildThisFileDirectory).build/</KotdBuild>
+    <BaseIntermediateOutputPath>$(KotdBuild)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(KotdBuild)bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

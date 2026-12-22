@@ -1,0 +1,139 @@
+using System.Collections.Generic;
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    public class PlacementTests
+    {
+        readonly List<Obstacle> _scratch = new List<Obstacle>();
+        PlacementError Check(MapData map, BuildingType type, Vec2 p, float yaw, params Building[] built) =>
+            PlacementRules.Check(BuildingDef.Get(type), p, yaw, map, built, _scratch).Error;
+        static Building Make(int id, BuildingType type, Vec2 p, float yaw = 0) => new Building(id, BuildingDef.Get(type), p, TestMap.Shared.Elevation(p), yaw);
+
+        [Test]
+        public void HeartFitsEveryCampAndManyOtherPlaces()
+        {
+            var map = TestMap.Shared;
+            foreach (var camp in map.Camps) Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Heart, camp.Position, 0), camp.Name);
+            // Пять точек — не ограничение: свободных мест по острову должно быть много.
+            int ok = 0;
+            var rng = new Rng(5);
+            for (int i = 0; i < 4000; i++)
+                if (Check(map, BuildingType.Heart, new Vec2(rng.Range(-1200, 1200), rng.Range(-900, 900)), rng.Range(0, 360)) == PlacementError.None) ok++;
+            Assert.That(ok, Is.GreaterThan(400), "свободных мест из 4000 проб");
+        }
+
+        [Test]
+        public void ForbiddenGroundIsRejected()
+        {
+            var map = TestMap.Shared;
+            Assert.AreEqual(PlacementError.OldVillage, Check(map, BuildingType.Heart, map.VillageCenter, 0));
+            Assert.AreEqual(PlacementError.OutOfMap, Check(map, BuildingType.Heart, new Vec2(-1278, 0), 0));
+            Assert.AreEqual(PlacementError.Water, Check(map, BuildingType.Heart, map.WaterAccess[0].Position, 0));
+            var trees = new List<VhmpRecord>();
+            map.Nearby(map.Camps[0].Position, 40, trees, null);
+            foreach (var t in trees)
+                Assert.AreNotEqual(PlacementError.None, Check(map, BuildingType.Heart, t.Position, 0), "сердце на дереве " + t.Id);
+            // Круче 45° под пятном 3 м не строится ничего.
+            int steep = 0;
+            for (float x = -1100; x < 1100 && steep < 5; x += 7)
+                for (float z = -800; z < 800 && steep < 5; z += 7)
+                {
+                    var p = new Vec2(x, z);
+                    if (map.IsWater(p) || map.Grid.SlopeDegrees(p) < 40) continue;
+                    steep++;
+                    Assert.AreNotEqual(PlacementError.None, Check(map, BuildingType.Heart, p, 0), p.ToString());
+                }
+            Assert.AreEqual(5, steep);
+        }
+
+        [Test]
+        public void FelledTreeFreesGroundOnlyAfterStumpIsGone()
+        {
+            var map = TestMap.Fresh();
+            map.Harvest = new HarvestLedger();
+            var trees = new List<VhmpRecord>();
+            map.Nearby(map.Camps[0].Position, 45, trees, null);
+            foreach (var t in trees)
+            {
+                if (Check(map, BuildingType.Heart, t.Position, 0) != PlacementError.Tree) continue;
+                void Chop() { while (!map.Harvest.HitTree(t.Id, map.NameOf(t), t.Scale, Tool.Axe).Finished) { } }
+                Chop();
+                Assert.AreEqual(PlacementError.Tree, Check(map, BuildingType.Heart, t.Position, 0), "пень ещё мешает");
+                Chop();
+                if (Check(map, BuildingType.Heart, t.Position, 0) == PlacementError.None) return;
+            }
+            Assert.Fail("не нашлось дерева, после уборки которого можно строить");
+        }
+
+        [Test]
+        public void NeighboursAndHeartRules()
+        {
+            var map = TestMap.Shared;
+            var c = map.Camps[0].Position;
+            var heart = Make(1, BuildingType.Heart, c);
+            Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Palisade, c, 0));
+            Assert.AreEqual(PlacementError.HeartExists, Check(map, BuildingType.Heart, c + new Vec2(5, 0), 0, heart));
+            Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Chest, c + new Vec2(1.6f, 0), 0, heart));
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart));
+            Assert.AreEqual(PlacementError.TooFarFromHeart, Check(map, BuildingType.Chest, map.Camps[4].Position, 0, heart));
+            Assert.AreEqual(PlacementError.Locked, Check(map, BuildingType.Stable, c, 0, heart));
+            heart.Health = 0;
+            Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart), "разрушенное сердце не считается");
+        }
+
+        [Test]
+        public void WallsJoinButDoNotStack()
+        {
+            var map = TestMap.Shared;
+            var c = map.Camps[0].Position;
+            var heart = Make(1, BuildingType.Heart, c);
+            var wall = Make(2, BuildingType.Palisade, c + new Vec2(0, 5));
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Palisade, c + new Vec2(3, 5), 0, heart, wall), "вплотную в линию");
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Palisade, c + new Vec2(1.5f, 3.5f), 90, heart, wall), "угол");
+            Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Palisade, c + new Vec2(0.5f, 5), 0, heart, wall), "поверх");
+            Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Palisade, c + new Vec2(0, 5), 90, heart, wall), "крест");
+
+            var p = c + new Vec2(3.3f, 5.4f);
+            Assert.IsTrue(PlacementRules.SnapWall(BuildingDef.Get(BuildingType.Palisade), ref p, 0, new[] { heart, wall }));
+            Assert.That(Vec2.Distance(p, c + new Vec2(3, 5)), Is.LessThan(0.01f), "секция прилипла к концу соседней");
+            var far = c + new Vec2(8, 9);
+            Assert.IsFalse(PlacementRules.SnapWall(BuildingDef.Get(BuildingType.Palisade), ref far, 0, new[] { heart, wall }));
+        }
+
+        [Test]
+        public void FoundationCarriesBuildings()
+        {
+            var map = TestMap.Shared;
+            var c = map.Camps[0].Position;
+            var heart = Make(1, BuildingType.Heart, c);
+            var f = Make(2, BuildingType.Foundation, c + new Vec2(4.2f, 0));
+            var on = PlacementRules.Check(BuildingDef.Get(BuildingType.Workbench), f.Position, 20, map, new[] { heart, f }, _scratch);
+            Assert.AreEqual(PlacementError.None, on.Error);
+            Assert.That(on.Elevation, Is.EqualTo(f.Elevation + f.Def.Height).Within(1e-3), "стоит на площадке");
+            Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Workbench, f.Position + new Vec2(2, 0), 0, heart, f), "половина висит в воздухе");
+        }
+
+        [Test]
+        public void PreviewSpendsNothingAndConfirmSpendsOnce()
+        {
+            var map = TestMap.Shared;
+            var s = new GameSession(new GameConfig(), 1, map.Grid);
+            s.Hero.Position = map.Camps[0].Position + new Vec2(4, 0);
+            var def = BuildingDef.Get(BuildingType.Heart);
+            Assert.AreEqual(PlacementError.NoResources, s.CheckPlacement(def, map.Camps[0].Position, 0, map).Error);
+            Assert.IsNull(s.Build(def, map.Camps[0].Position, 0, map, out _));
+            s.Bag.Add(ItemId.Wood, 30); s.Bag.Add(ItemId.Stone, 10);
+            for (int i = 0; i < 50; i++) s.CheckPlacement(def, map.Camps[0].Position, i * 7, map);
+            Assert.AreEqual(30, s.Bag.Count(ItemId.Wood));
+            Assert.IsNull(s.Build(def, map.VillageCenter, 0, map, out var bad));
+            Assert.AreEqual(PlacementError.OldVillage, bad.Error);
+            Assert.AreEqual(30, s.Bag.Count(ItemId.Wood), "запрет не тратит материал");
+            Assert.AreEqual(PlacementError.Creature, s.CheckPlacement(def, s.Hero.Position, 0, map).Error, "нельзя замуровать героя");
+            Assert.IsNotNull(s.Build(def, map.Camps[0].Position, 0, map, out _));
+            Assert.AreEqual(30 - 12, s.Bag.Count(ItemId.Wood));
+            Assert.AreEqual(10 - 6, s.Bag.Count(ItemId.Stone));
+        }
+    }
+}

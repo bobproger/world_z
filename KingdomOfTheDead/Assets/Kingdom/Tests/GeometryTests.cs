@@ -1,0 +1,64 @@
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    public class GeometryTests
+    {
+        [Test]
+        public void YawFollowsUnityConvention()
+        {
+            Assert.That(Vec2.FromYaw(0).Z, Is.EqualTo(1).Within(1e-5), "0° — север");
+            Assert.That(Vec2.FromYaw(90).X, Is.EqualTo(1).Within(1e-5), "90° — восток");
+            Assert.That(new Vec2(-3, 0).Yaw, Is.EqualTo(-90).Within(1e-4));
+            Assert.That(Angles.Delta(350, 10), Is.EqualTo(20).Within(1e-4));
+            Assert.That(Angles.Delta(10, 350), Is.EqualTo(-20).Within(1e-4));
+            Assert.That(Angles.Delta(0, 180), Is.EqualTo(180).Within(1e-4));
+            Assert.That(Angles.Delta(-540, 0), Is.EqualTo(180).Within(1e-4));
+        }
+
+        [Test]
+        public void RotatedFootprintsOverlapByShapeNotByBounds()
+        {
+            var a = new Obb(new Vec2(0, 0), 4, 1, 0);
+            Assert.IsTrue(a.Overlaps(new Obb(new Vec2(2.4f, 0), 1, 1, 45)));
+            Assert.IsFalse(a.Overlaps(new Obb(new Vec2(2.9f, 0), 1, 1, 45)));
+            // Описанные окружности пересекаются, сами прямоугольники — нет.
+            Assert.IsFalse(a.Overlaps(new Obb(new Vec2(0, 1.2f), 4, 1, 0)));
+            Assert.IsTrue(new Obb(new Vec2(0, 0), 4, 4, 0).ContainsFully(new Obb(new Vec2(0.5f, 0.5f), 2, 2, 30)));
+            Assert.IsFalse(new Obb(new Vec2(0, 0), 4, 4, 0).ContainsFully(new Obb(new Vec2(1.5f, 0), 2, 2, 0)));
+        }
+
+        [Test]
+        public void WidthRunsAlongFacade()
+        {
+            // Фасад смотрит на восток: ширина тянется с севера на юг.
+            var b = new Obb(new Vec2(0, 0), 6, 2, 90);
+            Assert.IsTrue(b.Contains(new Vec2(0, 2.9f)));
+            Assert.IsFalse(b.Contains(new Vec2(1.2f, 0)));
+        }
+
+        [Test]
+        public void RayFindsNearestSide()
+        {
+            var wall = new Obb(new Vec2(0, 5), 3, 0.5f, 0);
+            Assert.IsTrue(wall.Raycast(new Vec2(0, 0), new Vec2(0, 10), out float t));
+            Assert.That(t * 10, Is.EqualTo(4.75f).Within(1e-3));
+            Assert.IsFalse(wall.Raycast(new Vec2(3, 0), new Vec2(3, 10), out _));
+            Assert.IsFalse(wall.Raycast(new Vec2(0, 0), new Vec2(0, 4), out _), "отрезок не дотягивается");
+        }
+
+        [Test]
+        public void RandomIsStableAcrossPlatforms()
+        {
+            // Эталон зафиксирован: смена алгоритма сдвинула бы лут и волны в чужих сохранениях.
+            Assert.AreEqual(14695981039346656037UL, Rng.Hash(""));
+            Assert.AreEqual(0xAF63DC4C8601EC8CUL, Rng.Hash("a"));
+            var a = Rng.For(7, "VH-SP-0001"); var b = Rng.For(7, "VH-SP-0001"); var c = Rng.For(8, "VH-SP-0001");
+            ulong x = a.NextULong();
+            Assert.AreEqual(x, b.NextULong());
+            Assert.AreNotEqual(x, c.NextULong());
+            for (int i = 0; i < 1000; i++) { float f = a.NextFloat(); Assert.IsTrue(f >= 0 && f < 1); int n = a.RangeInclusive(2, 4); Assert.IsTrue(n >= 2 && n <= 4); }
+        }
+    }
+}

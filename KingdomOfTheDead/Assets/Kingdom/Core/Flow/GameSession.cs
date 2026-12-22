@@ -1,0 +1,576 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>Числа в сохранениях: не менять.</summary>
+    public enum SessionStatus { Playing = 0, Defeat = 1, Victory = 2 }
+
+    public sealed class Enemy
+    {
+        public int Id;
+        public ZombieDef Def;
+        public float Health;
+        public Vec2 Position;
+        public float Elevation, Yaw;
+        public ZombieBrain Brain;
+        public bool Alive => Health > 0f;
+    }
+
+    public sealed class Pile
+    {
+        public readonly int Id;
+        public readonly Vec2 Position;
+        public readonly float Elevation;
+        public readonly List<ItemStack> Items = new List<ItemStack>();
+        public Pile(int id, Vec2 position, float elevation) { Id = id; Position = position; Elevation = elevation; }
+
+        public void Add(ItemStack s)
+        {
+            for (int i = 0; i < Items.Count; i++)
+                if (Items[i].Item == s.Item) { Items[i] = new ItemStack(s.Item, Items[i].Count + s.Count); return; }
+            Items.Add(s);
+        }
+    }
+
+    public readonly struct HitReport
+    {
+        /// <summary>Фактически снятое здоровье.</summary>
+        public readonly float Dealt;
+        public readonly bool Killed, Staggered, Blocked;
+        public readonly ShieldSide Side;
+        public readonly bool Landed;
+        public HitReport(bool landed, float dealt, bool killed, bool staggered, bool blocked = false, ShieldSide side = ShieldSide.Front)
+        { Landed = landed; Dealt = dealt; Killed = killed; Staggered = staggered; Blocked = blocked; Side = side; }
+    }
+
+    /// <summary>
+    /// Вся партия без движка: время, волны, герой, постройки, добыча, лут, победа и поражение.
+    /// Unity-слой только показывает это состояние и передаёт сюда действия, поэтому правила проверяются тестами.
+    /// </summary>
+    public sealed class GameSession
+    {
+        public readonly GameConfig Config;
+        public readonly int Seed;
+        public readonly PlanningGrid Grid;
+        public readonly DayCycle Cycle;
+        public readonly WaveDirector Wave = new WaveDirector();
+        public readonly HeroState Hero = new HeroState();
+        public readonly Inventory Bag;
+        public readonly List<Building> Buildings = new List<Building>();
+        public readonly List<Enemy> Enemies = new List<Enemy>();
+        /// <summary>Вещи на земле: то, что не влезло в сумку или выброшено. Не пропадают и сохраняются.</summary>
+        public readonly List<Pile> Piles = new List<Pile>();
+        public readonly HarvestLedger Harvest = new HarvestLedger();
+        public readonly LootLedger Loot;
+        public readonly ExplorationMap Explored = new ExplorationMap();
+        /// <summary>Открытые двери домов и крышки на карте, по ID.</summary>
+        public readonly HashSet<string> Opened = new HashSet<string>();
+
+        public SessionStatus Status { get; private set; } = SessionStatus.Playing;
+        public Building Heart { get; private set; }
+        public int Kills { get; private set; }
+        public double PlayTime { get; private set; }
+        /// <summary>Растёт при каждом изменении построек: по нему перестраивается навигация.</summary>
+        public int BuildingsVersion { get; private set; }
+        public Vec2 StartPosition;
+
+        int _nextBuilding = 1, _nextEnemy = 1, _nextPile = 1, _spawnRetry;
+        readonly Dictionary<int, float> _towerCooldown = new Dictionary<int, float>();
+        readonly List<Obstacle> _scratch = new List<Obstacle>();
+
+        public event Action<string> Message;
+        public event Action<SessionStatus> StatusChanged;
+        public event Action<Building> BuildingAdded, BuildingHurt, BuildingRemoved;
+        public event Action<Enemy> EnemySpawned, EnemyDied;
+        public event Action<ItemStack> ItemGained;
+        public event Action<Pile> PileAdded, PileRemoved;
+        public event Action HeroDied, HeroRespawned;
+        /// <summary>Башня выстрелила: для полёта стрелы.</summary>
+        public event Action<Building, Enemy> TowerShot;
+
+        public GameSession(GameConfig config, int seed, PlanningGrid grid)
+        {
+            Config = config; Seed = seed; Grid = grid;
+            Cycle = new DayCycle(config);
+            Bag = new Inventory(config.BagSlots);
+            Loot = new LootLedger(seed);
+            Cycle.PhaseChanged += OnPhase;
+        }
+
+        // ---------------------------------------------------------------- время
+
+        public void Tick(float dt)
+        {
+            if (Status == SessionStatus.Defeat || dt <= 0f) return;
+            PlayTime += dt;
+            Hero.Tick(dt);
+            Cycle.Tick(dt, Wave.Cleared);
+            Explored.Reveal(Hero.Position);
+            SpawnTick(dt);
+            TowerTick(dt);
+            HutTick(dt);
+            RespawnTick(dt);
+        }
+
+        void OnPhase(DayPhase phase)
+        {
+            switch (phase)
+            {
+                case DayPhase.Night:
+                    Wave.Begin(Cycle.Day, Seed);
+                    Say(Cycle.Day == 1 ? "Ночь. К тебе идёт мертвец" : $"Ночь {Cycle.Day}. Врагов: {Wave.Total}");
+                    break;
+                case DayPhase.Aftermath:
+                    Wave.End();
+                    Say("Последний мертвец пал");
+                    break;
+                case DayPhase.Dawn:
+                    Say("Рассвет");
+                    // Ровно на цели: после победы можно играть дальше, и она не повторяется каждое утро.
+                    if (Cycle.Day == WaveTable.Goal && Status == SessionStatus.Playing) SetStatus(SessionStatus.Victory);
+                    break;
+                case DayPhase.Day:
+                    HarvestFarms();
+                    break;
+            }
+        }
+
+        void SpawnTick(float dt)
+        {
+            if (Cycle.Phase != DayPhase.Night || !Wave.TryNext(dt, out var type)) return;
+            var center = Heart != null ? Heart.Position : Hero.Position;
+            if (!SpawnPlanner.TryPick(Seed, Wave.Night, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p)) { _spawnRetry++; Wave.Postpone(); return; }
+            _spawnRetry = 0;
+            AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health, _nextEnemy++);
+        }
+
+        Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id)
+        {
+            var def = ZombieDef.Get(type);
+            var e = new Enemy
+            {
+                Id = id, Def = def, Health = health, Position = position, Elevation = elevation, Yaw = yaw,
+                Brain = new ZombieBrain(def, Rng.For(Seed, "brain", id).NextULong())
+            };
+            Enemies.Add(e);
+            EnemySpawned?.Invoke(e);
+            return e;
+        }
+
+        void RespawnTick(float dt)
+        {
+            if (Hero.Alive) return;
+            if (Heart == null) { SetStatus(SessionStatus.Defeat); return; }
+            Hero.RespawnTimer -= dt;
+            if (Hero.RespawnTimer > 0f) return;
+            // Встаёт у сердца с той стороны, где дальше до ближайшего врага.
+            Vec2 best = Heart.Position; float bestScore = -1f;
+            for (int i = 0; i < 12; i++)
+            {
+                var p = Heart.Position + Vec2.FromYaw(i * 30f) * 3.2f;
+                if (Grid.NearWater(p)) continue;
+                bool inside = false;
+                foreach (var b in Buildings) if (b.IsAlive && b.Def.Blocks && b.Footprint.Distance(p) < 0.6f) { inside = true; break; }
+                if (inside) continue;
+                float score = 100f;
+                foreach (var e in Enemies) if (e.Alive) score = MathF.Min(score, Vec2.Distance(e.Position, p));
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+            Hero.Position = best;
+            Hero.Elevation = Grid.Elevation(best);
+            Hero.Revive(Config.RespawnHealth);
+            HeroRespawned?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- бой
+
+        /// <summary>Удар героя по врагу в момент контакта. Дальность и сектор уже проверены вызывающим кодом через CanStrike.</summary>
+        public HitReport StrikeEnemy(Enemy enemy, float damage, Vec2 from)
+        {
+            if (enemy == null || !enemy.Alive) return default;
+            // Доспех защищает только спереди: заход со спины вознаграждается.
+            float side = MathF.Abs(Angles.Delta(enemy.Yaw, (from - enemy.Position).Yaw));
+            float armor = side < 80f ? enemy.Def.Armor : enemy.Def.Armor * 0.35f;
+            float dealt = MathF.Min(enemy.Health, damage * (1f - armor));
+            enemy.Health -= dealt;
+            if (enemy.Health <= 0.01f)
+            {
+                enemy.Health = 0f;
+                enemy.Brain.Kill();
+                Wave.OnKilled();
+                Kills++;
+                EnemyDied?.Invoke(enemy);
+                return new HitReport(true, dealt, true, false);
+            }
+            return new HitReport(true, dealt, false, enemy.Brain.OnHurt(dealt));
+        }
+
+        /// <summary>Достаёт ли удар: дистанция до тела и сектор перед героем.</summary>
+        public static bool CanStrike(Vec2 hero, float yaw, Vec2 target, float targetRadius, float reach, float halfArc = HeroAttack.HalfArc)
+        {
+            var d = target - hero;
+            float distance = d.Length;
+            if (distance > reach + targetRadius) return false;
+            return distance < targetRadius + 0.25f || MathF.Abs(Angles.Delta(yaw, d.Yaw)) <= halfArc;
+        }
+
+        /// <summary>Контактная фаза удара зомби: промах, блок щитом, урон герою или постройке.</summary>
+        public HitReport ResolveEnemyContact(Enemy enemy)
+        {
+            if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0) return default;
+            var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
+            if (enemy.Brain.Target == TargetKind.Hero)
+            {
+                if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, Hero.Position, HeroState.Radius, attack.Reach + 0.15f, 55f)) return default;
+                var side = Shield.SideOf(Hero.Yaw, Hero.Position, enemy.Position);
+                float damage = attack.Damage;
+                bool blocked = false;
+                if (Hero.Blocking && side != ShieldSide.Back)
+                {
+                    float need = damage * 0.9f;
+                    blocked = Hero.TrySpend(need);
+                    // Сил не хватило: щит гасит только часть удара.
+                    damage *= 1f - (blocked ? Shield.Absorb(side) : Shield.Absorb(side) * 0.4f);
+                    if (!blocked) Hero.Drain(1000f, 1f);
+                }
+                float dealt = Hero.Hurt(damage);
+                if (dealt <= 0f && !blocked) return default;
+                if (!Hero.Alive)
+                {
+                    Hero.Blocking = false;
+                    Hero.RespawnTimer = Config.RespawnDelay;
+                    HeroDied?.Invoke();
+                }
+                return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
+            }
+            var building = enemy.Brain.TargetBuilding;
+            if (building == null || !building.IsAlive || building.Footprint.Distance(enemy.Position) > attack.Reach + 0.35f) return default;
+            float hit = DamageBuilding(building, attack.Damage * enemy.Def.BuildingDamage);
+            return new HitReport(true, hit, !building.IsAlive, false);
+        }
+
+        public float DamageBuilding(Building b, float amount)
+        {
+            if (!b.IsAlive) return 0f;
+            float dealt = MathF.Min(b.Health, amount);
+            b.Health -= dealt;
+            if (b.IsAlive) { BuildingHurt?.Invoke(b); return dealt; }
+            Remove(b);
+            // Содержимое разбитого хранилища высыпается, а не исчезает.
+            if (b.Storage != null)
+                foreach (var s in b.Storage.Snapshot()) if (!s.IsEmpty) Drop(s, b.Position, b.Elevation);
+            if (b == Heart)
+            {
+                Heart = null;
+                Say("Сердце поселения разрушено");
+                SetStatus(SessionStatus.Defeat);
+            }
+            else Say(b.Def.Name + ": разрушено");
+            return dealt;
+        }
+
+        void TowerTick(float dt)
+        {
+            if (Wave.Alive <= 0) return;
+            foreach (var b in Buildings)
+            {
+                if (b.Def.Type != BuildingType.Tower || !b.IsAlive) continue;
+                _towerCooldown.TryGetValue(b.Id, out float wait);
+                wait -= dt;
+                if (wait <= 0f)
+                {
+                    Enemy target = null;
+                    float best = Config.TowerRange * Config.TowerRange;
+                    foreach (var e in Enemies)
+                    {
+                        float d = Vec2.SqrDistance(e.Position, b.Position);
+                        if (e.Alive && d < best) { best = d; target = e; }
+                    }
+                    if (target != null)
+                    {
+                        TowerShot?.Invoke(b, target);
+                        StrikeEnemy(target, Config.TowerDamage, b.Position);
+                        wait = Config.TowerInterval;
+                    }
+                    else wait = 0f;
+                }
+                _towerCooldown[b.Id] = wait;
+            }
+        }
+
+        void HutTick(float dt)
+        {
+            if (!Hero.Alive || Hero.Health >= HeroState.MaxHealth) return;
+            foreach (var b in Buildings)
+                if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * dt); return; }
+        }
+
+        /// <summary>Убирает из списка тело, которое уже доиграло клип смерти.</summary>
+        public void Forget(Enemy enemy) { if (!enemy.Alive) Enemies.Remove(enemy); }
+
+        // ---------------------------------------------------------------- стройка
+
+        public ResourcePool Resources()
+        {
+            var list = new List<Inventory> { Bag };
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) list.Add(b.Storage);
+            return new ResourcePool(list);
+        }
+
+        public bool HasNear(BuildingType type, float distance)
+        {
+            foreach (var b in Buildings) if (b.IsAlive && b.Def.Type == type && b.Footprint.Distance(Hero.Position) <= distance) return true;
+            return false;
+        }
+
+        /// <summary>Проверка превью: ничего не тратит и не меняет.</summary>
+        public PlacementResult CheckPlacement(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
+        {
+            var result = PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
+            if (!result.Ok) return result;
+            var foot = new Obb(position, def.Width, def.Depth, yaw);
+            if (def.Blocks && foot.Distance(Hero.Position) < HeroState.Radius) return new PlacementResult(PlacementError.Creature, result.Elevation);
+            foreach (var e in Enemies) if (e.Alive && foot.Distance(e.Position) < e.Def.Radius) return new PlacementResult(PlacementError.Creature, result.Elevation);
+            return Resources().Has(def.Cost) ? result : new PlacementResult(PlacementError.NoResources, result.Elevation);
+        }
+
+        /// <summary>Подтверждение игрока: повторная проверка, списание ресурсов и постройка — одним действием.</summary>
+        public Building Build(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
+        {
+            result = Status == SessionStatus.Defeat ? new PlacementResult(PlacementError.Locked, 0f) : CheckPlacement(def, position, yaw, world);
+            if (!result.Ok || !Resources().Spend(def.Cost)) return null;
+            var b = new Building(_nextBuilding++, def, position, result.Elevation, yaw);
+            Add(b);
+            Say(def.Name + ": построено");
+            return b;
+        }
+
+        void Add(Building b)
+        {
+            Buildings.Add(b);
+            if (b.Def.Type == BuildingType.Heart) Heart = b;
+            BuildingsVersion++;
+            BuildingAdded?.Invoke(b);
+        }
+
+        void Remove(Building b)
+        {
+            b.Health = 0f;
+            Buildings.Remove(b);
+            _towerCooldown.Remove(b.Id);
+            BuildingsVersion++;
+            BuildingRemoved?.Invoke(b);
+        }
+
+        /// <summary>Ремонт порциями по четверти прочности; цена пропорциональна восстановленному.</summary>
+        public bool Repair(Building b, out string problem)
+        {
+            problem = null;
+            if (!b.IsAlive || b.Health >= b.Def.MaxHealth) { problem = "Ремонт не нужен"; return false; }
+            float add = MathF.Min(b.Def.MaxHealth * 0.25f, b.Def.MaxHealth - b.Health);
+            var cost = b.Def.Cost.Scaled(0.6f * add / b.Def.MaxHealth, true);
+            var pool = Resources();
+            if (!pool.Spend(cost)) { problem = "Не хватает: " + pool.Missing(cost); return false; }
+            b.Health += add;
+            BuildingHurt?.Invoke(b);
+            return true;
+        }
+
+        /// <summary>Снос возвращает половину материалов и содержимое; сердце снести нельзя.</summary>
+        public bool Demolish(Building b, out string problem)
+        {
+            problem = null;
+            if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
+            if (b.Storage != null && !b.Storage.IsEmpty) { problem = "Сначала забери вещи"; return false; }
+            var refund = b.Def.Cost.Scaled(0.5f * b.Health / b.Def.MaxHealth, false);
+            Remove(b);
+            foreach (var p in refund.Parts) Gain(p);
+            return true;
+        }
+
+        public void ToggleDoor(Building b)
+        {
+            if (!b.Def.HasDoor || !b.IsAlive) return;
+            b.DoorOpen = !b.DoorOpen;
+            BuildingsVersion++;
+        }
+
+        void HarvestFarms()
+        {
+            foreach (var b in Buildings)
+                if (b.Def.Type == BuildingType.Farm && b.IsAlive) Gain(new ItemStack(ItemId.Food, Config.FarmFood));
+        }
+
+        // ---------------------------------------------------------------- добыча и предметы
+
+        public HarvestResult HitTree(EntityId id, string species, float scale)
+        {
+            var r = Harvest.HitTree(id, species, scale, Hero.ActiveTool);
+            if (r.Finished) Gain(r.Yield);
+            return r;
+        }
+
+        public HarvestResult HitRock(EntityId id, float scale)
+        {
+            var r = Harvest.HitRock(id, scale, Hero.ActiveTool);
+            if (r.Finished) Gain(r.Yield);
+            return r;
+        }
+
+        public List<ItemStack> TakeLoot(string id, string table)
+        {
+            var taken = Loot.Take(id, table, Bag, out bool leftover);
+            foreach (var t in taken) ItemGained?.Invoke(t);
+            if (leftover) Say("Сумка полна");
+            else if (taken.Count == 0) Say("Пусто");
+            return taken;
+        }
+
+        /// <summary>Набрать воды у берега или колодца.</summary>
+        public bool DrawWater()
+        {
+            if (Bag.SpaceFor(ItemId.Water) == 0) { Say("Сумка полна"); return false; }
+            Gain(new ItemStack(ItemId.Water, 1));
+            return true;
+        }
+
+        void Gain(ItemStack s)
+        {
+            int left = Bag.Add(s.Item, s.Count);
+            // То, что не влезло в сумку, уходит в хранилища поселения.
+            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null) left = b.Storage.Add(s.Item, left);
+            if (s.Count - left > 0) ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
+            if (left <= 0) return;
+            Drop(new ItemStack(s.Item, left), Hero.Position, Hero.Elevation);
+            Say($"Сумка полна: {Items.Name(s.Item)} {left} на земле");
+        }
+
+        /// <summary>Кладёт вещи на землю: в кучку рядом, если она есть, иначе в новую.</summary>
+        void Drop(ItemStack s, Vec2 position, float elevation)
+        {
+            foreach (var p in Piles)
+            {
+                if (Vec2.Distance(p.Position, position) > 1.6f) continue;
+                p.Add(s);
+                return;
+            }
+            var pile = new Pile(_nextPile++, position, elevation);
+            pile.Add(s);
+            Piles.Add(pile);
+            PileAdded?.Invoke(pile);
+        }
+
+        /// <summary>Выбросить ячейку сумки под ноги.</summary>
+        public void DropSlot(int slot)
+        {
+            var s = Bag[slot];
+            if (s.IsEmpty || !Hero.Alive) return;
+            Bag.ClearSlot(slot);
+            if (Hero.Tool == s.Item && Bag.Count(s.Item) == 0) Hero.Tool = ItemId.None;
+            Drop(s, Hero.Position, Hero.Elevation);
+        }
+
+        public bool PickUp(Pile pile)
+        {
+            if (!Hero.Alive || !Piles.Contains(pile)) return false;
+            bool any = false;
+            for (int i = pile.Items.Count - 1; i >= 0; i--)
+            {
+                var s = pile.Items[i];
+                int left = Bag.Add(s.Item, s.Count);
+                if (left == s.Count) continue;
+                any = true;
+                ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
+                if (left == 0) pile.Items.RemoveAt(i);
+                else pile.Items[i] = new ItemStack(s.Item, left);
+            }
+            if (pile.Items.Count == 0) { Piles.Remove(pile); PileRemoved?.Invoke(pile); }
+            else Say("Сумка полна");
+            return any;
+        }
+
+        public bool Use(ItemId item, out string problem)
+        {
+            problem = null;
+            if (!Hero.Alive || Bag.Count(item) == 0) return false;
+            switch (item)
+            {
+                case ItemId.Axe:
+                case ItemId.Pickaxe:
+                    Hero.Tool = Hero.Tool == item ? ItemId.None : item;
+                    return true;
+                case ItemId.Food:
+                case ItemId.Bandage:
+                    if (Hero.Health >= HeroState.MaxHealth) { problem = "Здоровье полное"; return false; }
+                    Bag.Remove(item, 1);
+                    Hero.Heal(item == ItemId.Food ? 22f : 45f);
+                    return true;
+                case ItemId.Water:
+                    if (Hero.Stamina >= HeroState.MaxStamina && Hero.Health >= HeroState.MaxHealth) { problem = "Пить не хочется"; return false; }
+                    Bag.Remove(item, 1);
+                    Hero.Stamina = HeroState.MaxStamina;
+                    Hero.Heal(6f);
+                    return true;
+                default: return false;
+            }
+        }
+
+        public bool Craft(Recipe recipe, out string problem)
+        {
+            problem = null;
+            if (recipe.NeedsWorkbench && !HasNear(BuildingType.Workbench, 4f)) { problem = "Нужен верстак рядом"; return false; }
+            var pool = Resources();
+            if (!pool.Has(recipe.Cost)) { problem = "Не хватает: " + pool.Missing(recipe.Cost); return false; }
+            if (Bag.SpaceFor(recipe.Result.Item) < recipe.Result.Count) { problem = "Сумка полна"; return false; }
+            pool.Spend(recipe.Cost);
+            Gain(recipe.Result);
+            return true;
+        }
+
+        // ---------------------------------------------------------------- задания и статус
+
+        /// <summary>Текущая подсказка игроку: ведёт по первому игровому циклу.</summary>
+        public string Objective
+        {
+            get
+            {
+                if (!Hero.Alive) return Heart != null ? $"Ты пал. Возвращение через {MathF.Ceiling(MathF.Max(0f, Hero.RespawnTimer)):0}" : "Ты пал";
+                if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining}" : $"Выживи. Врагов: {Wave.Remaining}";
+                if (Cycle.Phase != DayPhase.Day) return "Ночь отступает";
+                if (Heart == null)
+                {
+                    var cost = BuildingDef.Get(BuildingType.Heart).Cost;
+                    foreach (var p in cost.Parts)
+                    {
+                        int have = Resources().Count(p.Item);
+                        if (have < p.Count) return p.Item == ItemId.Wood ? $"Сруби дерево: {have}/{p.Count}" : $"Добудь камень: {have}/{p.Count}";
+                    }
+                    return "Выбери место и поставь сердце поселения";
+                }
+                if (Cycle.IsDusk) return "Скоро ночь: вернись к сердцу";
+                int walls = 0;
+                foreach (var b in Buildings) if (b.Def.IsWall) walls++;
+                if (walls == 0) return "Огороди сердце частоколом";
+                if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай топор на верстаке" : "Построй верстак";
+                return $"Готовься к ночи {Cycle.Day}";
+            }
+        }
+
+        bool HasBuilding(BuildingType type) { foreach (var b in Buildings) if (b.Def.Type == type) return true; return false; }
+        void Say(string text) => Message?.Invoke(text);
+        void SetStatus(SessionStatus status) { if (Status == status) return; Status = status; StatusChanged?.Invoke(status); }
+        /// <summary>После победы можно играть дальше: ночи продолжаются.</summary>
+        public void ContinueAfterVictory() { if (Status == SessionStatus.Victory) SetStatus(SessionStatus.Playing); }
+
+        // ---------------------------------------------------------------- восстановление
+
+        internal void RestoreCore(SessionStatus status, int kills, double playTime, int nextBuilding, int nextEnemy, int nextPile)
+        { Status = status; Kills = kills; PlayTime = playTime; _nextBuilding = nextBuilding; _nextEnemy = nextEnemy; _nextPile = nextPile; }
+        internal void RestoreBuilding(Building b) => Add(b);
+        internal Enemy RestoreEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id) => AddEnemy(type, position, elevation, yaw, health, id);
+        internal int NextBuilding => _nextBuilding;
+        internal int NextEnemy => _nextEnemy;
+        internal int NextPile => _nextPile;
+    }
+}

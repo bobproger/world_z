@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    public enum ZombieState { Approach, Attack, Hit, Dead }
+    public enum TargetKind { None, Hero, Heart, Building }
+
+    /// <summary>Что зомби знает о мире в этот момент. Путь считает навигация движка (NavMesh), решение принимает мозг.</summary>
+    public struct ZombieSenses
+    {
+        public Vec2 Self, Hero;
+        public float Yaw;
+        public bool HeroAlive;
+        public Building Heart;
+        /// <summary>Есть ли полный путь до желаемой цели прошлого шага.</summary>
+        public bool PathComplete;
+        /// <summary>Постройка, которая перекрывает неполный путь.</summary>
+        public Building Barrier;
+    }
+
+    public struct ZombieIntent
+    {
+        public bool Move, Run;
+        public Vec2 Destination;
+        public bool Turn;
+        public float FaceYaw;
+        /// <summary>Номер начавшегося удара или -1.</summary>
+        public int AttackStarted;
+        /// <summary>Кулак или меч дошёл до цели именно сейчас.</summary>
+        public bool Contact;
+    }
+
+    /// <summary>
+    /// Поведение зомби без движка: выбор цели, подход, замах, контакт, пауза, реакция, смерть.
+    /// Мёртвый мозг не выдаёт ни движения, ни ударов.
+    /// </summary>
+    public sealed class ZombieBrain
+    {
+        public readonly ZombieDef Def;
+        public ZombieState State { get; private set; } = ZombieState.Approach;
+        public TargetKind Desired { get; private set; }
+        public TargetKind Target { get; private set; }
+        public Building TargetBuilding { get; private set; }
+        public int AttackIndex { get; private set; } = -1;
+        public float StateTime { get; private set; }
+        float _cooldown;
+        bool _contactDone;
+        Rng _rng;
+
+        public ZombieBrain(ZombieDef def, ulong seed) { Def = def; _rng = new Rng(seed); _cooldown = 0.2f; }
+
+        public ZombieIntent Tick(float dt, in ZombieSenses s)
+        {
+            var intent = new ZombieIntent { AttackStarted = -1 };
+            if (State == ZombieState.Dead) return intent;
+            StateTime += dt;
+            if (_cooldown > 0f) _cooldown -= dt;
+
+            if (State == ZombieState.Hit)
+            {
+                if (StateTime < Def.HitLength) return intent;
+                Enter(ZombieState.Approach);
+            }
+
+            if (State != ZombieState.Attack) SelectTarget(s);
+            if (Target == TargetKind.None) return intent;
+
+            var point = TargetPoint(s, out float gap);
+            float face = (point - s.Self).Yaw;
+
+            if (State == ZombieState.Attack)
+            {
+                var a = Def.Attacks[AttackIndex];
+                // До контакта зомби доворачивает корпус за целью, после — удар уже не направить.
+                if (!_contactDone) { intent.Turn = true; intent.FaceYaw = face; }
+                if (!_contactDone && StateTime >= a.Contact) { _contactDone = true; intent.Contact = true; }
+                if (StateTime >= a.Length) { Enter(ZombieState.Approach); _cooldown = Def.Cooldown * _rng.Range(0.8f, 1.4f); }
+                return intent;
+            }
+
+            intent.Turn = true;
+            intent.FaceYaw = face;
+            int attack = _cooldown <= 0f && System.MathF.Abs(Angles.Delta(s.Yaw, face)) < 35f ? PickAttack(gap) : -1;
+            if (attack >= 0)
+            {
+                Enter(ZombieState.Attack);
+                AttackIndex = attack;
+                _contactDone = false;
+                intent.AttackStarted = attack;
+                return intent;
+            }
+
+            if (gap > ApproachGap)
+            {
+                intent.Move = true;
+                intent.Destination = point;
+                intent.Run = gap > 2.5f || Def.Type == ZombieType.Fast;
+            }
+            return intent;
+        }
+
+        /// <summary>Подходить, пока не достаёт хотя бы короткий удар.</summary>
+        float ApproachGap { get { float m = float.MaxValue; foreach (var a in Def.Attacks) if (a.Reach < m) m = a.Reach; return m * 0.75f; } }
+
+        int PickAttack(float gap)
+        {
+            int count = 0, last = -1;
+            for (int i = 0; i < Def.Attacks.Length; i++) if (gap <= Def.Attacks[i].Reach * 0.85f) { count++; last = i; }
+            return count == 0 ? -1 : count == 1 ? last : _rng.RangeInclusive(0, Def.Attacks.Length - 1);
+        }
+
+        void SelectTarget(in ZombieSenses s)
+        {
+            bool heart = s.Heart != null && s.Heart.IsAlive;
+            float reach = Desired == TargetKind.Hero ? Def.Aggro * 1.5f : Def.Aggro;
+            bool hero = s.HeroAlive && (!heart || Vec2.SqrDistance(s.Self, s.Hero) < reach * reach);
+            Desired = hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
+            if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }
+            if (!s.PathComplete && s.Barrier != null && s.Barrier.IsAlive)
+            {
+                Target = TargetKind.Building;
+                TargetBuilding = s.Barrier;
+                return;
+            }
+            Target = Desired;
+            TargetBuilding = Desired == TargetKind.Heart ? s.Heart : null;
+        }
+
+        /// <summary>Точка цели и расстояние до её поверхности.</summary>
+        Vec2 TargetPoint(in ZombieSenses s, out float gap)
+        {
+            if (Target == TargetKind.Hero) { gap = Vec2.Distance(s.Self, s.Hero) - HeroState.Radius; return s.Hero; }
+            var p = TargetBuilding.Footprint.Closest(s.Self);
+            gap = Vec2.Distance(s.Self, p);
+            return gap < 0.05f ? TargetBuilding.Position : p;
+        }
+
+        /// <summary>Реакция на попадание. true, если удар сбил атаку и играет клип Hit.</summary>
+        public bool OnHurt(float dealt)
+        {
+            if (State == ZombieState.Dead || dealt < Def.Poise) return false;
+            // Нельзя вечно держать врага в реакции: повторная возможна только после выхода из неё.
+            if (State == ZombieState.Hit) return false;
+            Enter(ZombieState.Hit);
+            _cooldown = System.MathF.Max(_cooldown, 0.25f);
+            return true;
+        }
+
+        public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = null; }
+        void Enter(ZombieState state) { State = state; StateTime = 0f; }
+    }
+
+    public static class BarrierPicker
+    {
+        /// <summary>
+        /// Что ломать, когда проход закрыт: первая постройка на прямой к цели, иначе ближайшая к концу пути.
+        /// Сердце сюда не входит: оно само цель.
+        /// </summary>
+        public static Building Pick(Vec2 from, Vec2 to, IReadOnlyList<Building> buildings, float fallbackRadius = 7f)
+        {
+            Building best = null;
+            float bestT = float.MaxValue;
+            foreach (var b in buildings)
+                if (b.BlocksPath && b.Def.Type != BuildingType.Heart && b.Footprint.Grow(0.1f).Raycast(from, to, out float t) && t < bestT) { bestT = t; best = b; }
+            if (best != null) return best;
+            float nearest = fallbackRadius;
+            foreach (var b in buildings)
+            {
+                if (!b.BlocksPath || b.Def.Type == BuildingType.Heart) continue;
+                float d = b.Footprint.Distance(from);
+                if (d < nearest) { nearest = d; best = b; }
+            }
+            return best;
+        }
+    }
+}
