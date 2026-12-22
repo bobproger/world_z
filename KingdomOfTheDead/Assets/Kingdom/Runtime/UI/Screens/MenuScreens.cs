@@ -151,7 +151,7 @@ namespace Kotd.Game
         {
             _text = UiKit.Top(ui.Label(Panel, "", 36, TextAnchor.UpperCenter, UiKit.Ink), 60f, 122f, 820f, 210f);
             _first = UiKit.Top(ui.TextButton(Panel, "", first), 170f, 344f, 600f, 98f);
-            _firstText = _first.GetComponentInChildren<Text>();
+            _firstText = UiKit.TextOf(_first);
             _second = UiKit.Top(ui.TextButton(Panel, "Новая игра", second), 170f, 456f, 600f, 98f);
             UiKit.Top(ui.TextButton(Panel, "Главное меню", menu), 170f, 568f, 600f, 98f);
         }

@@ -72,7 +72,7 @@ namespace Kotd.Game
         {
             Application.logMessageReceived -= OnLog;
             Time.timeScale = 1f;
-            Play?.Dispose();
+            Play?.Release();
         }
 
         /// <summary>Ошибка при загрузке видна на экране: с телефона её можно прислать снимком.</summary>

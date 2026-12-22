@@ -55,8 +55,9 @@ namespace Kotd.Game
             Transform = g.transform;
             _controller = g.AddComponent<CharacterController>();
             _controller.radius = HeroState.Radius;
-            _controller.height = 1.8f;
-            _controller.center = new Vector3(0f, 0.94f, 0f);
+            // Ниже роста: проёмы домов в свету 1,84 м, а Unity держит ещё зазор skinWidth со всех сторон.
+            _controller.height = 1.6f;
+            _controller.center = new Vector3(0f, 0.84f, 0f);
             _controller.slopeLimit = 46f;
             _controller.stepOffset = 0.42f;
             _controller.skinWidth = 0.04f;
@@ -81,7 +82,8 @@ namespace Kotd.Game
             Place();
         }
 
-        public void Dispose() { _player.Dispose(); UnityEngine.Object.Destroy(Transform.gameObject); }
+        /// <summary>Сам объект удаляется вместе с партией.</summary>
+        public void Dispose() => _player.Dispose();
 
         public Vector3 Position => Transform.position;
         public Vector3 Chest => Transform.position + Vector3.up * 1.15f;

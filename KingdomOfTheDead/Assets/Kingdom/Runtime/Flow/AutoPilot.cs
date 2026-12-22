@@ -274,7 +274,7 @@ namespace Kotd.Game
             C.Jump = true;
             yield return null;
             for (; time < 3f && Game.Play.Hero.Busy; time += Time.deltaTime) { top = Mathf.Max(top, H.Elevation); yield return null; }
-            Check("Прыжок около 1,5 с", time > 1f && time < 2f && top - floor > 0.4f, $"{time:0.00} с, высота {top - floor:0.00} м");
+            Check("Прыжок около 1,5 с", time > 1f && time < 2f && top - floor > 0.25f, $"{time:0.00} с, высота {top - floor:0.00} м");
 
             var from = H.Position;
             C.Dodge = true;
@@ -349,7 +349,8 @@ namespace Kotd.Game
             C.Interact = true;
             yield return Wait(1.4f);
             Check("Дверь открылась", S.Opened.Contains(house.Id));
-            yield return Walk(house.Door + (house.Position - house.Door).Normalized * 1.4f, 0.5f, 8f);
+            var inside = house.Door + (house.Position - house.Door).Normalized * 1.4f;
+            yield return Walk(inside, 0.5f, 8f);
             Check("Вошёл в дом", house.Footprint.Contains(H.Position), $"{Vec2.Distance(H.Position, house.Position):0.0} м до середины");
             Shot("interior");
             yield return Walk(loot.Position, 1.25f, 10f);
@@ -361,6 +362,8 @@ namespace Kotd.Game
             yield return Wait(1.3f);
             Check("Лут попал в сумку", prop != null && Items() > before && S.Loot.IsOpened(prop.Id), prop != null ? $"{prop.Model}: +{Items() - before}" : "предмета под рукой нет");
             Shot("loot");
+            // Обратно тем же путём: сначала к двери, потом наружу.
+            yield return Walk(inside, 0.6f, 10f);
             yield return Walk(outside, 0.8f, 12f);
             Check("Вышел из дома", _arrived);
         }

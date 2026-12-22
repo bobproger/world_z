@@ -11,7 +11,9 @@ namespace Kotd.Core
         /// <summary>Пятно дома: угол Unity = 180 − yaw (см. Docs/COORDINATES_RU.md).</summary>
         public Obb Footprint => new Obb(Position, CoreWidth * Scale, CoreDepth * Scale, 180f - YawDeg);
         /// <summary>Сама дверь: плоскость фасада на 0,13 м глубже края пятна (замер по моделям). Точка входа лежит снаружи перед ней.</summary>
-        public Vec2 Door => Position + (Entry - Position).Normalized * ((CoreDepth * 0.5f - 0.13f) * Scale);
+        public Vec2 Door => Position + Outward * ((CoreDepth * 0.5f - 0.13f) * Scale);
+        /// <summary>Из двери наружу.</summary>
+        public Vec2 Outward => (Entry - Position).Normalized;
 
         public static List<SettlementBuilding> Parse(string csv)
         {

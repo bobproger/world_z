@@ -36,6 +36,19 @@ namespace Kotd.Game
             var g = parent.Child(def.Name);
             g.layer = Layers.Creatures;
             Transform = g.transform;
+            // Агент, добавленный на включённый объект, сразу ищет сетку под собой и пишет предупреждение, поэтому объект на миг выключен.
+            g.SetActive(false);
+            _agent = g.AddComponent<NavMeshAgent>();
+            _agent.enabled = false;
+            _agent.radius = def.Radius;
+            _agent.height = def.Height;
+            _agent.updateRotation = false;
+            _agent.acceleration = 9f;
+            _agent.angularSpeed = 0f;
+            _agent.autoBraking = false;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            g.SetActive(true);
+
             _body = new CharacterBody(entry, Transform);
             _walk = entry.Clip("Walk");
             _run = entry.Clip("Run");
@@ -48,16 +61,6 @@ namespace Kotd.Game
             _collider.radius = def.Radius;
             _collider.height = def.Height;
             _collider.center = Vector3.up * def.Height * 0.5f;
-
-            _agent = g.AddComponent<NavMeshAgent>();
-            _agent.enabled = false;
-            _agent.radius = def.Radius;
-            _agent.height = def.Height;
-            _agent.updateRotation = false;
-            _agent.acceleration = 9f;
-            _agent.angularSpeed = 0f;
-            _agent.autoBraking = false;
-            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
         }
 
         public void Bind(Enemy e)
@@ -81,7 +84,8 @@ namespace Kotd.Game
         }
 
         public void Release() { Enemy = null; _agent.enabled = false; _player.Run(false); Transform.gameObject.SetActive(false); }
-        public void Dispose() { _player.Dispose(); Object.Destroy(Transform.gameObject); }
+        /// <summary>Сам объект удаляется вместе с партией.</summary>
+        public void Dispose() => _player.Dispose();
         public Vector3 Chest => Transform.position + Vector3.up * Def.Height * 0.62f;
         public Vector3 Head => Transform.position + Vector3.up * (Def.Height + 0.25f);
         public void Flash() => _body.Flash();
@@ -141,7 +145,7 @@ namespace Kotd.Game
                 return;
             }
             _complete = nav.TryReach(Def, Transform.position, goal, 1.1f + Def.Radius, out _goal) && !Walled(s, _goal.ToMap(), target);
-            _barrier = _complete ? null : BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
+            _barrier = _complete ? null : (heart ? null : s.ShelterDoor(_map.Village)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
             if (_barrier == null) return;
             var edge = _barrier.Footprint.Closest(self);
             var near = edge + (self - edge).Normalized * (Def.Radius + 0.12f);

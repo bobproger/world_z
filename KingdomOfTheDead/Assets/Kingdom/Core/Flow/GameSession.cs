@@ -77,6 +77,7 @@ namespace Kotd.Core
 
         int _nextBuilding = 1, _nextEnemy = 1, _nextPile = 1, _spawnRetry;
         readonly Dictionary<int, float> _towerCooldown = new Dictionary<int, float>();
+        readonly Dictionary<string, Building> _houseDoors = new Dictionary<string, Building>();
         readonly List<Obstacle> _scratch = new List<Obstacle>();
 
         public event Action<string> Message;
@@ -266,6 +267,12 @@ namespace Kotd.Core
             float dealt = MathF.Min(b.Health, amount);
             b.Health -= dealt;
             if (b.IsAlive) { BuildingHurt?.Invoke(b); return dealt; }
+            if (b.HouseId != null)
+            {
+                Opened.Add(b.HouseId);
+                Say("Дверь выбита");
+                return dealt;
+            }
             Remove(b);
             // Содержимое разбитого хранилища высыпается, а не исчезает.
             if (b.Storage != null)
@@ -278,6 +285,24 @@ namespace Kotd.Core
             }
             else Say(b.Def.Name + ": разрушено");
             return dealt;
+        }
+
+        /// <summary>
+        /// Закрытая дверь дома, в котором укрылся герой: преграда для тех, кто пришёл за ним. Дом даёт передышку, а не вечное убежище,
+        /// иначе ночь, которая длится до последнего мертвеца, не закончилась бы никогда. Выбитую и закрытую снова дверь выбивают вдвое быстрее.
+        /// </summary>
+        public Building ShelterDoor(IReadOnlyList<SettlementBuilding> village)
+        {
+            if (!Hero.Alive) return null;
+            foreach (var h in village)
+            {
+                if (!Interactor.HasDoor(h.Model) || Opened.Contains(h.Id) || !h.Footprint.Contains(Hero.Position)) continue;
+                bool known = _houseDoors.TryGetValue(h.Id, out var door);
+                if (known && door.IsAlive) return door;
+                var def = BuildingDef.HouseDoor;
+                return _houseDoors[h.Id] = new Building(0, def, h.Door, h.Elevation, h.Outward.Yaw) { HouseId = h.Id, Health = known ? def.MaxHealth * 0.5f : def.MaxHealth };
+            }
+            return null;
         }
 
         void TowerTick(float dt)

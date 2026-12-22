@@ -20,7 +20,7 @@ namespace Kotd.Game
             UiKit.Stretch(_healthText.rectTransform);
             _night = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 50f, 206f, 860f, 210f);
             _repair = UiKit.Top(ui.TextButton(Panel, "", Repair, "I_Repair"), 50f, 432f, 860f, 100f);
-            _repairText = _repair.GetComponentInChildren<Text>();
+            _repairText = UiKit.TextOf(_repair);
             _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 548f, 860f, 56f);
         }
 

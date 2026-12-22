@@ -45,7 +45,7 @@ namespace Kotd.Game
             _root = world.Root.Child("Партия");
             var root = _root.transform;
             Nav = new NavWorld(map, world.Ground, world.Village, session);
-            Settlement = new SettlementView(world.Content, session, world.Effects, root);
+            Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
             Hero = new HeroActor(world.Content, map, session, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
@@ -202,12 +202,18 @@ namespace Kotd.Game
             if (!Session.Use(item, out string problem) && problem != null) Notice?.Invoke(problem);
         }
 
-        public void Dispose()
+        /// <summary>Графы анимации и NavMesh сами не освобождаются: Unity держит их, пока их не удалят. При закрытии игры сцены уже может не быть.</summary>
+        public void Release()
         {
-            if (Build.Active) Build.Close();
             Hero.Dispose();
             Crowd.Dispose();
             Nav.Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (Build.Active) Build.Close();
+            Release();
             World.Effects.Clear();
             World.Light.Extinguish();
             UnityEngine.Object.Destroy(_root);

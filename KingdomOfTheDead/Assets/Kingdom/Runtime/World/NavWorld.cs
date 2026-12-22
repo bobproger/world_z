@@ -42,11 +42,13 @@ namespace Kotd.Game
         public NavWorld(GameMap map, Ground ground, Village village, GameSession session)
         {
             _map = map; _ground = ground; _village = village; _session = session;
-            _small = Create(0.36f, 1.9f);
-            _large = Create(0.64f, 2.6f);
+            // Проёмы домов в свету от 0,84 × 1,84 м, а отступы сетка округляет вверх до целых клеток. Поэтому обычным зомби нужны
+            // мелкая клетка, отступ в две клетки (половина ширины плеч) и просвет ниже их роста. Крупные в двери не пролезают вовсе.
+            _small = Create(0.239f, 1.6f, 0.12f);
+            _large = Create(0.64f, 2.6f, 0.17f);
         }
 
-        static Layer Create(float radius, float height)
+        static Layer Create(float radius, float height, float voxel)
         {
             var s = NavMesh.CreateSettings();
             s.agentRadius = radius;
@@ -54,9 +56,9 @@ namespace Kotd.Game
             s.agentSlope = 42f;
             s.agentClimb = 0.42f;
             s.minRegionArea = 2f;
-            // Крупнее обычного: участок 156 м на телефоне должен строиться около секунды, а не десяти.
+            // Плитки небольшие: после первой сборки пересчитываются только те, где что-то изменилось.
             s.overrideVoxelSize = true;
-            s.voxelSize = 0.17f;
+            s.voxelSize = voxel;
             s.overrideTileSize = true;
             s.tileSize = 128;
             var data = new NavMeshData(s.agentTypeID);

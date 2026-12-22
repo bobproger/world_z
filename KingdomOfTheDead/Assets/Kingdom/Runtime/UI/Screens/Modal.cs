@@ -55,7 +55,7 @@ namespace Kotd.Game
         {
             _text = UiKit.Top(ui.Label(Panel, "", 36, TextAnchor.MiddleCenter, UiKit.Ink), 50f, 104f, 760f, 170f);
             var yes = UiKit.Top(ui.TextButton(Panel, "", () => { Closed?.Invoke(); _action?.Invoke(); }), 50f, 304f, 370f, 96f);
-            _yes = yes.GetComponentInChildren<Text>();
+            _yes = UiKit.TextOf(yes);
             UiKit.Top(ui.TextButton(Panel, "Отмена", () => Closed?.Invoke()), 440f, 304f, 370f, 96f);
         }
 

@@ -87,7 +87,7 @@ namespace Kotd.Game
             _name = UiKit.Top(ui.Label(_things, "", 42, TextAnchor.MiddleCenter, UiKit.Ink, true), 810f, 186f, 430f, 56f);
             _about = UiKit.Top(ui.Label(_things, "", 30, TextAnchor.UpperCenter, UiKit.Dim), 810f, 246f, 430f, 170f);
             _use = UiKit.Top(ui.TextButton(_things, "", Use), 830f, 424f, 390f, 92f);
-            _useText = _use.GetComponentInChildren<Text>();
+            _useText = UiKit.TextOf(_use);
             _drop = UiKit.Top(ui.TextButton(_things, "Выбросить", () => { _play.Session.DropSlot(_selected); Refresh(); }), 830f, 526f, 390f, 92f);
 
             _store = Area("Хранилище");

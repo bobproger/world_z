@@ -55,6 +55,9 @@ namespace Kotd.Core
                 Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f, Locked = "Откроется вместе с верховым конём" }
         };
 
+        /// <summary>Дверь дома Старого Брода: её не строят, но мертвецы бьют по ней, как по стене.</summary>
+        public static readonly BuildingDef HouseDoor = new BuildingDef { Type = BuildingType.Fence, Name = "Дверь", Width = 1.1f, Depth = 0.25f, Height = 2f, MaxHealth = 90, Cost = Cost.Free };
+
         static readonly Dictionary<BuildingType, BuildingDef> ByType = Index();
         static Dictionary<BuildingType, BuildingDef> Index()
         {
@@ -77,6 +80,8 @@ namespace Kotd.Core
         public float Health;
         public bool DoorOpen;
         public readonly Inventory Storage;
+        /// <summary>Не null — это дверь дома из деревни, а не постройка игрока.</summary>
+        public string HouseId;
 
         public Building(int id, BuildingDef def, Vec2 position, float elevation, float yaw)
         {

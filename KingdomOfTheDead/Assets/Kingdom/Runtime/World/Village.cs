@@ -8,7 +8,7 @@ namespace Kotd.Game
     /// <summary>Дома Старого Брода: в них можно войти, двери открываются и помнят своё состояние по ID дома.</summary>
     public sealed class Village
     {
-        sealed class House { public SettlementBuilding Data; public ModelView View; public Vector3 Center; public bool Moving; }
+        sealed class House { public SettlementBuilding Data; public ModelView View; public Vector3 Center; public bool Moving; public BoxCollider Ramp; }
 
         readonly List<House> _houses = new List<House>();
         float _wait;
@@ -30,6 +30,9 @@ namespace Kotd.Game
                 view.AddBoxCollider("Door");
                 _houses.Add(new House { Data = h, View = view, Center = t.TransformPoint(entry.Bounds.center) });
             }
+            Physics.SyncTransforms();
+            foreach (var h in _houses)
+                if (h.View.HasDoor) h.Ramp = Doorstep.Create(root, "Скат " + h.Data.Id, map, h.Data.Door, h.Data.Outward, Doorstep.Width(h.View.Entry.Part("Door"), h.Data.Scale), Layers.Static);
         }
 
         public void Tick(float dt, Vector3 camera, LodProfile profile, GameSession session)
@@ -57,6 +60,7 @@ namespace Kotd.Game
                 if (!area.Contains(new Vector3(h.Center.x, area.center.y, h.Center.z))) continue;
                 var body = h.View.Entry.Part("Body");
                 sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = body.Lod(1), transform = h.View.Root.localToWorldMatrix, area = 0 });
+                if (h.Ramp != null) sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = h.Ramp.size, transform = h.Ramp.transform.localToWorldMatrix, area = 0 });
                 if (!h.View.HasDoor || h.View.DoorOpen > 0.5f) continue;
                 var door = h.View.Entry.Part("Door");
                 var leaf = h.View.Renderer("Door").transform;

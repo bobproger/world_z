@@ -11,6 +11,7 @@ namespace Kotd.Game
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
+        readonly GameMap _map;
         readonly GameSession _session;
         readonly Effects _effects;
         readonly Transform _root;
@@ -18,9 +19,9 @@ namespace Kotd.Game
         readonly List<Ruin> _ruins = new List<Ruin>();
         float _wait;
 
-        public SettlementView(GameContent content, GameSession session, Effects effects, Transform parent)
+        public SettlementView(GameContent content, GameMap map, GameSession session, Effects effects, Transform parent)
         {
-            _content = content; _session = session; _effects = effects;
+            _content = content; _map = map; _session = session; _effects = effects;
             _root = parent.Child("Поселение").transform;
             foreach (var b in session.Buildings) Add(b, 1f);
             session.BuildingAdded += b => { Add(b, 0f); _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Dust, 0.6f + b.Footprint.Radius * 0.3f); };
@@ -39,6 +40,8 @@ namespace Kotd.Game
                 case BuildingType.Hut: case BuildingType.Storage: case BuildingType.Tower: case BuildingType.Gate: case BuildingType.Heart: case BuildingType.Stable:
                     model.AddMeshCollider("Body");
                     model.AddBoxCollider("Door");
+                    // Под крыльцом хижины лежит скат: по ступеням поднимаются плавно, а не прыжками.
+                    if (b.Def.Type == BuildingType.Hut) Doorstep.Create(t, "Скат", _map, b.Door, Vec2.FromYaw(b.Yaw), Doorstep.Width(model.Entry.Part("Door"), 1f), Layers.Buildings);
                     break;
                 case BuildingType.Farm: break;
                 default:

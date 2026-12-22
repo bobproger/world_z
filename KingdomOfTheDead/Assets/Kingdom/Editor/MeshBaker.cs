@@ -167,6 +167,25 @@ namespace Kotd.EditorTools
             AssetDatabase.CreateFolder(parent.Replace('\\', '/'), Path.GetFileName(path));
         }
 
+        /// <summary>Самая высокая поверхность сетки под точкой, не выше ceiling. NaN — пусто.</summary>
+        public static float FloorAt(Mesh mesh, float x, float z, float ceiling)
+        {
+            var v = mesh.vertices;
+            var t = mesh.triangles;
+            float best = float.NaN;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                float area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Mathf.Abs(area) < 1e-7f) continue;
+                float p = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / area, q = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / area;
+                if (p < 0f || q < 0f || p + q > 1f) continue;
+                float y = p * a.y + q * b.y + (1f - p - q) * c.y;
+                if (y <= ceiling && !(y <= best)) best = y;
+            }
+            return best;
+        }
+
         /// <summary>Пути файлов папки с нужным окончанием, по алфавиту.</summary>
         public static List<string> Files(string folder, string ending)
         {

@@ -149,7 +149,7 @@ namespace Kotd.EditorTools
                 string name = def.Type.ToString();
                 switch (def.Type)
                 {
-                    case BuildingType.Hut: list.Add(House(name, "HearthCottage")); break;
+                    case BuildingType.Hut: list.Add(Hut(name, def)); break;
                     case BuildingType.Storage: list.Add(House(name, "ProvisionBarn")); break;
                     case BuildingType.Fence: list.Add(Borrowed(name, "Fence_01", "SettlementProps", _materials.Settlement)); break;
                     case BuildingType.Chest: list.Add(Borrowed(name, "Chest_01", "SettlementProps", _materials.Settlement)); break;
@@ -170,6 +170,21 @@ namespace Kotd.EditorTools
                 }
             }
             return list.ToArray();
+        }
+
+        /// <summary>Дом из деревни с крыльцом: он может встать на склоне, и порог окажется высоко над землёй.</summary>
+        ModelEntry Hut(string name, BuildingDef def)
+        {
+            var hut = House(name, "HearthCottage");
+            var steps = Part("KD_Porch", "Steps", _materials.Heritage, "_Body", false, Paths.Structures + "KD_Porch.fbx");
+            var body = hut.Part("Body").Lods[0];
+            float z = -def.DoorOffset + 0.5f, floor = Assets.FloorAt(body, 0f, z, 1.4f);
+            // Порог кончается там, где пол обрывается наружу.
+            while (z > -def.DoorOffset - 0.8f && Mathf.Abs(Assets.FloorAt(body, 0f, z - 0.02f, 1.4f) - floor) < 0.1f) z -= 0.02f;
+            _report.Check(floor > 0.05f && floor < 0.7f && Mathf.Abs(z + def.DoorOffset) < 0.45f, $"крыльцо хижины у порога: пол {floor:0.00} м, кромка в {-z - def.DoorOffset:0.00} м от двери");
+            steps.Pivot = new Vector3(0f, floor, z);
+            hut.Parts = new List<ModelPart>(hut.Parts) { steps }.ToArray();
+            return hut;
         }
 
         ModelEntry Borrowed(string name, string model, string folder, Material material) => Rename(name, Simple(model, "building", material, $"{Paths.Map}{folder}/FBX/{model}.fbx"));

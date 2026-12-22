@@ -76,8 +76,9 @@ namespace Kotd.EditorTools
 
         static void Placements(GameContent c, MapData map, Report report)
         {
+            // В каталоге карты дома стоят в одном списке с деревьями и камнями.
             var known = new HashSet<string>();
-            foreach (var m in c.Models) known.Add(m.Name);
+            foreach (var list in new[] { c.Models, c.Houses }) foreach (var m in list) known.Add(m.Name);
             var missing = new SortedSet<string>();
             void Take(string name) { if (!known.Contains(name)) missing.Add(name); }
             foreach (string n in map.AssetNames) Take(n);

@@ -1,6 +1,6 @@
 """Недостающие в комплекте модели построек. Метры, перёд = -Y, опора в центре низа, UV в атласе Veyrholm_BuiltHeritage (4x4).
 
-KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Axe, KD_Pickaxe.
+KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe.
 Запуск: python build_structures.py <выходная папка> [папка для контрольных рендеров] [атлас.png] [имена через запятую]
 """
 import math, os, random, sys
@@ -294,6 +294,21 @@ def stable():
     return [b]
 
 
+def porch():
+    """Крыльцо хижины: начало координат у кромки порога, ступени идут вниз и вперёд. Нижние прячутся в землю, поэтому подходит к любому перепаду."""
+    b = Part('KD_Porch_Body')
+    rise, run = 0.18, 0.3
+    for i in range(6):
+        y, z = -run * i, -rise * (i + 1)
+        b.box((1.46, run + 0.05, 0.08), (rng.uniform(-0.015, 0.015), y - run / 2 - 0.02, z - 0.04), WOOD if i % 2 else LIGHTWOOD, jitter=0.006)
+        b.box((1.34, 0.05, rise), (0, y - 0.03, z + rise / 2 - 0.04), WOOD_DARK)
+    for sx in (-1, 1):
+        b.beam((sx * 0.7, 0.06, -0.3), (sx * 0.7, -run * 6 - 0.04, -rise * 6 - 0.36), 0.1, WOOD_DARK, 0.34)
+        b.prism(8, 0.075, 0.065, -1.5, 0.92, (sx * 0.78, -run * 3.1), WOOD_RED, cap=LIGHTWOOD)
+        b.beam((sx * 0.78, 0.02, 1.0), (sx * 0.78, -run * 3.1 - 0.1, 0.8), 0.07, WOOD, 0.09)
+    return [b]
+
+
 def tool(kind):
     b = Part(f'KD_{kind}_Body')
     b.beam((0, 0, -0.18), (0, 0, 0.62), 0.042, WOOD, 0.05)
@@ -316,7 +331,7 @@ def tool(kind):
 
 
 MODELS = {'KD_Heart': heart, 'KD_Foundation': foundation, 'KD_Palisade': palisade, 'KD_Palisade_Gate': gate, 'KD_Watchtower': tower,
-          'KD_Farm': farm, 'KD_Stable': stable, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe')}
+          'KD_Farm': farm, 'KD_Stable': stable, 'KD_Porch': porch, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe')}
 
 for name, make in MODELS.items():
     if ONLY and name not in ONLY:
@@ -355,7 +370,8 @@ for name, make in MODELS.items():
             nt.links.new(bsdf.outputs[0], mix.inputs[1])
             nt.links.new(hole.outputs[0], mix.inputs[2])
             nt.links.new(mix.outputs[0], surf.inputs['Surface'])
-        bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+        # крыльцо начинается у порога и спускается: земля под ним ниже
+        bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.8 if name == 'KD_Porch' else 0))
         g = bpy.data.materials.new('g')
         g.use_nodes = True
         g.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.09, .13, .06, 1)

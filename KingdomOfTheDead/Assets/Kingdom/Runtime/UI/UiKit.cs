@@ -184,6 +184,9 @@ namespace Kotd.Game
             return b;
         }
 
+        /// <summary>Подпись кнопки. Экраны собираются выключенными, а без true Unity на выключенных объектах ничего не находит.</summary>
+        public static Text TextOf(Button b) => b.GetComponentInChildren<Text>(true);
+
         public Button IconButton(Transform parent, string icon, Action click, float iconSize = 56f)
         {
             var b = TextButton(parent, "", click);

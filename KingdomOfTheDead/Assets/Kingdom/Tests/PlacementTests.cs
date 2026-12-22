@@ -24,6 +24,33 @@ namespace Kotd.Tests
             Assert.That(ok, Is.GreaterThan(400), "свободных мест из 4000 проб");
         }
 
+        /// <summary>Пол хижины не проваливается под землю и не висит: крыльцо в 1,08 м достаёт до земли на любом разрешённом склоне.</summary>
+        [Test]
+        public void HutFloorStaysAboveGroundAndWithinReachOfItsPorch()
+        {
+            const float floor = 0.15f, porch = 1.08f;
+            var map = TestMap.Shared;
+            var def = BuildingDef.Get(BuildingType.Hut);
+            var heart = Make(1, BuildingType.Heart, map.Camps[0].Position);
+            int fits = 0;
+            float highest = 0f;
+            var rng = new Rng(11);
+            for (int i = 0; i < 6000; i++)
+            {
+                var p = heart.Position + Vec2.FromYaw(rng.Range(0, 360)) * rng.Range(5, 58);
+                float yaw = rng.Range(0, 360);
+                var r = PlacementRules.Check(def, p, yaw, map, new[] { heart }, _scratch);
+                if (!r.Ok) continue;
+                fits++;
+                var foot = new Obb(p, def.Width, def.Depth, yaw);
+                for (int k = 0; k < 4; k++) Assert.That(map.Elevation(foot.Corner(k)), Is.LessThan(r.Elevation + floor), "земля проступила сквозь пол");
+                float rise = r.Elevation + floor - map.Elevation(p + Vec2.FromYaw(yaw) * (def.DoorOffset + 1.6f));
+                highest = System.MathF.Max(highest, rise);
+            }
+            Assert.That(fits, Is.GreaterThan(50), "мест для хижины у первого лагеря");
+            Assert.That(highest, Is.LessThan(porch), "самый высокий порог");
+        }
+
         [Test]
         public void ForbiddenGroundIsRejected()
         {
