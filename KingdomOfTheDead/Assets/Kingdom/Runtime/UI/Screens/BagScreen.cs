@@ -77,8 +77,8 @@ namespace Kotd.Game
 
         public BagScreen(UiKit ui) : base(ui, "Сумка", 1290f, 850f)
         {
-            _tabThings = UiKit.Top(ui.TextButton(Panel, "Вещи", () => { _crafting = false; Refresh(); }), 500f, 22f, 290f, 82f);
-            _tabCraft = UiKit.Top(ui.TextButton(Panel, "Ремесло", () => { _crafting = true; Refresh(); }), 806f, 22f, 290f, 82f);
+            _tabThings = UiKit.Top(ui.TextButton(Panel, "Вещи", () => Tab(false)), 496f, 17f, 292f, 94f);
+            _tabCraft = UiKit.Top(ui.TextButton(Panel, "Ремесло", () => Tab(true)), 800f, 17f, 292f, 94f);
 
             _things = Area("Вещи");
             _bag = new Grid(ui, _things, 40f, 0f, 740f, 600f, 5, i => { _selected = _selected == i ? -1 : i; Refresh(); });
@@ -117,6 +117,8 @@ namespace Kotd.Game
             UiKit.Top(r, 0f, 126f, 1290f, 630f);
             return r;
         }
+
+        void Tab(bool crafting) { _crafting = crafting; _note.text = ""; Refresh(); }
 
         public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }

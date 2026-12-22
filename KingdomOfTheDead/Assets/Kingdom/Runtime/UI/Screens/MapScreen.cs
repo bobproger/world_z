@@ -31,7 +31,7 @@ namespace Kotd.Game
             UiKit.Stretch(_marks);
             _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
-            _where = UiKit.Top(ui.Label(Panel, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 55f, 934f, Width, 48f);
+            _where = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Dim), 55f, 934f, Width, 48f);
         }
 
         public void Open(Play play)
@@ -49,19 +49,20 @@ namespace Kotd.Game
             _land.texture = _landTexture;
             _fogTexture = new Texture2D(ExplorationMap.Columns, ExplorationMap.Rows, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             _fog.texture = _fogTexture;
-            Pin(map.VillageCenter, "Старый Брод", "I_Pin", UiKit.Amber);
-            foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f));
+            Pin(map.VillageCenter, "Старый Брод", "I_Pin", UiKit.Amber, false);
+            // Речной плёс рядом с деревней: подпись под меткой легла бы на её значок.
+            foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f), Vec2.Distance(c.Position, map.VillageCenter) < 220f);
             _heart.transform.SetAsLastSibling();
             _hero.transform.SetAsLastSibling();
         }
 
-        void Pin(Vec2 at, string name, string icon, Color color)
+        void Pin(Vec2 at, string name, string icon, Color color, bool above)
         {
             var pin = Ui.Picture(_marks, icon, color);
             Place(pin.rectTransform, at, 34f);
-            var label = Ui.Label(pin.transform, name, 25, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            var label = Ui.Label(pin.transform, name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Center(label, 0f, -32f, 300f, 34f);
+            UiKit.Center(label, 0f, above ? 34f : -34f, 340f, 38f);
             _pins.Add(pin.rectTransform);
         }
 
@@ -88,7 +89,7 @@ namespace Kotd.Game
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
             _where.text = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
-                : "Кружки — удобные места для лагеря, но строить можно в любом подходящем";
+                : "Кружки — удобные места для лагеря. Строить можно почти везде";
         }
     }
 }

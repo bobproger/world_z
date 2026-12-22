@@ -8,7 +8,7 @@ namespace Kotd.Game
     /// <summary>Игровой экран: джойстик, камера, кнопки действий, здоровье, день и ночь, подсказки. Места кнопок — HudLayout.</summary>
     public sealed class Hud
     {
-        sealed class Toast { public Text Text; public float Life; }
+        sealed class Toast { public Caption Line; public float Life; }
         sealed class Gain { public RectTransform Root; public Image Icon; public Text Text; public float Life; public ItemId Item; public int Count; }
         sealed class HealthBar { public ProgressBar Bar; public ZombieActor Actor; public float Life; }
 
@@ -24,7 +24,8 @@ namespace Kotd.Game
         readonly RectTransform _overlay;
         readonly Stick _stick;
         readonly ProgressBar _health, _stamina, _heart;
-        readonly Text _healthText, _day, _dayHint, _objective, _prompt, _heartText, _healCount, _frames;
+        readonly Text _healthText, _day, _dayHint, _heartText, _healCount, _frames;
+        readonly Caption _objective, _prompt;
         readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
         Play _play;
@@ -69,8 +70,7 @@ namespace Kotd.Game
             _staminaFill = _stamina.Fill;
             UiKit.Top(_stamina.Back, 58f, 64f, 300f, 26f);
 
-            _objective = ui.Label(Slot("Objective"), "", 31, TextAnchor.MiddleLeft, UiKit.Ink, false, true);
-            UiKit.Stretch(_objective.rectTransform, 6f);
+            _objective = new Caption(ui, Slot("Objective"), 32, HudLayout.Get("Objective").W, 52f, false, false);
 
             // День, ночь, враги
             var cycle = Slot("Cycle");
@@ -82,7 +82,7 @@ namespace Kotd.Game
             var heart = Slot("HeartBar");
             _heart = ui.Bar(heart, new Color32(236, 128, 56, 255));
             UiKit.Stretch(_heart.Back.rectTransform);
-            _heartText = ui.Label(heart, "", 25, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            _heartText = ui.Label(heart, "", 28, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
             UiKit.Stretch(_heartText.rectTransform);
             _arrow = ui.Picture(heart, "I_Arrow", UiKit.Amber);
             UiKit.Center(_arrow, 190f, 0f, 44f, 44f);
@@ -105,9 +105,7 @@ namespace Kotd.Game
             _healCount = ui.Label(_slots["Heal"], "", 30, TextAnchor.LowerRight, UiKit.Ink, true, true);
             UiKit.Stretch(_healCount.rectTransform, 0f, 6f, 12f);
             Button("Repair", "I_Repair", () => _controls.Repair = true, 0.52f);
-            _prompt = ui.Label(Slot("Prompt"), "", 31, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
-            _prompt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Stretch(_prompt.rectTransform);
+            _prompt = new Caption(ui, Slot("Prompt"), 31, HudLayout.Get("Prompt").W, 48f, true, true);
 
             Slot("Toasts");
             Slot("Gains");
@@ -196,7 +194,7 @@ namespace Kotd.Game
         {
             _play = play;
             Build.Bind(play);
-            foreach (var t in _toasts) UiKit.Show(t.Text, false);
+            foreach (var t in _toasts) { t.Life = 0f; UiKit.Show(t.Line.Root, false); }
             foreach (var g in _gains) { g.Life = 0f; UiKit.Show(g.Root, false); }
             foreach (var b in _bars) { b.Actor = null; UiKit.Show(b.Bar.Back, false); }
             _hurtPower = 0f;
@@ -224,15 +222,15 @@ namespace Kotd.Game
             foreach (var t in _toasts) if (t.Life <= 0f) free = t;
             if (free == null && _toasts.Count < 3)
             {
-                free = new Toast { Text = _ui.Label(_slots["Toasts"], "", 38, TextAnchor.MiddleCenter, UiKit.Ink, true, true) };
+                free = new Toast { Line = new Caption(_ui, _slots["Toasts"], 36, HudLayout.Get("Toasts").W, 50f, true, true) };
                 _toasts.Add(free);
             }
             if (free == null) { free = _toasts[0]; foreach (var t in _toasts) if (t.Life < free.Life) free = t; }
             _toasts.Remove(free);
             _toasts.Insert(0, free);
-            free.Text.text = text;
+            free.Line.Set(text);
             free.Life = 3.2f;
-            UiKit.Show(free.Text, true);
+            UiKit.Show(free.Line.Root, true);
         }
 
         void Gained(ItemStack s)
@@ -346,7 +344,7 @@ namespace Kotd.Game
             }
             else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "тишина");
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
-            UiKit.Set(_objective, s.Objective);
+            _objective.Set(s.Objective);
 
             if (s.Heart != null)
             {
@@ -360,11 +358,11 @@ namespace Kotd.Game
             var i = _play.Current;
             if (i.Exists)
             {
-                UiKit.Set(_prompt, $"{i.Verb}: {i.Title}");
+                _prompt.Set($"{i.Verb}: {i.Title}");
                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
-            else if (_play.Damaged != null) UiKit.Set(_prompt, "Ремонт: " + _play.Damaged.RepairCost);
+            else if (_play.Damaged != null) _prompt.Set("Ремонт: " + _play.Damaged.RepairCost);
 
             var heal = s.BestHeal();
             if (heal != ItemId.None) { _healIcon.sprite = _ui.Sprite(Icons.Of(heal)); UiKit.Set(_healCount, s.Bag.Count(heal).ToString()); }
@@ -377,9 +375,9 @@ namespace Kotd.Game
             {
                 if (t.Life <= 0f) continue;
                 t.Life -= dt;
-                if (t.Life <= 0f) { UiKit.Show(t.Text, false); continue; }
-                UiKit.Top(t.Text, 0f, row * 54f, 660f, 54f);
-                t.Text.color = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, Mathf.Clamp01(t.Life * 1.6f) * (row == 0 ? 1f : 0.72f));
+                if (t.Life <= 0f) { UiKit.Show(t.Line.Root, false); continue; }
+                UiKit.Top(t.Line.Root, 0f, row * 56f, HudLayout.Get("Toasts").W, 54f);
+                t.Line.Alpha = Mathf.Clamp01(t.Life * 1.6f) * (row == 0 ? 1f : 0.72f);
                 row++;
             }
             int line = 0;

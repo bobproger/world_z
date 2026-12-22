@@ -74,7 +74,7 @@ namespace Kotd.Tests
             Assert.That(g.S.PlayTime, Is.LessThan(420), "сердце должно быть по силам за первую треть дня");
 
             // 4. Выбор участка и сердце.
-            Assert.AreEqual("Выбери место и поставь сердце поселения", g.S.Objective);
+            Assert.AreEqual("Выбери место и поставь сердце", g.S.Objective);
             var site = map.Camps[0].Position;
             Goto(g, site + new Vec2(4, 0), 0.5f);
             Assert.IsNotNull(g.S.Build(BuildingDef.Get(BuildingType.Heart), site, 0, map, out var placed), placed.Message);

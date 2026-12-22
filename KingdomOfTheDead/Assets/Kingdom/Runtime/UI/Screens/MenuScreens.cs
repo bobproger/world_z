@@ -11,9 +11,12 @@ namespace Kotd.Game
         readonly RectTransform _root;
         readonly Button _continue;
         readonly Text _saved, _error;
+        readonly UiKit _ui;
+        readonly RectTransform _body;
 
         public MenuScreen(UiKit ui, Action resume, Action fresh, Action settings, Action credits)
         {
+            _ui = ui;
             _root = UiKit.Rect(ui.Canvas, "Главное меню");
             UiKit.Stretch(_root);
             var shade = ui.Picture(_root, "C_Vignette", new Color(0f, 0f, 0f, 0.78f));
@@ -23,15 +26,14 @@ namespace Kotd.Game
             r.anchorMin = new Vector2(0f, 0f);
             r.anchorMax = new Vector2(0f, 1f);
             r.pivot = new Vector2(0f, 0.5f);
-            r.sizeDelta = new Vector2(760f, 40f);
-            var body = UiKit.Rect(_root, "Колонка");
+            r.sizeDelta = new Vector2(810f, 40f);
+            var body = _body = UiKit.Rect(_root, "Колонка");
             body.anchorMin = body.anchorMax = body.pivot = new Vector2(0f, 0.5f);
-            body.anchoredPosition = new Vector2(130f, 0f);
             body.sizeDelta = new Vector2(560f, 900f);
-            UiKit.Top(ui.Label(body, "KINGDOM\nOF THE DEAD", 92, TextAnchor.UpperLeft, UiKit.Ink, true, true), 0f, 20f, 700f, 210f).horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 50f);
-            _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 326f, 520f, 106f);
-            _saved = UiKit.Top(ui.Label(body, "", 27, TextAnchor.UpperLeft, UiKit.Dim), 6f, 438f, 560f, 40f);
+            UiKit.Top(ui.Label(body, "KINGDOM\nOF THE DEAD", 86, TextAnchor.UpperLeft, UiKit.Ink, true, true), 0f, 0f, 640f, 220f).horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 54f);
+            _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 322f, 520f, 106f);
+            _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 434f, 620f, 44f);
             UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 486f, 520f, 106f);
             UiKit.Top(ui.TextButton(body, "Настройки", settings, "I_Settings", 42), 0f, 606f, 520f, 106f);
             UiKit.Top(ui.TextButton(body, "Об игре", credits, "I_Pin", 42), 0f, 726f, 520f, 106f);
@@ -43,6 +45,8 @@ namespace Kotd.Game
         {
             UiKit.Show(_root, on);
             if (!on) return;
+            // Вырез камеры слева не должен съедать кнопки.
+            _body.anchoredPosition = new Vector2(Mathf.Max(130f, Screen.safeArea.xMin / _ui.Scale + 50f), 0f);
             _continue.interactable = saved != null;
             _saved.text = saved ?? "Сохранений пока нет";
             _error.text = error ?? "";
@@ -143,17 +147,17 @@ namespace Kotd.Game
     public sealed class ResultScreen : Modal
     {
         readonly Text _text;
-        readonly Button _first, _second;
+        readonly Button _first, _second, _menu;
         readonly Text _firstText;
         public override bool CanClose => false;
 
-        public ResultScreen(UiKit ui, Action first, Action second, Action menu) : base(ui, "", 940f, 700f, false, 0.72f)
+        public ResultScreen(UiKit ui, Action first, Action second, Action menu) : base(ui, "", 940f, 750f, false, 0.72f)
         {
-            _text = UiKit.Top(ui.Label(Panel, "", 36, TextAnchor.UpperCenter, UiKit.Ink), 60f, 122f, 820f, 210f);
-            _first = UiKit.Top(ui.TextButton(Panel, "", first), 170f, 344f, 600f, 98f);
+            _text = UiKit.Top(ui.Label(Panel, "", 36, TextAnchor.UpperCenter, UiKit.Ink), 60f, 114f, 820f, 250f);
+            _first = UiKit.Top(ui.TextButton(Panel, "", first), 170f, 384f, 600f, 98f);
             _firstText = UiKit.TextOf(_first);
-            _second = UiKit.Top(ui.TextButton(Panel, "Новая игра", second), 170f, 456f, 600f, 98f);
-            UiKit.Top(ui.TextButton(Panel, "Главное меню", menu), 170f, 568f, 600f, 98f);
+            _second = UiKit.Top(ui.TextButton(Panel, "Новая игра", second), 170f, 496f, 600f, 98f);
+            _menu = ui.TextButton(Panel, "Главное меню", menu);
         }
 
         public void Set(GameSession s, bool canRetry)
@@ -168,6 +172,7 @@ namespace Kotd.Game
             _firstText.text = win ? "Играть дальше" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
             UiKit.Show(_second, !win);
+            UiKit.Top(_menu, 170f, win ? 496f : 608f, 600f, 98f);
         }
     }
 }

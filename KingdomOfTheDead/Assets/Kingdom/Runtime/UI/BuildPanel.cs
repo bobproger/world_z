@@ -10,7 +10,7 @@ namespace Kotd.Game
     {
         sealed class Card { public BuildingDef Def; public Image Back, Icon; public Text Cost; }
 
-        const float CardWidth = 172f;
+        const float CardWidth = 188f;
         readonly UiKit _ui;
         readonly Hud _hud;
         readonly RectTransform _frame, _info;
@@ -37,12 +37,12 @@ namespace Kotd.Game
             {
                 var def = BuildingDef.All[i];
                 var b = ui.TextButton(content, "", () => { if (def.Locked != null) hud.Say(def.Locked); else _play.Build.Select(def); });
-                UiKit.Top(b, i * CardWidth, 0f, CardWidth - 10f, 186f);
-                var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 26f, 8f, 110f, 110f);
+                UiKit.Top(b, i * CardWidth, 0f, CardWidth - 10f, 204f);
+                var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
-                var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Name, 24, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 118f, 154f, 30f);
+                var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
-                var cost = UiKit.Top(ui.Label(b.transform, "", 22, TextAnchor.MiddleCenter, UiKit.Dim), 4f, 148f, 154f, 30f);
+                var cost = UiKit.Top(ui.Label(b.transform, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 4f, 158f, 170f, 38f);
                 cost.horizontalOverflow = HorizontalWrapMode.Overflow;
                 _cards.Add(new Card { Def = def, Back = b.GetComponent<Image>(), Icon = icon, Cost = cost });
             }
@@ -51,8 +51,8 @@ namespace Kotd.Game
             _info = UiKit.Rect(hud.Root, "Строка стройки");
             var back = ui.Picture(_info, "P_White", UiKit.Shade);
             UiKit.Stretch(back.rectTransform);
-            _title = UiKit.Fit(ui.Label(_info, "", 32, TextAnchor.MiddleLeft, UiKit.Ink, true), 18);
-            _reason = UiKit.Fit(ui.Label(_info, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 16);
+            _title = UiKit.Fit(ui.Label(_info, "", 34, TextAnchor.MiddleLeft, UiKit.Ink, true), 18);
+            _reason = UiKit.Fit(ui.Label(_info, "", 31, TextAnchor.MiddleLeft, UiKit.Dim), 16);
         }
 
         public void Bind(Play play) => _play = play;
@@ -62,8 +62,8 @@ namespace Kotd.Game
             UiKit.Put(_frame, HudLayout.Palette(width));
             var info = HudLayout.PaletteInfo(width);
             UiKit.Put(_info, info);
-            UiKit.Top(_title, 18f, 4f, info.W - 36f, 44f);
-            UiKit.Top(_reason, 18f, 50f, info.W - 36f, 40f);
+            UiKit.Top(_title, 18f, 5f, info.W - 36f, 48f);
+            UiKit.Top(_reason, 18f, 54f, info.W - 36f, 44f);
         }
 
         /// <summary>Открывается на том, что нужно сейчас: без сердца — сердце, иначе частокол.</summary>
@@ -120,8 +120,8 @@ namespace Kotd.Game
         static string Short(Cost cost)
         {
             var parts = new List<string>();
-            foreach (var p in cost.Parts) parts.Add($"{Items.Name(p.Item).Substring(0, 1).ToLowerInvariant()} {p.Count}");
-            return string.Join("  ", parts);
+            foreach (var p in cost.Parts) parts.Add(Items.Name(p.Item).Substring(0, 1).ToLowerInvariant() + p.Count);
+            return string.Join(" ", parts);
         }
     }
 }

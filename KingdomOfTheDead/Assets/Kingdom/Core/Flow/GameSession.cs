@@ -599,7 +599,7 @@ namespace Kotd.Core
                         int have = Resources().Count(p.Item);
                         if (have < p.Count) return p.Item == ItemId.Wood ? $"Сруби дерево: {have}/{p.Count}" : $"Добудь камень: {have}/{p.Count}";
                     }
-                    return "Выбери место и поставь сердце поселения";
+                    return "Выбери место и поставь сердце";
                 }
                 if (Cycle.IsDusk) return "Скоро ночь: вернись к сердцу";
                 int walls = 0;

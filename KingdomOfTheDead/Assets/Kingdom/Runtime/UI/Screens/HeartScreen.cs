@@ -36,7 +36,7 @@ namespace Kotd.Game
             int walls = 0, towers = 0;
             foreach (var b in s.Buildings) { if (b.Def.IsWall) walls++; if (b.Def.Type == BuildingType.Tower) towers++; }
             string ahead = s.Cycle.Phase == DayPhase.Day ? $"Этой ночью придут: {WaveTable.Compose(s.Cycle.Day, s.Seed).Count}" : $"Врагов осталось: {s.Wave.Remaining}";
-            _night.text = $"{ahead}\nСтен и ворот: {walls}, башен: {towers}\nПока сердце бьётся, павший герой возвращается к нему.\nБудет разрушено — поражение.";
+            _night.text = $"{ahead}\nСтен и ворот: {walls}, башен: {towers}\nПока оно бьётся, павший герой возвращается.\nЕсли его разрушат — поражение.";
             bool damaged = h.Health < h.Def.MaxHealth - 0.5f;
             _repair.interactable = damaged;
             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
@@ -44,7 +44,9 @@ namespace Kotd.Game
 
         void Repair()
         {
-            _note.text = _play.Session.Repair(_play.Session.Heart, out string problem) ? "Прочность восстановлена" : problem;
+            // Чинится четвертями: цена каждой — на кнопке.
+            var heart = _play.Session.Heart;
+            _note.text = !_play.Session.Repair(heart, out string problem) ? problem : heart.Health < heart.Def.MaxHealth - 0.5f ? "Стало крепче, можно чинить дальше" : "Прочность восстановлена";
             Refresh();
         }
     }

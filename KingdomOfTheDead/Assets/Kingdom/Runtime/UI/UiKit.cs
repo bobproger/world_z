@@ -226,6 +226,58 @@ namespace Kotd.Game
         }
     }
 
+    /// <summary>
+    /// Подпись поверх мира на тёмной подложке: на светлом небе одной тени букв мало. Подложка идёт по длине текста,
+    /// а длинный текст становится мельче, но остаётся в одну строку.
+    /// </summary>
+    public sealed class Caption
+    {
+        const float Pad = 16f;
+        public readonly RectTransform Root;
+        readonly Image _back;
+        readonly Text _text;
+        readonly int _size;
+        readonly float _width, _height;
+
+        public Caption(UiKit ui, Transform parent, int size, float width, float height, bool centered, bool bold)
+        {
+            _size = size; _width = width; _height = height;
+            Root = UiKit.Rect(parent, "Подпись");
+            UiKit.Stretch(Root);
+            _back = ui.Picture(Root, "P_White", UiKit.Shade);
+            var r = _back.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(centered ? 0.5f : 0f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            _text = ui.Label(r, "", size, TextAnchor.MiddleCenter, UiKit.Ink, bold, true);
+            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Stretch(_text.rectTransform);
+            UiKit.Show(_back, false);
+        }
+
+        public void Set(string text)
+        {
+            if (_text.text == text) return;
+            _text.text = text;
+            UiKit.Show(_back, text.Length > 0);
+            _text.fontSize = _size;
+            float wide = _text.preferredWidth, room = _width - Pad * 2f;
+            if (wide > room) { _text.fontSize = Mathf.FloorToInt(_size * room / wide); wide = room; }
+            _back.rectTransform.sizeDelta = new Vector2(wide + Pad * 2f, _height);
+        }
+
+        public float Alpha
+        {
+            set
+            {
+                Color ink = UiKit.Ink, shade = UiKit.Shade;
+                ink.a = value;
+                shade.a *= value;
+                _text.color = ink;
+                _back.color = shade;
+            }
+        }
+    }
+
     public sealed class ProgressBar
     {
         public readonly Image Back, Fill;
