@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart }
+
+    /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
+    public readonly struct Interaction
+    {
+        public readonly InteractionKind Kind;
+        public readonly string Title, Verb;
+        public readonly Vec2 Position;
+        public readonly float Elevation;
+        public readonly PropPlacement Prop;
+        public readonly Pile Pile;
+        public readonly Building Building;
+        public readonly SettlementBuilding House;
+        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null)
+        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; }
+        public bool Exists => Kind != InteractionKind.None;
+        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House;
+    }
+
+    /// <summary>Выбирает ближайший осмысленный предмет перед героем и выполняет действие над состоянием партии.</summary>
+    public sealed class Interactor
+    {
+        const float Reach = 1.55f;
+        readonly MapData _map;
+        readonly Dictionary<int, List<PropPlacement>> _props = new Dictionary<int, List<PropPlacement>>();
+
+        public Interactor(MapData map)
+        {
+            _map = map;
+            foreach (var list in new[] { map.Props, map.Furniture })
+                foreach (var p in list)
+                {
+                    if (MapData.KindOf(p) == PropKind.Decor) continue;
+                    int key = Cell(p.Position);
+                    if (!_props.TryGetValue(key, out var cell)) _props[key] = cell = new List<PropPlacement>();
+                    cell.Add(p);
+                }
+        }
+
+        static int Cell(Vec2 p) => (int)((p.Z + 960f) / 8f) << 12 | (int)((p.X + 1280f) / 8f);
+
+        /// <summary>sight — видит ли герой точку: через стену ничего не берётся. null — проверки нет.</summary>
+        public Interaction Find(GameSession s, Func<Vec2, float, bool> sight = null)
+        {
+            var best = default(Interaction);
+            float bestScore = float.MaxValue;
+            if (!s.Hero.Alive) return best;
+            var hero = s.Hero.Position;
+
+            void Consider(in Interaction i, float distance, float reach, float bias)
+            {
+                if (distance > reach || MathF.Abs(i.Elevation - s.Hero.Elevation) > 1.9f) return;
+                float turn = distance < 0.4f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (i.Position - hero).Yaw)) / 180f;
+                float score = distance / reach + turn * 0.8f + bias;
+                if (score >= bestScore) return;
+                if (sight != null && !sight(i.Position, i.Elevation)) return;
+                bestScore = score;
+                best = i;
+            }
+
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (_props.TryGetValue(Cell(hero + new Vec2(dx * 8f, dz * 8f)), out var cell))
+                        foreach (var p in cell)
+                        {
+                            var kind = MapData.KindOf(p);
+                            float d = Vec2.Distance(p.Position, hero), reach = Reach + MapData.SolidRadius(p.Model) * p.Scale;
+                            if (d > reach) continue;
+                            string title = MapData.TitleOf(p.Model);
+                            if (kind == PropKind.Water) Consider(new Interaction(InteractionKind.Water, title, "Набрать воды", p.Position, p.Elevation, p), d, reach, 0.15f);
+                            else if (kind == PropKind.Lamp) Consider(new Interaction(InteractionKind.Lamp, title, s.Opened.Contains(p.Id) ? "Погасить" : "Зажечь", p.Position, p.Elevation, p), d, reach, 0.2f);
+                            else if (!s.Loot.IsEmptied(p.Id))
+                                Consider(new Interaction(InteractionKind.Loot, title, kind == PropKind.Container ? "Открыть" : "Взять", p.Position, p.Elevation, p), d, reach, 0f);
+                        }
+
+            foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
+
+            foreach (var h in _map.Village)
+                if (HasDoor(h.Model))
+                    Consider(new Interaction(InteractionKind.Door, "Дверь", s.Opened.Contains(h.Id) ? "Закрыть" : "Открыть", h.Entry, h.Elevation, house: h), Vec2.Distance(h.Entry, hero), 1.9f, 0.1f);
+
+            foreach (var b in s.Buildings)
+            {
+                if (!b.IsAlive) continue;
+                float d = b.Footprint.Distance(hero);
+                if (d > 1.8f) continue;
+                var at = b.Footprint.Closest(hero);
+                switch (b.Def.Type)
+                {
+                    case BuildingType.Gate: case BuildingType.Hut:
+                        Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f); break;
+                    case BuildingType.Chest: case BuildingType.Storage:
+                        Consider(new Interaction(InteractionKind.Storage, b.Def.Name, "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f); break;
+                    case BuildingType.Workbench:
+                        Consider(new Interaction(InteractionKind.Craft, b.Def.Name, "Работать", at, b.Elevation, building: b), d, 1.6f, 0f); break;
+                    case BuildingType.Heart:
+                        Consider(new Interaction(InteractionKind.Heart, b.Def.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f); break;
+                }
+            }
+
+            if (!best.Exists && _map.IsFreshWater(hero + Vec2.FromYaw(s.Hero.Yaw) * 0.8f))
+                best = new Interaction(InteractionKind.Water, "Ручей", "Набрать воды", hero + Vec2.FromYaw(s.Hero.Yaw), s.Hero.Elevation);
+            return best;
+        }
+
+        /// <summary>Повреждённая постройка рядом: для отдельной кнопки ремонта.</summary>
+        public Building FindDamaged(GameSession s)
+        {
+            Building best = null;
+            float bestDistance = 1.8f;
+            if (!s.Hero.Alive) return null;
+            foreach (var b in s.Buildings)
+            {
+                if (!b.IsAlive || b.Health >= b.Def.MaxHealth - 0.5f) continue;
+                float d = b.Footprint.Distance(s.Hero.Position);
+                if (d < bestDistance) { bestDistance = d; best = b; }
+            }
+            return best;
+        }
+
+        /// <summary>Мгновенные действия. false — нужен экран: хранилище, верстак, сердце.</summary>
+        public bool Use(GameSession s, in Interaction i)
+        {
+            switch (i.Kind)
+            {
+                case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
+                case InteractionKind.Pile: s.PickUp(i.Pile); return true;
+                case InteractionKind.Water: s.DrawWater(); return true;
+                case InteractionKind.Lamp: Toggle(s.Opened, i.Prop.Id); return true;
+                case InteractionKind.Door:
+                    if (i.Building != null) s.ToggleDoor(i.Building);
+                    else Toggle(s.Opened, i.House.Id);
+                    return true;
+                default: return false;
+            }
+        }
+
+        static void Toggle(HashSet<string> set, string id) { if (!set.Remove(id)) set.Add(id); }
+
+        /// <summary>У руин и поваленных ворот двери нет.</summary>
+        public static bool HasDoor(string model) => model != "CrofterRuin" && model != "TumbledGate";
+    }
+}

@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    /// <summary>Показ леса и предметов: подгрузка чанков, состояния, бюджет треугольников на настоящей карте.</summary>
+    [Parallelizable(ParallelScope.All)]
+    public class FieldTests
+    {
+        sealed class Catalog
+        {
+            public readonly List<FieldModel> Models = new List<FieldModel>();
+            public readonly List<int[]> Triangles = new List<int[]>();
+            readonly Dictionary<string, int> _index = new Dictionary<string, int>();
+
+            public Catalog(MapData map)
+            {
+                foreach (var a in new JsonNode(Json.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestMap.Folder, "Asset_Catalog.json")))).Items)
+                {
+                    string name = a["name"].Str, kind = a["kind"].Str;
+                    if (kind == "building") continue;
+                    var tris = a["triangles"].Items.Select(t => t.Int).ToArray();
+                    if (kind == "tree") Add(name, "tree", Species.Get(name).Height, Species.Get(name).Height * 0.42f, tris);
+                    else Add(name, kind == "nature" ? a["category"].Str : "prop", 1f, 0.8f, tris);
+                }
+                foreach (var s in new[] { "Hazel", "Willow", "Juniper", "Bilberry" }) Add("V7_Shrub_" + s, "shrub", 1.8f, 1.2f, new[] { 308, 90, 38 });
+                foreach (var p in map.Furniture) if (IndexOf(p.Model) < 0) Add(p.Model, "interior", 1.6f, 1f, new[] { 474 });
+                foreach (var p in map.Stains) if (IndexOf(p.Model) < 0) Add(p.Model, "stain", 0.1f, 0.6f, new[] { 2 });
+            }
+
+            void Add(string name, string category, float height, float radius, int[] tris)
+            {
+                _index[name] = Models.Count;
+                Models.Add(new FieldModel(name, Field.ClassOf(category, name), height, radius));
+                Triangles.Add(tris);
+            }
+            public int IndexOf(string name) => _index.TryGetValue(name, out int i) ? i : -1;
+        }
+
+        sealed class Counter : IFieldSink
+        {
+            public Catalog Catalog;
+            public int Triangles, Items, Shadowed;
+            public readonly HashSet<(int, int)> Batches = new HashSet<(int, int)>();
+            public void Draw(in FieldItem item, FieldModel model, int lod, float fade, float distance)
+            {
+                var t = Catalog.Triangles[item.Model];
+                int count = t[Math.Min(lod, t.Length - 1)];
+                Triangles += count;
+                Items++;
+                Batches.Add((item.Model, Math.Min(lod, t.Length - 1)));
+                Assert.That(fade, Is.InRange(0f, 1f));
+            }
+        }
+
+        static FieldView View(Vec2 p, float ground, float yaw, float aspect, float keep)
+        {
+            float x = p.X, y = ground + 3f, z = p.Z, pitch = 12f * Angles.Deg2Rad, a = yaw * Angles.Deg2Rad;
+            float half = 27.5f * Angles.Deg2Rad, side = MathF.Atan(MathF.Tan(half) * aspect);
+            var f = (X: MathF.Sin(a) * MathF.Cos(pitch), Y: -MathF.Sin(pitch), Z: MathF.Cos(a) * MathF.Cos(pitch));
+            var r = (X: MathF.Cos(a), Y: 0f, Z: -MathF.Sin(a));
+            var u = (X: f.Y * r.Z - f.Z * r.Y, Y: f.Z * r.X - f.X * r.Z, Z: f.X * r.Y - f.Y * r.X);
+            ClipPlane Side((float X, float Y, float Z) s, float angle)
+            {
+                float c = MathF.Cos(angle), t = MathF.Sin(angle);
+                var n = new ClipPlane { X = f.X * t + s.X * c, Y = f.Y * t + s.Y * c, Z = f.Z * t + s.Z * c };
+                n.D = -(n.X * x + n.Y * y + n.Z * z);
+                return n;
+            }
+            var minusR = (-r.X, -r.Y, -r.Z); var minusU = (-u.X, -u.Y, -u.Z);
+            return new FieldView { X = x, Y = y, Z = z, KeepRadius = keep, Planes = new[] { Side(r, side), Side(minusR, side), Side(u, half), Side(minusU, half) } };
+        }
+
+        [Test]
+        public void ViewPlanesPointInside()
+        {
+            var v = View(new Vec2(0, 0), 0, 90, 2f, 0);   // взгляд на восток
+            bool In(float x, float y, float z) => v.Planes.All(p => p.X * x + p.Y * y + p.Z * z + p.D >= 0);
+            Assert.IsTrue(In(20, 0, 0)); Assert.IsFalse(In(-20, 3, 0)); Assert.IsFalse(In(5, 3, 30)); Assert.IsTrue(In(20, 0, 15));
+        }
+
+        /// <summary>
+        /// ТЗ: около 250 тыс. видимых треугольников вместе с врагами и постройками. Рельеф, дома, база и толпа берутся по верхней оценке.
+        /// </summary>
+        [Test]
+        public void TriangleBudgetHoldsOnTheRealMap()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
+            Assert.IsTrue(stream.Update(new Vec2(0, 0), 5000f, 200), "все чанки загружены");
+            Assert.That(stream.Nature.Count, Is.GreaterThan(140000));
+            Assert.That(stream.Props.Count, Is.EqualTo(910 + 109 + 18));
+
+            const int creatures = 14 * 3100 + 4700, playerBase = 40 * 404 + 6000, water = 23100;
+            var rng = new Rng(5);
+            var points = new List<(Vec2 p, float yaw)>();
+            while (points.Count < 260)
+            {
+                // Половина точек — в местах, где игрок бывает чаще: старт, лагеря, деревня.
+                var c = points.Count % 2 == 0 ? map.Camps[points.Count / 2 % map.Camps.Count].Position : points.Count % 4 == 1 ? map.VillageCenter : new Vec2(rng.Range(-1000, 1000), rng.Range(-700, 700));
+                var p = c + new Vec2(rng.Range(-60, 60), rng.Range(-60, 60));
+                if (PlanningGrid.InBounds(p) && map.Grid.IsRoute(p)) points.Add((p, rng.Range(0, 360)));
+            }
+            foreach (var profile in LodProfile.All)
+            {
+                var totals = new List<int>(); int batches = 0, items = 0;
+                foreach (var (p, yaw) in points)
+                {
+                    var view = View(p, map.Grid.Elevation(p), yaw, 20f / 9f, profile.ShadowDistance);
+                    var counter = new Counter { Catalog = catalog };
+                    stream.Nature.Visit(view, profile, counter);
+                    stream.Props.Visit(view, profile, counter);
+                    int land = 0, houses = 0;
+                    for (int n = 0; n < MapData.ChunksNorth; n++)
+                        for (int e = 0; e < MapData.ChunksEast; e++)
+                            if (Vec2.Distance(p, new Vec2(-1280 + e * 256 + 128, -960 + n * 256 + 128)) < profile.Land + 181) land += 1200;
+                    foreach (var h in map.Village) { float d = Vec2.Distance(h.Position, p); if (d < profile.BuildingFar) houses += d < profile.BuildingLod ? 2400 : 1050; }
+                    totals.Add(counter.Triangles + land / 3 + houses / 2 + creatures + playerBase + water);
+                    batches = Math.Max(batches, counter.Batches.Count);
+                    items = Math.Max(items, counter.Items);
+                }
+                totals.Sort();
+                TestContext.WriteLine($"{profile.Name}: медиана {totals[totals.Count / 2]:N0}, 95% {totals[totals.Count * 95 / 100]:N0}, максимум {totals[^1]:N0}; пачек до {batches}, объектов до {items}");
+                Assert.That(totals[totals.Count * 95 / 100], Is.LessThan(profile == LodProfile.Low ? 210000 : 250000), profile.Name);
+            }
+        }
+
+        [Test]
+        public void ChunksFollowTheCamera()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
+            float range = LodProfile.Medium.MaxRange + 24f;
+            int most = 0;
+            for (float x = -900; x <= 900; x += 20)
+            {
+                var p = new Vec2(x, 0);
+                for (int guard = 0; !stream.Update(p, range, 1); guard++) Assert.That(guard, Is.LessThan(30));
+                most = Math.Max(most, stream.LoadedChunks);
+            }
+            Assert.That(most, Is.InRange(4, 12), "вокруг игрока, а не вся карта");
+            Assert.That(map.LoadedCount, Is.LessThanOrEqualTo(12), "данные далёких чанков выгружены");
+        }
+
+        [Test]
+        public void HarvestAndLootChangeTheField()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
+            var s = Game.New();
+            stream.Bind(s);
+            stream.Update(s.Hero.Position, 100, 20);
+            var trees = new List<VhmpRecord>();
+            map.Nearby(s.Hero.Position, 60, trees, null);
+            var tree = trees[0];
+            HarvestResult r;
+            do r = s.HitTree(tree.Id, map.NameOf(tree), tree.Scale); while (!r.Finished);
+            stream.OnHarvest(tree.Id, r.State);
+            Assert.IsTrue(stream.Nature.TryGet(tree.Id.Key, out var item));
+            Assert.AreEqual(FieldItem.Changed, item.State);
+
+            int log = stream.PropTable.FindIndex(p => p.Model == "Fallen_Log_01"), chest = stream.PropTable.FindIndex(p => p.Model == "Chest_01" && p.HasLoot);
+            foreach (int i in new[] { log, chest }) { s.TakeLoot(stream.PropTable[i].Id, stream.PropTable[i].LootTable); stream.RefreshProp(i); }
+            stream.Props.TryGet(FieldStreamer.PropKey(log), out var gone); stream.Props.TryGet(FieldStreamer.PropKey(chest), out var open);
+            Assert.AreEqual(FieldItem.Hidden, gone.State);
+            Assert.AreEqual(FieldItem.Changed, open.State);
+
+            // После сохранения и загрузки картина та же, хотя чанки прочитаны заново.
+            var loaded = SaveCodec.Decode(SaveCodec.Encode(s), new GameConfig(), map.Grid);
+            stream.Bind(loaded);
+            stream.Update(s.Hero.Position, 100, 20);
+            stream.Nature.TryGet(tree.Id.Key, out item); stream.Props.TryGet(FieldStreamer.PropKey(log), out gone);
+            Assert.AreEqual(FieldItem.Changed, item.State);
+            Assert.AreEqual(FieldItem.Hidden, gone.State);
+            // Новая партия ничего не помнит о прошлой.
+            stream.Bind(Game.New());
+            stream.Update(s.Hero.Position, 100, 20);
+            stream.Nature.TryGet(tree.Id.Key, out item); stream.Props.TryGet(FieldStreamer.PropKey(log), out gone);
+            Assert.AreEqual(FieldItem.Normal, item.State);
+            Assert.AreEqual(FieldItem.Normal, gone.State);
+        }
+
+        [Test]
+        public void GrassUnderBuildingsIsHidden()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
+            var s = Game.New();
+            stream.Bind(s);
+            stream.Update(map.Camps[0].Position, 100, 20);
+            int Visible(Vec2 at, float radius)
+            {
+                var sink = new Near { Center = at, Radius = radius };
+                stream.Nature.Visit(new FieldView { X = at.X, Y = map.Elevation(at), Z = at.Z, Planes = new ClipPlane[0] }, LodProfile.High, sink);
+                return sink.Count;
+            }
+            var heart = Game.Heart(s, map);
+            int before = Visible(heart.Position, 1.4f);
+            stream.OnBuildingsChanged(heart);
+            Assert.AreEqual(0, Visible(heart.Position, 1.4f));
+            s.DamageBuilding(heart, 9999);
+            stream.OnBuildingsChanged(heart);
+            Assert.AreEqual(before, Visible(heart.Position, 1.4f), "после сноса трава возвращается");
+        }
+
+        sealed class Near : IFieldSink
+        {
+            public Vec2 Center; public float Radius; public int Count;
+            public void Draw(in FieldItem item, FieldModel model, int lod, float fade, float distance) { if (Vec2.Distance(item.Position, Center) < Radius) Count++; }
+        }
+    }
+}

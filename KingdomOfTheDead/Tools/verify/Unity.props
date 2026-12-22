@@ -1,0 +1,17 @@
+<Project>
+  <!-- Сборка Unity-слоя без редактора: только проверка типов по справочным DLL Unity 2021.3 с nuget.org.
+       Она ловит опечатки и неверные вызовы, но не заменяет открытие проекта в Unity. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Поля, которые заполняет сериализация Unity, компилятор считает пустыми. NU1701: пакет собран под .NET Framework. -->
+    <NoWarn>$(NoWarn);CS0649;NU1701;MSB3277</NoWarn>
+    <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Unity3D.UnityEngine.UI" Version="2020.3.21" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />
+    <Reference Include="UnityEngine.UI" HintPath="$(PkgUnity3D_UnityEngine_UI)/lib/UnityEngine.UI.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Kotd.Runtime</AssemblyName>
+    <!-- Собирается как сборка игрока: код под UNITY_EDITOR проверяется в проекте Editor. -->
+    <DefineConstants>$(DefineConstants);UNITY_2021_3_OR_NEWER;UNITY_ANDROID;ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/Kingdom/Runtime/**/*.cs" />
+    <ProjectReference Include="../Core/Kotd.Core.csproj" />
+  </ItemGroup>
+</Project>

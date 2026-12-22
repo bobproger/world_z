@@ -5,7 +5,7 @@
 """
 import json, os, sys
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 repo, unpacked, out = args[:3]
@@ -44,6 +44,40 @@ grip = Matrix(json.load(open(f'{attacks}/Sockets/Regular_Sword.json')))
 sword = attach(f'{repo}/Hero/Sword.glb', 'Right_Hand', Matrix.Translation((0, -hand.length, 0)) @ grip, 'Hero_Sword')
 shield = attach(f'{repo}/Hero/Shield.glb', 'Left_Hand', Matrix(json.load(open(f'{shields}/Shield_Socket_Blender.json'))['matrix_basis']), 'Hero_Shield')
 shield.data.materials[0] = sword.data.materials[0]
+bpy.context.view_layer.update()
+
+
+def tool(fbx, name):
+    """Топор и кирка ложатся в ту же ладонь: ось рукояти — по мечу, лезвие — в сторону пальцев."""
+    pts = [sword.matrix_basis @ v.co for v in sword.data.vertices]
+    centre = sum(pts, Vector()) / len(pts)
+    tip = max(pts, key=lambda p: (p - centre).length)
+    blade = (tip - centre).normalized()
+    edge = Vector((0, 1, 0))
+    edge = (edge - blade * edge.dot(blade)).normalized()
+    side = blade.cross(edge)
+    # Точка хвата: место на оси меча напротив основания среднего пальца.
+    finger = hand.matrix_local.inverted() @ rig.data.bones['Right_MiddleProximal'].matrix_local.translation - Vector((0, hand.length, 0))
+    grip_point = centre + blade * (finger - centre).dot(blade)
+    before = set(scene.objects)
+    bpy.ops.import_scene.fbx(filepath=fbx)
+    new = [x for x in scene.objects if x not in before]
+    obj = [x for x in new if x.type == 'MESH'][0]
+    obj.data.transform(obj.matrix_world)
+    obj.name = obj.data.name = name
+    obj.parent, obj.parent_type, obj.parent_bone = rig, 'BONE', 'Right_Hand'
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    k = 0.976 / 1.8
+    obj.matrix_basis = Matrix.Translation(grip_point) @ Matrix((edge, side, blade)).transposed().to_4x4() @ Matrix.Scale(k, 4)
+    obj.data.materials[0] = bpy.data.materials['VH_BuiltHeritage']
+    for x in new:
+        if x is not obj:
+            bpy.data.objects.remove(x)
+
+
+models = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Kingdom', 'Buildings', 'FBX')
+tool(f'{models}/KD_Axe.fbx', 'Hero_Axe')
+tool(f'{models}/KD_Pickaxe.fbx', 'Hero_Pickaxe')
 bpy.context.view_layer.update()
 
 for image in bpy.data.images:

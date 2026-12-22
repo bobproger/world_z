@@ -1,0 +1,14 @@
+{
+    "name": "Kotd.Editor",
+    "rootNamespace": "Kotd.EditorTools",
+    "references": ["Kotd.Core", "Kotd.Runtime", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

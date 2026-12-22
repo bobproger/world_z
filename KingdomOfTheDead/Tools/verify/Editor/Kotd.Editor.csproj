@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Kotd.Editor</AssemblyName>
+    <DefineConstants>$(DefineConstants);UNITY_2021_3_OR_NEWER;UNITY_EDITOR;UNITY_ANDROID</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/Kingdom/Editor/**/*.cs" />
+    <Compile Include="UrpStubs.cs" />
+    <ProjectReference Include="../Runtime/Kotd.Runtime.csproj" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />
+    <Reference Include="UnityEditor" HintPath="$(PkgUnity3D_SDK)/lib/UnityEditor.dll" Private="false" />
+  </ItemGroup>
+</Project>

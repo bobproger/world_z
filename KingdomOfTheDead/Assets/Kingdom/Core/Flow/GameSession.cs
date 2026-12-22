@@ -404,6 +404,24 @@ namespace Kotd.Core
 
         // ---------------------------------------------------------------- добыча и предметы
 
+        /// <summary>Лучший инструмент из сумки для цели: отдельной кнопки смены оружия на экране нет.</summary>
+        public void EquipFor(bool rock)
+        {
+            var best = ItemId.None;
+            float damage = HarvestLedger.DamageTo(rock, Tool.Sword);
+            if (Bag.Count(ItemId.Axe) > 0 && HarvestLedger.DamageTo(rock, Tool.Axe) > damage) { best = ItemId.Axe; damage = HarvestLedger.DamageTo(rock, Tool.Axe); }
+            if (Bag.Count(ItemId.Pickaxe) > 0 && HarvestLedger.DamageTo(rock, Tool.Pickaxe) > damage) best = ItemId.Pickaxe;
+            Hero.Tool = best;
+        }
+
+        /// <summary>Что съесть или приложить прямо сейчас: сначала повязка при тяжёлой ране, иначе еда.</summary>
+        public ItemId BestHeal()
+        {
+            if (!Hero.Alive || Hero.Health >= HeroState.MaxHealth - 1f) return ItemId.None;
+            bool food = Bag.Count(ItemId.Food) > 0, bandage = Bag.Count(ItemId.Bandage) > 0;
+            return bandage && (Hero.Health < 60f || !food) ? ItemId.Bandage : food ? ItemId.Food : ItemId.None;
+        }
+
         public HarvestResult HitTree(EntityId id, string species, float scale)
         {
             var r = Harvest.HitTree(id, species, scale, Hero.ActiveTool);

@@ -1,0 +1,14 @@
+{
+    "name": "Kotd.Runtime",
+    "rootNamespace": "Kotd.Game",
+    "references": ["Kotd.Core", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

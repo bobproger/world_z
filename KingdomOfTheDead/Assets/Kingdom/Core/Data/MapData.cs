@@ -209,6 +209,14 @@ namespace Kotd.Core
             return MathF.Max(0f, depth);
         }
 
+        /// <summary>У ручья: здесь можно набрать питьевой воды. Море не подходит.</summary>
+        public bool IsFreshWater(Vec2 p)
+        {
+            if (!_stream.TryGetValue(PropCell(p), out var samples)) return false;
+            foreach (var s in samples) if (Vec2.SqrDistance(s.Position, p) < (s.HalfWidth + 1f) * (s.HalfWidth + 1f)) return true;
+            return false;
+        }
+
         public bool InVillage(Vec2 p) => Vec2.SqrDistance(p, VillageCenter) < VillageRadius * VillageRadius;
 
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
@@ -263,6 +271,16 @@ namespace Kotd.Core
                 case "Barrel_01": case "Barrel_Fallen_01": case "Sacks_01": case "Firewood_01": case "Hearth_01": case "Wheel_01": return 0.4f;
                 case "Sack_01": case "Waymarker_01": return 0.25f;
                 default: return 0f;
+            }
+        }
+
+        /// <summary>Крупная мебель, о которую упираются. Коврики, посуда и книги не мешают.</summary>
+        public static bool IsSolidFurniture(string model)
+        {
+            switch (model)
+            {
+                case "Bed_Quilted": case "Bench_Joiner": case "Bench_Pegged": case "Coffer_Linen": case "Cot_Rush": case "Cupboard_Hutch": case "Shelf_Standing": case "Stand_Wash": case "Table_Trestle": return true;
+                default: return false;
             }
         }
 
