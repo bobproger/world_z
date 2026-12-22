@@ -1,0 +1,7 @@
+id,category,model,variant_index,east_m,north_m,elevation_m,ground_elevation_m,embed_depth_m,yaw_deg,scale,target_height_m,support_slope_deg,face_index,chunk,habitat,patch,interaction_candidate
+VH-SH7-02833,Shrub,V7_Shrub_Hazel,0,-879.260,351.560,11.83095,11.85406,0.02311,98.999,0.74511,1.14567,12.419,28661,E01_N05,island_wood,SH-1023,False
+VH-SH7-02834,Shrub,V7_Shrub_Hazel,0,-883.190,354.492,11.10029,11.12319,0.02291,342.767,0.71301,1.09633,12.215,15616,E01_N05,island_wood,SH-1023,False
+VH-SH7-03097,Shrub,V7_Shrub_Bilberry,2,-834.852,382.049,8.51278,8.53574,0.02297,67.097,0.93273,0.75319,12.274,28655,E01_N05,island_wood,SH-1119,False
+VH-SH7-03098,Shrub,V7_Shrub_Juniper,3,-834.747,387.430,7.63098,7.65394,0.02297,133.171,0.85264,1.01625,12.274,28655,E01_N05,island_wood,SH-1119,False
+VH-SH7-03099,Shrub,V7_Shrub_Juniper,3,-837.563,385.529,7.55370,7.57666,0.02297,51.864,0.82975,0.98896,12.274,28655,E01_N05,island_wood,SH-1119,False
+VH-SH7-03100,Shrub,V7_Shrub_Juniper,3,-841.421,385.776,7.04765,7.06915,0.02150,274.350,0.86669,1.03300,10.810,28654,E01_N05,island_wood,SH-1119,False

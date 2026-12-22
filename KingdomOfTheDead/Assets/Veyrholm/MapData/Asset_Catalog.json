@@ -1,0 +1,904 @@
+[
+  {
+    "kind": "tree",
+    "name": "ElderOak",
+    "species": "Oak",
+    "fbx": [
+      "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD0.fbx",
+      "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD1.fbx",
+      "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD2.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+    "triangles": [
+      2913,
+      719,
+      241
+    ],
+    "cut_height_m": 0.54,
+    "stump_fell_separate": true,
+    "solid_near": "trunk capsule only; stump after harvest",
+    "interaction": "Harvestable tree; persist by placement ID"
+  },
+  {
+    "kind": "tree",
+    "name": "StreamAlder",
+    "species": "Alder",
+    "fbx": [
+      "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD0.fbx",
+      "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD1.fbx",
+      "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD2.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+    "triangles": [
+      2797,
+      724,
+      183
+    ],
+    "cut_height_m": 0.38,
+    "stump_fell_separate": true,
+    "solid_near": "trunk capsule only; stump after harvest",
+    "interaction": "Harvestable tree; persist by placement ID"
+  },
+  {
+    "kind": "tree",
+    "name": "HighlandFir",
+    "species": "Pine",
+    "fbx": [
+      "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD0.fbx",
+      "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD1.fbx",
+      "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD2.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+    "triangles": [
+      1718,
+      589,
+      193
+    ],
+    "cut_height_m": 0.48,
+    "stump_fell_separate": true,
+    "solid_near": "trunk capsule only; stump after harvest",
+    "interaction": "Harvestable tree; persist by placement ID"
+  },
+  {
+    "kind": "tree",
+    "name": "YoungFir",
+    "species": "YoungPine",
+    "fbx": [
+      "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD0.fbx",
+      "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD1.fbx",
+      "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD2.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+    "triangles": [
+      1274,
+      469,
+      135
+    ],
+    "cut_height_m": 0.34,
+    "stump_fell_separate": true,
+    "solid_near": "trunk capsule only; stump after harvest",
+    "interaction": "Harvestable tree; persist by placement ID"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_01",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.5899999737739563,
+    "triangles": [
+      108
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_02",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_02.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.4700000286102295,
+    "triangles": [
+      120
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_03",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_03.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.3100000023841858,
+    "triangles": [
+      92
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_04",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_04.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.6600000262260437,
+    "triangles": [
+      140
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_05",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_05.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.4399999976158142,
+    "triangles": [
+      126
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Rock",
+    "name": "Rock_06",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Rock_06.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.3799999952316284,
+    "triangles": [
+      102
+    ],
+    "solid_near": "rock simple collider",
+    "interaction": "Stone candidate"
+  },
+  {
+    "kind": "nature",
+    "category": "Grass",
+    "name": "Grass_01",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Grass_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.25999999046325684,
+    "triangles": [
+      25
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Grass",
+    "name": "Grass_02",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Grass_02.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.30000001192092896,
+    "triangles": [
+      30
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Grass",
+    "name": "Grass_03",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Grass_03.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.3400000035762787,
+    "triangles": [
+      35
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Fern",
+    "name": "Fern_01",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Fern_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.3400000035762787,
+    "triangles": [
+      116
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Fern",
+    "name": "Fern_02",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Fern_02.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.44999998807907104,
+    "triangles": [
+      120
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Bush",
+    "name": "Bush_01",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Bush_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.7509000897407532,
+    "triangles": [
+      140
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Bush",
+    "name": "Bush_02",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Bush_02.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.5310132503509521,
+    "triangles": [
+      179
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Reed",
+    "name": "Reed_01",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Reed_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 0.9852644801139832,
+    "triangles": [
+      75
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "nature",
+    "category": "Reed",
+    "name": "Reed_02",
+    "fbx": [
+      "Assets/Veyrholm/Nature/FBX/Reed_02.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
+    "height_m": 1.2934157848358154,
+    "triangles": [
+      100
+    ],
+    "solid_near": "none",
+    "interaction": "Decor / candidate by data, no automatic reward"
+  },
+  {
+    "kind": "building",
+    "name": "HearthCottage",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/HearthCottage/HearthCottage_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/HearthCottage/HearthCottage_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      2398,
+      1048
+    ],
+    "entry": [
+      0,
+      -2.83,
+      0.15
+    ],
+    "door_width_m": 1.01,
+    "door_height_m": 1.88,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "CrofterRuin",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/CrofterRuin/CrofterRuin_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/CrofterRuin/CrofterRuin_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      1530,
+      686
+    ],
+    "entry": [
+      0,
+      -2.33,
+      0.15
+    ],
+    "door_width_m": 1.01,
+    "door_height_m": 1.88,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "Blacksmith",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/Blacksmith/Blacksmith_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/Blacksmith/Blacksmith_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      2178,
+      1154
+    ],
+    "entry": [
+      0,
+      -3.23,
+      0.15
+    ],
+    "door_width_m": 1.01,
+    "door_height_m": 1.88,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "ProvisionBarn",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/ProvisionBarn/ProvisionBarn_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/ProvisionBarn/ProvisionBarn_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      2158,
+      1000
+    ],
+    "entry": [
+      0,
+      -5.3,
+      0.02
+    ],
+    "door_width_m": 1.3,
+    "door_height_m": 1.98,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "TheStagInn",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/TheStagInn/TheStagInn_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/TheStagInn/TheStagInn_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      3756,
+      2042
+    ],
+    "entry": [
+      0,
+      -3.58,
+      0.15
+    ],
+    "door_width_m": 1.3,
+    "door_height_m": 1.98,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "WaysideChapel",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/WaysideChapel/WaysideChapel_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/WaysideChapel/WaysideChapel_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      2268,
+      1112
+    ],
+    "entry": [
+      0,
+      -4.33,
+      0.15
+    ],
+    "door_width_m": 1.01,
+    "door_height_m": 1.88,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "TumbledGate",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/TumbledGate/TumbledGate_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/TumbledGate/TumbledGate_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      664,
+      396
+    ],
+    "entry": [
+      0,
+      -1.5,
+      0
+    ],
+    "door_width_m": 3.38,
+    "door_height_m": null,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "building",
+    "name": "HearthCottage_Wrecked",
+    "fbx": [
+      "Assets/Veyrholm/Buildings/HearthCottage_Wrecked/HearthCottage_Wrecked_LOD0.fbx",
+      "Assets/Veyrholm/Buildings/HearthCottage_Wrecked/HearthCottage_Wrecked_LOD1.fbx"
+    ],
+    "texture": "Assets/Veyrholm/Buildings/Textures/Veyrholm_BuiltHeritage.png",
+    "triangles": [
+      2272,
+      962
+    ],
+    "entry": [
+      0,
+      -2.83,
+      0.15
+    ],
+    "door_width_m": 1.01,
+    "door_height_m": 1.88,
+    "solid_near": "static LOD0 body floor walls collision; separate door pivot collider; no convex whole-building box"
+  },
+  {
+    "kind": "prop",
+    "name": "Crate_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Crate_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      244
+    ],
+    "hinge": "Crate_01_Lid_Hinge",
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Crate_Open_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Crate_Open_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      204
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Chest_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Chest_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      356
+    ],
+    "hinge": "Chest_01_Lid_Hinge",
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Barrel_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Barrel_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      158
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Barrel_Fallen_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Barrel_Fallen_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      158
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Sack_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Sack_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      82
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Sacks_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Sacks_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      246
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Wheel_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Wheel_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      176
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Cart_Broken_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Cart_Broken_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      500
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Well_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Well_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      568
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Trough_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Trough_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      128
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Fence_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Fence_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      84
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Gate_Broken_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Gate_Broken_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      232
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Wood_Rubble_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Wood_Rubble_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      80
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Stone_Rubble_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Stone_Rubble_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      182
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Hearth_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Hearth_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      216
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Lantern_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Lantern_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      196
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Bench_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Bench_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      140
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Firewood_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Firewood_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      120
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Jug_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Jug_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      182
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Bottles_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Bottles_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      224
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Provisions_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Provisions_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      244
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Fallen_Log_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Fallen_Log_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      84
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Stump_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Stump_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      116
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Mushrooms_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Mushrooms_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      240
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Wildflowers_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Wildflowers_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      168
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Root_Snag_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Root_Snag_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      160
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Moss_Stones_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Moss_Stones_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      130
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Wind_Charm_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Wind_Charm_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      120
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Bedroll_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Bedroll_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      228
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Waymarker_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Waymarker_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      60
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Ledger_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Ledger_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      124
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "Bucket_01",
+    "fbx": [
+      "Assets/Veyrholm/SettlementProps/FBX/Bucket_01.fbx"
+    ],
+    "texture": "Assets/Veyrholm/SettlementProps/Textures/VH_Settlement_Atlas.png",
+    "triangles": [
+      156
+    ],
+    "hinge": null,
+    "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  }
+]

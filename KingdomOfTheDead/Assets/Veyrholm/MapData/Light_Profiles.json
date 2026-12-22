@@ -1,0 +1,33 @@
+{
+  "day": {
+    "sun_color_hex": "#FFE5B4",
+    "suggested_intensity": 1.15,
+    "angle_degrees": 35,
+    "ambient_sky": "#91B6C8",
+    "ambient_ground": "#4D5B48",
+    "fog_color": "#829C9C",
+    "fog_start_m": 80,
+    "fog_end_m": 285
+  },
+  "night": {
+    "moon_color_hex": "#8BABFF",
+    "suggested_intensity": 0.16,
+    "ambient_sky": "#34496C",
+    "ambient_ground": "#202D3C",
+    "fog_color": "#23384B",
+    "fog_start_m": 55,
+    "fog_end_m": 180
+  },
+  "common": {
+    "render_pipeline": "Unity URP",
+    "render_scale_mobile": 0.8,
+    "shadow_distance_m": 40,
+    "shadow_cascades": 2,
+    "shadow_atlas": 1024,
+    "tonemap": "ACES or Neutral after review",
+    "bloom": "minimal",
+    "night_lanterns": "max 1 nearby realtime dynamic, other baked or emissive",
+    "target_fps": 30,
+    "not_tested_in_Unity": true
+  }
+}

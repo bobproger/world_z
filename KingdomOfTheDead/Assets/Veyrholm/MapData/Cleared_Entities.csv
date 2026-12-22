@@ -1,0 +1,88 @@
+id,kind,reason,old_east_m,old_north_m
+VH-T07431,Tree,new settlement / trail clearance,-271.745,-82.14
+VH-T07449,Tree,new settlement / trail clearance,-257.094,-67.913
+VH-T07490,Tree,new settlement / trail clearance,-257.069,-34.413
+VH-T07492,Tree,new settlement / trail clearance,-262.383,-33.25
+VH-T07808,Tree,new settlement / trail clearance,-195.131,-103.261
+VH-T07813,Tree,new settlement / trail clearance,-200.296,-101.132
+VH-T07825,Tree,new settlement / trail clearance,-199.518,-95.572
+VH-T07831,Tree,new settlement / trail clearance,-251.35,-93.058
+VH-T07832,Tree,new settlement / trail clearance,-209.091,-93.026
+VH-T07838,Tree,new settlement / trail clearance,-217.084,-89.848
+VH-T07840,Tree,new settlement / trail clearance,-237.343,-89.62
+VH-T07848,Tree,new settlement / trail clearance,-185.218,-87.269
+VH-T07860,Tree,new settlement / trail clearance,-232.549,-82.948
+VH-T07874,Tree,new settlement / trail clearance,-189.505,-77.176
+VH-T07879,Tree,new settlement / trail clearance,-252.634,-73.891
+VH-T07887,Tree,new settlement / trail clearance,-206.14,-71.664
+VH-T07888,Tree,new settlement / trail clearance,-243.504,-71.606
+VH-T07890,Tree,new settlement / trail clearance,-230.681,-70.008
+VH-T07903,Tree,new settlement / trail clearance,-225.603,-64.749
+VH-T07913,Tree,new settlement / trail clearance,-207.397,-57.698
+VH-T07917,Tree,new settlement / trail clearance,-222.685,-54.273
+VH-T07926,Tree,new settlement / trail clearance,-217.619,-49.629
+VH-T07939,Tree,new settlement / trail clearance,-197.176,-40.311
+VH-T07947,Tree,new settlement / trail clearance,-174.19,-31.918
+VH-T07949,Tree,new settlement / trail clearance,-221.084,-31.072
+VH-T07953,Tree,new settlement / trail clearance,-214.041,-28.621
+VH-T07967,Tree,new settlement / trail clearance,-156.335,-19.653
+VH-T07977,Tree,new settlement / trail clearance,-147.776,-11.771
+VH-T08007,Tree,new settlement / trail clearance,-118.721,18.11
+VH-T14225,Tree,unsafe root support after natural land variation,-854.103,322.825
+VH-T14226,Tree,unsafe root support after natural land variation,-844.827,323.417
+VH-T17826,Tree,unsafe root support after natural land variation,-62.628,669.331
+VH-RO-000626,Rock,no stable dry footing in natural area,-528.362,-713.435
+VH-RO-000629,Rock,no stable dry footing in natural area,-563.735,-665.972
+VH-RO-000631,Rock,no stable dry footing in natural area,-123.351,-653.112
+VH-RO-000642,Rock,no stable dry footing in natural area,-100.699,-602.156
+VH-RO-000652,Rock,no stable dry footing in natural area,-618.9,-544.021
+VH-RO-000655,Rock,no stable dry footing in natural area,-650.581,-520.163
+VH-RO-000668,Rock,no stable dry footing in natural area,-665.928,-496.91
+VH-RO-000679,Rock,no stable dry footing in natural area,-44.719,-445.928
+VH-RO-000695,Rock,no stable dry footing in natural area,384.975,-420.06
+VH-RO-000708,Rock,no stable dry footing in natural area,709.813,-318.672
+VH-RO-000710,Rock,no stable dry footing in natural area,870.67,-306.428
+VH-RO-000711,Rock,no stable dry footing in natural area,916.984,-341.002
+VH-RO-000778,Rock,no stable dry footing in natural area,842.924,-128.395
+VH-RO-000782,Rock,no stable dry footing in natural area,821.229,-116.101
+VH-RO-000783,Rock,no stable dry footing in natural area,-865.518,-68.569
+VH-RO-000795,Rock,no stable dry footing in natural area,-936.276,-33.097
+VH-RO-000796,Rock,no stable dry footing in natural area,-895.859,-44.628
+VH-RO-000797,Rock,no stable dry footing in natural area,-864.184,-58.496
+VH-RO-000799,Rock,no stable dry footing in natural area,-696.511,-42.896
+VH-RO-000807,Rock,no stable dry footing in natural area,-823.287,3.723
+VH-RO-000826,Rock,no stable dry footing in natural area,-843.962,52.422
+VH-RO-000834,Rock,no stable dry footing in natural area,-654.732,51.867
+VH-RO-000846,Rock,no stable dry footing in natural area,-1047.185,106.09
+VH-RO-000872,Rock,no stable dry footing in natural area,-1010.058,161.708
+VH-RO-000875,Rock,no stable dry footing in natural area,-710.55,166.376
+VH-RO-000885,Rock,no stable dry footing in natural area,-686.946,190.191
+VH-RO-000891,Rock,no stable dry footing in natural area,-932.949,253.177
+VH-RO-000899,Rock,no stable dry footing in natural area,799.119,238.39
+VH-RO-000921,Rock,no stable dry footing in natural area,-834.426,365.219
+VH-RO-000928,Rock,no stable dry footing in natural area,-86.918,338.843
+VH-RO-000930,Rock,no stable dry footing in natural area,457.234,340.754
+VH-RO-000934,Rock,no stable dry footing in natural area,190.763,379.712
+VH-RO-000939,Rock,no stable dry footing in natural area,774.798,374.484
+VH-RO-000943,Rock,no stable dry footing in natural area,-115.581,358.984
+VH-RO-000944,Rock,no stable dry footing in natural area,54.004,401.839
+VH-RO-000945,Rock,no stable dry footing in natural area,80.867,405.266
+VH-RO-000946,Rock,no stable dry footing in natural area,112.351,409.282
+VH-RO-000954,Rock,no stable dry footing in natural area,-788.291,441.239
+VH-RO-000955,Rock,no stable dry footing in natural area,-785.433,449.584
+VH-RO-000958,Rock,no stable dry footing in natural area,5.687,434.947
+VH-RO-000966,Rock,no stable dry footing in natural area,-47.995,464.663
+VH-RO-000976,Rock,no stable dry footing in natural area,525.595,515.143
+VH-RO-000991,Rock,no stable dry footing in natural area,-602.966,581.201
+VH-RO-000994,Rock,no stable dry footing in natural area,116.218,556.055
+VH-RO-001000,Rock,no stable dry footing in natural area,-286.771,628.617
+VH-RO-001002,Rock,no stable dry footing in natural area,-150.566,645.395
+VH-RO-001006,Rock,no stable dry footing in natural area,-483.226,654.182
+VH-RO-001009,Rock,no stable dry footing in natural area,58.5,624.109
+VH-RO-001018,Rock,no stable dry footing in natural area,72.67,754.589
+VH-BU-007403,Bush,settlement footprint or wet ground,-189.739,-75.428
+VH-BU-007431,Bush,settlement footprint or wet ground,-260.995,-65.491
+VH-BU-007432,Bush,settlement footprint or wet ground,-230.705,-67.61
+VH-BU-007454,Bush,settlement footprint or wet ground,-199.505,-55.186
+VH-BU-007477,Bush,settlement footprint or wet ground,-259.481,-40.018
+VH-BU-007505,Bush,settlement footprint or wet ground,-242.104,-33.999

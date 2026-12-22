@@ -1,0 +1,25 @@
+id,kind,parent_id,building_id,east_m,north_m,elevation_m,table,note
+VH-L-INT-V7-0014,loot,VH-INT-V7-0014,VH-B-004,-211.324,-47.562,17.848,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0024,loot,VH-INT-V7-0024,VH-B-006,-239.001,-56.309,17.127,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0036,loot,VH-INT-V7-0036,VH-B-009,-268.819,-49.658,16.968,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0046,loot,VH-INT-V7-0046,VH-B-011,-213.318,-29.71,18.068,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0051,loot,VH-INT-V7-0051,VH-B-012,-200.236,-73.853,17.043,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0053,loot,VH-INT-V7-0053,VH-B-013,-180.47,-71.404,15.167,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0070,loot,VH-INT-V7-0070,VH-B-017,-257.111,-93.074,18.277,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0078,loot,VH-INT-V7-0078,VH-B-005,-231.62,-52.9,19.943,wood_cloth,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0086,loot,VH-INT-V7-0086,VH-B-003,-198.758,-38.11,17.464,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0087,loot,VH-INT-V7-0087,VH-B-003,-198.211,-38.239,17.464,food,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0089,loot,VH-INT-V7-0089,VH-B-004,-215.548,-47.514,18.664,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0090,loot,VH-INT-V7-0090,VH-B-005,-226.063,-53.577,18.323,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0092,loot,VH-INT-V7-0092,VH-B-005,-229.763,-52.767,18.323,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0093,loot,VH-INT-V7-0093,VH-B-005,-229.743,-52.187,18.323,food,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0095,loot,VH-INT-V7-0095,VH-B-007,-259.762,-60.126,17.743,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0096,loot,VH-INT-V7-0096,VH-B-008,-258.258,-39.003,18.319,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0098,loot,VH-INT-V7-0098,VH-B-010,-233.928,-28.474,18.955,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0099,loot,VH-INT-V7-0099,VH-B-010,-233.548,-28.95,18.955,food,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0101,loot,VH-INT-V7-0101,VH-B-011,-214.809,-31.05,18.899,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0102,loot,VH-INT-V7-0102,VH-B-012,-201.718,-76.9,17.823,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0104,loot,VH-INT-V7-0104,VH-B-014,-180.363,-84.585,16.455,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0105,loot,VH-INT-V7-0105,VH-B-014,-180.116,-84.077,16.455,food,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0107,loot,VH-INT-V7-0107,VH-B-016,-236.189,-85.375,18.232,water,New interior tabletop candidate; persist picked state; no fixed reward.
+VH-L-INT-V7-0108,loot,VH-INT-V7-0108,VH-B-018,-270.036,-69.972,18.257,water,New interior tabletop candidate; persist picked state; no fixed reward.

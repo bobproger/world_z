@@ -1,0 +1,380 @@
+"""Недостающие в комплекте модели построек. Метры, перёд = -Y, опора в центре низа, UV в атласе Veyrholm_BuiltHeritage (4x4).
+
+KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Axe, KD_Pickaxe.
+Запуск: python build_structures.py <выходная папка> [папка для контрольных рендеров] [атлас.png] [имена через запятую]
+"""
+import math, os, random, sys
+import bpy, bmesh
+from mathutils import Matrix, Vector
+
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+OUT = args[0]
+PREVIEW = args[1] if len(args) > 1 else None
+ATLAS = args[2] if len(args) > 2 else None
+ONLY = args[3].split(',') if len(args) > 3 else None
+os.makedirs(OUT, exist_ok=True)
+
+# Ячейки атласа: (столбец, строка сверху)
+LIGHTWOOD, PLANKS, STRAW, MOSS = (0, 0), (1, 0), (2, 0), (3, 0)
+TILE_RED, TILE_CLAY, MASONRY, IRON = (0, 1), (1, 1), (2, 1), (3, 1)
+PLASTER, STONE, SLATE_L, SLATE_D = (0, 2), (1, 2), (2, 2), (3, 2)
+WOOD_RED, WOOD, WOOD_DARK, SAND = (0, 3), (1, 3), (2, 3), (3, 3)
+rng = random.Random(7)
+
+
+class Part:
+    """Одна отдельная деталь (объект) со своей точкой опоры."""
+
+    def __init__(self, name, pivot=(0, 0, 0), material='VH_BuiltHeritage'):
+        self.name, self.pivot, self.material = name, Vector(pivot), material
+        self.bm = bmesh.new()
+        self.uv = self.bm.loops.layers.uv.new('UVMap')
+
+    def face(self, pts, cell, axis=None, tile=1.6):
+        vs = [self.bm.verts.new(Vector(p)) for p in pts]
+        f = self.bm.faces.new(vs)
+        n = Vector(f.normal) if f.normal.length else (vs[1].co - vs[0].co).cross(vs[2].co - vs[1].co)
+        n.normalize()
+        # u вдоль длинной стороны детали (волокна дерева в атласе идут по горизонтали, кроме PLANKS)
+        u = Vector(axis).normalized() if axis is not None else (vs[1].co - vs[0].co).normalized()
+        u = (u - n * u.dot(n))
+        u = u.normalized() if u.length > 1e-5 else (vs[1].co - vs[0].co).normalized()
+        v = n.cross(u)
+        if cell == PLANKS:
+            u, v = v, u
+        pu, pv = [p.co.dot(u) for p in vs], [p.co.dot(v) for p in vs]
+        lu, lv = max(pu) - min(pu), max(pv) - min(pv)
+        su, sv = min(0.92, lu / tile), min(0.92, lv / tile)
+        ou, ov = rng.uniform(0.04, 0.96 - su), rng.uniform(0.04, 0.96 - sv)
+        for loop, a, b in zip(f.loops, pu, pv):
+            x = ou + (0 if lu < 1e-6 else (a - min(pu)) / lu * su)
+            y = ov + (0 if lv < 1e-6 else (b - min(pv)) / lv * sv)
+            loop[self.uv].uv = ((cell[0] + x) / 4, 1 - (cell[1] + 1 - y) / 4)
+        return f
+
+    def box(self, size, at, cell, rot=(0, 0, 0), taper=1.0, top=None, jitter=0.0, tile=1.6):
+        sx, sy, sz = [s / 2 for s in size]
+        m = Matrix.Translation(Vector(at)) @ Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X')
+        j = lambda: rng.uniform(-jitter, jitter)
+        c = [m @ Vector((x * (taper if z > 0 else 1) + j(), y * (taper if z > 0 else 1) + j(), z + j() * 0.5))
+             for z in (-sz, sz) for x, y in ((-sx, -sy), (sx, -sy), (sx, sy), (-sx, sy))]
+        long_axis = m.to_3x3() @ Vector([(1, 0, 0), (0, 1, 0), (0, 0, 1)][max(range(3), key=lambda i: size[i])])
+        for q in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0)):
+            self.face([c[i] for i in q], cell, long_axis, tile)
+        self.face([c[i] for i in (4, 5, 6, 7)], top or cell, long_axis, tile)
+        return self
+
+    def prism(self, sides, r0, r1, z0, z1, at, cell, cap=None, twist=0.0, tip=False, jitter=0.0, tile=1.6, lean=(0, 0)):
+        ring = lambda r, z, lx, ly: [Vector((at[0] + lx + (r + rng.uniform(-jitter, jitter)) * math.cos(twist + 2 * math.pi * i / sides),
+                                             at[1] + ly + (r + rng.uniform(-jitter, jitter)) * math.sin(twist + 2 * math.pi * i / sides), z)) for i in range(sides)]
+        a = ring(r0, z0, 0, 0)
+        if tip:
+            apex = Vector((at[0] + lean[0], at[1] + lean[1], z1))
+            for i in range(sides):
+                self.face([a[i], a[(i + 1) % sides], apex], cell, (0, 0, 1), tile)
+            return self
+        b = ring(r1, z1, *lean)
+        for i in range(sides):
+            self.face([a[i], a[(i + 1) % sides], b[(i + 1) % sides], b[i]], cell, (0, 0, 1), tile)
+        self.face(b, cap or cell, (1, 0, 0), tile)
+        self.face(list(reversed(a)), cell, (1, 0, 0), tile)
+        return self
+
+    def beam(self, a, b, w, cell, h=None):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        rot = d.to_track_quat('X', 'Z').to_matrix().to_4x4()
+        m = Matrix.Translation((a + b) / 2) @ rot
+        L, W, H = d.length / 2, w / 2, (h or w) / 2
+        c = [m @ Vector((x, y, z)) for z in (-H, H) for x, y in ((-L, -W), (L, -W), (L, W), (-L, W))]
+        for q in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)):
+            self.face([c[i] for i in q], cell, d)
+        return self
+
+    def build(self, parent):
+        self.bm.verts.ensure_lookup_table()
+        bmesh.ops.translate(self.bm, verts=self.bm.verts, vec=-self.pivot)
+        # Обход вершин в face() уже задаёт нормали наружу; автопересчёт для несшитых граней дал бы вывернутые.
+        self.bm.normal_update()
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for p in me.polygons:
+            p.use_smooth = False
+        mat = bpy.data.materials.get(self.material) or bpy.data.materials.new(self.material)
+        me.materials.append(mat)
+        o = bpy.data.objects.new(self.name, me)
+        o.location = self.pivot
+        o.parent = parent
+        bpy.context.scene.collection.objects.link(o)
+        return o
+
+
+def log(p, x, y, height, r, cell=WOOD, lean=(0, 0)):
+    """Заострённое бревно частокола, уходящее в землю на 0.45 м (для неровного грунта)."""
+    tw = rng.uniform(0, 1)
+    p.prism(6, r * 1.06, r, -0.45, height - 0.38, (x, y), cell, twist=tw, jitter=0.008, lean=lean)
+    p.prism(6, r, 0, height - 0.38, height, (x + lean[0], y + lean[1]), LIGHTWOOD, twist=tw, tip=True)
+
+
+def heart():
+    b = Part('KD_Heart_Body')
+    b.prism(8, 1.5, 1.42, -0.5, 0.18, (0, 0), MASONRY, cap=STONE, twist=math.pi / 8, jitter=0.02)
+    b.prism(8, 1.08, 1.0, 0.18, 0.42, (0, 0), MASONRY, cap=STONE, twist=math.pi / 8, jitter=0.015)
+    b.prism(8, 0.5, 0.36, 0.42, 0.83, (0, 0), STONE, twist=math.pi / 8)
+    b.prism(8, 0.44, 0.44, 0.78, 0.88, (0, 0), IRON, twist=math.pi / 8)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        path = [(0.92, 0.3), (1.0, 1.05), (0.86, 1.75), (0.52, 2.3)]
+        for (r0, z0), (r1, z1), w in zip(path, path[1:], (0.3, 0.25, 0.18)):
+            b.beam((c * r0, s * r0, z0), (c * r1, s * r1, z1), w, WOOD_DARK, w)
+        b.beam((c * 0.985, s * 0.985, 0.98), (c * 1.0, s * 1.0, 1.14), 0.36, IRON, 0.31)
+        b.beam((c * 0.56, s * 0.56, 2.22), (c * 0.42, s * 0.42, 2.5), 0.12, IRON, 0.12)
+        b.box((0.2, 0.2, 0.34), (c * 1.24, s * 1.24, 0.34), STONE, rot=(0, 0, a), taper=0.7, jitter=0.02)
+    crystal = Part('KD_Heart_Crystal', pivot=(0, 0, 1.5), material='KD_HeartGlow')
+    tw = 0.3
+    ring = [Vector((0.34 * math.cos(tw + i * math.pi / 3), 0.34 * math.sin(tw + i * math.pi / 3), 1.42 + (0.05 if i % 2 else -0.05))) for i in range(6)]
+    up = [Vector((v.x * 0.72, v.y * 0.72, 1.78)) for v in ring]
+    for i in range(6):
+        n = (i + 1) % 6
+        crystal.face([ring[i], ring[n], up[n], up[i]], TILE_RED)
+        crystal.face([up[i], up[n], (0, 0, 2.16)], TILE_CLAY)
+        crystal.face([ring[n], ring[i], (0, 0, 0.94)], TILE_RED)
+    return [b, crystal]
+
+
+def foundation():
+    b = Part('KD_Foundation_Body')
+    w = 4.0
+    for sx, sy, lx, ly in ((0, -1, w, 0.5), (0, 1, w, 0.5), (-1, 0, 0.5, w - 1.0), (1, 0, 0.5, w - 1.0)):
+        b.box((lx, ly, 1.0), (sx * (w / 2 - 0.25), sy * (w / 2 - 0.25), -0.18), MASONRY, jitter=0.012)
+    for i in range(8):
+        b.box((w - 0.9, 0.36, 0.1), (rng.uniform(-0.02, 0.02), -1.33 + i * 0.38, 0.3 + rng.uniform(-0.008, 0.008)), WOOD if i % 3 else LIGHTWOOD)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((0.62, 0.62, 0.36), (sx * 1.72, sy * 1.72, 0.26), STONE, taper=0.86, jitter=0.02)
+    return [b]
+
+
+def palisade():
+    b = Part('KD_Palisade_Body')
+    n = 10
+    for i in range(n):
+        x = -1.5 + 3.0 * (i + 0.5) / n
+        log(b, x, rng.uniform(-0.02, 0.02), 2.35 + rng.uniform(-0.12, 0.16), 0.158, WOOD if i % 4 else WOOD_RED, (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03)))
+    for z in (0.62, 1.6):
+        b.beam((-1.48, 0.2, z + 0.03), (1.48, 0.2, z - 0.02), 0.13, WOOD_DARK, 0.17)
+        for x in (-1.1, -0.35, 0.45, 1.15):
+            b.box((0.06, 0.42, 0.06), (x, 0.06, z), IRON)
+    b.beam((-0.9, 1.0, -0.2), (-0.9, 0.18, 1.5), 0.14, WOOD_DARK)
+    b.beam((0.9, 1.0, -0.2), (0.9, 0.18, 1.5), 0.14, WOOD_DARK)
+    return [b]
+
+
+def gate():
+    b = Part('KD_Palisade_Gate_Body')
+    for x in (-1.32, 1.32):
+        b.prism(8, 0.22, 0.2, -0.5, 2.71, (x, 0), WOOD_DARK, cap=LIGHTWOOD, jitter=0.01)
+        b.prism(8, 0.26, 0.26, 2.2, 2.34, (x, 0), IRON)
+    b.beam((-1.6, 0, 2.62), (1.6, 0, 2.62), 0.24, WOOD, 0.26)
+    b.beam((-1.6, 0.0, 2.9), (0, 0, 3.12), 0.2, WOOD_RED, 0.12)
+    b.beam((0, 0.0, 3.12), (1.6, 0, 2.9), 0.2, WOOD_RED, 0.12)
+    hinge = (-1.1, 0, 0)
+    d = Part('KD_Palisade_Gate_Leaf', pivot=hinge)
+    for i in range(6):
+        d.box((0.355, 0.1, 2.28), (-0.92 + i * 0.367, 0, 1.24), WOOD if i % 2 else WOOD_RED, jitter=0.006)
+    for z in (0.5, 1.95):
+        d.box((2.16, 0.07, 0.17), (0, -0.08, z), WOOD_DARK)
+        d.box((0.7, 0.03, 0.09), (-0.75, -0.125, z), IRON)
+    d.beam((-0.95, -0.08, 0.55), (0.95, -0.08, 1.9), 0.07, WOOD_DARK, 0.16)
+    d.box((0.09, 0.16, 0.24), (0.86, -0.1, 1.2), IRON)
+    return [b, d]
+
+
+def tower():
+    b = Part('KD_Watchtower_Body')
+    base, top, deck = 1.25, 0.98, 3.3
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.beam((sx * base, sy * base, -0.5), (sx * top, sy * top, deck + 1.95), 0.24, WOOD_DARK)
+            b.box((0.62, 0.62, 0.75), (sx * base, sy * base, -0.02), MASONRY, taper=0.82, top=STONE, jitter=0.015)
+    for k in range(4):
+        c, s = [(0, -1), (1, 0), (0, 1), (-1, 0)][k]
+        p = lambda t, z, r: ((s * t * r + c * r) if c else t * r * 1.0, (c * t * r + s * r) if s else t * r * 1.0, z)
+        lo, hi = base - 0.08, top + 0.06
+        b.beam(p(-1, 0.5, lo), p(1, 2.95, hi), 0.12, WOOD)
+        if k != 0:
+            b.beam(p(1, 0.5, lo), p(-1, 2.95, hi), 0.12, WOOD)
+        b.beam(p(-1.3, deck - 0.12, hi), p(1.3, deck - 0.12, hi), 0.18, WOOD)
+        if k != 0:
+            b.beam(p(-1.25, deck + 0.95, hi + 0.18), p(1.25, deck + 0.95, hi + 0.18), 0.12, WOOD)
+            b.beam(p(-1.25, deck + 0.5, hi + 0.18), p(1.25, deck + 0.5, hi + 0.18), 0.09, WOOD_RED)
+    for i in range(7):
+        b.box((2.6, 0.34, 0.09), (0, -1.1 + i * 0.367, deck + 0.02), WOOD if i % 2 else LIGHTWOOD)
+    for sx in (-0.26, 0.26):
+        b.beam((sx, -1.85, -0.3), (sx, -1.22, deck + 0.75), 0.09, WOOD)
+    for i in range(10):
+        z = 0.15 + i * 0.35
+        b.box((0.62, 0.07, 0.07), (0, -1.79 + 0.6 * z / 3.9, z), LIGHTWOOD)
+    eave, z0, z1 = 1.55, deck + 1.9, deck + 2.95
+    corners = [(-eave, -eave, z0), (eave, -eave, z0), (eave, eave, z0), (-eave, eave, z0)]
+    for i in range(4):
+        b.face([corners[i], corners[(i + 1) % 4], (0, 0, z1)], SLATE_D, Vector(corners[(i + 1) % 4]) - Vector(corners[i]), 2.4)
+    b.face(list(reversed([(x, y, z - 0.07) for x, y, z in corners])), WOOD_DARK)
+    for i in range(4):
+        n = (i + 1) % 4
+        b.face([tuple(Vector(corners[i]) - Vector((0, 0, 0.07))), tuple(Vector(corners[n]) - Vector((0, 0, 0.07))), corners[n], corners[i]], WOOD_DARK)
+    b.prism(6, 0.05, 0.03, z1 - 0.1, z1 + 0.55, (0, 0), IRON)
+    return [b]
+
+
+def farm():
+    b = Part('KD_Farm_Body')
+    b.box((4.6, 3.6, 0.5), (0, 0, -0.17), WOOD_DARK, jitter=0.03, tile=3)
+    for i in range(5):
+        b.box((4.1, 0.42, 0.2), (0, -1.36 + i * 0.68, 0.15), WOOD_RED, taper=0.8, jitter=0.025, tile=2.4)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((0.13, 0.13, 1.2), (sx * 2.34, sy * 1.84, 0.3), WOOD, jitter=0.01)
+    for sy in (-1, 1):
+        for z in (0.42, 0.72):
+            b.beam((-2.4, sy * 1.84, z), (2.4 if sy > 0 else -0.6, sy * 1.84, z + 0.03), 0.07, LIGHTWOOD, 0.1)
+            if sy < 0:
+                b.beam((0.6, sy * 1.84, z), (2.4, sy * 1.84, z), 0.07, LIGHTWOOD, 0.1)
+    b.box((0.12, 0.12, 1.2), (-0.6, -1.84, 0.3), WOOD)
+    b.box((0.12, 0.12, 1.2), (0.6, -1.84, 0.3), WOOD)
+    crops = Part('KD_Farm_Crops', pivot=(0, 0, 0.22))
+    for i in range(5):
+        for k in range(9):
+            x, y = -1.85 + k * 0.46 + rng.uniform(-0.06, 0.06), -1.36 + i * 0.68 + rng.uniform(-0.04, 0.04)
+            h, a = rng.uniform(0.38, 0.56), rng.uniform(0, 3.14)
+            for q in range(4):
+                t = a + q * math.pi / 2
+                out = Vector((math.cos(t), math.sin(t), 0))
+                side = Vector((-out.y, out.x, 0)) * 0.085
+                foot, knee, tip = Vector((x, y, 0.2)), Vector((x, y, 0.2 + h * 0.6)) + out * 0.1, Vector((x, y, 0.2 + h)) + out * 0.2
+                cell = STRAW if (i + k + q) % 5 == 0 else MOSS
+                for f in ([foot + side * 0.5, foot - side * 0.5, knee - side, knee + side], [knee + side, knee - side, tip]):
+                    crops.face(f, cell)
+                    crops.face(list(reversed(f)), cell)
+    return [b, crops]
+
+
+def stable():
+    b = Part('KD_Stable_Body')
+    w, d = 5.2, 3.4
+    for x in (-w / 2 + 0.15, 0, w / 2 - 0.15):
+        b.beam((x, -d / 2 + 0.15, -0.5), (x, -d / 2 + 0.15, 2.75), 0.22, WOOD_DARK)
+        b.beam((x, d / 2 - 0.15, -0.5), (x, d / 2 - 0.15, 2.15), 0.22, WOOD_DARK)
+        b.beam((x, -d / 2 - 0.05, 2.8), (x, d / 2 + 0.05, 2.18), 0.16, WOOD)
+        b.box((0.42, 0.42, 0.5), (x, -d / 2 + 0.15, -0.05), STONE, taper=0.85)
+    b.box((w - 0.1, 0.1, 2.0), (0, d / 2 - 0.12, 0.98), PLANKS, tile=2.0)
+    for sx in (-1, 1):
+        b.box((0.1, d - 0.4, 1.35), (sx * (w / 2 - 0.13), 0.05, 0.66), PLANKS, tile=2.0)
+    b.box((0.08, d - 1.0, 1.2), (0, 0.2, 0.6), PLANKS, tile=2.0)
+    e, zf, zb = 0.35, 3.02, 2.2
+    x0, x1, yf, yb = -w / 2 - e, w / 2 + e, -d / 2 - 0.5, d / 2 + 0.4
+    seg = 4
+    for i in range(seg):
+        a, c = x0 + (x1 - x0) * i / seg, x0 + (x1 - x0) * (i + 1) / seg
+        ym, zm = (yf + yb) / 2, (zf + zb) / 2
+        b.face([(a, yf, zf), (c, yf, zf), (c, ym, zm), (a, ym, zm)], TILE_CLAY, (1, 0, 0), 2.0)
+        b.face([(a, ym, zm), (c, ym, zm), (c, yb, zb), (a, yb, zb)], TILE_RED, (1, 0, 0), 2.0)
+    t = 0.1
+    b.face([(x0, yb, zb - t), (x1, yb, zb - t), (x1, yf, zf - t), (x0, yf, zf - t)], WOOD_DARK, (1, 0, 0), 3)
+    for q in (((x0, yf), (x1, yf)), ((x1, yf), (x1, yb)), ((x1, yb), (x0, yb)), ((x0, yb), (x0, yf))):
+        z = lambda y: zf if y == yf else zb
+        (ax, ay), (bx, by) = q
+        b.face([(ax, ay, z(ay) - t), (bx, by, z(by) - t), (bx, by, z(by)), (ax, ay, z(ay))], WOOD_DARK)
+    b.box((1.5, 0.5, 0.42), (-1.25, 1.1, 0.2), WOOD, jitter=0.01)
+    b.box((1.3, 0.34, 0.12), (-1.25, 1.1, 0.42), STRAW, jitter=0.03)
+    b.prism(9, 0.62, 0.42, 0, 0.55, (1.35, 0.7), STRAW, jitter=0.05)
+    b.prism(9, 0.4, 0, 0.55, 0.86, (1.35, 0.7), STRAW, tip=True)
+    return [b]
+
+
+def tool(kind):
+    b = Part(f'KD_{kind}_Body')
+    b.beam((0, 0, -0.18), (0, 0, 0.62), 0.042, WOOD, 0.05)
+    b.beam((0, 0, -0.12), (0, 0, 0.02), 0.052, WOOD_DARK, 0.06)
+    if kind == 'Axe':
+        pts = [(-0.05, 0.5), (0.05, 0.47), (0.2, 0.38), (0.235, 0.55), (0.2, 0.68), (0.05, 0.6), (-0.05, 0.59)]
+        th = lambda x: 0.026 if x < 0.1 else 0.004
+        front, back = [(x, -th(x), z) for x, z in pts], [(x, th(x), z) for x, z in pts]
+        b.face(front, IRON)
+        b.face(list(reversed(back)), IRON)
+        for i in range(len(pts)):
+            n = (i + 1) % len(pts)
+            b.face([front[n], front[i], back[i], back[n]], SLATE_L)
+    else:
+        for s in (-1, 1):
+            b.beam((0, 0, 0.57), (s * 0.17, 0, 0.55), 0.045, IRON, 0.055)
+            b.beam((s * 0.16, 0, 0.552), (s * 0.33, 0, 0.47), 0.026, SLATE_L, 0.032)
+        b.box((0.075, 0.07, 0.085), (0, 0, 0.57), IRON)
+    return [b]
+
+
+MODELS = {'KD_Heart': heart, 'KD_Foundation': foundation, 'KD_Palisade': palisade, 'KD_Palisade_Gate': gate, 'KD_Watchtower': tower,
+          'KD_Farm': farm, 'KD_Stable': stable, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe')}
+
+for name, make in MODELS.items():
+    if ONLY and name not in ONLY:
+        continue
+    rng.seed(name)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    objs = [p.build(root) for p in make()]
+    bpy.context.view_layer.update()
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
+    pts = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
+    dims = [round(max(p[i] for p in pts) - min(p[i] for p in pts), 2) for i in range(3)]
+    print(f'{name:18s} tris={tris:4d} size={dims} zmin={min(p.z for p in pts):.2f} parts={[o.name for o in objs]}')
+    bpy.ops.export_scene.fbx(filepath=f'{OUT}/{name}.fbx', use_selection=False, object_types={'EMPTY', 'MESH'}, apply_scale_options='FBX_SCALE_UNITS',
+                             axis_forward='-Z', axis_up='Y', bake_anim=False, mesh_smooth_type='FACE', path_mode='STRIP', embed_textures=False)
+    if PREVIEW and ATLAS:
+        sc = bpy.context.scene
+        for mat in bpy.data.materials:
+            mat.use_nodes = True
+            nt = mat.node_tree
+            bsdf = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+            if mat.name == 'KD_HeartGlow':
+                bsdf.inputs['Base Color'].default_value = (.9, .16, .05, 1)
+                bsdf.inputs['Emission Color'].default_value = (1, .25, .06, 1)
+                bsdf.inputs['Emission Strength'].default_value = 2.2
+            else:
+                tex = nt.nodes.new('ShaderNodeTexImage')
+                tex.image = bpy.data.images.load(ATLAS, check_existing=True)
+                nt.links.new(tex.outputs[0], bsdf.inputs['Base Color'])
+                bsdf.inputs['Roughness'].default_value = .9
+            # как в игре: изнанка граней не рисуется, вывернутая грань сразу видна как дыра
+            surf = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
+            geo, hole, mix = nt.nodes.new('ShaderNodeNewGeometry'), nt.nodes.new('ShaderNodeBsdfTransparent'), nt.nodes.new('ShaderNodeMixShader')
+            nt.links.new(geo.outputs['Backfacing'], mix.inputs[0])
+            nt.links.new(bsdf.outputs[0], mix.inputs[1])
+            nt.links.new(hole.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], surf.inputs['Surface'])
+        bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+        g = bpy.data.materials.new('g')
+        g.use_nodes = True
+        g.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.09, .13, .06, 1)
+        bpy.context.object.data.materials.append(g)
+        sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN'))
+        sun.data.energy, sun.rotation_euler = 3.4, (.8, .25, .5)
+        sc.collection.objects.link(sun)
+        sc.world = bpy.data.worlds.new('w')
+        sc.world.use_nodes = True
+        sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.3, .38, .46, 1)
+        cam = bpy.data.objects.new('c', bpy.data.cameras.new('c'))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+        r = max(dims) * (1.35 if max(dims) > 1 else 1.6)
+        target = Vector((0, 0, (min(p.z for p in pts) + max(p.z for p in pts)) / 2 + (0 if max(dims) < 1 else .15)))
+        cam.location = target + Vector((.62, -1.0, .42)) * r * 1.25
+        cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.engine = 'CYCLES'
+        sc.cycles.samples = 24
+        sc.render.resolution_x = sc.render.resolution_y = 420
+        sc.render.filepath = f'{PREVIEW}/{name}.png'
+        bpy.ops.render.render(write_still=True)

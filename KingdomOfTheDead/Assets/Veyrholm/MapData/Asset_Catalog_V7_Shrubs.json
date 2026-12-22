@@ -1,0 +1,158 @@
+{
+  "V7_Shrub_Hazel": {
+    "lod": [
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Hazel_LOD0.fbx",
+        "lod": 0,
+        "triangles": 260,
+        "dimensions": [
+          2.0584304332733154,
+          1.6709375381469727,
+          1.537594199180603
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Hazel_LOD1.fbx",
+        "lod": 1,
+        "triangles": 90,
+        "dimensions": [
+          2.0584304332733154,
+          1.6709375381469727,
+          1.537594199180603
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Hazel_LOD2.fbx",
+        "lod": 2,
+        "triangles": 38,
+        "dimensions": [
+          2.0584304332733154,
+          1.6709375381469727,
+          1.537594199180603
+        ]
+      }
+    ],
+    "texture": "Assets/Veyrholm/Shrubs/Textures/VH7_Leaf_Pigments.png",
+    "material": "shared opaque URP Lit; foliage stylized facets (no alpha cards)",
+    "pivot": "ground center",
+    "collider": "none (visual bushes)",
+    "interaction": "none"
+  },
+  "V7_Shrub_Willow": {
+    "lod": [
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Willow_LOD0.fbx",
+        "lod": 0,
+        "triangles": 260,
+        "dimensions": [
+          2.1677026748657227,
+          1.7771354913711548,
+          1.749959111213684
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Willow_LOD1.fbx",
+        "lod": 1,
+        "triangles": 90,
+        "dimensions": [
+          2.1677026748657227,
+          1.7771354913711548,
+          1.749959111213684
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Willow_LOD2.fbx",
+        "lod": 2,
+        "triangles": 38,
+        "dimensions": [
+          2.1677026748657227,
+          1.7771354913711548,
+          1.749959111213684
+        ]
+      }
+    ],
+    "texture": "Assets/Veyrholm/Shrubs/Textures/VH7_Leaf_Pigments.png",
+    "material": "shared opaque URP Lit; foliage stylized facets (no alpha cards)",
+    "pivot": "ground center",
+    "collider": "none (visual bushes)",
+    "interaction": "none"
+  },
+  "V7_Shrub_Bilberry": {
+    "lod": [
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Bilberry_LOD0.fbx",
+        "lod": 0,
+        "triangles": 308,
+        "dimensions": [
+          1.429077386856079,
+          1.2313621044158936,
+          0.8075160384178162
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Bilberry_LOD1.fbx",
+        "lod": 1,
+        "triangles": 90,
+        "dimensions": [
+          1.429077386856079,
+          1.2313621044158936,
+          0.8075160384178162
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Bilberry_LOD2.fbx",
+        "lod": 2,
+        "triangles": 38,
+        "dimensions": [
+          1.429077386856079,
+          1.2313621044158936,
+          0.8075160384178162
+        ]
+      }
+    ],
+    "texture": "Assets/Veyrholm/Shrubs/Textures/VH7_Leaf_Pigments.png",
+    "material": "shared opaque URP Lit; foliage stylized facets (no alpha cards)",
+    "pivot": "ground center",
+    "collider": "none (visual bushes)",
+    "interaction": "none"
+  },
+  "V7_Shrub_Juniper": {
+    "lod": [
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Juniper_LOD0.fbx",
+        "lod": 0,
+        "triangles": 280,
+        "dimensions": [
+          2.216627359390259,
+          2.0680646896362305,
+          1.1918805837631226
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Juniper_LOD1.fbx",
+        "lod": 1,
+        "triangles": 90,
+        "dimensions": [
+          2.216627359390259,
+          2.0680646896362305,
+          1.1918805837631226
+        ]
+      },
+      {
+        "fbx": "Assets/Veyrholm/Shrubs/FBX/V7_Shrub_Juniper_LOD2.fbx",
+        "lod": 2,
+        "triangles": 38,
+        "dimensions": [
+          2.216627359390259,
+          2.0680646896362305,
+          1.1918805837631226
+        ]
+      }
+    ],
+    "texture": "Assets/Veyrholm/Shrubs/Textures/VH7_Leaf_Pigments.png",
+    "material": "shared opaque URP Lit; foliage stylized facets (no alpha cards)",
+    "pivot": "ground center",
+    "collider": "none (visual bushes)",
+    "interaction": "none"
+  }
+}

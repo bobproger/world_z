@@ -1,0 +1,16 @@
+{
+  "width": 1281,
+  "height": 961,
+  "step_m": 2.0,
+  "origin_east_m": -1280,
+  "origin_north_m": -960,
+  "rows": "south to north",
+  "flags": {
+    "bit0": "connected outdoor route candidate",
+    "bit1": "eligible construction terrain after clearing (no protected old village)",
+    "bit2": "currently clear point candidate (full footprint still required)",
+    "bit3": "water depth >2cm"
+  },
+  "height_encoding": "int16 little endian centimetres from sea level",
+  "note": "Planning and QA only. Continuous placement uses actual collider/footprint; runtime NavMesh and spawned obstacles/states must be checked. No visible grid. Building interiors excluded from outdoor graph."
+}

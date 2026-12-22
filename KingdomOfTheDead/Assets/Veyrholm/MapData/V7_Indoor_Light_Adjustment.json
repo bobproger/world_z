@@ -1,0 +1,128 @@
+[
+  {
+    "id": "VH-DAYFILL-VH-B-002",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-003",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-004",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-005",
+    "old_energy_W": 23.0,
+    "new_energy_W": 56.349998474121094,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-LOFTFILL-VH-B-005",
+    "old_energy_W": 12.0,
+    "new_energy_W": 29.399999618530273,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-006",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-007",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-008",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-009",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-010",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-011",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-012",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-013",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-014",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-015",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-016",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-017",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  },
+  {
+    "id": "VH-DAYFILL-VH-B-018",
+    "old_energy_W": 14.0,
+    "new_energy_W": 34.29999923706055,
+    "radius_m": 0.8500000238418579,
+    "unity": "Bake as indirect light; art reference only; no simultaneous realtime spotlights"
+  }
+]

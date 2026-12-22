@@ -1,0 +1,61 @@
+"""Герой: UserHero_Compatibility.glb + Sword.glb + Shield.glb -> Hero_Knight.fbx (67 костей, исходный скелет, масштаб 0.976 м).
+
+Меч и щит привязаны к костям Right_Hand / Left_Hand по сокетам из архивов анимаций.
+Запуск: blender -b --python hero_convert.py -- <repo> <распакованные архивы> <выходная папка>  (или python с модулем bpy 4.5).
+"""
+import json, os, sys
+import bpy
+from mathutils import Matrix
+
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+repo, unpacked, out = args[:3]
+os.makedirs(out, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.fps = 30
+# Эвристика BLENDER проверена: только она даёт локальные оси костей, совпадающие с FBX-анимациями владельца.
+bpy.ops.import_scene.gltf(filepath=f'{repo}/Hero/UserHero_Compatibility.glb', bone_heuristic='BLENDER', guess_original_bind_pose=True)
+rig = [o for o in scene.objects if o.type == 'ARMATURE'][0]
+body = [o for o in scene.objects if o.type == 'MESH' and o.find_armature() is rig][0]
+for o in list(scene.objects):
+    if o not in (rig, body):
+        bpy.data.objects.remove(o)
+body.name = body.data.name = 'Hero_Body'
+body.data.materials[0].name = 'Hero_Knight'
+bpy.context.view_layer.update()
+
+
+def attach(glb, bone, basis, name):
+    before = set(scene.objects)
+    bpy.ops.import_scene.gltf(filepath=glb)
+    obj = [x for x in scene.objects if x not in before and x.type == 'MESH'][0]
+    obj.name = obj.data.name = name
+    obj.data.materials[0].name = 'Hero_Equipment'
+    obj.parent, obj.parent_type, obj.parent_bone = rig, 'BONE', bone
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    obj.matrix_basis = basis
+    return obj
+
+
+attacks = f'{unpacked}/Hero__Knight_Four_Separate_Attacks_FBX'
+shields = f'{unpacked}/Hero__Knight_Shield_Hit_Reactions_FBX'
+hand = rig.data.bones['Right_Hand']
+grip = Matrix(json.load(open(f'{attacks}/Sockets/Regular_Sword.json')))
+sword = attach(f'{repo}/Hero/Sword.glb', 'Right_Hand', Matrix.Translation((0, -hand.length, 0)) @ grip, 'Hero_Sword')
+shield = attach(f'{repo}/Hero/Shield.glb', 'Left_Hand', Matrix(json.load(open(f'{shields}/Shield_Socket_Blender.json'))['matrix_basis']), 'Hero_Shield')
+shield.data.materials[0] = sword.data.materials[0]
+bpy.context.view_layer.update()
+
+for image in bpy.data.images:
+    if image.packed_file and not image.name[-4:-3] == '.':
+        ext = {'JPEG': 'jpg', 'PNG': 'png'}[image.file_format]
+        short = image.name.split('_')[0]
+        name = short if short in ('Color', 'NormalGL', 'ORM') else image.name
+        with open(f'{out}/{name}.{ext}', 'wb') as f:
+            f.write(image.packed_file.data)
+
+bpy.ops.export_scene.fbx(filepath=f'{out}/Hero_Knight.fbx', use_selection=False, object_types={'ARMATURE', 'MESH'},
+                         apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', add_leaf_bones=False,
+                         primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False, mesh_smooth_type='OFF',
+                         use_tspace=False, path_mode='STRIP', embed_textures=False)
+print('OK', f'{out}/Hero_Knight.fbx')

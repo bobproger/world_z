@@ -1,0 +1,373 @@
+{
+  "format": "VHMP v1, little endian",
+  "header": "4 ASCII magic, uint16 version, uint16 record size, uint32 count",
+  "record": "uint16 asset index, uint8 ID prefix index, uint8 flags, uint32 ID number, float32 east, float32 north, float32 elevation, float32 yaw degrees, float32 scale",
+  "record_bytes": 28,
+  "flag_bits": {
+    "0": "harvestable tree",
+    "1": "nature interaction candidate"
+  },
+  "prefixes": [
+    {
+      "prefix": "VH-BU-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-FE-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-GR-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-RE-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-RO-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-RP-",
+      "digits": 6
+    },
+    {
+      "prefix": "VH-RP-V5-",
+      "digits": 5
+    },
+    {
+      "prefix": "VH-T",
+      "digits": 5
+    }
+  ],
+  "asset_catalog": "Asset_Catalog.json zero-based",
+  "chunks": [
+    {
+      "chunk": "E00_N02",
+      "count": 553,
+      "bytes": 15496,
+      "sha256": "572b2d554cfd53a398d9ffacfa126634834046ae2d09fd8e635dc9103c03c06a"
+    },
+    {
+      "chunk": "E00_N03",
+      "count": 44,
+      "bytes": 1244,
+      "sha256": "c65377a54f7020bc8c7641af1559b24d397e7f7e5c83d9242edeed3843e859df"
+    },
+    {
+      "chunk": "E00_N04",
+      "count": 159,
+      "bytes": 4464,
+      "sha256": "b2a7110ecaba3d5cbfe857e2c73745d872c8b82bb499274355451d8c92bbe442"
+    },
+    {
+      "chunk": "E01_N01",
+      "count": 486,
+      "bytes": 13620,
+      "sha256": "cbebb2878f288edbd683fb56f8effa6cb7cb7cd0bf06c777bf7cb0bdfef8b783"
+    },
+    {
+      "chunk": "E01_N02",
+      "count": 2927,
+      "bytes": 81968,
+      "sha256": "2f8e1c416885a8bb3e416d93ce9a6e7f64bf8153d75aed56e4d8999bb3cdb6b1"
+    },
+    {
+      "chunk": "E01_N03",
+      "count": 2601,
+      "bytes": 72840,
+      "sha256": "3583867fd3e41c067a58dfe043876fc34b3676a4445c047eaf777a501c64d89d"
+    },
+    {
+      "chunk": "E01_N04",
+      "count": 2285,
+      "bytes": 63992,
+      "sha256": "d87b6031484f0b50a1d6e7692a23d4e25fd9c2b859ad81016d396921cf7b1549"
+    },
+    {
+      "chunk": "E01_N05",
+      "count": 553,
+      "bytes": 15496,
+      "sha256": "16ea9eea6e5a28fd40ebe0486beb589117c7e5cd3c61932efb632ace9f3b227f"
+    },
+    {
+      "chunk": "E02_N00",
+      "count": 48,
+      "bytes": 1356,
+      "sha256": "aec0147b5ca135eb92a73be2f8175690913631f7191622ab62aaf3458a28dc03"
+    },
+    {
+      "chunk": "E02_N01",
+      "count": 1758,
+      "bytes": 49236,
+      "sha256": "0f9e0521926b7b5e4445f42ac6d48ab9b5114a6a47859e0d923fe0b3d6d92972"
+    },
+    {
+      "chunk": "E02_N02",
+      "count": 4187,
+      "bytes": 117248,
+      "sha256": "e4126e666cbcac57765a50cb07ec877676b1aa94c7d63cb2fcf414d7b57ef4db"
+    },
+    {
+      "chunk": "E02_N03",
+      "count": 3825,
+      "bytes": 107112,
+      "sha256": "19fcc848fd0fc721d088ff2153dac7dbda36795ce28e4b29cabd50fa236f6ce3"
+    },
+    {
+      "chunk": "E02_N04",
+      "count": 2923,
+      "bytes": 81856,
+      "sha256": "380c4c166fda878a2a9ec6a0248b6451cc06a4bb326c6b18a1fb7a870b2388e7"
+    },
+    {
+      "chunk": "E02_N05",
+      "count": 3288,
+      "bytes": 92076,
+      "sha256": "364b2c6ae82443f14ae783cecf534505d5b49690850ecae000d51f1142397574"
+    },
+    {
+      "chunk": "E02_N06",
+      "count": 775,
+      "bytes": 21712,
+      "sha256": "a6abf707e27a5066ddc6286158d7cf9ea57e9fa3ceaeea9154cdca97aa124b11"
+    },
+    {
+      "chunk": "E03_N01",
+      "count": 2375,
+      "bytes": 66512,
+      "sha256": "467830726f460e3bb442a3ee3e004748c0aa03bcd14c83c9d503dac114e8cdc6"
+    },
+    {
+      "chunk": "E03_N02",
+      "count": 3443,
+      "bytes": 96416,
+      "sha256": "ad98e2e1bad48965739e46a7afd90908f0de90138195fa9ff46c255b3a44ab1b"
+    },
+    {
+      "chunk": "E03_N03",
+      "count": 4251,
+      "bytes": 119040,
+      "sha256": "a4e33c5be69be6d099e8b9c24b24ae75694cd62d9c28cc1d63bb401c7e397a1f"
+    },
+    {
+      "chunk": "E03_N04",
+      "count": 7897,
+      "bytes": 221128,
+      "sha256": "78ee5ea349bdc1cce80f1f4badfcfa733362b5147d464e79924612fc1e810e8a"
+    },
+    {
+      "chunk": "E03_N05",
+      "count": 5432,
+      "bytes": 152108,
+      "sha256": "61daa991c107a0736c43d255c7a1d1715a9f385248837ea7b9ce22de0a98d85b"
+    },
+    {
+      "chunk": "E03_N06",
+      "count": 1467,
+      "bytes": 41088,
+      "sha256": "cf569352d7fbdb322a780119933423c432ca5b5cd508664e91e5b964c2133704"
+    },
+    {
+      "chunk": "E04_N00",
+      "count": 285,
+      "bytes": 7992,
+      "sha256": "03e1821495d0c10288f07ad28b5c5bf44b363ba5246b977a43318fc373b01478"
+    },
+    {
+      "chunk": "E04_N01",
+      "count": 3351,
+      "bytes": 93840,
+      "sha256": "601e7a045d81e51e7bda6dbb630a1ba5b01abc557e789e4b2ae20482375ed75a"
+    },
+    {
+      "chunk": "E04_N02",
+      "count": 3217,
+      "bytes": 90088,
+      "sha256": "25fbc980b03d70a5e3c8ad01d7ccb0b22feb6f2e0dccb6b02d86017473e4af14"
+    },
+    {
+      "chunk": "E04_N03",
+      "count": 9550,
+      "bytes": 267412,
+      "sha256": "0d0b6b47e4019dd5ab2350b22683d100db2d19e729114c63b55180fcdc6ae3c2"
+    },
+    {
+      "chunk": "E04_N04",
+      "count": 7596,
+      "bytes": 212700,
+      "sha256": "f7e3fb1a1cbb7a6d0785259d413cb4a8f487cbf2f1cab6d1ee819f649e8846b7"
+    },
+    {
+      "chunk": "E04_N05",
+      "count": 3244,
+      "bytes": 90844,
+      "sha256": "0719eea667f6314597efd2ef91a8a74e1aff07704152a4656e6e6f41032957a5"
+    },
+    {
+      "chunk": "E04_N06",
+      "count": 523,
+      "bytes": 14656,
+      "sha256": "efd7f019ce23b4398250684bc7467c948a5718389816d1501e97e3d6697347c7"
+    },
+    {
+      "chunk": "E05_N00",
+      "count": 422,
+      "bytes": 11828,
+      "sha256": "6af6a8c7710189bbd614b4561c23ad258413640a39c56ae553dacf608eeb4345"
+    },
+    {
+      "chunk": "E05_N01",
+      "count": 3504,
+      "bytes": 98124,
+      "sha256": "956192cb146b7d78b0e63f9e6f47ca11c20691c082449b7c67fe16d40b054ad1"
+    },
+    {
+      "chunk": "E05_N02",
+      "count": 6737,
+      "bytes": 188648,
+      "sha256": "7e6e0bdb00967b74a853dd90e829841cd3c76ee67940076856354c025edad36c"
+    },
+    {
+      "chunk": "E05_N03",
+      "count": 6025,
+      "bytes": 168712,
+      "sha256": "e810dd74a37b58e26876df7dfeb418bbf434bcdf0e12ffe3ba0351491750c36a"
+    },
+    {
+      "chunk": "E05_N04",
+      "count": 3307,
+      "bytes": 92608,
+      "sha256": "032c958592c4ba59b2dd78156e2c312830ca6a9d52975219d2aae3383c23fe8a"
+    },
+    {
+      "chunk": "E05_N05",
+      "count": 2527,
+      "bytes": 70768,
+      "sha256": "d6689284844b4a80cfca767662afffd97983f1bb7ccb2d3ad38fe288b35a5429"
+    },
+    {
+      "chunk": "E05_N06",
+      "count": 1093,
+      "bytes": 30616,
+      "sha256": "142fcefc6910f41f857b0cb79d873a30bafbeede42b8f34073e561c1c6c674d2"
+    },
+    {
+      "chunk": "E06_N01",
+      "count": 3257,
+      "bytes": 91208,
+      "sha256": "0b9c5939119d62536dfb7c21001b60d6339b7c9911ce2c402c9eb1cd33d677a0"
+    },
+    {
+      "chunk": "E06_N02",
+      "count": 7333,
+      "bytes": 205336,
+      "sha256": "6acfc138f0a6360c9dfce91e0f944363b57d79074e9db532fe10130aa32b2a71"
+    },
+    {
+      "chunk": "E06_N03",
+      "count": 3249,
+      "bytes": 90984,
+      "sha256": "e0415c3173c963d98415fcf7e61b86290f62975840147b9011a8c76564eee120"
+    },
+    {
+      "chunk": "E06_N04",
+      "count": 3633,
+      "bytes": 101736,
+      "sha256": "20e694ca1c8e76cc7dd4147d7d51faf50be2b21f3ecdb6374c34fba5da0b5adc"
+    },
+    {
+      "chunk": "E06_N05",
+      "count": 3521,
+      "bytes": 98600,
+      "sha256": "5a7407af2d6b4f26e07d0db77cf65dd84cc6e244a53cb5b4ed2f5d9c9b842ee0"
+    },
+    {
+      "chunk": "E06_N06",
+      "count": 128,
+      "bytes": 3596,
+      "sha256": "93a95faa49dc0c2804782cfede013673a86abe99148b2bdcc7dcb78deb715d45"
+    },
+    {
+      "chunk": "E07_N01",
+      "count": 575,
+      "bytes": 16112,
+      "sha256": "8b7ba6d128be36da2953854e498a0c8dad2ff065949a28e91e372c4d283a29c0"
+    },
+    {
+      "chunk": "E07_N02",
+      "count": 2083,
+      "bytes": 58336,
+      "sha256": "66123abc5f5ad90adc7ab73ab2c0772ddca79aa26091ccbcea8cedb6e6c3bb64"
+    },
+    {
+      "chunk": "E07_N03",
+      "count": 3215,
+      "bytes": 90032,
+      "sha256": "60e9efb59c867f770d7fe5d305e665357e7e16db9e4aaa1c8c268b920f367bb7"
+    },
+    {
+      "chunk": "E07_N04",
+      "count": 3660,
+      "bytes": 102492,
+      "sha256": "3730486b5fe3e29a951dcd33bd2b19c741af0b05b59e871788b09d8d10d90236"
+    },
+    {
+      "chunk": "E07_N05",
+      "count": 2863,
+      "bytes": 80176,
+      "sha256": "fb447d559940d587c35796e79c0556dc5489022fc1b63f2f908a3a16bd3de73c"
+    },
+    {
+      "chunk": "E07_N06",
+      "count": 832,
+      "bytes": 23308,
+      "sha256": "432cabed9ef82667198ca28662e6957b61bfaf1ce6d810d62ab976f4765376de"
+    },
+    {
+      "chunk": "E08_N01",
+      "count": 289,
+      "bytes": 8104,
+      "sha256": "d92f6d9ee0b9447c134991373d1a061ca07f07fe016842d4bcff48fc2db37304"
+    },
+    {
+      "chunk": "E08_N02",
+      "count": 1252,
+      "bytes": 35068,
+      "sha256": "e9953750aaaf05de3e5fd963fdb043e15f856763d8cd2d3d7a716ca883188c14"
+    },
+    {
+      "chunk": "E08_N03",
+      "count": 1982,
+      "bytes": 55508,
+      "sha256": "e32708c4eec73afca4c8ce7e8000080a109af5f6cf8ebdabdfb11f77630f08ed"
+    },
+    {
+      "chunk": "E08_N04",
+      "count": 2164,
+      "bytes": 60604,
+      "sha256": "a18d7979f64b3e5282698d1bca14c2bb28a6d9d30fcf703ef41e99c1474db740"
+    },
+    {
+      "chunk": "E08_N05",
+      "count": 709,
+      "bytes": 19864,
+      "sha256": "eceb3784556b1ee37cf557b9fe704fb9afa6bb3cc5076f21de399926874f8125"
+    },
+    {
+      "chunk": "E09_N03",
+      "count": 391,
+      "bytes": 10960,
+      "sha256": "e90bfd421912d17bba44a7bf660834decea376962e94088439962b56e8a717ef"
+    },
+    {
+      "chunk": "E09_N04",
+      "count": 81,
+      "bytes": 2280,
+      "sha256": "4d943c7e285c2b45ef609fd976abafc025ab11e3b85059fee69881e240fb9803"
+    }
+  ],
+  "source": "equivalent Tree_Placements and Nature_Placements; do not load both chunk and CSV representations simultaneously",
+  "runtime": "stream current and neighboring chunks, GPU-instance visual decoration, activate near harvestable stable entities only; separate building and prop CSV"
+}

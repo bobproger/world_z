@@ -1,0 +1,17 @@
+# Тексты Unity хранятся с LF, двоичные файлы не сливаются построчно
+*.cs text eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.asmdef text eol=lf
+*.shader text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.fbx binary
+*.bytes binary
+*.png binary
+*.jpg binary
+*.ttf binary

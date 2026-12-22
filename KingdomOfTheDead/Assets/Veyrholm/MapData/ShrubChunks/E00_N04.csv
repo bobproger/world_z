@@ -1,0 +1,7 @@
+id,category,model,variant_index,east_m,north_m,elevation_m,ground_elevation_m,embed_depth_m,yaw_deg,scale,target_height_m,support_slope_deg,face_index,chunk,habitat,patch,interaction_candidate
+VH-SH7-01405,Shrub,V7_Shrub_Hazel,0,-1058.760,137.377,30.95310,30.96751,0.01441,48.006,0.81700,1.25622,3.548,21464,E00_N04,island_wood,SH-0559,False
+VH-SH7-01406,Shrub,V7_Shrub_Hazel,0,-1053.664,136.727,31.38331,31.40084,0.01752,308.363,0.99465,1.52936,6.765,21463,E00_N04,island_wood,SH-0559,False
+VH-SH7-01407,Shrub,V7_Shrub_Hazel,0,-1055.264,134.618,31.31001,31.32753,0.01752,185.158,1.08957,1.67532,6.765,21463,E00_N04,island_wood,SH-0559,False
+VH-SH7-02485,Shrub,V7_Shrub_Bilberry,2,-1078.572,159.470,28.42736,28.44815,0.02078,21.506,1.08087,0.87282,10.088,33633,E00_N04,island_wood,SH-0908,False
+VH-SH7-02486,Shrub,V7_Shrub_Hazel,0,-1074.418,165.025,27.82562,27.84640,0.02078,131.516,1.06853,1.64297,10.088,33633,E00_N04,island_wood,SH-0908,False
+VH-SH7-02487,Shrub,V7_Shrub_Bilberry,2,-1078.711,166.887,27.22784,27.24800,0.02015,94.734,0.97380,0.78636,9.448,33632,E00_N04,island_wood,SH-0908,False

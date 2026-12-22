@@ -1,0 +1,24 @@
+id,building_id,kind,east_m,north_m,elevation_m,color_r,color_g,color_b,preview_energy_w,radius_m,unity_mobile
+VH-DAYFILL-VH-B-002,VH-B-002,indirect_daylight,-188.076,-28.342,17.662,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-003,VH-B-003,indirect_daylight,-200.066,-37.332,18.409,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LANTERN-VH-B-003,VH-B-003,refuge_lantern,-201.348,-36.632,17.129,1.0,0.56,0.25,82,0.16,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-004,VH-B-004,indirect_daylight,-213.964,-46.364,19.548,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LANTERN-VH-B-004,VH-B-004,refuge_lantern,-215.509,-46.046,18.268,1.0,0.56,0.25,82,0.16,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-005,VH-B-005,indirect_daylight,-228.0,-54.35,19.243,0.73,0.85,1.0,23,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LOFTFILL-VH-B-005,VH-B-005,indirect_daylight_loft,-228.0,-53.35,20.543,0.75,0.86,1.0,12,0.6,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LANTERN-VH-B-005,VH-B-005,refuge_lantern,-230.16,-53.87,17.963,1.0,0.56,0.25,82,0.16,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-006,VH-B-006,indirect_daylight,-240.852,-56.296,18.826,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-007,VH-B-007,indirect_daylight,-260.655,-62.148,18.608,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-008,VH-B-008,indirect_daylight,-257.814,-40.703,19.239,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-009,VH-B-009,indirect_daylight,-268.7,-51.786,18.668,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-010,VH-B-010,indirect_daylight,-231.279,-29.239,19.838,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LANTERN-VH-B-010,VH-B-010,refuge_lantern,-231.903,-27.785,18.558,1.0,0.56,0.25,82,0.16,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-011,VH-B-011,indirect_daylight,-216.229,-29.294,19.768,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-LANTERN-VH-B-011,VH-B-011,refuge_lantern,-217.145,-27.974,18.488,1.0,0.56,0.25,82,0.16,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-012,VH-B-012,indirect_daylight,-203.029,-75.651,18.743,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-013,VH-B-013,indirect_daylight,-179.317,-69.965,16.867,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-014,VH-B-014,indirect_daylight,-181.311,-85.862,17.397,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-015,VH-B-015,indirect_daylight,-202.069,-88.343,19.037,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-016,VH-B-016,indirect_daylight,-236.747,-83.775,19.176,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-017,VH-B-017,indirect_daylight,-255.896,-94.637,19.977,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens
+VH-DAYFILL-VH-B-018,VH-B-018,indirect_daylight,-268.0,-70.368,19.137,0.73,0.85,1.0,14,0.7,Bake diffuse/GI or use nearest visible active lantern only; Blender power not directly equivalent to Unity lumens

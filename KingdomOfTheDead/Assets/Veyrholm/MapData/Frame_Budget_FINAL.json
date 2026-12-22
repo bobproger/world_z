@@ -1,0 +1,88 @@
+{
+  "conservative_views": 3360,
+  "profile_results": {
+    "mobile": {
+      "views": 3360,
+      "median": 74675,
+      "p95": 96113,
+      "max": 109204,
+      "fraction_under_150k": 1.0,
+      "profile": {
+        "tree": [
+          12,
+          38,
+          135
+        ],
+        "nature": {
+          "Grass": 22,
+          "Fern": 35,
+          "Reed": 28,
+          "Bush": 55,
+          "Rock": 80
+        },
+        "land": 280,
+        "build_lod": 18,
+        "build_far": 155,
+        "props_near": 35,
+        "props_far": 60
+      }
+    },
+    "balanced": {
+      "views": 3360,
+      "median": 88710,
+      "p95": 112819,
+      "max": 127099,
+      "fraction_under_150k": 1.0,
+      "profile": {
+        "tree": [
+          16,
+          48,
+          155
+        ],
+        "nature": {
+          "Grass": 26,
+          "Fern": 42,
+          "Reed": 34,
+          "Bush": 65,
+          "Rock": 90
+        },
+        "land": 300,
+        "build_lod": 24,
+        "build_far": 175,
+        "props_near": 40,
+        "props_far": 72
+      }
+    },
+    "settlement_dense": {
+      "views": 3360,
+      "median": 62717,
+      "p95": 82809,
+      "max": 94178,
+      "fraction_under_150k": 1.0,
+      "profile": {
+        "tree": [
+          10,
+          30,
+          110
+        ],
+        "nature": {
+          "Grass": 19,
+          "Fern": 30,
+          "Reed": 25,
+          "Bush": 45,
+          "Rock": 65
+        },
+        "land": 260,
+        "build_lod": 16,
+        "build_far": 145,
+        "props_near": 26,
+        "props_far": 52
+      }
+    }
+  },
+  "adaptive_max": 127099,
+  "adaptive_p95": 112819,
+  "adaptive_fraction_under_150k": 1.0,
+  "reserve_to_250k_in_max_view": 122901,
+  "method": "Conservative whole meshes in 96 degree horizontal expanded frustum, includes all water, nearby paths/foundations, actual static scenery. Not Unity FPS/GPU capture. Runtime cap must include dynamic buildings/characters and shadow passes."
+}

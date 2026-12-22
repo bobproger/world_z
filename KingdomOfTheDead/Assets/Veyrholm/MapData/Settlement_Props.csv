@@ -1,0 +1,911 @@
+id,model,east_m,north_m,elevation_m,yaw_deg,scale,role,parent_building_id,interactive_candidate,loot_table
+VH-SP-0001,Crate_01,-189.375,-25.891,15.862,-12.53,1.0,storage,VH-B-002,True,wood
+VH-SP-0002,Barrel_01,-185.837,-26.842,15.862,2.47,1.0,storage,VH-B-002,True,water
+VH-SP-0003,Sacks_01,-189.965,-28.547,15.862,17.47,1.0,storage,VH-B-002,True,food
+VH-SP-0004,Chest_01,-186.445,-29.575,15.862,32.47,1.0,storage,VH-B-002,True,food_rare_metal
+VH-SP-0005,Firewood_01,-191.319,-25.787,15.714,-22.97,0.824,firewood against wall,VH-B-002,False,
+VH-SP-0006,Barrel_Fallen_01,-183.713,-26.412,15.211,-19.32,1.128,fallen cask,VH-B-002,False,
+VH-SP-0007,Wood_Rubble_01,-192.061,-28.573,15.716,-14.13,0.757,weathered remains,VH-B-002,False,
+VH-SP-0008,Chest_01,-201.509,-35.662,16.609,-11.31,0.85,hidden supply chest,VH-B-003,True,food_cloth_rare_metal
+VH-SP-0009,Sack_01,-198.054,-36.155,16.609,8.69,0.8,abandoned flour sack,VH-B-003,True,food
+VH-SP-0010,Jug_01,-202.05,-37.182,16.609,-11.31,0.8,water jug,VH-B-003,True,water
+VH-SP-0011,Bedroll_01,-198.329,-37.235,16.609,78.69,0.9,hidden survivor bedroll,VH-B-003,False,
+VH-SP-0012,Lantern_01,-201.348,-36.632,16.609,-11.31,0.9,survivor lantern,VH-B-003,False,
+VH-SP-0013,Firewood_01,-203.36,-35.44,16.478,-10.26,1.058,firewood against wall,VH-B-003,False,
+VH-SP-0014,Barrel_Fallen_01,-196.061,-36.258,15.911,-32.39,0.775,fallen cask,VH-B-003,False,
+VH-SP-0015,Wood_Rubble_01,-203.816,-37.125,16.49,11.45,0.807,weathered remains,VH-B-003,False,
+VH-SP-0016,Stone_Rubble_01,-196.773,-38.633,15.935,33.69,0.8,masonry debris,VH-B-003,False,
+VH-SP-0017,Chest_01,-215.983,-45.094,17.748,5.71,0.85,hidden supply chest,VH-B-004,True,food_cloth_rare_metal
+VH-SP-0018,Sack_01,-212.257,-44.512,17.748,25.71,0.8,abandoned flour sack,VH-B-004,True,food
+VH-SP-0019,Jug_01,-216.061,-46.837,17.748,5.71,0.8,water jug,VH-B-004,True,water
+VH-SP-0020,Bedroll_01,-212.199,-45.715,17.748,95.71,0.9,hidden survivor bedroll,VH-B-004,False,
+VH-SP-0021,Lantern_01,-215.509,-46.046,17.748,5.71,0.9,survivor lantern,VH-B-004,False,
+VH-SP-0022,Firewood_01,-217.965,-45.45,17.593,-4.3,0.845,firewood against wall,VH-B-004,False,
+VH-SP-0023,Barrel_Fallen_01,-210.165,-43.987,16.922,5.73,0.948,fallen cask,VH-B-004,False,
+VH-SP-0024,Wood_Rubble_01,-217.903,-47.336,17.508,29.05,0.855,weathered remains,VH-B-004,False,
+VH-SP-0025,Stone_Rubble_01,-210.149,-46.666,16.923,50.71,0.8,masonry debris,VH-B-004,False,
+VH-SP-0026,Bench_01,-230.88,-52.505,17.443,90.0,0.85,overturned seat,VH-B-005,False,
+VH-SP-0027,Chest_01,-225.57,-52.375,17.443,0.0,1.0,inn stock chest,VH-B-005,True,food_rare_metal
+VH-SP-0028,Bottles_01,-230.7,-55.17,17.443,0.0,1.2,empty bottles,VH-B-005,True,water
+VH-SP-0029,Bedroll_01,-225.39,-53.87,17.443,90.0,0.9,hidden survivor bedroll,VH-B-005,False,
+VH-SP-0030,Lantern_01,-230.16,-53.87,17.443,0.0,0.9,survivor lantern,VH-B-005,False,
+VH-SP-0031,Firewood_01,-233.58,-52.83,16.999,-24.95,0.97,firewood against wall,VH-B-005,False,
+VH-SP-0032,Wood_Rubble_01,-233.76,-55.17,16.889,-1.83,0.76,weathered remains,VH-B-005,False,
+VH-SP-0033,Wood_Rubble_01,-240.114,-55.134,17.026,61.57,0.9,broken furniture,VH-B-006,False,
+VH-SP-0034,Crate_Open_01,-242.579,-55.692,17.026,26.57,0.87,open supply crate,VH-B-006,True,wood_cloth
+VH-SP-0035,Firewood_01,-243.921,-56.701,16.57,27.33,0.906,firewood against wall,VH-B-006,False,
+VH-SP-0036,Barrel_Fallen_01,-238.822,-53.602,16.854,30.22,0.929,fallen cask,VH-B-006,False,
+VH-SP-0037,Wood_Rubble_01,-243.398,-57.959,16.539,15.36,0.936,weathered remains,VH-B-006,False,
+VH-SP-0038,Chest_01,-262.793,-63.329,16.808,66.8,0.85,hidden supply chest,VH-B-007,True,food_cloth_rare_metal
+VH-SP-0039,Sack_01,-261.471,-59.701,16.808,86.8,0.8,abandoned flour sack,VH-B-007,True,food
+VH-SP-0040,Jug_01,-261.27,-64.261,16.808,66.8,0.8,water jug,VH-B-007,True,water
+VH-SP-0041,Firewood_01,-263.455,-65.282,16.614,66.8,0.75,firewood against wall,VH-B-007,False,
+VH-SP-0042,Barrel_Fallen_01,-260.906,-57.566,16.523,72.56,0.984,fallen cask,VH-B-007,False,
+VH-SP-0043,Wood_Rubble_01,-261.734,-66.16,16.612,85.29,1.115,weathered remains,VH-B-007,False,
+VH-SP-0044,Chest_01,-258.002,-43.357,17.439,147.99,0.82,locked relic chest,VH-B-008,True,rare_crystal_cloth
+VH-SP-0045,Jug_01,-260.074,-41.873,17.439,147.99,0.9,old cistern jar,VH-B-008,True,water
+VH-SP-0046,Firewood_01,-256.24,-43.799,16.93,162.04,1.138,firewood against wall,VH-B-008,False,
+VH-SP-0047,Barrel_Fallen_01,-261.919,-41.475,16.983,131.71,0.953,fallen cask,VH-B-008,False,
+VH-SP-0048,Wood_Rubble_01,-254.632,-41.407,17.093,158.2,0.813,weathered remains,VH-B-008,False,
+VH-SP-0049,Wood_Rubble_01,-270.108,-51.174,16.868,160.54,0.9,broken furniture,VH-B-009,False,
+VH-SP-0050,Crate_Open_01,-269.065,-53.793,16.868,125.54,0.87,open supply crate,VH-B-009,True,wood_cloth
+VH-SP-0051,Firewood_01,-267.719,-55.097,16.571,146.93,0.813,firewood against wall,VH-B-009,False,
+VH-SP-0052,Barrel_Fallen_01,-272.021,-50.017,16.571,148.06,0.979,fallen cask,VH-B-009,False,
+VH-SP-0053,Wood_Rubble_01,-266.424,-54.301,16.618,140.0,0.97,weathered remains,VH-B-009,False,
+VH-SP-0054,Chest_01,-231.392,-26.85,18.038,-49.4,0.85,hidden supply chest,VH-B-010,True,food_cloth_rare_metal
+VH-SP-0055,Sack_01,-228.776,-29.58,18.038,-29.4,0.8,abandoned flour sack,VH-B-010,True,food
+VH-SP-0056,Jug_01,-232.871,-27.785,18.038,-49.4,0.8,water jug,VH-B-010,True,water
+VH-SP-0057,Bedroll_01,-229.733,-30.318,18.038,40.6,0.9,hidden survivor bedroll,VH-B-010,False,
+VH-SP-0058,Lantern_01,-231.903,-27.785,18.038,-49.4,0.9,survivor lantern,VH-B-010,False,
+VH-SP-0059,Firewood_01,-232.823,-25.423,17.846,-30.21,0.754,firewood against wall,VH-B-010,False,
+VH-SP-0060,Barrel_Fallen_01,-227.144,-31.0,17.811,-38.41,0.848,fallen cask,VH-B-010,False,
+VH-SP-0061,Wood_Rubble_01,-234.338,-26.556,17.82,-73.51,0.852,weathered remains,VH-B-010,False,
+VH-SP-0062,Chest_01,-216.827,-26.94,17.968,-37.87,0.85,hidden supply chest,VH-B-011,True,food_cloth_rare_metal
+VH-SP-0063,Sack_01,-213.669,-29.126,17.968,-17.87,0.8,abandoned flour sack,VH-B-011,True,food
+VH-SP-0064,Jug_01,-218.107,-28.171,17.968,-37.87,0.8,water jug,VH-B-011,True,water
+VH-SP-0065,Bedroll_01,-214.472,-30.053,17.968,52.13,0.9,hidden survivor bedroll,VH-B-011,False,
+VH-SP-0066,Lantern_01,-217.145,-27.974,17.968,-37.87,0.9,survivor lantern,VH-B-011,False,
+VH-SP-0067,Firewood_01,-218.539,-25.811,17.766,-19.79,1.07,firewood against wall,VH-B-011,False,
+VH-SP-0068,Barrel_Fallen_01,-211.758,-30.207,17.219,-30.78,1.102,fallen cask,VH-B-011,False,
+VH-SP-0069,Wood_Rubble_01,-219.817,-27.246,17.773,-36.61,0.839,weathered remains,VH-B-011,False,
+VH-SP-0070,Crate_01,-200.782,-77.329,16.943,-175.24,0.85,smithing parts,VH-B-012,True,iron_wood
+VH-SP-0071,Firewood_01,-204.972,-77.619,16.943,-175.24,1.0,fuel stock,VH-B-012,True,wood
+VH-SP-0072,Barrel_01,-200.89,-75.184,16.943,-175.24,0.9,water barrel,VH-B-012,True,water
+VH-SP-0073,Firewood_01,-198.588,-76.68,16.237,-161.12,1.127,firewood against wall,VH-B-012,False,
+VH-SP-0074,Barrel_Fallen_01,-207.315,-78.164,16.697,-187.18,1.024,fallen cask,VH-B-012,False,
+VH-SP-0075,Wood_Rubble_01,-198.622,-74.588,16.208,-196.01,0.915,weathered remains,VH-B-012,False,
+VH-SP-0076,Wood_Rubble_01,-178.764,-71.172,15.067,-61.34,0.9,broken furniture,VH-B-013,False,
+VH-SP-0077,Crate_Open_01,-177.923,-68.882,15.067,-96.34,0.87,open supply crate,VH-B-013,True,wood_cloth
+VH-SP-0078,Firewood_01,-178.036,-67.266,14.645,-80.36,0.775,firewood against wall,VH-B-013,False,
+VH-SP-0079,Barrel_Fallen_01,-178.199,-73.022,14.718,-114.06,0.801,fallen cask,VH-B-013,False,
+VH-SP-0080,Wood_Rubble_01,-179.33,-67.03,14.727,-94.36,0.939,weathered remains,VH-B-013,False,
+VH-SP-0081,Stone_Rubble_01,-180.026,-72.636,14.834,-51.34,0.8,masonry debris,VH-B-013,False,
+VH-SP-0082,Chest_01,-179.357,-84.816,15.597,-113.96,0.85,hidden supply chest,VH-B-014,True,food_cloth_rare_metal
+VH-SP-0083,Sack_01,-180.6,-88.092,15.597,-93.96,0.8,abandoned flour sack,VH-B-014,True,food
+VH-SP-0084,Jug_01,-180.728,-83.951,15.597,-113.96,0.8,water jug,VH-B-014,True,water
+VH-SP-0085,Firewood_01,-178.732,-83.051,14.934,-93.05,0.982,firewood against wall,VH-B-014,False,
+VH-SP-0086,Barrel_Fallen_01,-181.139,-90.023,15.246,-124.02,1.011,fallen cask,VH-B-014,False,
+VH-SP-0087,Wood_Rubble_01,-180.284,-82.234,15.019,-120.57,0.944,weathered remains,VH-B-014,False,
+VH-SP-0088,Stone_Rubble_01,-183.309,-88.803,15.365,-68.96,0.8,masonry debris,VH-B-014,False,
+VH-SP-0089,Crate_01,-203.42,-85.921,17.237,-11.31,1.0,storage,VH-B-015,True,wood
+VH-SP-0090,Barrel_01,-199.862,-86.796,17.237,3.69,1.0,storage,VH-B-015,True,water
+VH-SP-0091,Sacks_01,-203.953,-88.588,17.237,18.69,1.0,storage,VH-B-015,True,food
+VH-SP-0092,Chest_01,-200.411,-89.541,17.237,33.69,1.0,storage,VH-B-015,True,food_rare_metal
+VH-SP-0093,Firewood_01,-205.365,-85.858,16.885,-1.77,1.136,firewood against wall,VH-B-015,False,
+VH-SP-0094,Barrel_Fallen_01,-197.748,-86.321,16.361,-5.42,0.868,fallen cask,VH-B-015,False,
+VH-SP-0095,Wood_Rubble_01,-206.048,-88.659,16.999,-11.89,0.891,weathered remains,VH-B-015,False,
+VH-SP-0096,Chest_01,-236.602,-85.98,17.376,131.63,0.85,hidden supply chest,VH-B-016,True,food_cloth_rare_metal
+VH-SP-0097,Sack_01,-239.064,-83.501,17.376,151.63,0.8,abandoned flour sack,VH-B-016,True,food
+VH-SP-0098,Jug_01,-235.252,-85.091,17.376,131.63,0.8,water jug,VH-B-016,True,water
+VH-SP-0099,Firewood_01,-235.257,-87.274,17.136,111.72,0.806,firewood against wall,VH-B-016,False,
+VH-SP-0100,Barrel_Fallen_01,-240.595,-82.217,16.94,140.41,0.855,fallen cask,VH-B-016,False,
+VH-SP-0101,Wood_Rubble_01,-233.876,-86.202,17.047,135.96,1.128,weathered remains,VH-B-016,False,
+VH-SP-0102,Stone_Rubble_01,-238.593,-80.749,16.817,176.63,0.8,masonry debris,VH-B-016,False,
+VH-SP-0103,Wood_Rubble_01,-257.415,-95.044,18.177,199.05,0.9,broken furniture,VH-B-017,False,
+VH-SP-0104,Crate_Open_01,-254.908,-96.479,18.177,164.05,0.87,open supply crate,VH-B-017,True,wood_cloth
+VH-SP-0105,Firewood_01,-252.997,-96.666,17.842,164.25,0.949,firewood against wall,VH-B-017,False,
+VH-SP-0106,Barrel_Fallen_01,-259.688,-95.338,17.966,174.96,0.839,fallen cask,VH-B-017,False,
+VH-SP-0107,Wood_Rubble_01,-252.467,-95.202,17.771,159.16,1.129,weathered remains,VH-B-017,False,
+VH-SP-0108,Stone_Rubble_01,-258.875,-93.281,17.887,209.05,0.8,masonry debris,VH-B-017,False,
+VH-SP-0109,Chest_01,-269.892,-68.896,17.337,0.0,0.85,hidden supply chest,VH-B-018,True,food_cloth_rare_metal
+VH-SP-0110,Sack_01,-266.108,-68.686,17.337,20.0,0.8,abandoned flour sack,VH-B-018,True,food
+VH-SP-0111,Jug_01,-270.144,-70.631,17.337,0.0,0.8,water jug,VH-B-018,True,water
+VH-SP-0112,Firewood_01,-271.91,-69.054,17.018,-22.77,1.112,firewood against wall,VH-B-018,False,
+VH-SP-0113,Barrel_Fallen_01,-263.964,-68.371,16.757,7.23,1.029,fallen cask,VH-B-018,False,
+VH-SP-0114,Wood_Rubble_01,-272.036,-70.946,17.1,-0.11,1.112,weathered remains,VH-B-018,False,
+VH-SP-0115,Stone_Rubble_01,-264.216,-71.051,16.875,45.0,0.8,masonry debris,VH-B-018,False,
+VH-SP-0116,Well_01,-240.0,-73.0,16.452,79.23,1.0,communal abandoned well,,True,water
+VH-SP-0117,Trough_01,-242.0,-76.0,16.605,232.92,1.0,old livestock trough,,True,water
+VH-SP-0118,Bench_01,-238.0,-74.0,16.472,247.22,1.0,abandoned seating,,False,
+VH-SP-0119,Hearth_01,-233.0,-48.0,17.231,174.23,1.0,cold ashes,,False,
+VH-SP-0120,Cart_Broken_01,-187.0,-57.0,15.161,277.93,1.0,abandoned cart,,True,wood_iron
+VH-SP-0121,Wheel_01,-184.0,-59.0,14.956,94.86,1.0,broken wheel,,True,wood
+VH-SP-0122,Lantern_01,-183.0,-41.0,14.947,97.87,1.0,old lantern,,True,iron
+VH-SP-0123,Bench_01,-264.0,-33.0,17.304,9.27,1.0,chapel approach,,False,
+VH-SP-0124,Stone_Rubble_01,-261.0,-46.0,16.875,322.0,1.0,collapsed wall stones,,True,stone
+VH-SP-0125,Sacks_01,-195.0,-33.0,15.871,125.83,1.0,spilled sacks,,True,food
+VH-SP-0126,Barrel_01,-227.0,-75.0,16.618,353.35,1.0,scattered barrel,,True,water
+VH-SP-0127,Fence_01,-265.0,-64.0,16.606,9.93,0.9,broken yard fence,,False,
+VH-SP-0128,Fence_01,-260.0,-62.5,16.546,6.99,0.9,broken yard fence,,False,
+VH-SP-0129,Fence_01,-255.0,-61.0,16.524,24.01,0.9,broken yard fence,,False,
+VH-SP-0130,Fence_01,-206.0,-33.0,16.723,89.3,0.9,broken yard fence,,False,
+VH-SP-0131,Fence_01,-206.0,-40.0,16.622,91.61,0.9,broken yard fence,,False,
+VH-SP-0132,Fence_01,-177.0,-79.0,14.741,122.43,0.9,broken yard fence,,False,
+VH-SP-0133,Fence_01,-179.5,-81.5,14.953,138.76,0.9,broken yard fence,,False,
+VH-SP-0134,Fence_01,-182.0,-84.0,15.165,120.68,0.9,broken yard fence,,False,
+VH-SP-0135,Fence_01,-245.0,-88.0,17.361,193.01,0.9,broken yard fence,,False,
+VH-SP-0136,Fence_01,-251.0,-91.0,17.616,195.47,0.9,broken yard fence,,False,
+VH-SP-0137,Hearth_01,-136.0,3.0,13.629,125.2,1.5,Lumberjack resting place,,False,
+VH-SP-0138,Fallen_Log_01,-133.8,4.7,13.596,173.17,1.3,Lumberjack resting place,,True,wood
+VH-SP-0139,Sack_01,-137.1,1.6,13.634,294.63,1.0,Lumberjack resting place,,True,food
+VH-SP-0140,Crate_Open_01,-134.5,1.3,13.545,71.09,1.0,Lumberjack resting place,,True,wood_cloth
+VH-SP-0141,Jug_01,-137.5,4.3,13.705,45.26,1.0,Lumberjack resting place,,True,water
+VH-SP-0142,Wood_Rubble_01,-132.9,2.3,13.515,90.84,1.0,Lumberjack resting place,,False,
+VH-SP-0143,Hearth_01,-284.0,-93.0,18.16,193.15,1.5,Abandoned camp on western trail,,False,
+VH-SP-0144,Fallen_Log_01,-281.8,-91.3,18.127,10.62,1.3,Abandoned camp on western trail,,True,wood
+VH-SP-0145,Sack_01,-285.1,-94.4,18.146,14.27,1.0,Abandoned camp on western trail,,True,food
+VH-SP-0146,Crate_Open_01,-282.5,-94.7,18.151,73.7,1.0,Abandoned camp on western trail,,True,wood_cloth
+VH-SP-0147,Jug_01,-285.5,-91.7,18.171,142.07,1.0,Abandoned camp on western trail,,True,water
+VH-SP-0148,Wood_Rubble_01,-280.9,-93.7,18.128,57.13,1.0,Abandoned camp on western trail,,False,
+VH-SP-0149,Wildflowers_01,532.08,-474.861,12.051,245.53,1.175,forest scatter,,False,
+VH-SP-0150,Root_Snag_01,224.977,570.162,32.837,42.51,1.141,forest scatter,,False,
+VH-SP-0151,Mushrooms_01,-433.871,-159.445,21.202,74.44,0.82,forest scatter,,False,
+VH-SP-0152,Mushrooms_01,590.986,-412.009,22.412,259.05,0.97,forest scatter,,False,
+VH-SP-0153,Wildflowers_01,215.214,126.739,32.19,244.55,1.067,forest scatter,,False,
+VH-SP-0154,Mushrooms_01,401.197,518.914,32.792,208.86,0.721,forest scatter,,False,
+VH-SP-0155,Moss_Stones_01,474.652,-166.545,20.545,102.73,1.136,forest scatter,,False,
+VH-SP-0156,Mushrooms_01,456.091,545.063,28.537,274.88,1.237,forest scatter,,False,
+VH-SP-0157,Mushrooms_01,310.785,131.297,40.634,105.49,1.198,forest scatter,,False,
+VH-SP-0158,Moss_Stones_01,-515.144,453.048,26.902,298.85,1.039,forest scatter,,False,
+VH-SP-0159,Stump_01,382.564,59.928,36.755,283.9,0.85,forest scatter,,True,wood
+VH-SP-0160,Moss_Stones_01,-174.877,-351.798,38.288,164.75,1.235,forest scatter,,False,
+VH-SP-0161,Fallen_Log_01,782.529,322.912,19.803,345.02,1.028,forest scatter,,True,wood
+VH-SP-0162,Root_Snag_01,671.425,-80.476,28.571,154.69,0.846,forest scatter,,False,
+VH-SP-0163,Mushrooms_01,258.283,-86.837,22.157,358.32,1.006,forest scatter,,False,
+VH-SP-0164,Mushrooms_01,9.57,-352.037,23.869,138.95,1.206,forest scatter,,False,
+VH-SP-0165,Mushrooms_01,517.28,-361.583,15.837,339.71,1.193,forest scatter,,False,
+VH-SP-0166,Mushrooms_01,477.985,603.895,25.777,91.65,0.711,forest scatter,,False,
+VH-SP-0167,Mushrooms_01,31.324,30.383,19.588,48.71,0.914,forest scatter,,False,
+VH-SP-0168,Mushrooms_01,-222.838,-161.117,19.927,160.79,0.778,forest scatter,,False,
+VH-SP-0169,Moss_Stones_01,180.924,615.649,39.483,355.55,1.108,forest scatter,,False,
+VH-SP-0170,Mushrooms_01,188.386,313.236,42.126,272.83,0.89,forest scatter,,False,
+VH-SP-0171,Moss_Stones_01,-617.169,-4.654,29.438,158.59,0.736,forest scatter,,False,
+VH-SP-0172,Mushrooms_01,-554.808,-668.837,25.916,288.62,1.147,forest scatter,,False,
+VH-SP-0173,Moss_Stones_01,155.766,113.765,28.561,67.81,1.256,forest scatter,,False,
+VH-SP-0174,Stump_01,114.312,342.1,48.516,52.95,1.212,forest scatter,,True,wood
+VH-SP-0175,Moss_Stones_01,494.146,-472.875,12.278,75.07,1.101,forest scatter,,False,
+VH-SP-0176,Mushrooms_01,-166.66,495.807,53.0,65.11,0.85,forest scatter,,False,
+VH-SP-0177,Stump_01,350.497,-333.462,8.195,306.53,0.926,forest scatter,,True,wood
+VH-SP-0178,Root_Snag_01,-656.507,76.944,47.801,189.08,0.796,forest scatter,,False,
+VH-SP-0179,Mushrooms_01,-128.174,336.296,29.211,66.59,0.838,forest scatter,,False,
+VH-SP-0180,Moss_Stones_01,712.505,390.419,12.309,325.97,0.702,forest scatter,,False,
+VH-SP-0181,Wildflowers_01,484.29,582.698,26.055,293.01,1.06,forest scatter,,False,
+VH-SP-0182,Mushrooms_01,669.738,-5.13,33.537,307.66,1.172,forest scatter,,False,
+VH-SP-0183,Stump_01,-833.038,87.076,53.568,235.33,1.053,forest scatter,,True,wood
+VH-SP-0184,Wildflowers_01,149.795,409.368,58.767,139.71,1.074,forest scatter,,False,
+VH-SP-0185,Fallen_Log_01,380.528,-163.547,14.082,226.95,0.863,forest scatter,,True,wood
+VH-SP-0186,Wildflowers_01,-510.686,261.327,25.798,316.2,0.743,forest scatter,,False,
+VH-SP-0187,Moss_Stones_01,344.189,-303.421,6.546,65.85,0.73,forest scatter,,False,
+VH-SP-0188,Mushrooms_01,49.398,82.301,19.356,146.4,0.773,forest scatter,,False,
+VH-SP-0189,Mushrooms_01,-50.294,409.354,44.034,283.51,1.201,forest scatter,,False,
+VH-SP-0190,Stump_01,154.058,368.44,51.524,227.64,0.793,forest scatter,,True,wood
+VH-SP-0191,Wildflowers_01,-36.58,286.438,25.225,251.58,0.9,forest scatter,,False,
+VH-SP-0192,Wildflowers_01,102.212,-292.035,12.038,160.23,1.213,forest scatter,,False,
+VH-SP-0193,Mushrooms_01,-34.119,-358.216,29.6,130.73,0.79,forest scatter,,False,
+VH-SP-0194,Root_Snag_01,-835.917,21.549,43.214,55.09,1.091,forest scatter,,False,
+VH-SP-0195,Mushrooms_01,847.03,398.751,3.891,200.1,1.223,forest scatter,,False,
+VH-SP-0196,Wildflowers_01,38.926,-118.037,9.986,281.55,0.714,forest scatter,,False,
+VH-SP-0197,Wildflowers_01,365.329,59.039,37.167,229.06,1.201,forest scatter,,False,
+VH-SP-0198,Mushrooms_01,92.662,449.945,67.543,90.1,1.182,forest scatter,,False,
+VH-SP-0199,Fallen_Log_01,-459.532,167.39,25.635,17.58,1.258,forest scatter,,True,wood
+VH-SP-0200,Wildflowers_01,174.115,-235.959,7.435,356.67,0.993,forest scatter,,False,
+VH-SP-0201,Mushrooms_01,812.865,-435.331,20.877,173.12,0.986,forest scatter,,False,
+VH-SP-0202,Mushrooms_01,116.089,-726.493,5.125,219.7,1.2,forest scatter,,False,
+VH-SP-0203,Wildflowers_01,72.634,564.494,83.957,103.28,0.858,forest scatter,,False,
+VH-SP-0204,Moss_Stones_01,-701.148,8.636,37.377,262.13,0.888,forest scatter,,False,
+VH-SP-0205,Moss_Stones_01,282.499,94.824,36.016,171.58,1.035,forest scatter,,False,
+VH-SP-0206,Mushrooms_01,-198.351,-646.061,22.559,296.37,1.132,forest scatter,,False,
+VH-SP-0207,Root_Snag_01,-82.255,-477.919,33.349,84.36,1.009,forest scatter,,False,
+VH-SP-0208,Stump_01,393.025,-18.874,29.646,205.24,1.233,forest scatter,,True,wood
+VH-SP-0209,Mushrooms_01,-1019.069,170.737,30.796,124.65,1.243,forest scatter,,False,
+VH-SP-0210,Root_Snag_01,102.694,625.473,72.435,311.73,0.732,forest scatter,,False,
+VH-SP-0211,Wildflowers_01,-495.607,147.051,29.307,305.46,1.044,forest scatter,,False,
+VH-SP-0212,Moss_Stones_01,27.47,465.95,69.092,24.5,0.741,forest scatter,,False,
+VH-SP-0213,Wildflowers_01,-440.967,0.074,24.585,33.46,0.954,forest scatter,,False,
+VH-SP-0214,Mushrooms_01,-839.597,195.387,55.418,351.16,0.762,forest scatter,,False,
+VH-SP-0215,Mushrooms_01,525.149,385.164,34.123,99.75,0.994,forest scatter,,False,
+VH-SP-0216,Fallen_Log_01,328.38,-469.063,4.463,219.11,0.939,forest scatter,,True,wood
+VH-SP-0217,Mushrooms_01,-317.233,276.528,29.889,194.08,0.803,forest scatter,,False,
+VH-SP-0218,Root_Snag_01,-191.934,414.024,41.215,255.56,1.119,forest scatter,,False,
+VH-SP-0219,Mushrooms_01,232.291,372.777,42.799,189.25,0.73,forest scatter,,False,
+VH-SP-0220,Fallen_Log_01,-805.225,337.424,31.288,151.95,0.861,forest scatter,,True,wood
+VH-SP-0221,Wildflowers_01,-352.637,-215.809,22.442,137.48,0.703,forest scatter,,False,
+VH-SP-0222,Mushrooms_01,579.967,20.605,38.338,227.87,0.834,forest scatter,,False,
+VH-SP-0223,Wildflowers_01,-528.624,-637.682,32.2,44.89,0.827,forest scatter,,False,
+VH-SP-0224,Wildflowers_01,637.083,-138.191,28.004,169.27,1.172,forest scatter,,False,
+VH-SP-0225,Fallen_Log_01,-590.463,354.919,28.836,215.02,0.829,forest scatter,,True,wood
+VH-SP-0226,Moss_Stones_01,-744.883,-37.894,30.37,181.34,0.812,forest scatter,,False,
+VH-SP-0227,Wildflowers_01,-56.422,159.623,18.181,245.44,1.198,forest scatter,,False,
+VH-SP-0228,Wildflowers_01,539.488,635.098,22.342,25.37,1.228,forest scatter,,False,
+VH-SP-0229,Moss_Stones_01,-344.709,-72.0,19.029,184.64,1.253,forest scatter,,False,
+VH-SP-0230,Mushrooms_01,-80.942,249.792,24.287,5.3,0.877,forest scatter,,False,
+VH-SP-0231,Mushrooms_01,933.082,140.025,4.201,97.64,0.89,forest scatter,,False,
+VH-SP-0232,Fallen_Log_01,646.968,-303.271,47.393,270.23,1.089,forest scatter,,True,wood
+VH-SP-0233,Stump_01,595.543,-263.311,45.014,0.31,1.172,forest scatter,,True,wood
+VH-SP-0234,Wildflowers_01,-174.578,220.561,19.177,251.87,1.181,forest scatter,,False,
+VH-SP-0235,Mushrooms_01,-182.06,-183.709,19.144,98.5,1.159,forest scatter,,False,
+VH-SP-0236,Mushrooms_01,109.087,371.946,53.396,283.51,0.804,forest scatter,,False,
+VH-SP-0237,Root_Snag_01,590.452,-315.377,34.586,62.89,0.723,forest scatter,,False,
+VH-SP-0238,Mushrooms_01,29.784,-724.729,5.303,180.69,1.232,forest scatter,,False,
+VH-SP-0239,Root_Snag_01,-54.207,-385.61,32.412,311.49,1.283,forest scatter,,False,
+VH-SP-0240,Wildflowers_01,-30.45,-424.135,18.828,105.26,0.835,forest scatter,,False,
+VH-SP-0241,Wildflowers_01,127.827,636.935,60.739,78.82,1.18,forest scatter,,False,
+VH-SP-0242,Mushrooms_01,61.308,-36.989,18.094,54.37,0.968,forest scatter,,False,
+VH-SP-0243,Root_Snag_01,-746.906,151.661,59.299,59.24,0.822,forest scatter,,False,
+VH-SP-0244,Wildflowers_01,206.393,-636.443,3.895,314.71,1.068,forest scatter,,False,
+VH-SP-0245,Wildflowers_01,507.659,-392.643,13.6,216.36,0.995,forest scatter,,False,
+VH-SP-0246,Mushrooms_01,72.983,-217.113,12.452,50.76,1.062,forest scatter,,False,
+VH-SP-0247,Stump_01,-376.327,-602.487,27.234,41.88,0.937,forest scatter,,True,wood
+VH-SP-0248,Fallen_Log_01,-1036.051,197.194,24.324,343.68,0.983,forest scatter,,True,wood
+VH-SP-0249,Wildflowers_01,183.238,-131.177,12.741,216.19,0.892,forest scatter,,False,
+VH-SP-0250,Mushrooms_01,-674.608,416.734,36.099,97.55,1.266,forest scatter,,False,
+VH-SP-0251,Fallen_Log_01,-329.723,-522.856,43.554,299.35,0.944,forest scatter,,True,wood
+VH-SP-0252,Wildflowers_01,411.64,-116.806,20.637,282.35,0.985,forest scatter,,False,
+VH-SP-0253,Mushrooms_01,344.642,-306.727,6.662,162.24,0.86,forest scatter,,False,
+VH-SP-0254,Fallen_Log_01,291.949,222.015,41.811,294.07,1.099,forest scatter,,True,wood
+VH-SP-0255,Wildflowers_01,-776.172,-476.722,10.239,233.26,0.706,forest scatter,,False,
+VH-SP-0256,Wildflowers_01,-384.978,-345.415,33.046,297.05,1.246,forest scatter,,False,
+VH-SP-0257,Stump_01,57.089,163.71,26.36,17.6,1.023,forest scatter,,True,wood
+VH-SP-0258,Mushrooms_01,16.269,176.619,24.481,349.04,1.281,forest scatter,,False,
+VH-SP-0259,Wildflowers_01,847.987,-366.319,16.478,248.04,1.299,forest scatter,,False,
+VH-SP-0260,Wildflowers_01,-600.809,-507.957,25.558,154.73,0.768,forest scatter,,False,
+VH-SP-0261,Mushrooms_01,98.55,-80.598,15.432,323.79,0.775,forest scatter,,False,
+VH-SP-0262,Wildflowers_01,-530.378,586.863,33.779,55.26,0.874,forest scatter,,False,
+VH-SP-0263,Mushrooms_01,-560.757,-457.086,35.404,178.09,1.138,forest scatter,,False,
+VH-SP-0264,Mushrooms_01,-335.397,-606.153,22.422,26.78,0.966,forest scatter,,False,
+VH-SP-0265,Wildflowers_01,62.82,-108.011,10.212,95.21,1.179,forest scatter,,False,
+VH-SP-0266,Mushrooms_01,771.498,309.564,23.954,3.31,0.982,forest scatter,,False,
+VH-SP-0267,Root_Snag_01,-347.328,498.456,26.487,265.97,1.001,forest scatter,,False,
+VH-SP-0268,Mushrooms_01,589.703,539.953,19.621,97.3,1.061,forest scatter,,False,
+VH-SP-0269,Mushrooms_01,714.149,-46.957,32.849,185.41,0.736,forest scatter,,False,
+VH-SP-0270,Fallen_Log_01,95.857,629.549,72.623,204.56,1.291,forest scatter,,True,wood
+VH-SP-0271,Moss_Stones_01,-795.414,51.972,50.99,179.95,0.933,forest scatter,,False,
+VH-SP-0272,Moss_Stones_01,33.538,-112.605,10.29,287.85,1.016,forest scatter,,False,
+VH-SP-0273,Mushrooms_01,53.97,214.512,28.52,233.42,0.912,forest scatter,,False,
+VH-SP-0274,Root_Snag_01,-162.912,375.876,35.293,212.29,1.134,forest scatter,,False,
+VH-SP-0275,Moss_Stones_01,371.31,-116.123,17.552,216.87,0.869,forest scatter,,False,
+VH-SP-0276,Wildflowers_01,-991.205,128.924,51.61,86.58,1.28,forest scatter,,False,
+VH-SP-0277,Fallen_Log_01,-598.279,210.066,31.624,323.81,0.709,forest scatter,,True,wood
+VH-SP-0278,Wildflowers_01,-786.25,-469.305,12.108,212.02,1.029,forest scatter,,False,
+VH-SP-0279,Mushrooms_01,440.678,-345.343,13.725,214.48,1.192,forest scatter,,False,
+VH-SP-0280,Mushrooms_01,227.605,295.751,41.984,293.65,0.871,forest scatter,,False,
+VH-SP-0281,Mushrooms_01,519.318,476.965,29.573,49.75,0.739,forest scatter,,False,
+VH-SP-0282,Mushrooms_01,-702.326,87.338,54.862,28.07,1.055,forest scatter,,False,
+VH-SP-0283,Wildflowers_01,-367.442,-28.154,19.328,139.46,0.827,forest scatter,,False,
+VH-SP-0284,Wildflowers_01,-343.778,-630.53,18.839,3.76,0.705,forest scatter,,False,
+VH-SP-0285,Mushrooms_01,19.999,710.347,18.725,19.25,0.779,forest scatter,,False,
+VH-SP-0286,Mushrooms_01,-525.146,-412.626,34.415,242.26,1.186,forest scatter,,False,
+VH-SP-0287,Moss_Stones_01,238.784,66.39,31.099,211.65,1.268,forest scatter,,False,
+VH-SP-0288,Wildflowers_01,726.191,384.57,11.204,199.32,0.86,forest scatter,,False,
+VH-SP-0289,Root_Snag_01,-453.57,151.64,25.807,187.54,0.861,forest scatter,,False,
+VH-SP-0290,Wildflowers_01,696.514,-278.796,57.346,224.81,1.183,forest scatter,,False,
+VH-SP-0291,Stump_01,-256.302,-427.674,53.183,247.86,1.026,forest scatter,,True,wood
+VH-SP-0292,Stump_01,185.544,-262.37,8.234,10.12,0.866,forest scatter,,True,wood
+VH-SP-0293,Wildflowers_01,581.009,-79.66,26.728,339.46,1.084,forest scatter,,False,
+VH-SP-0294,Mushrooms_01,-586.755,-610.668,13.52,7.99,1.092,forest scatter,,False,
+VH-SP-0295,Wildflowers_01,110.717,-111.656,10.857,206.9,1.213,forest scatter,,False,
+VH-SP-0296,Root_Snag_01,26.702,-219.421,14.685,355.03,1.018,forest scatter,,False,
+VH-SP-0297,Mushrooms_01,-870.993,66.544,49.25,62.45,1.036,forest scatter,,False,
+VH-SP-0298,Wildflowers_01,-447.581,652.575,26.061,233.21,1.288,forest scatter,,False,
+VH-SP-0299,Fallen_Log_01,415.484,167.04,34.594,246.54,1.251,forest scatter,,True,wood
+VH-SP-0300,Wildflowers_01,-441.17,73.112,29.194,92.14,0.864,forest scatter,,False,
+VH-SP-0301,Wildflowers_01,-870.661,140.217,55.684,177.42,0.718,forest scatter,,False,
+VH-SP-0302,Stump_01,263.67,258.202,42.885,333.98,1.273,forest scatter,,True,wood
+VH-SP-0303,Moss_Stones_01,244.006,-279.74,7.486,246.64,1.117,forest scatter,,False,
+VH-SP-0304,Stump_01,-623.484,-540.608,10.805,346.39,0.998,forest scatter,,True,wood
+VH-SP-0305,Root_Snag_01,589.384,-116.496,27.309,350.14,1.055,forest scatter,,False,
+VH-SP-0306,Moss_Stones_01,225.378,-385.454,7.334,286.17,1.248,forest scatter,,False,
+VH-SP-0307,Moss_Stones_01,-222.193,-150.932,18.89,31.8,1.264,forest scatter,,False,
+VH-SP-0308,Mushrooms_01,363.487,-13.795,28.883,26.46,0.905,forest scatter,,False,
+VH-SP-0309,Wildflowers_01,499.224,626.35,24.126,256.92,1.102,forest scatter,,False,
+VH-SP-0310,Wildflowers_01,704.384,-271.237,55.858,161.44,0.839,forest scatter,,False,
+VH-SP-0311,Stump_01,604.695,-153.447,30.246,30.8,0.724,forest scatter,,True,wood
+VH-SP-0312,Mushrooms_01,347.427,-376.601,7.0,65.28,1.125,forest scatter,,False,
+VH-SP-0313,Mushrooms_01,628.573,-31.36,30.122,138.82,0.716,forest scatter,,False,
+VH-SP-0314,Fallen_Log_01,-121.126,209.291,19.675,253.8,1.095,forest scatter,,True,wood
+VH-SP-0315,Fallen_Log_01,368.846,312.3,37.75,181.62,1.19,forest scatter,,True,wood
+VH-SP-0316,Fallen_Log_01,118.408,-672.051,11.53,233.63,0.923,forest scatter,,True,wood
+VH-SP-0317,Wildflowers_01,796.482,278.073,24.225,179.16,1.185,forest scatter,,False,
+VH-SP-0318,Fallen_Log_01,516.251,-345.366,20.38,292.36,0.971,forest scatter,,True,wood
+VH-SP-0319,Moss_Stones_01,-54.092,-662.98,9.431,182.06,1.07,forest scatter,,False,
+VH-SP-0320,Mushrooms_01,155.877,-76.24,14.751,306.62,0.973,forest scatter,,False,
+VH-SP-0321,Root_Snag_01,255.248,100.852,33.444,311.07,0.749,forest scatter,,False,
+VH-SP-0322,Moss_Stones_01,-389.166,594.073,32.319,276.15,0.929,forest scatter,,False,
+VH-SP-0323,Fallen_Log_01,470.108,-254.668,12.696,105.61,1.288,forest scatter,,True,wood
+VH-SP-0324,Wildflowers_01,-710.42,-226.461,21.389,209.39,0.832,forest scatter,,False,
+VH-SP-0325,Mushrooms_01,112.005,-694.383,8.929,138.97,0.98,forest scatter,,False,
+VH-SP-0326,Wildflowers_01,747.967,-387.055,51.586,287.58,1.084,forest scatter,,False,
+VH-SP-0327,Mushrooms_01,100.212,330.174,45.762,308.77,1.298,forest scatter,,False,
+VH-SP-0328,Mushrooms_01,-362.111,255.951,23.135,171.06,1.094,forest scatter,,False,
+VH-SP-0329,Mushrooms_01,741.434,-91.407,31.887,76.32,1.057,forest scatter,,False,
+VH-SP-0330,Wildflowers_01,624.678,413.334,23.543,165.85,0.763,forest scatter,,False,
+VH-SP-0331,Mushrooms_01,-790.594,168.315,58.024,162.61,0.898,forest scatter,,False,
+VH-SP-0332,Wildflowers_01,-112.79,-213.964,19.981,281.92,0.928,forest scatter,,False,
+VH-SP-0333,Moss_Stones_01,900.025,-268.612,31.045,88.29,0.714,forest scatter,,False,
+VH-SP-0334,Moss_Stones_01,-51.912,522.254,68.85,171.38,1.144,forest scatter,,False,
+VH-SP-0335,Mushrooms_01,420.544,-400.838,14.907,314.69,0.777,forest scatter,,False,
+VH-SP-0336,Mushrooms_01,-264.378,281.501,32.392,221.33,1.097,forest scatter,,False,
+VH-SP-0337,Wildflowers_01,348.074,-124.223,15.47,73.98,0.809,forest scatter,,False,
+VH-SP-0338,Wildflowers_01,-463.707,402.063,25.722,214.8,0.829,forest scatter,,False,
+VH-SP-0339,Moss_Stones_01,3.238,408.625,49.225,99.16,0.878,forest scatter,,False,
+VH-SP-0340,Mushrooms_01,56.899,285.858,37.814,313.81,0.971,forest scatter,,False,
+VH-SP-0341,Wildflowers_01,764.91,254.166,28.56,296.25,0.828,forest scatter,,False,
+VH-SP-0342,Mushrooms_01,661.328,-340.981,38.376,285.7,1.263,forest scatter,,False,
+VH-SP-0343,Moss_Stones_01,456.007,-280.957,14.799,86.0,0.78,forest scatter,,False,
+VH-SP-0344,Wildflowers_01,509.07,574.879,26.879,75.49,0.836,forest scatter,,False,
+VH-SP-0345,Moss_Stones_01,-105.876,-646.25,13.189,353.48,0.882,forest scatter,,False,
+VH-SP-0346,Wildflowers_01,899.934,46.456,19.257,38.66,0.801,forest scatter,,False,
+VH-SP-0347,Wildflowers_01,-553.95,-533.282,31.114,260.45,0.796,forest scatter,,False,
+VH-SP-0348,Root_Snag_01,-948.71,5.672,29.746,349.31,1.214,forest scatter,,False,
+VH-SP-0349,Fallen_Log_01,-133.832,309.453,26.082,214.56,0.973,forest scatter,,True,wood
+VH-SP-0350,Wildflowers_01,53.264,220.014,28.996,149.7,1.197,forest scatter,,False,
+VH-SP-0351,Mushrooms_01,648.786,29.669,34.668,244.94,0.752,forest scatter,,False,
+VH-SP-0352,Root_Snag_01,-228.567,-93.927,17.561,358.72,1.141,forest scatter,,False,
+VH-SP-0353,Wildflowers_01,902.219,116.7,11.799,135.83,1.25,forest scatter,,False,
+VH-SP-0354,Wildflowers_01,-229.66,300.6,29.097,294.83,1.15,forest scatter,,False,
+VH-SP-0355,Wildflowers_01,32.632,-137.573,8.736,135.39,0.85,forest scatter,,False,
+VH-SP-0356,Wildflowers_01,-546.608,616.695,28.34,125.39,0.733,forest scatter,,False,
+VH-SP-0357,Fallen_Log_01,581.592,371.649,31.365,347.26,0.904,forest scatter,,True,wood
+VH-SP-0358,Wildflowers_01,521.234,667.884,19.241,332.2,0.776,forest scatter,,False,
+VH-SP-0359,Mushrooms_01,322.101,61.403,39.425,266.64,0.752,forest scatter,,False,
+VH-SP-0360,Mushrooms_01,433.555,509.604,37.853,345.05,0.816,forest scatter,,False,
+VH-SP-0361,Moss_Stones_01,315.481,-512.075,4.55,100.76,1.093,forest scatter,,False,
+VH-SP-0362,Mushrooms_01,730.401,45.241,27.116,54.81,1.121,forest scatter,,False,
+VH-SP-0363,Mushrooms_01,-49.682,278.442,23.796,236.72,0.805,forest scatter,,False,
+VH-SP-0364,Fallen_Log_01,-556.779,-561.512,26.907,106.8,1.265,forest scatter,,True,wood
+VH-SP-0365,Mushrooms_01,-665.649,312.689,34.323,70.2,0.831,forest scatter,,False,
+VH-SP-0366,Mushrooms_01,-823.127,237.809,52.223,234.24,0.719,forest scatter,,False,
+VH-SP-0367,Stump_01,-228.461,-544.874,40.604,294.63,1.107,forest scatter,,True,wood
+VH-SP-0368,Mushrooms_01,-268.81,555.411,34.796,309.11,1.09,forest scatter,,False,
+VH-SP-0369,Stump_01,78.145,-296.069,14.069,341.3,0.931,forest scatter,,True,wood
+VH-SP-0370,Moss_Stones_01,-461.918,-455.296,38.231,295.06,0.978,forest scatter,,False,
+VH-SP-0371,Wildflowers_01,829.684,296.157,18.89,245.32,1.017,forest scatter,,False,
+VH-SP-0372,Wildflowers_01,-340.258,241.557,22.133,170.42,0.948,forest scatter,,False,
+VH-SP-0373,Fallen_Log_01,715.534,367.585,16.605,133.39,1.201,forest scatter,,True,wood
+VH-SP-0374,Wildflowers_01,894.388,248.184,5.008,235.44,0.703,forest scatter,,False,
+VH-SP-0375,Wildflowers_01,29.615,-476.048,18.168,144.79,0.899,forest scatter,,False,
+VH-SP-0376,Mushrooms_01,606.674,133.938,36.471,69.79,0.859,forest scatter,,False,
+VH-SP-0377,Moss_Stones_01,-43.751,-27.666,16.453,216.94,1.123,forest scatter,,False,
+VH-SP-0378,Wildflowers_01,-277.133,533.034,36.553,49.32,0.715,forest scatter,,False,
+VH-SP-0379,Mushrooms_01,362.793,-52.6,24.248,156.48,1.221,forest scatter,,False,
+VH-SP-0380,Wildflowers_01,-457.825,575.815,35.122,219.36,1.121,forest scatter,,False,
+VH-SP-0381,Fallen_Log_01,-589.517,262.694,39.64,302.42,0.853,forest scatter,,True,wood
+VH-SP-0382,Fallen_Log_01,-404.521,-531.566,39.638,4.65,1.227,forest scatter,,True,wood
+VH-SP-0383,Wildflowers_01,466.683,563.633,26.768,148.92,0.729,forest scatter,,False,
+VH-SP-0384,Wildflowers_01,-292.784,-625.399,18.111,75.3,1.24,forest scatter,,False,
+VH-SP-0385,Mushrooms_01,-94.219,-106.893,11.643,342.27,0.958,forest scatter,,False,
+VH-SP-0386,Wildflowers_01,569.391,-96.352,26.499,345.35,1.256,forest scatter,,False,
+VH-SP-0387,Root_Snag_01,67.749,-753.19,5.034,145.26,1.007,forest scatter,,False,
+VH-SP-0388,Moss_Stones_01,736.748,327.917,24.269,156.91,1.104,forest scatter,,False,
+VH-SP-0389,Mushrooms_01,-941.561,-9.212,26.433,236.52,0.984,forest scatter,,False,
+VH-SP-0390,Wildflowers_01,220.356,545.391,36.109,203.63,1.02,forest scatter,,False,
+VH-SP-0391,Mushrooms_01,-37.345,281.462,25.119,203.84,0.954,forest scatter,,False,
+VH-SP-0392,Fallen_Log_01,-680.4,-38.584,26.366,11.03,1.24,forest scatter,,True,wood
+VH-SP-0393,Mushrooms_01,-16.468,473.797,66.482,301.45,1.268,forest scatter,,False,
+VH-SP-0394,Root_Snag_01,-977.445,42.436,38.393,307.74,0.861,forest scatter,,False,
+VH-SP-0395,Wildflowers_01,-497.391,-492.44,38.092,37.49,1.263,forest scatter,,False,
+VH-SP-0396,Mushrooms_01,713.813,-196.629,38.363,154.99,0.771,forest scatter,,False,
+VH-SP-0397,Wildflowers_01,538.192,-444.389,13.827,48.86,1.047,forest scatter,,False,
+VH-SP-0398,Mushrooms_01,583.488,-123.718,27.829,8.49,1.183,forest scatter,,False,
+VH-SP-0399,Wildflowers_01,-712.328,-232.638,21.377,139.83,1.077,forest scatter,,False,
+VH-SP-0400,Mushrooms_01,-1061.667,186.799,25.045,35.92,1.086,forest scatter,,False,
+VH-SP-0401,Mushrooms_01,-608.944,-124.864,21.191,291.36,0.907,forest scatter,,False,
+VH-SP-0402,Wildflowers_01,-855.044,85.501,52.496,149.6,1.136,forest scatter,,False,
+VH-SP-0403,Moss_Stones_01,-507.178,-457.13,37.141,247.91,0.815,forest scatter,,False,
+VH-SP-0404,Stump_01,572.81,617.09,22.314,238.22,1.004,forest scatter,,True,wood
+VH-SP-0405,Mushrooms_01,979.999,-31.673,5.853,185.86,0.884,forest scatter,,False,
+VH-SP-0406,Root_Snag_01,-406.677,-445.27,41.908,181.15,0.703,forest scatter,,False,
+VH-SP-0407,Wildflowers_01,258.425,-123.144,15.434,337.2,1.249,forest scatter,,False,
+VH-SP-0408,Wildflowers_01,408.217,474.008,38.675,261.41,1.241,forest scatter,,False,
+VH-SP-0409,Root_Snag_01,-44.673,208.887,21.887,317.85,1.21,forest scatter,,False,
+VH-SP-0410,Wildflowers_01,300.971,-133.302,12.687,221.18,0.785,forest scatter,,False,
+VH-SP-0411,Wildflowers_01,-560.662,470.002,29.386,65.37,0.775,forest scatter,,False,
+VH-SP-0412,Moss_Stones_01,435.69,-172.94,14.359,129.69,0.702,forest scatter,,False,
+VH-SP-0413,Mushrooms_01,469.829,326.948,30.57,205.03,0.778,forest scatter,,False,
+VH-SP-0414,Wildflowers_01,317.763,462.92,32.527,259.13,0.98,forest scatter,,False,
+VH-SP-0415,Moss_Stones_01,-65.249,410.353,43.751,338.0,0.863,forest scatter,,False,
+VH-SP-0416,Wildflowers_01,-525.133,-201.412,22.322,152.67,1.209,forest scatter,,False,
+VH-SP-0417,Root_Snag_01,676.511,-254.418,55.102,65.6,0.994,forest scatter,,False,
+VH-SP-0418,Wildflowers_01,-687.44,-337.47,21.366,248.24,1.187,forest scatter,,False,
+VH-SP-0419,Wildflowers_01,844.791,57.026,26.467,159.32,1.048,forest scatter,,False,
+VH-SP-0420,Stump_01,-691.869,136.368,59.951,185.32,1.134,forest scatter,,True,wood
+VH-SP-0421,Wildflowers_01,195.228,253.678,39.843,29.0,0.962,forest scatter,,False,
+VH-SP-0422,Fallen_Log_01,-98.533,-249.352,25.081,105.17,1.245,forest scatter,,True,wood
+VH-SP-0423,Wildflowers_01,223.244,-27.144,24.264,11.61,1.113,forest scatter,,False,
+VH-SP-0424,Wildflowers_01,-107.521,-683.043,6.513,228.79,0.871,forest scatter,,False,
+VH-SP-0425,Fallen_Log_01,-364.416,475.685,26.46,289.99,1.284,forest scatter,,True,wood
+VH-SP-0426,Wildflowers_01,450.383,-224.026,11.136,59.66,1.295,forest scatter,,False,
+VH-SP-0427,Root_Snag_01,-273.192,-556.159,39.587,259.57,0.814,forest scatter,,False,
+VH-SP-0428,Mushrooms_01,-3.74,390.936,44.692,313.84,0.835,forest scatter,,False,
+VH-SP-0429,Mushrooms_01,540.093,-78.797,25.192,220.06,0.932,forest scatter,,False,
+VH-SP-0430,Wildflowers_01,-225.581,-575.942,35.502,308.82,0.837,forest scatter,,False,
+VH-SP-0431,Mushrooms_01,-301.413,343.541,29.869,207.68,1.034,forest scatter,,False,
+VH-SP-0432,Wildflowers_01,606.042,-200.897,35.098,155.35,1.126,forest scatter,,False,
+VH-SP-0433,Wildflowers_01,501.836,-547.312,8.296,335.12,0.867,forest scatter,,False,
+VH-SP-0434,Wildflowers_01,188.169,-351.427,9.882,252.96,0.981,forest scatter,,False,
+VH-SP-0435,Wildflowers_01,412.122,-250.833,10.421,226.35,0.97,forest scatter,,False,
+VH-SP-0436,Fallen_Log_01,-567.902,-63.543,21.383,162.01,1.045,forest scatter,,True,wood
+VH-SP-0437,Stump_01,-198.231,-149.914,18.39,190.79,0.862,forest scatter,,True,wood
+VH-SP-0438,Wildflowers_01,534.567,-452.19,13.22,260.28,1.229,forest scatter,,False,
+VH-SP-0439,Moss_Stones_01,382.535,-270.977,7.676,120.64,1.01,forest scatter,,False,
+VH-SP-0440,Stump_01,-436.409,-72.725,20.655,45.52,0.763,forest scatter,,True,wood
+VH-SP-0441,Wildflowers_01,-576.05,-194.788,21.922,344.08,0.798,forest scatter,,False,
+VH-SP-0442,Stump_01,741.956,-180.482,34.772,343.3,1.201,forest scatter,,True,wood
+VH-SP-0443,Moss_Stones_01,-35.819,-398.731,24.102,232.57,0.88,forest scatter,,False,
+VH-SP-0444,Moss_Stones_01,29.37,-610.584,24.138,297.15,1.005,forest scatter,,False,
+VH-SP-0445,Wildflowers_01,-542.863,506.011,31.393,289.21,0.735,forest scatter,,False,
+VH-SP-0446,Root_Snag_01,-326.556,-301.243,32.202,177.33,0.893,forest scatter,,False,
+VH-SP-0447,Moss_Stones_01,-425.801,-361.253,32.748,252.82,0.874,forest scatter,,False,
+VH-SP-0448,Wildflowers_01,-12.997,-589.795,26.705,353.18,1.153,forest scatter,,False,
+VH-SP-0449,Moss_Stones_01,669.101,75.663,32.025,292.66,1.22,forest scatter,,False,
+VH-SP-0450,Wildflowers_01,103.345,646.421,65.234,316.6,0.904,forest scatter,,False,
+VH-SP-0451,Mushrooms_01,-248.188,331.026,30.952,231.81,1.098,forest scatter,,False,
+VH-SP-0452,Wildflowers_01,23.028,-162.861,11.116,231.19,0.97,forest scatter,,False,
+VH-SP-0453,Mushrooms_01,-259.366,-334.62,40.931,79.55,0.846,forest scatter,,False,
+VH-SP-0454,Wildflowers_01,119.339,187.905,37.874,239.12,0.993,forest scatter,,False,
+VH-SP-0455,Root_Snag_01,-323.701,-427.54,48.025,177.12,0.9,forest scatter,,False,
+VH-SP-0456,Moss_Stones_01,664.538,-374.747,36.732,215.85,1.015,forest scatter,,False,
+VH-SP-0457,Wildflowers_01,511.902,-448.589,12.956,57.24,0.817,forest scatter,,False,
+VH-SP-0458,Root_Snag_01,-170.098,-157.482,16.898,333.8,0.757,forest scatter,,False,
+VH-SP-0459,Fallen_Log_01,-36.133,575.026,67.036,285.66,0.984,forest scatter,,True,wood
+VH-SP-0460,Moss_Stones_01,-293.156,-482.526,46.112,242.75,1.181,forest scatter,,False,
+VH-SP-0461,Mushrooms_01,737.577,-206.382,39.206,238.74,1.234,forest scatter,,False,
+VH-SP-0462,Wildflowers_01,-734.794,-19.308,33.833,275.48,0.754,forest scatter,,False,
+VH-SP-0463,Mushrooms_01,425.033,-203.899,10.378,63.34,1.09,forest scatter,,False,
+VH-SP-0464,Wildflowers_01,661.588,-171.18,32.892,85.03,1.107,forest scatter,,False,
+VH-SP-0465,Moss_Stones_01,350.772,-176.323,11.359,146.08,1.181,forest scatter,,False,
+VH-SP-0466,Mushrooms_01,582.994,676.644,14.598,118.1,1.127,forest scatter,,False,
+VH-SP-0467,Moss_Stones_01,-326.613,-617.513,19.21,330.03,0.702,forest scatter,,False,
+VH-SP-0468,Wildflowers_01,-232.681,-220.341,24.586,241.53,1.183,forest scatter,,False,
+VH-SP-0469,Mushrooms_01,24.594,-409.375,17.749,130.83,0.864,forest scatter,,False,
+VH-SP-0470,Moss_Stones_01,181.231,162.048,34.734,268.46,1.065,forest scatter,,False,
+VH-SP-0471,Mushrooms_01,101.874,458.351,69.637,244.36,1.246,forest scatter,,False,
+VH-SP-0472,Fallen_Log_01,-91.282,-660.645,8.886,290.26,1.24,forest scatter,,True,wood
+VH-SP-0473,Mushrooms_01,494.321,-336.712,16.225,210.45,1.251,forest scatter,,False,
+VH-SP-0474,Wildflowers_01,570.135,557.405,22.609,231.03,1.134,forest scatter,,False,
+VH-SP-0475,Fallen_Log_01,711.424,-167.542,32.104,33.33,1.055,forest scatter,,True,wood
+VH-SP-0476,Wildflowers_01,-346.302,234.344,21.456,234.19,1.121,forest scatter,,False,
+VH-SP-0477,Root_Snag_01,24.055,238.069,28.695,47.25,0.724,forest scatter,,False,
+VH-SP-0478,Stump_01,398.826,26.668,32.974,248.68,1.179,forest scatter,,True,wood
+VH-SP-0479,Mushrooms_01,236.436,-47.358,26.816,94.01,0.865,forest scatter,,False,
+VH-SP-0480,Mushrooms_01,-18.821,591.557,69.33,235.88,1.028,forest scatter,,False,
+VH-SP-0481,Mushrooms_01,39.748,82.622,19.078,298.86,1.22,forest scatter,,False,
+VH-SP-0482,Wildflowers_01,-257.152,192.885,19.218,87.65,0.782,forest scatter,,False,
+VH-SP-0483,Mushrooms_01,-439.74,230.392,26.22,62.74,0.718,forest scatter,,False,
+VH-SP-0484,Moss_Stones_01,827.964,392.037,4.533,336.28,1.031,forest scatter,,False,
+VH-SP-0485,Moss_Stones_01,167.294,-19.04,18.652,122.03,0.803,forest scatter,,False,
+VH-SP-0486,Wildflowers_01,-922.9,9.763,32.876,176.4,0.703,forest scatter,,False,
+VH-SP-0487,Mushrooms_01,312.475,156.184,41.316,151.38,0.898,forest scatter,,False,
+VH-SP-0488,Root_Snag_01,-171.922,-678.181,17.683,320.19,1.141,forest scatter,,False,
+VH-SP-0489,Fallen_Log_01,-1050.482,28.465,32.675,281.1,1.052,forest scatter,,True,wood
+VH-SP-0490,Moss_Stones_01,500.612,-589.176,7.903,261.72,1.096,forest scatter,,False,
+VH-SP-0491,Root_Snag_01,248.176,-445.785,7.434,174.41,0.941,forest scatter,,False,
+VH-SP-0492,Stump_01,-514.227,-496.384,37.661,248.76,1.067,forest scatter,,True,wood
+VH-SP-0493,Mushrooms_01,-412.796,-629.499,24.643,313.99,1.277,forest scatter,,False,
+VH-SP-0494,Moss_Stones_01,-703.541,-318.527,20.538,298.65,0.919,forest scatter,,False,
+VH-SP-0495,Fallen_Log_01,-523.26,369.927,24.939,228.23,1.068,forest scatter,,True,wood
+VH-SP-0496,Stump_01,578.014,511.644,21.283,17.29,1.237,forest scatter,,True,wood
+VH-SP-0497,Mushrooms_01,472.065,-244.635,12.272,8.01,1.04,forest scatter,,False,
+VH-SP-0498,Root_Snag_01,616.629,429.334,22.954,264.87,0.818,forest scatter,,False,
+VH-SP-0499,Root_Snag_01,-384.509,-583.479,32.539,334.01,0.879,forest scatter,,False,
+VH-SP-0500,Stump_01,-369.336,334.529,25.702,295.35,0.712,forest scatter,,True,wood
+VH-SP-0501,Moss_Stones_01,-17.791,188.553,21.626,41.16,1.019,forest scatter,,False,
+VH-SP-0502,Wildflowers_01,-359.753,-419.836,45.075,248.77,1.15,forest scatter,,False,
+VH-SP-0503,Mushrooms_01,191.632,120.91,30.372,337.08,0.877,forest scatter,,False,
+VH-SP-0504,Wildflowers_01,-202.687,-143.58,18.457,134.13,1.003,forest scatter,,False,
+VH-SP-0505,Wildflowers_01,-172.754,-170.614,17.751,252.86,0.711,forest scatter,,False,
+VH-SP-0506,Fallen_Log_01,122.073,371.119,53.883,96.62,0.793,forest scatter,,True,wood
+VH-SP-0507,Mushrooms_01,375.805,518.604,31.74,205.36,0.789,forest scatter,,False,
+VH-SP-0508,Moss_Stones_01,709.812,-377.915,46.369,117.78,0.921,forest scatter,,False,
+VH-SP-0509,Fallen_Log_01,-525.51,-552.152,35.493,235.33,0.805,forest scatter,,True,wood
+VH-SP-0510,Wildflowers_01,-554.011,-17.493,25.387,146.95,0.753,forest scatter,,False,
+VH-SP-0511,Mushrooms_01,3.92,493.931,72.688,224.55,1.268,forest scatter,,False,
+VH-SP-0512,Wildflowers_01,686.855,393.775,16.646,43.36,0.932,forest scatter,,False,
+VH-SP-0513,Moss_Stones_01,748.916,-374.158,52.808,50.06,0.87,forest scatter,,False,
+VH-SP-0514,Root_Snag_01,-73.842,-365.492,34.398,349.12,1.068,forest scatter,,False,
+VH-SP-0515,Wildflowers_01,803.478,-18.283,20.3,171.5,0.926,forest scatter,,False,
+VH-SP-0516,Mushrooms_01,93.201,-592.156,21.844,80.58,0.961,forest scatter,,False,
+VH-SP-0517,Wildflowers_01,81.688,433.506,62.156,288.56,1.11,forest scatter,,False,
+VH-SP-0518,Mushrooms_01,518.256,298.717,28.802,356.32,1.189,forest scatter,,False,
+VH-SP-0519,Wildflowers_01,-139.467,159.139,15.23,345.31,0.981,forest scatter,,False,
+VH-SP-0520,Wildflowers_01,363.342,-492.844,3.624,173.39,1.264,forest scatter,,False,
+VH-SP-0521,Moss_Stones_01,-547.699,-597.73,28.929,16.74,1.104,forest scatter,,False,
+VH-SP-0522,Root_Snag_01,-493.432,500.805,29.924,283.58,0.935,forest scatter,,False,
+VH-SP-0523,Wildflowers_01,-588.232,-523.633,23.394,295.86,0.878,forest scatter,,False,
+VH-SP-0524,Moss_Stones_01,500.151,-508.96,9.516,130.91,0.957,forest scatter,,False,
+VH-SP-0525,Root_Snag_01,621.717,-255.688,51.074,221.52,1.27,forest scatter,,False,
+VH-SP-0526,Moss_Stones_01,-89.648,-275.483,25.924,71.81,0.747,forest scatter,,False,
+VH-SP-0527,Stump_01,-694.404,358.054,38.144,238.02,1.005,forest scatter,,True,wood
+VH-SP-0528,Root_Snag_01,452.238,-440.038,12.514,233.48,1.08,forest scatter,,False,
+VH-SP-0529,Moss_Stones_01,899.445,336.885,9.551,102.02,1.213,forest scatter,,False,
+VH-SP-0530,Mushrooms_01,321.277,124.946,41.095,121.1,0.75,forest scatter,,False,
+VH-SP-0531,Fallen_Log_01,-655.787,-363.769,24.884,161.8,1.204,forest scatter,,True,wood
+VH-SP-0532,Mushrooms_01,517.588,-276.629,17.91,295.84,1.076,forest scatter,,False,
+VH-SP-0533,Wildflowers_01,208.873,174.049,36.681,59.01,1.172,forest scatter,,False,
+VH-SP-0534,Wildflowers_01,34.988,145.015,23.403,73.13,0.913,forest scatter,,False,
+VH-SP-0535,Root_Snag_01,677.001,-20.892,33.065,68.81,0.98,forest scatter,,False,
+VH-SP-0536,Root_Snag_01,-374.493,267.704,23.163,329.13,1.013,forest scatter,,False,
+VH-SP-0537,Mushrooms_01,-1017.763,185.0,27.734,162.94,0.987,forest scatter,,False,
+VH-SP-0538,Fallen_Log_01,-459.318,45.258,30.168,0.05,1.159,forest scatter,,True,wood
+VH-SP-0539,Moss_Stones_01,-409.809,-328.092,29.994,353.41,0.814,forest scatter,,False,
+VH-SP-0540,Wildflowers_01,156.147,-231.042,7.716,70.91,1.034,forest scatter,,False,
+VH-SP-0541,Mushrooms_01,205.689,-327.786,8.852,260.99,0.767,forest scatter,,False,
+VH-SP-0542,Moss_Stones_01,-563.466,-671.71,23.418,0.46,1.095,forest scatter,,False,
+VH-SP-0543,Wildflowers_01,-846.686,2.102,37.75,38.32,1.032,forest scatter,,False,
+VH-SP-0544,Mushrooms_01,-451.784,-314.656,26.41,264.24,0.715,forest scatter,,False,
+VH-SP-0545,Wildflowers_01,757.211,-168.748,34.791,263.74,0.756,forest scatter,,False,
+VH-SP-0546,Moss_Stones_01,573.724,-94.163,26.589,18.68,0.964,forest scatter,,False,
+VH-SP-0547,Mushrooms_01,178.96,477.921,66.304,139.89,0.825,forest scatter,,False,
+VH-SP-0548,Wildflowers_01,-574.648,572.896,24.839,317.27,1.027,forest scatter,,False,
+VH-SP-0549,Wildflowers_01,404.838,267.346,29.132,266.56,0.801,forest scatter,,False,
+VH-SP-0550,Root_Snag_01,303.024,87.115,38.38,305.91,0.948,forest scatter,,False,
+VH-SP-0551,Root_Snag_01,-955.948,124.909,44.944,318.43,0.835,forest scatter,,False,
+VH-SP-0552,Wildflowers_01,638.787,-148.053,29.267,354.08,0.799,forest scatter,,False,
+VH-SP-0553,Mushrooms_01,-691.888,197.63,45.656,164.48,1.29,forest scatter,,False,
+VH-SP-0554,Wildflowers_01,-238.284,314.349,29.471,55.2,1.131,forest scatter,,False,
+VH-SP-0555,Wildflowers_01,448.756,-255.753,12.969,288.8,1.009,forest scatter,,False,
+VH-SP-0556,Moss_Stones_01,-618.946,412.688,30.719,235.23,1.036,forest scatter,,False,
+VH-SP-0557,Mushrooms_01,143.637,203.442,39.317,178.09,1.135,forest scatter,,False,
+VH-SP-0558,Root_Snag_01,-445.742,-401.919,37.484,64.7,1.262,forest scatter,,False,
+VH-SP-0559,Moss_Stones_01,-73.982,-453.934,29.601,295.26,0.991,forest scatter,,False,
+VH-SP-0560,Wildflowers_01,170.312,407.946,56.499,92.76,1.147,forest scatter,,False,
+VH-SP-0561,Wildflowers_01,34.805,720.999,16.825,186.24,1.161,forest scatter,,False,
+VH-SP-0562,Stump_01,724.73,377.682,12.76,286.7,0.822,forest scatter,,True,wood
+VH-SP-0563,Wildflowers_01,-365.871,591.132,31.133,70.0,0.727,forest scatter,,False,
+VH-SP-0564,Moss_Stones_01,-217.308,176.596,17.64,257.54,0.831,forest scatter,,False,
+VH-SP-0565,Stump_01,490.464,-489.97,10.589,19.46,1.101,forest scatter,,True,wood
+VH-SP-0566,Wildflowers_01,567.887,18.366,38.232,330.35,1.175,forest scatter,,False,
+VH-SP-0567,Wildflowers_01,-497.182,-622.451,30.974,254.03,1.238,forest scatter,,False,
+VH-SP-0568,Moss_Stones_01,-475.887,-582.083,35.16,75.96,1.052,forest scatter,,False,
+VH-SP-0569,Moss_Stones_01,140.076,-638.969,12.124,93.89,1.277,forest scatter,,False,
+VH-SP-0570,Mushrooms_01,-442.803,610.096,32.642,286.81,0.708,forest scatter,,False,
+VH-SP-0571,Root_Snag_01,705.426,57.78,28.984,162.15,0.738,forest scatter,,False,
+VH-SP-0572,Fallen_Log_01,-1033.306,160.49,31.864,223.27,0.871,forest scatter,,True,wood
+VH-SP-0573,Stump_01,-316.0,-579.889,29.838,293.43,1.161,forest scatter,,True,wood
+VH-SP-0574,Mushrooms_01,856.805,177.566,11.695,198.83,1.043,forest scatter,,False,
+VH-SP-0575,Wildflowers_01,496.817,451.463,30.443,3.87,1.272,forest scatter,,False,
+VH-SP-0576,Moss_Stones_01,-903.875,7.954,33.546,222.09,0.878,forest scatter,,False,
+VH-SP-0577,Wildflowers_01,-486.216,90.296,34.367,188.85,1.252,forest scatter,,False,
+VH-SP-0578,Wildflowers_01,-162.897,-215.392,20.577,339.66,1.022,forest scatter,,False,
+VH-SP-0579,Moss_Stones_01,839.973,-311.558,40.569,121.29,1.021,forest scatter,,False,
+VH-SP-0580,Stump_01,242.408,-35.386,27.85,5.36,1.163,forest scatter,,True,wood
+VH-SP-0581,Mushrooms_01,882.324,-343.068,19.714,141.24,1.059,forest scatter,,False,
+VH-SP-0582,Stump_01,-298.998,-173.844,19.05,231.06,0.996,forest scatter,,True,wood
+VH-SP-0583,Mushrooms_01,740.464,-138.421,33.891,334.49,1.211,forest scatter,,False,
+VH-SP-0584,Mushrooms_01,-40.293,-472.937,20.759,255.25,1.006,forest scatter,,False,
+VH-SP-0585,Wildflowers_01,77.787,-404.201,17.948,312.76,1.164,forest scatter,,False,
+VH-SP-0586,Root_Snag_01,667.708,247.395,30.503,312.56,0.783,forest scatter,,False,
+VH-SP-0587,Wildflowers_01,-14.618,128.496,20.074,274.56,1.115,forest scatter,,False,
+VH-SP-0588,Stump_01,-385.911,-645.747,22.361,199.73,0.969,forest scatter,,True,wood
+VH-SP-0589,Mushrooms_01,186.326,-683.681,3.891,336.16,0.764,forest scatter,,False,
+VH-SP-0590,Wildflowers_01,-165.609,-580.774,34.602,4.25,1.199,forest scatter,,False,
+VH-SP-0591,Moss_Stones_01,-310.383,-463.305,46.748,123.17,0.755,forest scatter,,False,
+VH-SP-0592,Mushrooms_01,437.512,-452.909,11.298,277.79,0.789,forest scatter,,False,
+VH-SP-0593,Stump_01,-140.507,-548.926,36.553,120.76,1.059,forest scatter,,True,wood
+VH-SP-0594,Mushrooms_01,-142.705,-350.523,35.826,96.84,0.715,forest scatter,,False,
+VH-SP-0595,Mushrooms_01,400.439,71.68,37.989,134.13,1.021,forest scatter,,False,
+VH-SP-0596,Wildflowers_01,528.073,474.517,28.55,127.01,1.208,forest scatter,,False,
+VH-SP-0597,Wildflowers_01,-121.359,-323.715,30.247,136.08,0.75,forest scatter,,False,
+VH-SP-0598,Stump_01,-629.835,272.028,33.859,82.46,1.232,forest scatter,,True,wood
+VH-SP-0599,Mushrooms_01,388.564,-217.881,9.334,331.57,1.114,forest scatter,,False,
+VH-SP-0600,Wildflowers_01,865.055,-352.592,17.598,267.7,0.751,forest scatter,,False,
+VH-SP-0601,Wildflowers_01,580.079,333.455,30.744,260.7,1.03,forest scatter,,False,
+VH-SP-0602,Mushrooms_01,-541.159,361.448,25.876,117.78,0.715,forest scatter,,False,
+VH-SP-0603,Fallen_Log_01,-975.74,208.906,24.409,343.18,1.102,forest scatter,,True,wood
+VH-SP-0604,Mushrooms_01,-31.464,-401.911,22.542,135.91,0.819,forest scatter,,False,
+VH-SP-0605,Wildflowers_01,-219.035,-121.745,18.745,76.4,1.2,forest scatter,,False,
+VH-SP-0606,Mushrooms_01,664.88,111.911,34.033,8.53,1.297,forest scatter,,False,
+VH-SP-0607,Wildflowers_01,560.817,206.669,30.081,127.47,1.28,forest scatter,,False,
+VH-SP-0608,Moss_Stones_01,920.619,275.237,3.981,130.91,0.927,forest scatter,,False,
+VH-SP-0609,Moss_Stones_01,121.6,424.382,63.685,313.47,0.702,forest scatter,,False,
+VH-SP-0610,Mushrooms_01,-557.336,-70.775,21.016,118.73,0.948,forest scatter,,False,
+VH-SP-0611,Fallen_Log_01,-502.569,-77.042,20.523,250.4,1.189,forest scatter,,True,wood
+VH-SP-0612,Mushrooms_01,109.924,241.471,36.697,344.18,1.199,forest scatter,,False,
+VH-SP-0613,Wildflowers_01,874.648,-203.249,20.067,295.02,1.189,forest scatter,,False,
+VH-SP-0614,Moss_Stones_01,-753.308,208.912,55.105,4.0,0.86,forest scatter,,False,
+VH-SP-0615,Mushrooms_01,-935.522,-7.221,27.258,100.91,0.979,forest scatter,,False,
+VH-SP-0616,Wildflowers_01,-306.45,-447.906,47.478,57.22,0.89,forest scatter,,False,
+VH-SP-0617,Fallen_Log_01,426.824,116.72,41.36,56.53,1.215,forest scatter,,True,wood
+VH-SP-0618,Wildflowers_01,-52.368,120.388,16.115,225.6,1.0,forest scatter,,False,
+VH-SP-0619,Wildflowers_01,71.283,23.088,19.497,96.69,1.103,forest scatter,,False,
+VH-SP-0620,Wildflowers_01,835.992,16.499,24.464,166.73,1.246,forest scatter,,False,
+VH-SP-0621,Moss_Stones_01,85.521,231.883,34.595,93.14,1.237,forest scatter,,False,
+VH-SP-0622,Mushrooms_01,-365.454,-258.561,24.679,8.66,0.746,forest scatter,,False,
+VH-SP-0623,Mushrooms_01,-235.739,-139.342,18.242,158.45,1.207,forest scatter,,False,
+VH-SP-0624,Stump_01,-106.644,548.315,61.055,275.12,0.942,forest scatter,,True,wood
+VH-SP-0625,Stump_01,-807.9,-35.421,30.18,181.91,0.777,forest scatter,,True,wood
+VH-SP-0626,Wildflowers_01,12.236,3.637,20.741,9.59,0.982,forest scatter,,False,
+VH-SP-0627,Wildflowers_01,-450.903,258.518,27.267,87.13,1.238,forest scatter,,False,
+VH-SP-0628,Mushrooms_01,-779.062,-219.838,19.596,204.89,0.967,forest scatter,,False,
+VH-SP-0629,Root_Snag_01,556.347,582.457,23.599,40.15,1.18,forest scatter,,False,
+VH-SP-0630,Root_Snag_01,-325.933,-644.259,16.642,326.3,1.284,forest scatter,,False,
+VH-SP-0631,Wildflowers_01,-487.018,-590.342,34.092,281.12,0.784,forest scatter,,False,
+VH-SP-0632,Mushrooms_01,-545.965,-387.988,32.155,342.19,1.182,forest scatter,,False,
+VH-SP-0633,Wildflowers_01,618.528,550.49,13.937,0.93,0.833,forest scatter,,False,
+VH-SP-0634,Wildflowers_01,-826.19,211.884,55.209,77.01,0.714,forest scatter,,False,
+VH-SP-0635,Wildflowers_01,-86.258,-231.397,23.536,150.3,1.267,forest scatter,,False,
+VH-SP-0636,Moss_Stones_01,-549.974,351.055,26.441,62.41,0.758,forest scatter,,False,
+VH-SP-0637,Moss_Stones_01,193.584,6.866,22.707,111.77,0.909,forest scatter,,False,
+VH-SP-0638,Fallen_Log_01,-136.721,-634.11,19.53,284.44,0.846,forest scatter,,True,wood
+VH-SP-0639,Fallen_Log_01,528.963,-368.813,18.401,161.39,1.212,forest scatter,,True,wood
+VH-SP-0640,Wildflowers_01,541.575,-574.161,8.72,184.14,0.986,forest scatter,,False,
+VH-SP-0641,Mushrooms_01,749.069,-308.758,55.809,12.1,0.776,forest scatter,,False,
+VH-SP-0642,Wildflowers_01,-633.078,-512.322,16.999,314.22,1.12,forest scatter,,False,
+VH-SP-0643,Mushrooms_01,-585.343,-682.903,17.192,48.46,1.056,forest scatter,,False,
+VH-SP-0644,Moss_Stones_01,-514.218,580.045,33.98,66.03,0.857,forest scatter,,False,
+VH-SP-0645,Stump_01,539.222,-145.447,28.149,160.18,0.961,forest scatter,,True,wood
+VH-SP-0646,Mushrooms_01,-610.254,93.115,47.235,310.38,1.104,forest scatter,,False,
+VH-SP-0647,Moss_Stones_01,-515.047,-441.832,36.234,256.78,0.97,forest scatter,,False,
+VH-SP-0648,Fallen_Log_01,453.936,-241.562,12.152,289.26,0.737,forest scatter,,True,wood
+VH-SP-0649,Wildflowers_01,-601.73,403.309,29.285,318.52,1.232,forest scatter,,False,
+VH-SP-0650,Mushrooms_01,467.8,-436.018,12.976,86.13,1.085,forest scatter,,False,
+VH-SP-0651,Mushrooms_01,496.438,643.301,23.559,68.25,1.063,forest scatter,,False,
+VH-SP-0652,Wildflowers_01,-250.745,-515.018,44.863,290.94,1.069,forest scatter,,False,
+VH-SP-0653,Mushrooms_01,933.393,36.466,14.27,334.34,1.143,forest scatter,,False,
+VH-SP-0654,Mushrooms_01,504.463,-249.824,14.329,170.37,0.792,forest scatter,,False,
+VH-SP-0655,Wildflowers_01,199.318,-635.638,4.355,359.29,0.704,forest scatter,,False,
+VH-SP-0656,Mushrooms_01,-695.769,-258.449,21.605,332.9,1.063,forest scatter,,False,
+VH-SP-0657,Root_Snag_01,-373.11,529.084,31.711,305.62,1.187,forest scatter,,False,
+VH-SP-0658,Wildflowers_01,-76.124,-652.822,10.206,41.8,0.89,forest scatter,,False,
+VH-SP-0659,Moss_Stones_01,130.819,82.643,24.073,66.79,1.164,forest scatter,,False,
+VH-SP-0660,Wildflowers_01,-678.338,170.419,49.669,306.31,0.702,forest scatter,,False,
+VH-SP-0661,Moss_Stones_01,836.25,-459.882,10.702,82.97,1.156,forest scatter,,False,
+VH-SP-0662,Wildflowers_01,-507.661,-148.673,21.915,141.95,1.114,forest scatter,,False,
+VH-SP-0663,Root_Snag_01,548.406,-49.059,25.946,274.57,0.794,forest scatter,,False,
+VH-SP-0664,Mushrooms_01,37.497,-342.486,20.826,328.91,1.107,forest scatter,,False,
+VH-SP-0665,Mushrooms_01,-352.382,-569.452,34.366,135.37,0.721,forest scatter,,False,
+VH-SP-0666,Mushrooms_01,-575.996,336.396,28.158,1.53,0.799,forest scatter,,False,
+VH-SP-0667,Wildflowers_01,-136.252,-319.347,30.575,21.48,0.791,forest scatter,,False,
+VH-SP-0668,Fallen_Log_01,573.137,-494.39,14.489,300.85,0.768,forest scatter,,True,wood
+VH-SP-0669,Wildflowers_01,508.948,-206.298,22.114,222.45,1.049,forest scatter,,False,
+VH-SP-0670,Root_Snag_01,-424.184,643.233,24.109,250.46,0.804,forest scatter,,False,
+VH-SP-0671,Wildflowers_01,108.383,-710.44,7.197,126.31,0.834,forest scatter,,False,
+VH-SP-0672,Mushrooms_01,233.415,187.463,38.96,104.25,0.95,forest scatter,,False,
+VH-SP-0673,Mushrooms_01,-530.588,598.364,34.096,77.12,1.056,forest scatter,,False,
+VH-SP-0674,Mushrooms_01,-581.181,-535.786,22.657,143.06,1.044,forest scatter,,False,
+VH-SP-0675,Wildflowers_01,-134.33,-755.934,4.566,137.28,0.809,forest scatter,,False,
+VH-SP-0676,Moss_Stones_01,54.996,-646.619,17.551,273.04,1.021,forest scatter,,False,
+VH-SP-0677,Mushrooms_01,-134.66,-511.016,37.373,104.96,1.296,forest scatter,,False,
+VH-SP-0678,Mushrooms_01,435.809,-60.299,27.313,60.73,1.279,forest scatter,,False,
+VH-SP-0679,Mushrooms_01,485.896,541.878,32.763,74.77,1.011,forest scatter,,False,
+VH-SP-0680,Moss_Stones_01,-469.73,252.823,26.73,106.75,0.74,forest scatter,,False,
+VH-SP-0681,Wildflowers_01,54.892,-214.723,13.601,70.23,0.97,forest scatter,,False,
+VH-SP-0682,Wildflowers_01,-85.505,395.869,40.678,344.72,1.106,forest scatter,,False,
+VH-SP-0683,Fallen_Log_01,57.441,596.512,82.993,241.04,0.954,forest scatter,,True,wood
+VH-SP-0684,Moss_Stones_01,-254.33,-387.707,50.137,123.1,1.004,forest scatter,,False,
+VH-SP-0685,Wildflowers_01,-725.886,-237.55,21.172,27.75,0.706,forest scatter,,False,
+VH-SP-0686,Root_Snag_01,-265.158,515.889,33.92,262.3,1.029,forest scatter,,False,
+VH-SP-0687,Wildflowers_01,-397.005,-548.988,38.659,55.65,0.848,forest scatter,,False,
+VH-SP-0688,Stump_01,-555.717,-476.531,35.589,267.13,0.906,forest scatter,,True,wood
+VH-SP-0689,Stump_01,-382.326,339.595,24.696,335.27,1.208,forest scatter,,True,wood
+VH-SP-0690,Wildflowers_01,772.061,-136.056,34.011,113.52,0.815,forest scatter,,False,
+VH-SP-0691,Wildflowers_01,-735.31,370.166,38.71,325.54,1.233,forest scatter,,False,
+VH-SP-0692,Mushrooms_01,-41.918,-84.63,11.81,310.72,0.756,forest scatter,,False,
+VH-SP-0693,Wildflowers_01,-355.425,217.42,20.68,312.84,1.071,forest scatter,,False,
+VH-SP-0694,Root_Snag_01,-25.608,-145.723,11.035,307.83,0.748,forest scatter,,False,
+VH-SP-0695,Moss_Stones_01,-449.939,491.698,26.483,152.41,1.282,forest scatter,,False,
+VH-SP-0696,Wildflowers_01,177.577,-269.957,8.756,190.33,0.882,forest scatter,,False,
+VH-SP-0697,Mushrooms_01,-432.645,282.604,22.798,88.64,1.279,forest scatter,,False,
+VH-SP-0698,Wildflowers_01,-933.165,11.542,32.623,237.64,0.731,forest scatter,,False,
+VH-SP-0699,Moss_Stones_01,8.523,-407.477,17.724,271.12,1.13,forest scatter,,False,
+VH-SP-0700,Root_Snag_01,-644.976,-505.12,16.166,120.08,1.12,forest scatter,,False,
+VH-SP-0701,Wildflowers_01,4.383,-186.504,13.884,122.61,1.079,forest scatter,,False,
+VH-SP-0702,Wildflowers_01,800.071,-506.855,6.147,85.08,0.893,forest scatter,,False,
+VH-SP-0703,Wildflowers_01,339.179,-99.561,17.281,255.61,0.866,forest scatter,,False,
+VH-SP-0704,Fallen_Log_01,544.068,335.404,30.914,307.3,1.075,forest scatter,,True,wood
+VH-SP-0705,Mushrooms_01,851.137,-349.054,21.695,126.36,1.216,forest scatter,,False,
+VH-SP-0706,Root_Snag_01,-438.751,110.457,27.62,125.59,1.27,forest scatter,,False,
+VH-SP-0707,Wildflowers_01,853.816,104.271,21.51,61.45,1.256,forest scatter,,False,
+VH-SP-0708,Fallen_Log_01,-94.322,-65.785,12.158,59.46,1.032,forest scatter,,True,wood
+VH-SP-0709,Mushrooms_01,-628.499,-453.269,28.578,195.22,0.762,forest scatter,,False,
+VH-SP-0710,Moss_Stones_01,-167.213,-671.913,18.026,306.74,0.929,forest scatter,,False,
+VH-SP-0711,Wildflowers_01,331.379,-301.28,5.974,165.34,0.87,forest scatter,,False,
+VH-SP-0712,Moss_Stones_01,-424.624,619.038,29.486,280.18,0.702,forest scatter,,False,
+VH-SP-0713,Moss_Stones_01,578.593,-384.851,23.868,307.15,0.982,forest scatter,,False,
+VH-SP-0714,Mushrooms_01,443.825,-37.871,28.922,83.31,0.793,forest scatter,,False,
+VH-SP-0715,Root_Snag_01,-619.034,263.053,32.616,157.52,1.135,forest scatter,,False,
+VH-SP-0716,Mushrooms_01,321.718,442.53,34.804,144.5,0.953,forest scatter,,False,
+VH-SP-0717,Mushrooms_01,74.378,353.888,46.389,50.48,1.259,forest scatter,,False,
+VH-SP-0718,Wildflowers_01,619.866,252.915,29.956,236.56,0.91,forest scatter,,False,
+VH-SP-0719,Mushrooms_01,30.103,-15.749,19.151,179.89,0.846,forest scatter,,False,
+VH-SP-0720,Moss_Stones_01,357.546,-264.522,6.642,227.43,1.041,forest scatter,,False,
+VH-SP-0721,Wildflowers_01,648.989,-25.831,31.224,74.34,0.982,forest scatter,,False,
+VH-SP-0722,Root_Snag_01,98.573,121.797,26.77,278.82,1.063,forest scatter,,False,
+VH-SP-0723,Fallen_Log_01,836.251,386.267,5.076,148.24,1.19,forest scatter,,True,wood
+VH-SP-0724,Wildflowers_01,456.56,362.53,36.687,327.18,1.203,forest scatter,,False,
+VH-SP-0725,Wildflowers_01,798.041,-448.513,25.238,340.64,0.961,forest scatter,,False,
+VH-SP-0726,Wildflowers_01,-320.321,-564.408,34.5,256.05,1.018,forest scatter,,False,
+VH-SP-0727,Mushrooms_01,496.396,-658.886,3.884,213.55,1.055,forest scatter,,False,
+VH-SP-0728,Wildflowers_01,-949.32,9.672,30.915,13.89,0.991,forest scatter,,False,
+VH-SP-0729,Root_Snag_01,-194.497,-772.463,6.481,291.64,1.086,forest scatter,,False,
+VH-SP-0730,Fallen_Log_01,-709.517,353.98,40.306,79.82,0.909,forest scatter,,True,wood
+VH-SP-0731,Wildflowers_01,-577.193,-589.491,16.754,281.43,0.795,forest scatter,,False,
+VH-SP-0732,Moss_Stones_01,-204.793,-261.001,32.922,292.36,0.968,forest scatter,,False,
+VH-SP-0733,Mushrooms_01,806.49,-470.236,16.48,126.9,0.891,forest scatter,,False,
+VH-SP-0734,Root_Snag_01,-4.74,-678.857,8.621,8.83,0.772,forest scatter,,False,
+VH-SP-0735,Root_Snag_01,-391.865,-263.708,24.411,190.63,0.708,forest scatter,,False,
+VH-SP-0736,Mushrooms_01,-542.522,571.055,31.631,224.13,0.82,forest scatter,,False,
+VH-SP-0737,Fallen_Log_01,-783.023,-237.112,19.024,273.63,0.712,forest scatter,,True,wood
+VH-SP-0738,Wildflowers_01,-620.898,285.127,33.082,14.07,1.192,forest scatter,,False,
+VH-SP-0739,Wildflowers_01,82.968,346.226,46.232,175.99,1.082,forest scatter,,False,
+VH-SP-0740,Mushrooms_01,106.285,351.208,49.518,245.94,0.743,forest scatter,,False,
+VH-SP-0741,Wildflowers_01,-15.512,614.642,66.833,197.75,0.782,forest scatter,,False,
+VH-SP-0742,Root_Snag_01,-895.352,63.785,47.274,276.88,0.945,forest scatter,,False,
+VH-SP-0743,Mushrooms_01,-55.667,-669.739,7.937,121.14,0.746,forest scatter,,False,
+VH-SP-0744,Moss_Stones_01,-156.033,214.556,18.674,257.84,1.167,forest scatter,,False,
+VH-SP-0745,Root_Snag_01,-827.989,116.534,55.777,312.65,0.957,forest scatter,,False,
+VH-SP-0746,Wildflowers_01,-438.93,-557.667,38.957,127.99,0.924,forest scatter,,False,
+VH-SP-0747,Wildflowers_01,-218.764,-1.747,15.68,181.32,1.103,forest scatter,,False,
+VH-SP-0748,Fallen_Log_01,-551.462,589.318,30.419,119.07,0.836,forest scatter,,True,wood
+VH-SP-0749,Wildflowers_01,95.391,620.457,75.295,205.62,1.234,forest scatter,,False,
+VH-SP-0750,Stump_01,-259.695,-686.527,12.041,106.87,1.045,forest scatter,,True,wood
+VH-SP-0751,Mushrooms_01,669.198,-214.991,43.13,107.99,0.794,forest scatter,,False,
+VH-SP-0752,Stump_01,116.521,-567.027,22.336,91.87,0.744,forest scatter,,True,wood
+VH-SP-0753,Mushrooms_01,482.1,-575.641,6.655,325.07,1.021,forest scatter,,False,
+VH-SP-0754,Mushrooms_01,-20.786,-316.851,26.221,110.75,0.853,forest scatter,,False,
+VH-SP-0755,Wildflowers_01,-37.54,-161.252,12.376,233.14,1.299,forest scatter,,False,
+VH-SP-0756,Fallen_Log_01,343.448,548.078,27.345,90.35,1.212,forest scatter,,True,wood
+VH-SP-0757,Root_Snag_01,461.564,-416.438,12.451,3.14,1.242,forest scatter,,False,
+VH-SP-0758,Moss_Stones_01,850.31,-237.621,32.268,20.59,1.13,forest scatter,,False,
+VH-SP-0759,Fallen_Log_01,-427.985,-438.627,40.614,343.87,1.02,forest scatter,,True,wood
+VH-SP-0760,Wildflowers_01,1020.945,-47.593,5.5,26.81,0.711,forest scatter,,False,
+VH-SP-0761,Moss_Stones_01,397.22,-50.032,27.086,323.44,1.001,forest scatter,,False,
+VH-SP-0762,Mushrooms_01,79.884,261.527,36.419,152.52,1.252,forest scatter,,False,
+VH-SP-0763,Wildflowers_01,493.938,78.742,39.261,83.31,1.016,forest scatter,,False,
+VH-SP-0764,Wildflowers_01,-72.544,29.52,12.629,43.61,1.232,forest scatter,,False,
+VH-SP-0765,Wildflowers_01,669.696,412.015,16.635,10.09,0.995,forest scatter,,False,
+VH-SP-0766,Fallen_Log_01,-514.414,-132.101,21.733,57.52,0.721,forest scatter,,True,wood
+VH-SP-0767,Root_Snag_01,112.187,-400.037,17.886,158.89,0.928,forest scatter,,False,
+VH-SP-0768,Root_Snag_01,-672.433,-413.902,25.47,15.26,1.134,forest scatter,,False,
+VH-SP-0769,Wildflowers_01,-155.87,-663.73,17.485,191.53,1.132,forest scatter,,False,
+VH-SP-0770,Wildflowers_01,-37.724,-240.659,24.663,24.78,0.721,forest scatter,,False,
+VH-SP-0771,Mushrooms_01,94.747,-403.433,17.97,299.92,0.818,forest scatter,,False,
+VH-SP-0772,Wildflowers_01,-505.882,-103.043,20.838,160.15,1.267,forest scatter,,False,
+VH-SP-0773,Fallen_Log_01,7.638,622.124,70.759,118.97,1.094,forest scatter,,True,wood
+VH-SP-0774,Moss_Stones_01,63.388,-739.277,6.472,67.16,1.008,forest scatter,,False,
+VH-SP-0775,Wildflowers_01,-935.257,147.989,46.976,264.07,1.172,forest scatter,,False,
+VH-SP-0776,Moss_Stones_01,-524.141,106.314,35.692,23.0,0.947,forest scatter,,False,
+VH-SP-0777,Mushrooms_01,-750.987,-207.265,20.732,141.97,0.796,forest scatter,,False,
+VH-SP-0778,Wildflowers_01,65.364,-214.931,13.096,71.72,0.737,forest scatter,,False,
+VH-SP-0779,Fallen_Log_01,-616.73,18.893,32.76,126.88,1.057,forest scatter,,True,wood
+VH-SP-0780,Wildflowers_01,-219.124,-192.765,22.297,126.71,1.149,forest scatter,,False,
+VH-SP-0781,Moss_Stones_01,589.663,-305.509,35.031,38.98,1.256,forest scatter,,False,
+VH-SP-0782,Mushrooms_01,799.461,133.359,24.562,132.12,1.066,forest scatter,,False,
+VH-SP-0783,Mushrooms_01,-212.995,-83.26,17.105,198.17,1.064,forest scatter,,False,
+VH-SP-0784,Fallen_Log_01,350.5,-52.687,23.428,207.42,1.27,forest scatter,,True,wood
+VH-SP-0785,Mushrooms_01,-643.141,359.408,32.386,48.02,0.899,forest scatter,,False,
+VH-SP-0786,Mushrooms_01,-166.521,-548.696,39.126,171.03,0.803,forest scatter,,False,
+VH-SP-0787,Root_Snag_01,-640.209,-310.717,22.184,72.36,1.116,forest scatter,,False,
+VH-SP-0788,Mushrooms_01,-520.796,430.084,25.701,327.42,1.232,forest scatter,,False,
+VH-SP-0789,Stump_01,197.14,693.002,30.455,263.63,1.23,forest scatter,,True,wood
+VH-SP-0790,Mushrooms_01,45.778,400.769,51.112,138.47,1.064,forest scatter,,False,
+VH-SP-0791,Wildflowers_01,-162.224,-776.937,5.258,155.04,1.243,forest scatter,,False,
+VH-SP-0792,Moss_Stones_01,343.972,282.994,38.215,224.63,0.897,forest scatter,,False,
+VH-SP-0793,Root_Snag_01,-451.652,398.892,26.062,244.53,1.238,forest scatter,,False,
+VH-SP-0794,Stump_01,864.243,45.272,23.695,161.7,0.783,forest scatter,,True,wood
+VH-SP-0795,Root_Snag_01,-108.871,193.851,18.912,188.97,1.219,forest scatter,,False,
+VH-SP-0796,Wildflowers_01,163.836,416.358,58.386,94.64,1.051,forest scatter,,False,
+VH-SP-0797,Wildflowers_01,-485.036,-166.525,22.052,228.01,0.959,forest scatter,,False,
+VH-SP-0798,Stump_01,166.38,-656.563,6.818,170.69,1.167,forest scatter,,True,wood
+VH-SP-0799,Fallen_Log_01,-607.277,-383.512,29.669,325.67,1.048,forest scatter,,True,wood
+VH-SP-0800,Root_Snag_01,-538.891,-659.893,28.974,139.68,1.017,forest scatter,,False,
+VH-SP-0801,Wildflowers_01,764.163,-329.579,55.644,265.41,0.863,forest scatter,,False,
+VH-SP-0802,Mushrooms_01,-7.816,-210.144,16.488,279.65,1.2,forest scatter,,False,
+VH-SP-0803,Wildflowers_01,502.114,-258.244,13.722,192.56,1.249,forest scatter,,False,
+VH-SP-0804,Wildflowers_01,-490.512,-525.923,38.451,37.24,1.081,forest scatter,,False,
+VH-SP-0805,Wildflowers_01,836.442,348.835,12.028,241.66,1.225,forest scatter,,False,
+VH-SP-0806,Fallen_Log_01,-92.667,-259.752,25.846,137.91,1.257,forest scatter,,True,wood
+VH-SP-0807,Stump_01,-928.139,27.503,37.634,335.58,0.803,forest scatter,,True,wood
+VH-SP-0808,Moss_Stones_01,802.599,-473.755,16.018,170.17,0.828,forest scatter,,False,
+VH-SP-0809,Mushrooms_01,-120.362,-116.025,12.825,88.35,0.783,forest scatter,,False,
+VH-SP-0810,Mushrooms_01,-804.816,9.392,40.268,44.84,0.792,forest scatter,,False,
+VH-SP-0811,Wildflowers_01,479.244,554.876,29.953,325.61,0.859,forest scatter,,False,
+VH-SP-0812,Fallen_Log_01,-279.953,125.578,18.452,333.17,0.951,forest scatter,,True,wood
+VH-SP-0813,Mushrooms_01,-20.538,-631.62,18.793,191.62,1.156,forest scatter,,False,
+VH-SP-0814,Mushrooms_01,420.966,-482.305,5.167,158.55,0.919,forest scatter,,False,
+VH-SP-0815,Stump_01,83.035,-260.71,11.235,156.63,1.064,forest scatter,,True,wood
+VH-SP-0816,Stump_01,197.263,631.081,36.903,319.01,1.064,forest scatter,,True,wood
+VH-SP-0817,Root_Snag_01,493.633,-531.327,8.221,221.87,1.237,forest scatter,,False,
+VH-SP-0818,Root_Snag_01,320.76,-223.863,7.77,145.78,1.024,forest scatter,,False,
+VH-SP-0819,Mushrooms_01,583.589,553.65,20.698,250.04,0.825,forest scatter,,False,
+VH-SP-0820,Mushrooms_01,428.388,-174.209,13.763,137.63,1.066,forest scatter,,False,
+VH-SP-0821,Wildflowers_01,-567.232,519.955,29.451,239.07,1.187,forest scatter,,False,
+VH-SP-0822,Wildflowers_01,915.215,315.757,6.881,287.16,1.159,forest scatter,,False,
+VH-SP-0823,Root_Snag_01,-774.239,69.512,52.648,97.11,0.747,forest scatter,,False,
+VH-SP-0824,Stump_01,923.033,-4.642,12.122,335.76,0.845,forest scatter,,True,wood
+VH-SP-0825,Root_Snag_01,-227.617,-360.615,43.076,266.26,0.86,forest scatter,,False,
+VH-SP-0826,Wildflowers_01,-228.503,-116.777,18.772,185.58,1.032,forest scatter,,False,
+VH-SP-0827,Root_Snag_01,-306.191,116.7,19.225,212.21,1.226,forest scatter,,False,
+VH-SP-0828,Fallen_Log_01,157.192,505.97,68.804,207.2,0.907,forest scatter,,True,wood
+VH-SP-0829,Moss_Stones_01,-92.402,364.669,34.412,38.25,1.265,forest scatter,,False,
+VH-SP-0830,Mushrooms_01,-250.8,-45.226,16.992,356.3,0.78,forest scatter,,False,
+VH-SP-0831,Wildflowers_01,-162.52,69.743,13.771,185.84,1.209,forest scatter,,False,
+VH-SP-0832,Moss_Stones_01,890.844,-357.12,15.213,263.63,0.866,forest scatter,,False,
+VH-SP-0833,Moss_Stones_01,-428.177,42.276,26.748,168.6,0.891,forest scatter,,False,
+VH-SP-0834,Stump_01,91.498,-696.156,9.944,263.73,1.16,forest scatter,,True,wood
+VH-SP-0835,Moss_Stones_01,-259.192,258.172,29.351,238.14,0.848,forest scatter,,False,
+VH-SP-0836,Stump_01,585.666,496.104,20.524,55.76,1.284,forest scatter,,True,wood
+VH-SP-0837,Wildflowers_01,148.798,275.692,39.013,21.46,1.271,forest scatter,,False,
+VH-SP-0838,Mushrooms_01,-913.113,203.298,39.211,134.68,0.867,forest scatter,,False,
+VH-SP-0839,Moss_Stones_01,-701.032,-409.03,23.703,200.06,0.796,forest scatter,,False,
+VH-SP-0840,Fallen_Log_01,978.897,44.011,11.82,246.7,1.207,forest scatter,,True,wood
+VH-SP-0841,Mushrooms_01,-97.9,93.654,15.134,65.0,1.074,forest scatter,,False,
+VH-SP-0842,Mushrooms_01,80.995,-746.599,5.363,216.43,1.045,forest scatter,,False,
+VH-SP-0843,Wildflowers_01,-954.937,178.637,35.93,254.72,0.778,forest scatter,,False,
+VH-SP-0844,Moss_Stones_01,-248.928,-523.362,43.665,158.69,1.095,forest scatter,,False,
+VH-SP-0845,Mushrooms_01,-4.566,-609.072,23.712,71.92,1.255,forest scatter,,False,
+VH-SP-0846,Mushrooms_01,815.532,132.847,22.915,349.07,1.19,forest scatter,,False,
+VH-SP-0847,Moss_Stones_01,162.699,-440.758,13.219,269.09,0.905,forest scatter,,False,
+VH-SP-0848,Mushrooms_01,641.916,-196.285,35.978,237.81,1.147,forest scatter,,False,
+VH-SP-0849,Moss_Stones_01,60.352,582.81,84.745,155.97,0.81,forest scatter,,False,
+VH-SP-0850,Moss_Stones_01,-215.551,535.35,45.897,73.05,0.791,forest scatter,,False,
+VH-SP-0851,Wildflowers_01,-463.929,-62.042,21.679,261.26,1.266,forest scatter,,False,
+VH-SP-0852,Root_Snag_01,216.398,-11.57,23.249,264.0,0.87,forest scatter,,False,
+VH-SP-0853,Stump_01,453.6,441.769,34.593,187.37,1.095,forest scatter,,True,wood
+VH-SP-0854,Stump_01,652.448,37.585,34.556,260.04,1.246,forest scatter,,True,wood
+VH-SP-0855,Mushrooms_01,680.997,-308.582,51.944,308.33,1.241,forest scatter,,False,
+VH-SP-0856,Wildflowers_01,449.732,-644.279,3.861,252.36,1.275,forest scatter,,False,
+VH-SP-0857,Moss_Stones_01,-506.673,517.394,31.507,211.72,0.806,forest scatter,,False,
+VH-SP-0858,Wildflowers_01,744.237,266.771,29.992,116.25,0.755,forest scatter,,False,
+VH-SP-0859,Wildflowers_01,1067.887,-4.372,5.326,85.09,0.837,forest scatter,,False,
+VH-SP-0860,Stump_01,38.414,-722.722,6.028,92.76,1.24,forest scatter,,True,wood
+VH-SP-0861,Moss_Stones_01,786.577,-492.5,10.275,338.56,0.756,forest scatter,,False,
+VH-SP-0862,Root_Snag_01,485.007,499.782,37.103,269.05,1.059,forest scatter,,False,
+VH-SP-0863,Moss_Stones_01,-258.51,239.99,25.68,289.74,0.883,forest scatter,,False,
+VH-SP-0864,Fallen_Log_01,-485.916,206.318,26.954,223.25,1.128,forest scatter,,True,wood
+VH-SP-0865,Moss_Stones_01,-20.019,524.132,71.252,196.73,1.148,forest scatter,,False,
+VH-SP-0866,Wildflowers_01,-655.21,-256.389,22.083,345.62,0.72,forest scatter,,False,
+VH-SP-0867,Moss_Stones_01,-868.88,114.77,53.482,326.7,0.834,forest scatter,,False,
+VH-SP-0868,Wildflowers_01,334.069,-62.645,21.234,174.74,1.178,forest scatter,,False,
+VH-SP-V5B-001,Cart_Broken_01,-196.182,-57.415,15.816,129.06,1.5,broken cart and spilled cargo,,True,wood_iron
+VH-SP-V5B-002,Wheel_01,-191.759,-53.635,15.487,19.4,1.1,broken cart and spilled cargo,,True,wood
+VH-SP-V5B-003,Crate_Open_01,-196.9,-56.6,15.872,104.07,0.9,broken cart and spilled cargo,,True,food
+VH-SP-V5B-004,Sacks_01,-197.4,-55.3,15.908,211.41,1,broken cart and spilled cargo,,True,food
+VH-SP-V5B-005,Barrel_Fallen_01,-195.23,-58.136,15.742,30.97,0.95,broken cart and spilled cargo,,True,water
+VH-SP-V5B-006,Wood_Rubble_01,-192.293,-53.048,15.528,162.48,1.1,broken cart and spilled cargo,,False,
+VH-SP-V5B-007,Crate_01,-215.0,-54.0,17.257,206.49,1,forgotten market supplies,,True,wood_food
+VH-SP-V5B-008,Crate_Open_01,-213.95,-53.5,17.263,208.04,0.86,forgotten market supplies,,False,
+VH-SP-V5B-009,Barrel_01,-215.9,-53.35,17.271,76.9,1,forgotten market supplies,,True,water
+VH-SP-V5B-010,Sack_01,-213.5,-54.25,17.224,151.08,1,forgotten market supplies,,True,food
+VH-SP-V5B-011,Ledger_01,-215.0,-53.2,17.293,203.67,0.9,forgotten market supplies,,False,
+VH-SP-V5B-012,Lantern_01,-214.471,-52.461,17.308,161.78,0.8,forgotten market supplies,,False,
+VH-SP-V5B-013,Bucket_01,-241.5,-74.0,16.483,186.26,0.95,old market well yard,,True,water
+VH-SP-V5B-014,Jug_01,-241.0,-73.4,16.468,31.52,1,old market well yard,,True,water
+VH-SP-V5B-015,Wood_Rubble_01,-243.126,-74.612,16.547,293.18,1.2,old market well yard,,False,
+VH-SP-V5B-016,Barrel_01,-239.8,-75.2,16.516,73.1,0.8,old market well yard,,True,water
+VH-SP-V5B-017,Wood_Rubble_01,-258.0,-57.0,16.515,156.56,1.2,collapsed homestead yard,,False,
+VH-SP-V5B-018,Stone_Rubble_01,-256.8,-56.4,16.522,330.02,1.3,collapsed homestead yard,,True,stone
+VH-SP-V5B-019,Fallen_Log_01,-259.8,-56.0,16.561,228.74,1.4,collapsed homestead yard,,True,wood
+VH-SP-V5B-020,Sack_01,-257.9,-58.0,16.483,161.7,0.9,collapsed homestead yard,,True,food
+VH-SP-V5B-021,Gate_Broken_01,-255.8,-58.6,16.479,151.67,1,collapsed homestead yard,,False,
+VH-SP-V5B-022,Jug_01,-255.5,-56.4,16.511,192.84,1,collapsed homestead yard,,False,
+VH-SP-V5B-023,Stone_Rubble_01,-253.784,-41.919,17.088,324.15,1.3,abandoned chapel yard,,True,stone
+VH-SP-V5B-024,Bench_01,-252.2,-41.4,17.154,323.43,1,abandoned chapel yard,,False,
+VH-SP-V5B-025,Lantern_01,-254.7,-43.3,16.994,189.49,1,abandoned chapel yard,,False,
+VH-SP-V5B-026,Moss_Stones_01,-255.05,-42.503,17.026,202.28,1.2,abandoned chapel yard,,False,
+VH-SP-V5B-027,Sack_01,-252.3,-43.9,17.023,21.38,0.9,abandoned chapel yard,,False,
+VH-SP-V5B-028,Firewood_01,-201.0,-83.0,16.534,249.59,1.4,blacksmith supply yard,,True,wood
+VH-SP-V5B-029,Crate_01,-202.4,-82.5,16.624,312.94,1,blacksmith supply yard,,True,iron
+VH-SP-V5B-030,Barrel_01,-199.9,-82.2,16.445,345.48,0.9,blacksmith supply yard,,True,water
+VH-SP-V5B-031,Trough_01,-203.246,-82.625,16.685,358.82,1.1,blacksmith supply yard,,False,
+VH-SP-V5B-032,Wood_Rubble_01,-198.8,-83.3,16.384,217.83,1.2,blacksmith supply yard,,False,
+VH-SP-V5B-033,Fence_01,-184.0,-76.0,15.135,130.58,1,abandoned household garden,,False,
+VH-SP-V5B-034,Fence_01,-181.85,-75.85,14.992,230.74,0.95,abandoned household garden,,False,
+VH-SP-V5B-035,Barrel_Fallen_01,-182.7,-74.5,15.029,80.37,1,abandoned household garden,,True,water
+VH-SP-V5B-036,Jug_01,-184.9,-75.2,15.181,97.35,0.8,abandoned household garden,,False,
+VH-SP-V5B-037,Sacks_01,-182.1,-73.8,14.982,171.12,1,abandoned household garden,,True,food
+VH-SP-V5B-038,Stump_01,-267.0,-89.0,17.947,218.42,1.1,woodworker yard,,True,wood
+VH-SP-V5B-039,Firewood_01,-265.5,-88.8,17.928,293.79,1.5,woodworker yard,,True,wood
+VH-SP-V5B-040,Fallen_Log_01,-268.6,-87.9,17.939,329.59,1.4,woodworker yard,,True,wood
+VH-SP-V5B-041,Crate_01,-264.5,-88.7,17.91,190.48,0.9,woodworker yard,,True,wood
+VH-SP-V5B-042,Wheel_01,-266.9,-90.6,17.954,243.36,0.9,woodworker yard,,False,

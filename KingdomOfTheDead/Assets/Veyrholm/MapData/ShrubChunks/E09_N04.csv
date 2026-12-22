@@ -1,0 +1,3 @@
+id,category,model,variant_index,east_m,north_m,elevation_m,ground_elevation_m,embed_depth_m,yaw_deg,scale,target_height_m,support_slope_deg,face_index,chunk,habitat,patch,interaction_candidate
+VH-SH7-01497,Shrub,V7_Shrub_Hazel,0,1049.363,70.319,3.99629,4.01054,0.01425,113.265,1.05114,1.61623,3.381,5488,E09_N04,island_wood,SH-0592,False
+VH-SH7-01498,Shrub,V7_Shrub_Hazel,0,1049.823,67.206,4.10206,4.11592,0.01386,114.806,0.97851,1.50455,2.981,10822,E09_N04,island_wood,SH-0592,False

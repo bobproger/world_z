@@ -1,0 +1,6 @@
+id,name_ru,east_m,north_m,elevation_m,slope_deg,clear_foundation_diameter_m,water_anchor_id,water_straight_m,water_walk_m
+VH-CAMP-01,Речной плёс,-206.0,64.0,13.688,0.68,12,VH-WATER-016,91.4,120.3
+VH-CAMP-02,Ветровая терраса,524.0,238.0,29.68,0.4,12,VH-WATER-058,542.9,728.0
+VH-CAMP-03,Западная лесная поляна,-628.0,-190.0,21.523,0.6,12,VH-WATER-007,471.6,646.3
+VH-CAMP-04,Ольховая низина,-360.0,456.0,26.642,0.84,12,VH-WATER-002,148.6,196.2
+VH-CAMP-05,Южный дозор,66.0,-450.0,18.231,0.53,12,VH-WATER-069,258.4,272.7

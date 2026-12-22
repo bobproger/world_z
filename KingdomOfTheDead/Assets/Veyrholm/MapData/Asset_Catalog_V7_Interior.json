@@ -1,0 +1,215 @@
+{
+  "Bed_Quilted": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Bed_Quilted.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 440,
+    "dimensions": [
+      1.052,
+      2.068,
+      0.95
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Cot_Rush": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Cot_Rush.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 320,
+    "dimensions": [
+      0.776,
+      1.933,
+      0.61
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Table_Trestle": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Table_Trestle.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 220,
+    "dimensions": [
+      1.607,
+      0.774,
+      0.78
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Stool_Tripod": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Stool_Tripod.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 104,
+    "dimensions": [
+      0.427,
+      0.443,
+      0.451
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Bench_Pegged": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Bench_Pegged.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 156,
+    "dimensions": [
+      1.345,
+      0.335,
+      0.484
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Chair_Ladder": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Chair_Ladder.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 220,
+    "dimensions": [
+      0.463,
+      0.504,
+      0.962
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Cupboard_Hutch": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Cupboard_Hutch.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 474,
+    "dimensions": [
+      1.002,
+      0.488,
+      1.599
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Coffer_Linen": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Coffer_Linen.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 340,
+    "dimensions": [
+      0.92,
+      0.517,
+      0.519
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only",
+    "lid_hinge_xyz_m": [
+      0,
+      0.225,
+      0.407
+    ]
+  },
+  "Bench_Joiner": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Bench_Joiner.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 312,
+    "dimensions": [
+      1.602,
+      0.674,
+      0.961
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Shelf_Standing": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Shelf_Standing.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 402,
+    "dimensions": [
+      0.87,
+      0.365,
+      1.347
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Stand_Wash": {
+    "fbx": "Assets/Veyrholm/InteriorFurniture/FBX/Stand_Wash.fbx",
+    "texture": "Assets/Veyrholm/InteriorFurniture/Textures/VH_Indoor_Atlas.png",
+    "material": "URP Lit opaque, shared; atlas RGB albedo, A smoothness; preserve alpha, use Albedo Alpha smoothness",
+    "triangles": 426,
+    "dimensions": [
+      0.695,
+      0.502,
+      0.888
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "simple static collider near player only"
+  },
+  "Rug_Worn_Red": {
+    "fbx": "Assets/Veyrholm/Textiles/FBX/Rug_Worn_Red.fbx",
+    "texture": "Assets/Veyrholm/Textiles/Textures/VH_WovenTextiles.png",
+    "material": "URP Lit opaque shared; rough cloth",
+    "triangles": 144,
+    "dimensions": [
+      1.1228095293045044,
+      1.8833699226379395,
+      0.015916503965854645
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "none"
+  },
+  "Rug_Worn_Flax": {
+    "fbx": "Assets/Veyrholm/Textiles/FBX/Rug_Worn_Flax.fbx",
+    "texture": "Assets/Veyrholm/Textiles/Textures/VH_WovenTextiles.png",
+    "material": "URP Lit opaque shared; rough cloth",
+    "triangles": 144,
+    "dimensions": [
+      0.9668121933937073,
+      1.6849472522735596,
+      0.015877099707722664
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "none"
+  },
+  "Stain_Dried_A": {
+    "fbx": "Assets/Veyrholm/StoryStains/FBX/Stain_Dried_A.fbx",
+    "texture": "Assets/Veyrholm/StoryStains/Textures/VH_Dried_Stains.png",
+    "material": "URP Lit transparent alpha blend, ZWrite off, no shadows/collision; integrated decal planes sit slightly above floor",
+    "triangles": 2,
+    "dimensions": [
+      1.15,
+      0.87,
+      0.002
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "none"
+  },
+  "Stain_Dried_B": {
+    "fbx": "Assets/Veyrholm/StoryStains/FBX/Stain_Dried_B.fbx",
+    "texture": "Assets/Veyrholm/StoryStains/Textures/VH_Dried_Stains.png",
+    "material": "URP Lit transparent alpha blend, ZWrite off, no shadows/collision; integrated decal planes sit slightly above floor",
+    "triangles": 2,
+    "dimensions": [
+      1.26,
+      0.85,
+      0.002
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "none"
+  },
+  "Stain_Dried_C": {
+    "fbx": "Assets/Veyrholm/StoryStains/FBX/Stain_Dried_C.fbx",
+    "texture": "Assets/Veyrholm/StoryStains/Textures/VH_Dried_Stains.png",
+    "material": "URP Lit transparent alpha blend, ZWrite off, no shadows/collision; integrated decal planes sit slightly above floor",
+    "triangles": 2,
+    "dimensions": [
+      0.92,
+      0.78,
+      0.002
+    ],
+    "pivot": "ground local (0,0,0)",
+    "collider": "none"
+  }
+}
