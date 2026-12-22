@@ -386,6 +386,7 @@ namespace UnityEngine.UI
             for (int i = 1; i <= s.Length; i++) if (i == s.Length || s[i - 1] == ' ' && s[i] != ' ') { yield return s.Substring(from, i - from); from = i; }
         }
         float High(int size, int lines) => size * font.Line * (1f + (lines - 1) * lineSpacing);
+        public float preferredWidth { get { var keep = horizontalOverflow; horizontalOverflow = HorizontalWrapMode.Overflow; Lines(fontSize, 0f, out float wide); horizontalOverflow = keep; return wide; } }
         public float preferredHeight => High(fontSize, Lines(fontSize, rectTransform.rect.width, out _).Count);
 
         /// <summary>Размер, которым надпись встанет на экран. fits — помещается ли она в свою рамку.</summary>
