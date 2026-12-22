@@ -378,8 +378,8 @@ namespace Kotd.Core
         {
             problem = null;
             if (!b.IsAlive || b.Health >= b.Def.MaxHealth) { problem = "Ремонт не нужен"; return false; }
-            float add = MathF.Min(b.Def.MaxHealth * 0.25f, b.Def.MaxHealth - b.Health);
-            var cost = b.Def.Cost.Scaled(0.6f * add / b.Def.MaxHealth, true);
+            float add = b.RepairStep;
+            var cost = b.RepairCost;
             var pool = Resources();
             if (!pool.Spend(cost)) { problem = "Не хватает: " + pool.Missing(cost); return false; }
             b.Health += add;

@@ -39,7 +39,7 @@ namespace Kotd.Game
             _night.text = $"{ahead}\nСтен и ворот: {walls}, башен: {towers}\nПока сердце бьётся, павший герой возвращается к нему.\nБудет разрушено — поражение.";
             bool damaged = h.Health < h.Def.MaxHealth - 0.5f;
             _repair.interactable = damaged;
-            _repairText.text = damaged ? "Починить: " + h.Def.Cost.Scaled(0.6f * Mathf.Min(0.25f, 1f - h.Health / h.Def.MaxHealth), true) : "Сердце цело";
+            _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
         }
 
         void Repair()

@@ -51,10 +51,8 @@ namespace Kotd.Game
             _info = UiKit.Rect(hud.Root, "Строка стройки");
             var back = ui.Picture(_info, "P_White", UiKit.Shade);
             UiKit.Stretch(back.rectTransform);
-            _title = UiKit.Top(ui.Label(_info, "", 32, TextAnchor.MiddleLeft, UiKit.Ink, true), 18f, 8f, 700f, 40f);
-            _title.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _reason = UiKit.Top(ui.Label(_info, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 18f, 48f, 700f, 40f);
-            _reason.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _title = UiKit.Fit(ui.Label(_info, "", 32, TextAnchor.MiddleLeft, UiKit.Ink, true), 18);
+            _reason = UiKit.Fit(ui.Label(_info, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 16);
         }
 
         public void Bind(Play play) => _play = play;
@@ -62,7 +60,10 @@ namespace Kotd.Game
         public void Layout(float width, float height)
         {
             UiKit.Put(_frame, HudLayout.Palette(width));
-            UiKit.Put(_info, HudLayout.PaletteInfo(width));
+            var info = HudLayout.PaletteInfo(width);
+            UiKit.Put(_info, info);
+            UiKit.Top(_title, 18f, 4f, info.W - 36f, 44f);
+            UiKit.Top(_reason, 18f, 50f, info.W - 36f, 40f);
         }
 
         /// <summary>Открывается на том, что нужно сейчас: без сердца — сердце, иначе частокол.</summary>

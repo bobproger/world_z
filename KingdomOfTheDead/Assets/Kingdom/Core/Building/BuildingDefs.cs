@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Kotd.Core
@@ -89,6 +90,9 @@ namespace Kotd.Core
         /// <summary>Перекрывает ли проход прямо сейчас: открытые ворота пропускают всех, и зомби тоже.</summary>
         public bool BlocksPath => IsAlive && Def.Blocks && !(Def.Type == BuildingType.Gate && DoorOpen);
 
-        public Cost RepairCost => Health >= Def.MaxHealth ? Cost.Free : Def.Cost.Scaled(0.6f * (1f - Health / Def.MaxHealth), true);
+        /// <summary>Сколько прочности вернёт один ремонт: не больше четверти полной.</summary>
+        public float RepairStep => MathF.Min(Def.MaxHealth * 0.25f, Def.MaxHealth - Health);
+        /// <summary>Цена одного ремонта: 60% материалов на восстановленную долю.</summary>
+        public Cost RepairCost => RepairStep <= 0f ? Cost.Free : Def.Cost.Scaled(0.6f * RepairStep / Def.MaxHealth, true);
     }
 }

@@ -49,8 +49,7 @@ namespace Kotd.Game
 
             Root = UiKit.Rect(ui.Safe, "Игровой экран");
             UiKit.Stretch(Root);
-            var pad = UiKit.Rect(Root, "Камера").gameObject.AddComponent<Image>();
-            pad.color = new Color(0f, 0f, 0f, 0f);
+            var pad = UiKit.Rect(Root, "Камера").gameObject.AddComponent<TouchZone>();
             UiKit.Stretch(pad.rectTransform, -200f, -200f, -200f, -200f);
             pad.gameObject.AddComponent<LookPad>().Look = d => Look(d, 1f);
 
@@ -147,8 +146,7 @@ namespace Kotd.Game
             var zone = UiKit.Rect(Root, "Зона джойстика");
             zone.anchorMin = zone.anchorMax = zone.pivot = Vector2.zero;
             zone.sizeDelta = new Vector2(620f, 600f);
-            var touch = zone.gameObject.AddComponent<Image>();
-            touch.color = new Color(0f, 0f, 0f, 0f);
+            zone.gameObject.AddComponent<TouchZone>();
             var r = UiKit.Rect(zone, "Джойстик");
             r.anchorMin = r.anchorMax = Vector2.zero;
             r.sizeDelta = new Vector2(290f, 290f);
@@ -203,6 +201,9 @@ namespace Kotd.Game
             foreach (var b in _bars) { b.Actor = null; UiKit.Show(b.Bar.Back, false); }
             _hurtPower = 0f;
             _slow = 0f;
+            // Затемнение от гибели не должно перейти в меню или в следующую партию.
+            Fade(_hurt, 0f);
+            Fade(_black, 0f);
             if (play == null) return;
             play.Session.Message += Say;
             play.Session.ItemGained += Gained;
@@ -315,9 +316,18 @@ namespace Kotd.Game
 
             _hurtPower = Mathf.Max(0f, _hurtPower - dt * 1.7f);
             float low = h.Alive ? Mathf.InverseLerp(38f, 6f, h.Health) * (0.34f + 0.1f * Mathf.Sin(Time.time * 4.5f)) : 0.5f;
-            _hurt.color = new Color(0.62f, 0.05f, 0.03f, Mathf.Clamp01(_hurtPower + low));
-            _black.color = new Color(0f, 0f, 0f, Mathf.MoveTowards(_black.color.a, h.Alive ? 0f : 0.72f, dt * (h.Alive ? 1.6f : 0.45f)));
+            Fade(_hurt, _hurtPower + low);
+            Fade(_black, Mathf.MoveTowards(_black.color.a, h.Alive ? 0f : 0.72f, dt * (h.Alive ? 1.6f : 0.45f)));
             Frames();
+        }
+
+        /// <summary>Прозрачная картинка во весь экран всё равно стоила бы слабому телефону целого слоя, поэтому она выключается.</summary>
+        static void Fade(Image image, float alpha)
+        {
+            var c = image.color;
+            c.a = Mathf.Clamp01(alpha);
+            image.color = c;
+            image.enabled = c.a > 0.004f;
         }
 
         void Texts(GameSession s, HeroState h)
@@ -354,7 +364,7 @@ namespace Kotd.Game
                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
-            else if (_play.Damaged != null) UiKit.Set(_prompt, "Ремонт: " + _play.Damaged.Def.Cost.Scaled(0.6f * Mathf.Min(0.25f, 1f - _play.Damaged.Health / _play.Damaged.Def.MaxHealth), true));
+            else if (_play.Damaged != null) UiKit.Set(_prompt, "Ремонт: " + _play.Damaged.RepairCost);
 
             var heal = s.BestHeal();
             if (heal != ItemId.None) { _healIcon.sprite = _ui.Sprite(Icons.Of(heal)); UiKit.Set(_healCount, s.Bag.Count(heal).ToString()); }

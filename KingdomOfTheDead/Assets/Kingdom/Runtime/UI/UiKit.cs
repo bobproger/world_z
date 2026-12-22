@@ -143,6 +143,16 @@ namespace Kotd.Game
             return t;
         }
 
+        /// <summary>Одна строка, которая на узком экране становится мельче, а не вылезает за рамку.</summary>
+        public static Text Fit(Text t, int smallest)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMaxSize = t.fontSize;
+            t.resizeTextMinSize = smallest;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return t;
+        }
+
         public static void Set(Text t, string text) { if (t.text != text) t.text = text; }
         public static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
@@ -193,16 +203,16 @@ namespace Kotd.Game
         /// <summary>Прокручиваемая область; содержимое кладут в возвращённый прямоугольник.</summary>
         public RectTransform Scroll(Transform parent, bool horizontal, out RectTransform frame)
         {
-            var back = Picture(parent, "P_White", new Color(0f, 0f, 0f, 0.001f), true);
-            frame = back.rectTransform;
-            back.gameObject.AddComponent<RectMask2D>();
+            frame = Rect(parent, "Прокрутка");
+            frame.gameObject.AddComponent<TouchZone>();
+            frame.gameObject.AddComponent<RectMask2D>();
             var content = Rect(frame, "Содержимое");
             content.anchorMin = new Vector2(0f, horizontal ? 0f : 1f);
             content.anchorMax = new Vector2(horizontal ? 0f : 1f, 1f);
             content.pivot = new Vector2(0f, 1f);
             content.anchoredPosition = Vector2.zero;
             content.sizeDelta = Vector2.zero;
-            var s = back.gameObject.AddComponent<ScrollRect>();
+            var s = frame.gameObject.AddComponent<ScrollRect>();
             s.content = content;
             s.viewport = frame;
             s.horizontal = horizontal;

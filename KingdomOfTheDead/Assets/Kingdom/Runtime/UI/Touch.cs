@@ -5,6 +5,12 @@ using UnityEngine.UI;
 
 namespace Kotd.Game
 {
+    /// <summary>Место для касаний без картинки: ловит пальцы, но не рисует и не тратит ни одного пикселя.</summary>
+    public sealed class TouchZone : Graphic
+    {
+        protected override void OnPopulateMesh(VertexHelper vh) => vh.Clear();
+    }
+
     /// <summary>
     /// Левый джойстик. Появляется под пальцем внутри своей зоны, помнит только свой палец,
     /// поэтому камера и кнопки в это время работают от других.

@@ -65,6 +65,9 @@ namespace Kotd.Game
 
         public void Dispose()
         {
+            // Сборка идёт в фоне: без отмены она дописывала бы данные, которые уже удалены.
+            if (_job != null && !_job.isDone) NavMeshBuilder.Cancel(_building.Data);
+            _job = null;
             foreach (var l in new[] { _small, _large })
             {
                 l.Instance.Remove();

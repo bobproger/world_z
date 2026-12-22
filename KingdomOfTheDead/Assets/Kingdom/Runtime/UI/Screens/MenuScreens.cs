@@ -107,24 +107,32 @@ namespace Kotd.Game
     /// <summary>Источники и лицензии: CC BY требует указания авторства внутри игры.</summary>
     public sealed class CreditsScreen : Modal
     {
+        readonly RectTransform _content;
+        readonly Text _text;
+
         public CreditsScreen(UiKit ui, string version) : base(ui, "Об игре", 1240f, 860f)
         {
-            var content = ui.Scroll(Panel, false, out var frame);
+            _content = ui.Scroll(Panel, false, out var frame);
             UiKit.Top(frame, 50f, 116f, 1140f, 700f);
-            var text = UiKit.Top(ui.Label(content, Text(version), 30, TextAnchor.UpperLeft, UiKit.Ink), 0f, 0f, 1120f, 1180f);
-            text.lineSpacing = 1.08f;
-            content.sizeDelta = new Vector2(0f, 1200f);
+            _text = UiKit.Top(ui.Label(_content, Text(version), 30, TextAnchor.UpperLeft, UiKit.Ink), 0f, 0f, 1120f, 700f);
+            _text.lineSpacing = 1.08f;
+        }
+
+        public override void Refresh()
+        {
+            float height = _text.preferredHeight + 30f;
+            UiKit.Top(_text, 0f, 0f, 1120f, height);
+            _content.sizeDelta = new Vector2(0f, height);
         }
 
         static string Text(string version) =>
             $"KINGDOM OF THE DEAD, версия {version}. Офлайн-игра.\n\n" +
             "<b>Мир, герой и враги</b>\nРыцарь, мертвецы, остров Вейрхольм, дома и предметы изготовлены для этой игры.\n\n" +
             "<b>Движения</b>\n" +
-            "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022). Лицензия CC BY 4.0, creativecommons.org/licenses/by/4.0. ianxmason.com/100style. Движения перенесены на модели игры и обработаны.\n" +
-            "Quaternius, Universal Animation Library — CC0 1.0. quaternius.com\n" +
-            "KinemIQ, Free Animation Pack — CC0 1.0. kinemiq.app\n" +
-            "ACCAD, The Ohio State University — часть движений щитом и мечом, условия в документах комплекта героя.\n\n" +
-            "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1. Текст лицензии лежит рядом со шрифтом в проекте.\n\n" +
+            "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022): ходьба и бег мертвецов. Лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Источник: https://www.ianxmason.com/100style/. Циклы обрезаны, перенесены на модели игры и обработаны.\n" +
+            "Quaternius, Universal Animation Library 1 и 2: все движения героя, удары и гибель мертвецов, шаг короля. CC0 1.0, https://quaternius.com/\n" +
+            "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n\n" +
+            "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1, https://openfontlicense.org/\n\n" +
             "<b>Управление</b>\n" +
             "Левый палец — движение; потяни дальше края, чтобы бежать изо всех сил. Правый палец — камера. " +
             "Меч рубит и врагов, и деревья, и камни: удерживай кнопку для серии ударов. Щит держит удар, пока хватает сил. " +
