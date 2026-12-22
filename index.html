@@ -84,20 +84,6 @@ main h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 28p
 .pay { width: 100%; min-height: 56px; border-radius: 28px; background: var(--red); color: #fff; font-weight: 700; font-size: 18px; }
 .body { overflow-y: auto; min-height: 0; }
 .lines { overflow: visible !important; }
-.methods { padding: 6px 20px 8px; }
-.methods h4 { font-size: 17px; font-weight: 700; margin: 14px 0 8px; }
-.methods h5 { font-size: 13px; font-weight: 500; color: var(--ink2); margin: 12px 0 6px; }
-.pm { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border-radius: 14px; background: var(--bg2); margin-bottom: 6px; text-align: left; border: 1.5px solid transparent; }
-.pm.on { border-color: var(--red); background: #fff; }
-.pm i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbbfb6; }
-.pm.on i { border: 6px solid var(--red); }
-.pm span { flex: 1; font-weight: 500; }
-.pm small { display: block; font-weight: 400; color: var(--ink2); font-size: 13px; }
-#fullName { width: 100%; height: 52px; margin-bottom: 10px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg2); font: inherit; font-size: 17px; color: var(--ink); outline: none; }
-#fullName[hidden] { display: none; }
-#email { width: 100%; height: 52px; margin-bottom: 12px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg2); font: inherit; font-size: 17px; color: var(--ink); outline: none; }
-#email:focus { border-color: var(--red); }
-#email[hidden] { display: none; }
 .hint { color: var(--ink2); font-size: 14px; margin-top: 10px; text-align: center; }
 .empty { padding: 40px 20px; text-align: center; color: var(--ink2); }
 
@@ -148,12 +134,9 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
     <div class="ph"><h3 id="cartTitle">Корзина</h3><button class="clear" id="clear">Очистить</button></div>
     <div class="body">
       <div class="lines" id="lines"></div>
-      <div class="methods" id="methods"></div>
     </div>
     <div class="foot">
       <div class="total"><span>Итого</span><span id="total">$0</span></div>
-      <input id="fullName" type="text" autocomplete="name" placeholder="Имя и фамилия" aria-label="Имя и фамилия" hidden />
-      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="Email для чека" aria-label="Email для чека" />
       <button class="pay" id="pay">Оплатить</button>
       <p class="hint" id="hint"></p>
     </div>
@@ -164,23 +147,20 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
 
 <script>
 /* ===== НАСТРОЙКИ МАГАЗИНА =====
-   price  — цена в $.
-   payUrl — продукт Lava.top (запасной вариант для 1 штуки).
-   checkoutApi — адрес Cloudflare Worker (worker/lava-checkout.js):
-                 создаёт счёт Lava.top ровно на сумму корзины.
-   Если меняете цены, поменяйте их и в worker/lava-checkout.js. */
+   price — цена в $ (должна совпадать с ценой товара в Gumroad).
+   gumroad — ссылка-код товара в Gumroad: safarzod.gumroad.com/l/КОД */
 const SHOP = {
   currency: "$",
-  checkoutApi: "https://zfood-checkout.bob-dev.workers.dev",
+  checkout: "https://gumroad.com/checkout",
   items: [
-    { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "burger" },
-    { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "cheese" },
-    { id: "hotdog",  cat: "Бургеры",  name: "Хот-дог",       desc: "Сосиска, горчица, хрустящий лук",     price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "hotdog" },
-    { id: "wrap",    cat: "Бургеры",  name: "Шаурма",        desc: "Курица, овощи, чесночный соус",       price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "wrap" },
-    { id: "fries",   cat: "Закуски",  name: "Картошка фри",  desc: "Хрустящая, с морской солью",          price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "fries" },
-    { id: "nuggets", cat: "Закуски",  name: "Наггетсы",      desc: "6 штук и соус на выбор",              price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "nuggets" },
-    { id: "cola",    cat: "Напитки",  name: "Кола",          desc: "0,5 л со льдом",                       price: 5, payUrl: "https://app.lava.top/products/0f76f9b5-8e9a-476a-94f4-167d034066c4", art: "cola" },
-    { id: "ice",     cat: "Десерты",  name: "Мороженое",     desc: "Ванильное в вафельном рожке",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "ice" },
+    { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, gumroad: "wmdkp", art: "burger" },
+    { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, gumroad: "edxhek", art: "cheese" },
+    { id: "hotdog",  cat: "Бургеры",  name: "Хот-дог",       desc: "Сосиска, горчица, хрустящий лук",     price: 10, gumroad: "qoemw", art: "hotdog" },
+    { id: "wrap",    cat: "Бургеры",  name: "Шаурма",        desc: "Курица, овощи, чесночный соус",       price: 10, gumroad: "temqys", art: "wrap" },
+    { id: "fries",   cat: "Закуски",  name: "Картошка фри",  desc: "Хрустящая, с морской солью",          price: 10, gumroad: "uxxdla", art: "fries" },
+    { id: "nuggets", cat: "Закуски",  name: "Наггетсы",      desc: "6 штук и соус на выбор",              price: 10, gumroad: "rdqlzc", art: "nuggets" },
+    { id: "cola",    cat: "Напитки",  name: "Кола",          desc: "0,5 л со льдом",                       price: 5, gumroad: "crgvyh", art: "cola" },
+    { id: "ice",     cat: "Десерты",  name: "Мороженое",     desc: "Ванильное в вафельном рожке",         price: 10, gumroad: "dcunu", art: "ice" },
   ],
 };
 
@@ -275,44 +255,6 @@ const SHOP = {
       </article>`).join("")}</div>`).join("");
   };
 
-  // ---- Способы оплаты (проверены на аккаунте Lava.top) ----
-  const METHODS = [
-    { g: "В долларах", id: "card",       name: "Банковская карта", note: "Visa, Mastercard" },
-    { g: "В долларах", id: "applepay",   name: "Apple Pay" },
-    { g: "В долларах", id: "paypal",     name: "PayPal" },
-    { g: "В долларах", id: "stripe",     name: "Stripe", note: "Карта через Stripe" },
-    { g: "В долларах", id: "checkout",   name: "Другие способы", note: "Выбор на странице оплаты" },
-    { g: "В долларах", id: "pix",        name: "PIX", note: "Бразилия" },
-    { g: "В рублях",   id: "card_rub",   name: "Карта российского банка", cur: "RUB" },
-    { g: "В рублях",   id: "sbp",        name: "СБП", note: "Система быстрых платежей", cur: "RUB" },
-    { g: "В евро",     id: "sepa",       name: "SEPA-перевод", cur: "EUR" },
-    { g: "В евро",     id: "ideal",      name: "iDEAL", note: "Нидерланды", cur: "EUR" },
-    { g: "В евро",     id: "mbway",      name: "MB WAY", note: "Португалия", cur: "EUR" },
-    { g: "В евро",     id: "bancontact", name: "Bancontact", note: "Бельгия, нужно имя", cur: "EUR", needsName: true },
-  ];
-  const mById = Object.fromEntries(METHODS.map(m => [m.id, m]));
-  let method = localStorage.getItem("zfood-method");
-  if (!mById[method]) method = "card";
-  let rates = null;
-  const local = () => {
-    const m = mById[method];
-    if (!m.cur || !rates) return null;
-    return m.cur === "RUB" ? Math.ceil(sum() * rates.RUB).toLocaleString("ru-RU") + " ₽"
-      : "€" + (Math.ceil(sum() * rates.EUR * 100) / 100).toLocaleString("en-US");
-  };
-  const totalText = () => local() ? `${local()} (${money(sum())})` : money(sum());
-  const drawMethods = show => {
-    const box = $("#methods");
-    if (!SHOP.checkoutApi || !show) { box.innerHTML = ""; return; }
-    let g = "";
-    box.innerHTML = "<h4>Способ оплаты</h4>" + METHODS.map(m => {
-      const head = m.g !== g ? `<h5>${(g = m.g)}</h5>` : "";
-      return head + `<button class="pm${m.id === method ? " on" : ""}" data-method="${m.id}" role="radio" aria-checked="${m.id === method}"><i></i><span>${m.name}${m.note ? `<small>${m.note}</small>` : ""}</span></button>`;
-    }).join("");
-    $("#fullName").hidden = !mById[method].needsName;
-  };
-  if (SHOP.checkoutApi) fetch(SHOP.checkoutApi + "/rates").then(r => r.json()).then(d => { if (d.RUB) { rates = d; drawCart(); } }).catch(() => {});
-
   // ---- Шторка корзины ----
   const drawCart = () => {
     const ids = Object.keys(cart);
@@ -322,8 +264,9 @@ const SHOP = {
         <div><b>${i.name}</b><small>${money(i.price)} × ${cart[id]} = ${money(i.price * cart[id])}</small></div>
         ${control(id)}</div>`;
     }).join("") : `<p class="empty">Корзина пуста. Добавьте что-нибудь из меню.</p>`;
-    drawMethods(ids.length > 0);
-    $("#total").textContent = totalText();
+    $("#total").textContent = money(sum());
+    $("#hint").textContent = ids.length > 1 && ids.some(id => cart[id] > 1)
+      ? "Количество каждой позиции можно поменять на странице оплаты Gumroad." : "";
     $("#pay").disabled = !ids.length;
     $("#pay").style.opacity = ids.length ? 1 : .4;
   };
@@ -349,38 +292,20 @@ const SHOP = {
     else if (t.id === "openCart") open();
     else if (t.id === "clear") { cart = {}; update(); }
     else if (t.id === "pay") pay();
-    else if (t.dataset.method) { method = t.dataset.method; localStorage.setItem("zfood-method", method); drawCart(); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 
   // ---- Оплата ----
   const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t.tm); t.tm = setTimeout(() => t.classList.remove("show"), 3500); };
-  const pay = async () => {
+  // Корзина уходит в Gumroad одной ссылкой: все товары сразу.
+  // Gumroad сам предложит карту, Apple Pay, Google Pay или PayPal и пришлёт чек на почту.
+  const pay = () => {
     const ids = Object.keys(cart);
-    if (!SHOP.checkoutApi) {
-      // Пока сервер оплаты не подключён: 1 штука — сразу на страницу продукта
-      if (count() === 1 && byId[ids[0]].payUrl) { window.open(byId[ids[0]].payUrl, "_blank", "noopener"); return; }
-      toast("Оплата корзины из нескольких позиций пока не подключена"); return;
-    }
-    const emailEl = $("#email");
-    const email = emailEl.value.trim();
-    if (!emailEl.checkValidity() || !email) { emailEl.focus(); toast("Укажите email: на него придёт чек"); return; }
-    const fullName = $("#fullName").value.trim();
-    if (mById[method].needsName && !fullName) { $("#fullName").focus(); toast("Для Bancontact укажите имя и фамилию"); return; }
-    const btn = $("#pay");
-    btn.disabled = true; btn.textContent = "Создаём платёж…";
-    try {
-      const r = await fetch(SHOP.checkoutApi, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, items: cart, method, fullName }),
-      });
-      const d = await r.json();
-      if (!r.ok || !d.paymentUrl) throw new Error(d.error || "Не удалось создать платёж");
-      window.location.href = d.paymentUrl;
-    } catch (e) {
-      toast(e.message || "Не удалось создать платёж. Попробуйте ещё раз.");
-      btn.disabled = false; btn.textContent = "Оплатить";
-    }
+    if (!ids.length) return;
+    const q = new URLSearchParams();
+    ids.forEach(id => q.append("product", byId[id].gumroad));
+    if (ids.length === 1) q.set("quantity", cart[ids[0]]);
+    window.location.href = SHOP.checkout + "?" + q;
   };
 
   // Возврат после успешной оплаты
@@ -389,7 +314,6 @@ const SHOP = {
     history.replaceState(null, "", location.pathname);
     setTimeout(() => toast("Спасибо! Оплата прошла."), 300);
   }
-  if (!SHOP.checkoutApi) $("#email").hidden = true;
 
   $("#year").textContent = new Date().getFullYear();
   drawChips(); drawMenu(); update();
