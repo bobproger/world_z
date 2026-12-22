@@ -70,35 +70,12 @@
     t.timer = setTimeout(() => t.classList.remove("show"), 3200);
   };
 
-  // Checkout sheet
-  const sheet = $("#sheet");
-  let current = null;
-  const open = key => {
-    current = key;
-    const p = cfg.products[key] || {};
-    $("#sTitle").textContent = p.title || "";
-    $("#sPrice").textContent = p.price || "";
-    sheet.classList.add("open");
-    sheet.setAttribute("aria-hidden", "false");
-    document.body.classList.add("lock");
-  };
-  const close = () => {
-    sheet.classList.remove("open");
-    sheet.setAttribute("aria-hidden", "true");
-    document.body.classList.remove("lock");
-  };
-  $$(".buy").forEach(b => b.addEventListener("click", () => open(b.dataset.product)));
-  $$("[data-close]").forEach(el => el.addEventListener("click", close));
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-
-  $("#form").addEventListener("submit", e => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const p = cfg.products[current] || {};
-    if (!p.payUrl) { toast("Оплата пока не подключена. Добавьте ссылку в config.js"); return; }
-    window.location.href = p.payUrl
-      .replace("{email}", encodeURIComponent(fd.get("email")))
-      .replace("{name}", encodeURIComponent(fd.get("name")));
+  // «Купить» ведёт сразу на страницу продукта в Lava.top:
+  // почту покупатель вводит там, сайт ничего не сохраняет.
+  $$(".buy").forEach(b => {
+    const p = cfg.products[b.dataset.product] || {};
+    if (p.payUrl) { b.href = p.payUrl; b.target = "_blank"; b.rel = "noopener"; return; }
+    b.addEventListener("click", e => { e.preventDefault(); toast("Оплата пока не подключена"); });
   });
 
   // Footer links

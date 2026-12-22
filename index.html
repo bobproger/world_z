@@ -22,10 +22,9 @@
       <nav class="links" id="links">
         <a href="#courses">Курсы</a>
         <a href="#program">Программа</a>
-        <a href="#bundle">Комплект</a>
         <a href="#faq">Вопросы</a>
       </nav>
-      <button class="buy nav-buy" data-product="bundle">Купить</button>
+      <a class="nav-buy" href="#courses">Купить</a>
       <button class="burger" id="burger" aria-label="Меню" aria-expanded="false"><span></span><span></span></button>
     </div>
   </header>
@@ -37,7 +36,7 @@
       <p class="sub">Трейдинг, нейросети и контент. Короткие уроки, которые удобно смотреть с телефона.</p>
       <div class="actions">
         <a href="#courses" class="btn">Выбрать курс</a>
-        <button class="link buy" data-product="bundle">Всё вместе за $799</button>
+        <a href="#program" class="link">Смотреть программу</a>
       </div>
 
       <div class="iphone" aria-hidden="true">
@@ -84,7 +83,7 @@
         <div class="t-text">
           <h2>Трейдинг</h2>
           <p>График, уровни, риск и психология сделки. 40 видеоуроков и торговый журнал.</p>
-          <div class="t-row"><b class="price">$300</b><button class="btn buy" data-product="trading">Купить</button><a class="link" href="#program" data-tab="trading">Программа</a></div>
+          <div class="t-row"><b class="price">$300</b><a class="btn buy" data-product="trading" href="#courses">Купить</a><a class="link" href="#program" data-tab="trading">Программа</a></div>
         </div>
         <svg class="art" viewBox="0 0 320 180">
           <polyline class="line-g" points="0,150 40,138 80,144 120,110 160,118 200,80 240,90 280,48 320,30" />
@@ -96,7 +95,7 @@
         <div class="t-text">
           <h2>Нейросети</h2>
           <p>ChatGPT, Claude и Midjourney в работе: промпты, картинки, видео и автоматизация.</p>
-          <div class="t-row"><b class="price">$300</b><button class="btn buy" data-product="ai">Купить</button><a class="link" href="#program" data-tab="ai">Программа</a></div>
+          <div class="t-row"><b class="price">$300</b><a class="btn buy" data-product="ai" href="#courses">Купить</a><a class="link" href="#program" data-tab="ai">Программа</a></div>
         </div>
         <div class="art chat">
           <p class="me">Напиши 5 идей для поста про утренние привычки</p>
@@ -108,7 +107,7 @@
         <div class="t-text">
           <h2>Контент</h2>
           <p>Reels, Shorts и TikTok: сценарий, съёмка на телефон, монтаж в CapCut и рост аудитории.</p>
-          <div class="t-row"><b class="price">$300</b><button class="btn buy" data-product="content">Купить</button><a class="link" href="#program" data-tab="content">Программа</a></div>
+          <div class="t-row"><b class="price">$300</b><a class="btn buy" data-product="content" href="#courses">Купить</a><a class="link" href="#program" data-tab="content">Программа</a></div>
         </div>
         <div class="art timeline">
           <div class="clips"><i style="flex:3"></i><i style="flex:2"></i><i style="flex:4"></i><i style="flex:2"></i></div>
@@ -121,7 +120,7 @@
         <div class="t-text">
           <h2>Мануал</h2>
           <p>140 страниц в PDF: основы, пошаговые инструкции, чек-листы и шаблоны.</p>
-          <div class="t-row"><b class="price">$300</b><button class="btn light buy" data-product="manual">Купить</button><a class="link" href="#program" data-tab="manual">Содержание</a></div>
+          <div class="t-row"><b class="price">$300</b><a class="btn light buy" data-product="manual" href="#courses">Купить</a><a class="link" href="#program" data-tab="manual">Содержание</a></div>
         </div>
         <div class="art book">
           <div class="cover"><span>WORLD Z</span><b>Мануал</b></div>
@@ -152,22 +151,6 @@
       <ol class="list" id="modules"></ol>
     </section>
 
-    <!-- BUNDLE -->
-    <section class="band bundle" id="bundle">
-      <h2 class="h2">Всё вместе</h2>
-      <p class="sub">Три курса, мануал и чат участников.</p>
-      <div class="sum">
-        <div class="row"><span>Трейдинг</span><span>$300</span></div>
-        <div class="row"><span>Нейросети</span><span>$300</span></div>
-        <div class="row"><span>Контент</span><span>$300</span></div>
-        <div class="row"><span>Мануал</span><span>$300</span></div>
-        <div class="row total"><span>По отдельности</span><s>$1 200</s></div>
-        <div class="row final"><span>Комплектом</span><b>$799</b></div>
-      </div>
-      <button class="btn big buy" data-product="bundle">Купить комплект</button>
-      <p class="note">Visa, Mastercard, Apple Pay и Google Pay</p>
-    </section>
-
     <!-- FAQ -->
     <section class="band" id="faq">
       <h2 class="h2">Вопросы</h2>
@@ -192,25 +175,6 @@
       </nav>
     </div>
   </footer>
-
-  <!-- CHECKOUT SHEET -->
-  <div class="sheet" id="sheet" aria-hidden="true">
-    <div class="scrim" data-close></div>
-    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sTitle">
-      <div class="grab"></div>
-      <button class="x" data-close aria-label="Закрыть">✕</button>
-      <h3 id="sTitle">Курс</h3>
-      <p class="s-price" id="sPrice"></p>
-      <form id="form">
-        <label for="f-name">Имя</label>
-        <input id="f-name" name="name" type="text" autocomplete="name" required />
-        <label for="f-email">Email для доступа</label>
-        <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required />
-        <label class="agree"><input id="f-agree" type="checkbox" required /><span>Принимаю оферту и политику конфиденциальности</span></label>
-        <button class="btn big" type="submit">Перейти к оплате</button>
-      </form>
-    </div>
-  </div>
 
   <div class="toast" id="toast" role="status"></div>
 

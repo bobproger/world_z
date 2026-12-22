@@ -1,23 +1,16 @@
 /*
  * НАСТРОЙКИ МАГАЗИНА
  *
- * payUrl — ссылка на оплату товара из платёжного сервиса
- * (Lemon Squeezy, Gumroad, Lava.top — см. README.md).
- * Пока ссылка пустая, кнопка оплаты покажет уведомление.
- *
- * {email} и {name} в ссылке заменятся на данные покупателя.
- * Например, для Lemon Squeezy:
- *   https://ВАШ-МАГАЗИН.lemonsqueezy.com/buy/XXXX?checkout[email]={email}&checkout[name]={name}
- * Для Gumroad:
- *   https://ВАШ-НИК.gumroad.com/l/XXXX?email={email}
+ * payUrl — ссылка на страницу продукта в Lava.top.
+ * Кнопка «Купить» ведёт прямо туда: почту покупатель вводит
+ * на странице оплаты Lava.top, сайт ничего не сохраняет.
  */
 window.SHOP_CONFIG = {
   products: {
-    manual:  { title: "Мануал",            price: "$300",  payUrl: "" },
-    trading: { title: "Трейдинг",          price: "$300", payUrl: "https://app.lava.top/products/44878d24-6e16-42ce-b48b-2107b248567e" },
-    ai:      { title: "Нейросети",         price: "$300",  payUrl: "" },
-    content: { title: "Контент",           price: "$300",  payUrl: "" },
-    bundle:  { title: "Комплект: всё вместе", price: "$799", payUrl: "" },
+    trading: { title: "Трейдинг",  payUrl: "https://app.lava.top/products/44878d24-6e16-42ce-b48b-2107b248567e" },
+    ai:      { title: "Нейросети", payUrl: "https://app.lava.top/products/c9aea8e5-d4f7-41a2-93b9-532a7de926be" },
+    content: { title: "Контент",   payUrl: "https://app.lava.top/products/09c7ca55-3c77-474a-9516-f9eb65dbd7af" },
+    manual:  { title: "Мануал",    payUrl: "https://app.lava.top/products/40a530b3-ab53-433e-b943-75c8740a0561" },
   },
   docs: {
     offer: "",    // ссылка на публичную оферту
