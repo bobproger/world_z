@@ -154,7 +154,7 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
    Если меняете цены, поменяйте их и в worker/lava-checkout.js. */
 const SHOP = {
   currency: "$",
-  checkoutApi: "",
+  checkoutApi: "https://zfood-checkout.bob-dev.workers.dev",
   items: [
     { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "burger" },
     { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "cheese" },
