@@ -143,20 +143,22 @@ footer { color: var(--ink2); font-size: 13px; padding: 40px 0 20px; }
 
 <script>
 /* ===== НАСТРОЙКИ МАГАЗИНА =====
-   price — цена в $. Меняйте здесь.
-   checkoutUrl — ссылка на оплату (см. shop/README.md). */
+   price  — цена в $.
+   payUrl — продукт Lava.top: открывается, если в корзине ровно 1 штука.
+   donateUrl — донат-ссылка Lava.top: для корзины из нескольких штук,
+               покупатель вводит итоговую сумму сам. */
 const SHOP = {
   currency: "$",
-  checkoutUrl: "",
+  donateUrl: "",
   items: [
-    { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, art: "burger" },
-    { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, art: "cheese" },
-    { id: "hotdog",  cat: "Бургеры",  name: "Хот-дог",       desc: "Сосиска, горчица, хрустящий лук",     price: 10, art: "hotdog" },
-    { id: "wrap",    cat: "Бургеры",  name: "Шаурма",        desc: "Курица, овощи, чесночный соус",       price: 10, art: "wrap" },
-    { id: "fries",   cat: "Закуски",  name: "Картошка фри",  desc: "Хрустящая, с морской солью",          price: 10, art: "fries" },
-    { id: "nuggets", cat: "Закуски",  name: "Наггетсы",      desc: "6 штук и соус на выбор",              price: 10, art: "nuggets" },
-    { id: "cola",    cat: "Напитки",  name: "Кола",          desc: "0,5 л со льдом",                       price: 10, art: "cola" },
-    { id: "ice",     cat: "Десерты",  name: "Мороженое",     desc: "Ванильное в вафельном рожке",         price: 10, art: "ice" },
+    { id: "burger",  cat: "Бургеры",  name: "Бургер",        desc: "Говяжья котлета, салат, томат, соус", price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "burger" },
+    { id: "cheese",  cat: "Бургеры",  name: "Двойной чиз",   desc: "Две котлеты и два слоя сыра",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "cheese" },
+    { id: "hotdog",  cat: "Бургеры",  name: "Хот-дог",       desc: "Сосиска, горчица, хрустящий лук",     price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "hotdog" },
+    { id: "wrap",    cat: "Бургеры",  name: "Шаурма",        desc: "Курица, овощи, чесночный соус",       price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "wrap" },
+    { id: "fries",   cat: "Закуски",  name: "Картошка фри",  desc: "Хрустящая, с морской солью",          price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "fries" },
+    { id: "nuggets", cat: "Закуски",  name: "Наггетсы",      desc: "6 штук и соус на выбор",              price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "nuggets" },
+    { id: "cola",    cat: "Напитки",  name: "Кола",          desc: "0,5 л со льдом",                       price: 5, payUrl: "https://app.lava.top/products/0f76f9b5-8e9a-476a-94f4-167d034066c4", art: "cola" },
+    { id: "ice",     cat: "Десерты",  name: "Мороженое",     desc: "Ванильное в вафельном рожке",         price: 10, payUrl: "https://app.lava.top/products/67c59912-d93b-4a0a-8126-ed63ed17bc9a", art: "ice" },
   ],
 };
 
@@ -293,10 +295,13 @@ const SHOP = {
   const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t.tm); t.tm = setTimeout(() => t.classList.remove("show"), 3500); };
   const orderText = () => Object.entries(cart).map(([id, q]) => `${byId[id].name} × ${q}`).join(", ") + `. Итого ${money(sum())}`;
   const pay = async () => {
-    if (!SHOP.checkoutUrl) { toast("Оплата пока не подключена"); return; }
+    const ids = Object.keys(cart);
+    // Ровно 1 штука — сразу на страницу продукта
+    if (count() === 1 && byId[ids[0]].payUrl) { window.open(byId[ids[0]].payUrl, "_blank", "noopener"); return; }
+    if (!SHOP.donateUrl) { toast("Оплата корзины из нескольких позиций пока не подключена"); return; }
     try { await navigator.clipboard.writeText(orderText()); } catch (e) {}
-    $("#hint").textContent = `Укажите на странице оплаты сумму ${money(sum())}. Состав заказа скопирован: вставьте его в комментарий.`;
-    window.open(SHOP.checkoutUrl, "_blank", "noopener");
+    $("#hint").textContent = `На странице оплаты выберите «Другая сумма» и укажите ${money(sum())}. Состав заказа скопирован: вставьте его в комментарий.`;
+    window.open(SHOP.donateUrl, "_blank", "noopener");
   };
 
   $("#year").textContent = new Date().getFullYear();
