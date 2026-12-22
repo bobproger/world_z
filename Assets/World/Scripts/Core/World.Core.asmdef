@@ -1,0 +1,7 @@
+{
+  "name": "World.Core",
+  "rootNamespace": "LastBase.World.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": true
+}
