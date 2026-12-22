@@ -11,13 +11,13 @@
  *   LAVA_OFFER_ID — ID оффера продукта с «Ценой по запросу через API»
  */
 
-// Цены должны совпадать с SHOP.items в shop/index.html
+// Цены должны совпадать с SHOP.items в index.html
 const PRICES = {
   burger: 10, cheese: 10, hotdog: 10, wrap: 10,
   fries: 10, nuggets: 10, cola: 5, ice: 10,
 };
 const ALLOWED_ORIGINS = ["https://bobproger.github.io"];
-const RETURN_URL = "https://bobproger.github.io/world_z/shop/";
+const RETURN_URL = "https://bobproger.github.io/world_z/";
 
 const cors = origin => ({
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],

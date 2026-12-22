@@ -23,7 +23,7 @@ API-ключ хранится только в Cloudflare, на сайте и в 
 
 ## 3. Сайт
 
-В `shop/index.html` впишите адрес воркера в `checkoutApi: "..."`.
+В `index.html` впишите адрес воркера в `checkoutApi: "..."`.
 
-Цены меняются в двух местах: `SHOP.items` в `shop/index.html` (что видит покупатель)
+Цены меняются в двух местах: `SHOP.items` в `index.html` (что видит покупатель)
 и `PRICES` в `worker/lava-checkout.js` (сколько реально спишется).
