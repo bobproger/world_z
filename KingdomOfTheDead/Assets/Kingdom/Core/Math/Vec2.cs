@@ -19,6 +19,9 @@ namespace Kotd.Core
         public static float Distance(Vec2 a, Vec2 b) => (a - b).Length;
         public static float SqrDistance(Vec2 a, Vec2 b) => (a - b).SqrLength;
 
+        /// <summary>Тот же вектор, но не длиннее max.</summary>
+        public static Vec2 ClampLength(Vec2 v, float max) { float l = v.Length; return l > max ? v * (max / l) : v; }
+
         /// <summary>Направление по углу Unity: 0° = +Z (север), 90° = +X (восток).</summary>
         public static Vec2 FromYaw(float degrees)
         {

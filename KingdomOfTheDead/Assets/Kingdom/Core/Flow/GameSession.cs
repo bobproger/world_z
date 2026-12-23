@@ -91,6 +91,8 @@ namespace Kotd.Core
         public event Action<ItemStack> ItemGained;
         public event Action<Pile> PileAdded, PileRemoved;
         public event Action HeroDied, HeroRespawned;
+        /// <summary>Пень истлел: место свободно.</summary>
+        public event Action<EntityId> StumpGone;
         /// <summary>Башня выстрелила: для полёта стрелы.</summary>
         public event Action<Building, Enemy> TowerShot;
 
@@ -131,7 +133,21 @@ namespace Kotd.Core
             Folk.Tick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
+            StumpTick(dt);
         }
+
+        /// <summary>Пни истлевают сами: вырубленное место со временем снова свободно.</summary>
+        void StumpTick(float dt)
+        {
+            _stumpWait += dt;
+            if (_stumpWait < 1f) return;
+            _rotten.Clear();
+            Harvest.Tick(_stumpWait, _rotten);
+            _stumpWait = 0f;
+            foreach (var id in _rotten) StumpGone?.Invoke(id);
+        }
+        readonly List<EntityId> _rotten = new List<EntityId>();
+        float _stumpWait;
 
         void OnPhase(DayPhase phase)
         {
@@ -532,9 +548,13 @@ namespace Kotd.Core
         public void EquipFor(bool rock)
         {
             var best = ItemId.None;
-            float damage = HarvestLedger.DamageTo(rock, Tool.Sword);
-            if (Bag.Count(ItemId.Axe) > 0 && HarvestLedger.DamageTo(rock, Tool.Axe) > damage) { best = ItemId.Axe; damage = HarvestLedger.DamageTo(rock, Tool.Axe); }
-            if (Bag.Count(ItemId.Pickaxe) > 0 && HarvestLedger.DamageTo(rock, Tool.Pickaxe) > damage) best = ItemId.Pickaxe;
+            float damage = HarvestLedger.DamageTo(rock, ItemId.None);
+            foreach (var item in Items.All)
+            {
+                if (!Items.IsTool(item) || HarvestLedger.DamageTo(rock, item) <= damage || Bag.Count(item) == 0) continue;
+                best = item;
+                damage = HarvestLedger.DamageTo(rock, item);
+            }
             Hero.Tool = best;
         }
 
@@ -548,16 +568,16 @@ namespace Kotd.Core
 
         public HarvestResult HitTree(EntityId id, string species, float scale)
         {
-            var r = Harvest.HitTree(id, species, scale, Hero.ActiveTool);
-            if (r.Finished) Gain(r.Yield);
+            var r = Harvest.HitTree(id, Species.Get(species).Trunk * scale, HarvestLedger.DamageTo(false, Hero.Tool));
+            if (!r.Yield.IsEmpty) Gain(r.Yield);
             return r;
         }
 
-        public HarvestResult HitRock(EntityId id, float scale)
+        public HarvestResult HitRock(EntityId id, string model, float scale)
         {
-            var r = Harvest.HitRock(id, scale, Hero.ActiveTool);
+            var r = Harvest.HitRock(id, MapData.RockRadius(model) * scale, HarvestLedger.DamageTo(true, Hero.Tool));
+            if (!r.Yield.IsEmpty) Gain(r.Yield);
             if (!r.Finished) return r;
-            Gain(r.Yield);
             int iron = HarvestLedger.RockIron(Seed, id, Hero.ActiveTool);
             if (iron > 0) Gain(new ItemStack(ItemId.Iron, iron));
             return r;
@@ -660,6 +680,8 @@ namespace Kotd.Core
             {
                 case ItemId.Axe:
                 case ItemId.Pickaxe:
+                case ItemId.StoneAxe:
+                case ItemId.StonePickaxe:
                     Hero.Tool = Hero.Tool == item ? ItemId.None : item;
                     return true;
                 case ItemId.Food:
@@ -714,7 +736,7 @@ namespace Kotd.Core
                 int walls = 0;
                 foreach (var b in Buildings) if (b.Def.IsWall) walls++;
                 if (walls == 0) return "Огороди сердце частоколом";
-                if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай топор на верстаке" : "Построй верстак";
+                if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай железный топор на верстаке" : "Построй верстак";
                 if (Folk.Workers(Job.None) > 0) return "Дай жителям работу: осмотри сердце";
                 if (Folk.Count < Folk.Beds && Folk.HiddenCount > 0) return $"Найди выживших в домах Старого Брода: {Folk.Count} из {Folk.Beds}";
                 if (!Steed.Owned) return "В Старом Броде за кузницей ждёт конь";

@@ -85,7 +85,7 @@ namespace Kotd.Tests
             foreach (var t in trees)
             {
                 if (Check(map, BuildingType.Heart, t.Position, 0) != PlacementError.Tree) continue;
-                void Chop() { while (!map.Harvest.HitTree(t.Id, map.NameOf(t), t.Scale, Tool.Axe).Finished) { } }
+                void Chop() { while (!map.Harvest.HitTree(t.Id, 0.4f, 30f).Finished) { } }
                 Chop();
                 Assert.AreEqual(PlacementError.Tree, Check(map, BuildingType.Heart, t.Position, 0), "пень ещё мешает");
                 Chop();

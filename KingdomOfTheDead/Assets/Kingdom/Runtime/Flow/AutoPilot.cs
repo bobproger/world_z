@@ -272,7 +272,7 @@ namespace Kotd.Game
                 EventSystem.current.RaycastAll(e, hits);
                 if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(b.transform)) covered += $" {b.name}({(hits.Count > 0 ? hits[0].gameObject.name : "ничего")})";
             }
-            Check("Кнопки не перекрыты", covered.Length == 0 && count >= 8, count + " кнопок" + covered);
+            Check("Кнопки не перекрыты", covered.Length == 0 && count >= 7, count + " кнопок" + covered);
 
             var stick = Game.Hud.Root.GetComponentInChildren<Stick>();
             var push = Finger(stick.Base.position, 2);
@@ -315,12 +315,7 @@ namespace Kotd.Game
             C.Jump = true;
             yield return null;
             for (; time < 3f && Game.Play.Hero.Busy; time += Frame) { top = Mathf.Max(top, H.Elevation); yield return null; }
-            Check("Прыжок около 1,5 с", time > 1f && time < 2f && top - floor > 0.25f, $"{time:0.00} с, высота {top - floor:0.00} м");
-
-            var from = H.Position;
-            C.Dodge = true;
-            yield return Wait(0.6f);
-            Check("Рывок в сторону", Vec2.Distance(from, H.Position) > 1f, $"{Vec2.Distance(from, H.Position):0.0} м");
+            Check("Прыжок с места", time > 0.9f && time < 1.9f && top - floor > 0.65f, $"{time:0.00} с, высота {top - floor:0.00} м");
 
             C.Block = true;
             yield return Wait(0.3f);
@@ -462,7 +457,7 @@ namespace Kotd.Game
         IEnumerator SaveAndLoad()
         {
             if (S.Heart == null) yield break;
-            string Digest() => $"построек {S.Buildings.Count}, сердце {S.Heart?.Health:0}, вещей {Items()}, вырублено {new List<(EntityId, HarvestState, float)>(S.Harvest.Entries()).Count}, вскрыто {S.Loot.OpenedCount}, кучек {S.Piles.Count}, дверей {S.Opened.Count}, день {S.Cycle.Day}";
+            string Digest() => $"построек {S.Buildings.Count}, сердце {S.Heart?.Health:0}, вещей {Items()}, вырублено {S.Harvest.ChangedCount}, вскрыто {S.Loot.OpenedCount}, кучек {S.Piles.Count}, дверей {S.Opened.Count}, день {S.Cycle.Day}";
             string before = Digest();
             var at = H.Position;
             Note(Game.SaveNow());

@@ -12,6 +12,7 @@ namespace Kotd.Game
         readonly RawImage _land, _fog;
         readonly RectTransform _marks;
         readonly List<RectTransform> _pins = new List<RectTransform>();
+        readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
         readonly Image _hero, _heart, _steed;
         readonly Text _where;
         Texture2D _landTexture, _fogTexture;
@@ -66,6 +67,27 @@ namespace Kotd.Game
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Center(label, 0f, above ? 34f : -34f, 340f, 38f);
             _pins.Add(pin.rectTransform);
+            _spots.Add((OnMap(at), above));
+        }
+
+        static Vector2 OnMap(Vec2 p) => new Vector2((p.X - PlanningGrid.OriginEast) / (-2f * PlanningGrid.OriginEast) * Width, (p.Z - PlanningGrid.OriginNorth) / (-2f * PlanningGrid.OriginNorth) * Height);
+
+        /// <summary>Метка коня не ложится на другие: рядом с ними она отходит вбок и в сторону от подписи.</summary>
+        Vector2 Aside(Vector2 at, GameSession s)
+        {
+            float near = 42f;
+            var shift = Vector2.zero;
+            void Avoid(Vector2 spot, float down)
+            {
+                float d = Vector2.Distance(spot, at);
+                if (d >= near) return;
+                near = d;
+                shift = spot + new Vector2(at.x < spot.x ? -46f : 46f, down) - at;
+            }
+            foreach (var (spot, above) in _spots) Avoid(spot, above ? -14f : 14f);
+            if (s.Heart != null) Avoid(OnMap(s.Heart.Position), 0f);
+            Avoid(OnMap(s.Hero.Position), 0f);
+            return shift;
         }
 
         static void Place(RectTransform r, Vec2 p, float size)
@@ -93,7 +115,7 @@ namespace Kotd.Game
             // Своего коня видно всегда, чужого — только там, где герой уже был. Под седлом его метка легла бы под героя.
             bool steed = !s.Steed.Ridden && (s.Steed.Owned || s.Explored.IsSeen(s.Steed.Position));
             UiKit.Show(_steed, steed);
-            if (steed) Place(_steed.rectTransform, s.Steed.Position, 48f);
+            if (steed) { Place(_steed.rectTransform, s.Steed.Position, 48f); _steed.rectTransform.anchoredPosition = Aside(OnMap(s.Steed.Position), s); }
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря. Строить можно почти везде";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;

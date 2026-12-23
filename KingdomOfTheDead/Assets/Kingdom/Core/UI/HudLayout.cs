@@ -60,7 +60,7 @@ namespace Kotd.Core
 
             new HudSlot("Attack", HudCorner.BottomRight, 200, 200, 236, 236, HudMode.Play),
             new HudSlot("Block", HudCorner.BottomRight, 418, 150, 168, 168, HudMode.Play),
-            new HudSlot("Dodge", HudCorner.BottomRight, 372, 344, 146, 146, HudMode.Play),
+            new HudSlot("Dismount", HudCorner.BottomRight, 372, 344, 146, 146, HudMode.Play),
             new HudSlot("Jump", HudCorner.BottomRight, 158, 410, 146, 146, HudMode.Play),
             new HudSlot("Build", HudCorner.BottomRight, 104, 580, 132, 132, HudMode.Play),
             new HudSlot("Heal", HudCorner.BottomRight, 270, 540, 124, 124, HudMode.Play),

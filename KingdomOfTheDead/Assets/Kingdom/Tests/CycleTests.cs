@@ -169,12 +169,13 @@ namespace Kotd.Tests
             HarvestResult r;
             do r = s.HitTree(id, "StreamAlder", 1f); while (!r.Finished);
             Assert.AreEqual(1, s.Piles.Count);
-            Assert.AreEqual(9, s.Piles[0].Items[0].Count);
+            int wood = HarvestLedger.TreeWood(Species.Get("StreamAlder").Trunk);
+            Assert.AreEqual(wood, s.Piles[0].Items[0].Count);
             Assert.IsFalse(s.PickUp(s.Piles[0]), "места нет — кучка остаётся");
             s.DropSlot(0);
             Assert.AreEqual(1, s.Piles.Count, "выброшенное легло в ту же кучку");
             Assert.IsTrue(s.PickUp(s.Piles[0]));
-            Assert.AreEqual(9 + s.Bag.SlotCount, s.Bag.Count(ItemId.Wood) + s.Bag.Count(ItemId.Axe) + PileCount(s));
+            Assert.AreEqual(wood + s.Bag.SlotCount, s.Bag.Count(ItemId.Wood) + s.Bag.Count(ItemId.Axe) + PileCount(s));
         }
         static int PileCount(GameSession s) { int n = 0; foreach (var p in s.Piles) foreach (var i in p.Items) n += i.Count; return n; }
 

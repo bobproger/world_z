@@ -19,6 +19,7 @@ namespace Kotd.Game
         public NearColliders Near { get; private set; }
         public DayLight Light { get; private set; }
         public Effects Effects { get; private set; }
+        public Wounds Wounds { get; private set; }
         public LodProfile Profile { get; private set; } = LodProfile.Medium;
         readonly UnityEngine.Light _sun;
         Vector3? _lamp;
@@ -55,6 +56,8 @@ namespace Kotd.Game
             Near = new NearColliders(Map, Field, Stream, Root);
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
+            Wounds = new Wounds(Map, Field, Stream, Effects, Root);
+            Near.Shape = Wounds.Shape;
             progress(0.9f, "Сажаю лес");
             yield return null;
         }
@@ -81,6 +84,7 @@ namespace Kotd.Game
             Village.Tick(dt, eye, Profile, session);
             Effects.Daylight = daylight;
             Effects.Tick(dt);
+            Wounds.Tick(dt, eye);
             Light.Apply(daylight, sun, Profile.Land, Time.time);
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }

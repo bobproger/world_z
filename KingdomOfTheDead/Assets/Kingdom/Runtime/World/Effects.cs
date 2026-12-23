@@ -7,11 +7,11 @@ namespace Kotd.Game
     /// <summary>Короткие эффекты: падающее дерево, щепа, крошка, искры, стрелы башни. Всё из общих запасов, без создания на каждый удар.</summary>
     public sealed class Effects
     {
-        sealed class Falling { public Transform Pivot; public MeshRenderer Renderer; public Vector3 Axis; public float Time, Speed, Angle, Rest; public bool Landed; }
+        sealed class Falling { public Transform Body; public Mesh Mesh; public Vector3 Axis, Hinge, Lip, Side; public float Time, Speed, Angle, Rest, Length; public bool Landed; public string Species; }
         sealed class Bolt { public LineRenderer Line; public Vector3 From, To; public float Time; }
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks;
+        readonly ParticleSystem _debris, _sparks, _leaves;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
@@ -19,8 +19,12 @@ namespace Kotd.Game
         public float Daylight = 1f;
         /// <summary>Просьба встряхнуть камеру: сила 0–1.</summary>
         public System.Action<float> Shake;
+        /// <summary>Дерево легло: откуда, в какую сторону, какой длины. Кого придавило, решает партия.</summary>
+        public System.Action<Vector3, Vector3, float> TreeLanded;
 
-        public static readonly Color Wood = new Color(0.62f, 0.45f, 0.28f), Rock = new Color(0.55f, 0.57f, 0.55f), Dark = new Color(0.32f, 0.12f, 0.1f), Dust = new Color(0.55f, 0.5f, 0.42f), Fire = new Color(1f, 0.62f, 0.25f), Steel = new Color(1f, 0.92f, 0.7f);
+        public static readonly Color Wood = new Color(0.62f, 0.45f, 0.28f), Rock = new Color(0.55f, 0.57f, 0.55f), Dark = new Color(0.32f, 0.12f, 0.1f), Dust = new Color(0.55f, 0.5f, 0.42f), Fire = new Color(1f, 0.62f, 0.25f), Steel = new Color(1f, 0.92f, 0.7f), FreshWood = new Color(0.86f, 0.7f, 0.46f), Rust = new Color(0.62f, 0.34f, 0.2f);
+        /// <summary>На каком угле смыкается зарубка: дальше ствол опирается на край пня.</summary>
+        const float Closed = 27.5f;
 
         public Effects(GameContent content, Transform parent)
         {
@@ -28,6 +32,7 @@ namespace Kotd.Game
             _line = content.Line;
             _debris = Particles("Щепа", content.Particle, 1.4f, 0.09f);
             _sparks = Particles("Искры", content.Particle, 0.5f, 0.045f);
+            _leaves = Particles("Листва", content.Particle, 0.13f, 0.085f);
         }
 
         ParticleSystem Particles(string name, Material material, float gravity, float size)
@@ -60,7 +65,7 @@ namespace Kotd.Game
 
         void Burst(ParticleSystem ps, Vector3 at, Vector3 push, Color color, int count, float speed, float life)
         {
-            if (ps == _debris) color *= Mathf.Lerp(0.3f, 1f, Daylight);
+            if (ps != _sparks) color *= Mathf.Lerp(0.3f, 1f, Daylight);
             color.a = 1f;
             for (int i = 0; i < count; i++)
             {
@@ -81,21 +86,41 @@ namespace Kotd.Game
         public void Crumble(Vector3 at, Color color, float size) => Burst(_debris, at + Vector3.up * size * 0.4f, Vector3.zero, color, 26, 1.6f + size, 1f);
         public void Embers(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.7f, Fire, 2, 0.35f, 1.1f);
 
-        /// <summary>Настоящее дерево карты падает от героя вокруг места реза и ложится на землю, пень остаётся на карте.</summary>
-        public void Fell(ModelEntry entry, in VhmpRecord tree, Vector3 away, float ground)
+        /// <summary>Щепа из зарубки: крупная, светлая, летит навстречу удару.</summary>
+        public void Woodchips(Vector3 at, Vector3 towards, float count) => Burst(_debris, at, towards * 3.2f, FreshWood, (int)count, 1.3f, 0.75f);
+        /// <summary>Удар по камню: крошка, а если в камне жила — и рыжая пыль.</summary>
+        public void RockChips(Vector3 at, Vector3 towards, bool ore)
         {
-            var part = entry.Part("Fell");
-            if (part == null) return;
-            var pivot = _root.Child("Падающее дерево").transform;
-            pivot.SetPositionAndRotation(tree.Position.ToWorld(tree.Elevation) + Vector3.up * (part.Pivot.y * tree.Scale), Quaternion.identity);
-            var r = pivot.MeshChild("Крона", part.Lods[0], part.Material, 0);
-            r.transform.localRotation = Space3.FromMap(tree.YawDeg);
-            r.transform.localScale = Vector3.one * tree.Scale;
-            away.y = 0f;
-            away = away.sqrMagnitude < 0.01f ? Vector3.forward : away.normalized;
+            Burst(_debris, at, towards * 3f, Rock, 7, 1.4f, 0.6f);
+            Burst(_sparks, at, towards * 2f, Steel, 5, 1.9f, 0.22f);
+            if (ore) Burst(_debris, at, towards * 2f, Rust, 4, 1f, 0.6f);
+        }
+
+        /// <summary>С кроны от каждого удара сыплются листья или хвоя.</summary>
+        public void Leaves(Vector3 crown, float radius, string species, int count)
+        {
+            var color = species == "ElderOak" ? new Color(0.42f, 0.4f, 0.16f) : species == "StreamAlder" ? new Color(0.44f, 0.48f, 0.2f) : new Color(0.2f, 0.31f, 0.19f);
+            for (int i = 0; i < count; i++) Burst(_leaves, crown + Vector3.Scale(Random.insideUnitSphere, new Vector3(radius, radius * 0.8f, radius)), Vector3.down * 0.3f, color, 1, 0.45f, 3.4f);
+        }
+
+        /// <summary>
+        /// Настоящее дерево карты падает в сторону зарубки, пень остаётся на месте. Сперва ствол поворачивается на недорубленной полоске,
+        /// а когда зарубка сомкнулась — перекатывается через край пня, как и бывает при валке.
+        /// </summary>
+        public void Fell(Mesh mesh, Material material, in VhmpRecord tree, Vector3 pivot, Vec2 side, float bark, float ground, in Species species)
+        {
+            var body = _root.MeshChild("Падающее дерево", mesh, material, 0).transform;
+            var cut = tree.Position.ToWorld(tree.Elevation + pivot.y * tree.Scale);
+            body.SetPositionAndRotation(cut, Space3.FromMap(tree.YawDeg));
+            body.localScale = Vector3.one * tree.Scale;
+            var dir = side.ToWorld(0f);
             // Склон: ствол ложится вдоль земли, а не под прямым углом к вертикали.
-            float drop = pivot.position.y - ground;
-            _falling.Add(new Falling { Pivot = pivot, Renderer = r, Axis = Vector3.Cross(Vector3.up, away), Rest = 86f + Mathf.Clamp(drop * 2f, -14f, 14f), Speed = 5f });
+            float drop = cut.y - ground;
+            _falling.Add(new Falling
+            {
+                Body = body, Mesh = mesh, Axis = Vector3.Cross(Vector3.up, dir), Side = dir, Hinge = cut - dir * (bark * 0.8f), Lip = cut + dir * (bark * 0.96f),
+                Rest = 86f + Mathf.Clamp(drop * 2f, -14f, 14f), Speed = 4f, Length = species.Height * tree.Scale, Species = species.Name
+            });
         }
 
         public void Arrow(Vector3 from, Vector3 to)
@@ -129,23 +154,26 @@ namespace Kotd.Game
                 {
                     // Сначала ствол нехотя наклоняется, затем набирает скорость, как настоящий маятник.
                     f.Speed += (12f + 150f * Mathf.Sin(f.Angle * Mathf.Deg2Rad)) * dt;
-                    f.Angle += f.Speed * dt;
-                    if (f.Angle >= f.Rest)
-                    {
-                        f.Angle = f.Rest;
-                        f.Landed = true;
-                        f.Time = 0f;
-                        var dir = Vector3.Cross(f.Axis, Vector3.up);
-                        for (int k = 1; k <= 4; k++) Crumble(f.Pivot.position + dir * (k * 2.2f), Dust, 0.5f);
-                        Shake?.Invoke(0.5f);
-                    }
-                    f.Pivot.rotation = Quaternion.AngleAxis(f.Angle, f.Axis);
+                    float turn = Mathf.Min(f.Speed * dt, f.Rest - f.Angle);
+                    var around = f.Angle < Closed ? f.Hinge : f.Lip;
+                    var q = Quaternion.AngleAxis(turn, f.Axis);
+                    f.Body.SetPositionAndRotation(around + q * (f.Body.position - around), q * f.Body.rotation);
+                    f.Angle += turn;
+                    if (f.Angle < f.Rest - 0.01f) continue;
+                    f.Landed = true;
+                    f.Time = 0f;
+                    for (int k = 1; k <= 4; k++) Crumble(f.Lip + f.Side * (k * f.Length * 0.18f), Dust, 0.5f);
+                    Leaves(f.Lip + f.Side * (f.Length * 0.62f) + Vector3.up * 0.8f, f.Length * 0.17f, f.Species, 40);
+                    Shake?.Invoke(0.5f);
+                    TreeLanded?.Invoke(f.Lip, f.Side, f.Length);
                     continue;
                 }
-                if (f.Time < 2.2f) continue;
-                float left = 1f - (f.Time - 2.2f) / 0.7f;
-                if (left <= 0f) { Object.Destroy(f.Pivot.gameObject); _falling.RemoveAt(i); continue; }
-                f.Pivot.localScale = Vector3.one * left;
+                // Полежало — и уходит в землю.
+                if (f.Time < 2f) continue;
+                f.Body.position += Vector3.down * ((f.Time - 2f) * 3.4f * dt);
+                if (f.Time < 3.4f) continue;
+                Remove(f);
+                _falling.RemoveAt(i);
             }
             foreach (var b in _bolts)
             {
@@ -157,13 +185,21 @@ namespace Kotd.Game
             }
         }
 
+        /// <summary>Сетка упавшего дерева вырезана для него одного и сама не исчезает.</summary>
+        static void Remove(Falling f)
+        {
+            Object.Destroy(f.Body.gameObject);
+            Object.Destroy(f.Mesh);
+        }
+
         public void Clear()
         {
-            foreach (var f in _falling) Object.Destroy(f.Pivot.gameObject);
+            foreach (var f in _falling) Remove(f);
             _falling.Clear();
             foreach (var b in _bolts) b.Line.enabled = false;
             _debris.Clear();
             _sparks.Clear();
+            _leaves.Clear();
         }
     }
 }

@@ -171,14 +171,16 @@ namespace Kotd.Game
             {
                 case ItemId.Wood: return "Основа любой постройки. Рубится мечом и топором.";
                 case ItemId.Stone: return "Добывается из валунов, быстрее всего киркой.";
-                case ItemId.Iron: return "Ворота, башни и инструменты. Лежит в Старом Броде, попадается и в камнях, но только под киркой.";
+                case ItemId.Iron: return "Для ворот, башен и инструментов. Есть в Старом Броде и в камнях, под киркой.";
                 case ItemId.Food: return "Возвращает 22 здоровья.";
                 case ItemId.Water: return "Возвращает силы и немного здоровья. Нужна ферме.";
                 case ItemId.Cloth: return "Хижина и повязки.";
                 case ItemId.Crystal: return "Осколок сердца. Пригодится позже.";
                 case ItemId.Gold: return "Монеты старого королевства. Пригодятся для торговли.";
-                case ItemId.Axe: return "Герой сам берёт его, когда рубит дерево.";
-                case ItemId.Pickaxe: return "Герой сам берёт её, когда разбивает камень. В каждом третьем камне она находит железо.";
+                case ItemId.Axe: return "Валит дерево втрое быстрее меча. Герой берёт его сам.";
+                case ItemId.StoneAxe: return "Рубит вдвое быстрее меча. Герой берёт его сам.";
+                case ItemId.Pickaxe: return "Дробит камень втрое быстрее меча. В каждом третьем находит железо.";
+                case ItemId.StonePickaxe: return "Дробит камень вдвое быстрее меча. В каждом третьем находит железо.";
                 case ItemId.Bandage: return "Возвращает 45 здоровья.";
                 default: return "";
             }

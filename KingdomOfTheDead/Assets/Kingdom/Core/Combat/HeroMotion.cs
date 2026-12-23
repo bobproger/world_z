@@ -9,11 +9,25 @@ namespace Kotd.Core
     public static class HeroMotion
     {
         public const float Run = 4.6f, Sprint = 7.0f, Guard = 1.5f, Acceleration = 16f, Braking = 22f, TurnPerSecond = 640f;
-        /// <summary>Прыжок по клипу 1,5 с: присед, отрыв, приземление. Скорость даёт ту же дугу 0,36–0,39 м, что вырезана из клипа.</summary>
-        public const float JumpLength = 1.5f, JumpLaunch = 0.30f, JumpLand = 0.87f, JumpSpeed = 2.75f, Gravity = 9.81f;
-        /// <summary>Управление возвращается раньше конца клипа: хвост — выпрямление на месте.</summary>
-        public const float JumpFree = 1.05f;
-        public const float DodgeTime = 0.40f, DodgeDistance = 2.7f;
+        public const float Gravity = 9.81f;
+
+        /// <summary>
+        /// Прыжок высотой 0,8 м. В воздухе герой 0,72 с, поэтому в прыжке его тянет вниз чуть сильнее обычного:
+        /// с земным притяжением такая высота выглядела бы полётом на Луне.
+        /// </summary>
+        public const float JumpAir = 0.72f, JumpGravity = 12.3f, JumpSpeed = JumpGravity * JumpAir * 0.5f;
+        /// <summary>С этой скорости герой прыгает с разбега, толкаясь одной ногой, медленнее — с места, обеими.</summary>
+        public const float LeapFrom = 2.4f;
+
+        /// <summary>Клип прыжка: длина, отрыв, касание, с какого мига управление возвращается.</summary>
+        public readonly struct JumpClip
+        {
+            public readonly float Length, Launch, Land, Free;
+            public JumpClip(float length, float launch, float free) { Length = length; Launch = launch; Land = launch + JumpAir; Free = free; }
+        }
+        public static readonly JumpClip Hop = new JumpClip(1.45f, 0.20f, 1.08f), Leap = new JumpClip(1.15f, 0.10f, 0.96f);
+        /// <summary>Фаза шага в конце прыжка с разбега: приземлился на одну ногу, другая уже вынесена вперёд, и бег идёт дальше без запинки.</summary>
+        public const float LeapPhase = 0.88f;
 
         public readonly struct Cycle
         {
@@ -61,8 +75,5 @@ namespace Kotd.Core
             if (sprint) return Sprint;
             return tilt < 0.5f ? Num.Lerp(0.8f, 1.7f, tilt / 0.5f) : Num.Lerp(1.7f, Run, (tilt - 0.5f) / 0.42f);
         }
-
-        /// <summary>Доля пути уклонения к моменту t: быстрый старт и мягкая остановка.</summary>
-        public static float DodgeProgress(float t) { float k = 1f - Num.Clamp01(t / DodgeTime); return 1f - k * k; }
     }
 }

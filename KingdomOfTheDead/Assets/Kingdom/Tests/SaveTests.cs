@@ -23,7 +23,7 @@ namespace Kotd.Tests
             foreach (var p in map.Props) if (p.HasLoot && s.Loot.OpenedCount < 6) s.TakeLoot(p.Id, p.LootTable);
             while (!s.HitTree(new EntityId(EntityId.TreePrefix, 100), "ElderOak", 1).Finished) { }
             s.HitTree(new EntityId(EntityId.TreePrefix, 101), "ElderOak", 1);
-            for (int i = 0; i < 40; i++) s.HitRock(new EntityId(EntityId.RockPrefix, 5), 1);
+            for (int i = 0; i < 40; i++) s.HitRock(new EntityId(EntityId.RockPrefix, 5), "Rock_01", 1);
             s.Opened.Add("VH-B-002");
             s.DropSlot(0);
             Game.ToNight(s);

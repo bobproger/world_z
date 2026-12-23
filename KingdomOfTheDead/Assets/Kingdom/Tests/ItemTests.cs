@@ -83,35 +83,21 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void SwordChopsSlowerThanAxe()
-        {
-            int Hits(Tool tool, bool rock)
-            {
-                var ledger = new HarvestLedger(); int n = 0;
-                while (true)
-                {
-                    n++;
-                    var r = rock ? ledger.HitRock(new EntityId(EntityId.RockPrefix, 1), 1f, tool) : ledger.HitTree(new EntityId(EntityId.TreePrefix, 1), "ElderOak", 1f, tool);
-                    if (r.Finished) return n;
-                }
-            }
-            Assert.That(Hits(Tool.Sword, false), Is.GreaterThan(2 * Hits(Tool.Axe, false)));
-            Assert.That(Hits(Tool.Sword, true), Is.GreaterThan(2 * Hits(Tool.Pickaxe, true)));
-        }
-
-        [Test]
         public void TreeBecomesStumpThenGround()
         {
             var ledger = new HarvestLedger();
             var id = new EntityId(EntityId.TreePrefix, 77);
+            float radius = Species.Get("StreamAlder").Trunk;
             HarvestResult r;
-            do r = ledger.HitTree(id, "StreamAlder", 1f, Tool.Axe); while (!r.Finished);
+            int wood = 0;
+            do { r = ledger.HitTree(id, radius, 10f); wood += r.Yield.Count; } while (!r.Finished);
             Assert.AreEqual(HarvestState.Felled, r.State);
             Assert.AreEqual(ItemId.Wood, r.Yield.Item);
-            Assert.AreEqual(9, r.Yield.Count);
-            do r = ledger.HitTree(id, "StreamAlder", 1f, Tool.Axe); while (!r.Finished);
+            Assert.AreEqual(HarvestLedger.TreeWood(radius), wood, "сумма от числа ударов не зависит");
+            do r = ledger.HitTree(id, radius, 10f); while (!r.Finished);
             Assert.AreEqual(HarvestState.Removed, r.State);
-            Assert.IsFalse(ledger.HitTree(id, "StreamAlder", 1f, Tool.Axe).Hit, "убранный пень больше ничего не даёт");
+            Assert.That(r.Yield.Count, Is.GreaterThan(0), "корчёвка тоже даёт дрова");
+            Assert.IsFalse(ledger.HitTree(id, radius, 10f).Hit, "убранный пень больше ничего не даёт");
         }
 
         [Test]
@@ -141,7 +127,7 @@ namespace Kotd.Tests
             {
                 var id = new EntityId(EntityId.RockPrefix, i);
                 expected += HarvestLedger.RockIron(7, id, Tool.Pickaxe);
-                while (!s.HitRock(id, 1f).Finished) { }
+                while (!s.HitRock(id, "Rock_01", 1f).Finished) { }
             }
             Assert.That(expected, Is.GreaterThan(0));
             Assert.AreEqual(expected, s.Bag.Count(ItemId.Iron));

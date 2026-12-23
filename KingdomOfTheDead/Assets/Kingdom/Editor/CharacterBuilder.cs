@@ -25,7 +25,7 @@ namespace Kotd.EditorTools
             var clips = new List<AnimationClip>();
             foreach (string f in Assets.Files(Paths.Hero + "Animations", ".fbx")) clips.AddRange(Clips(f));
             return Entry("Hero", Paths.Hero + "Hero_Knight.fbx", HeroScale, clips, name =>
-                name == "Hero_Body" ? _materials.Hero : name == "Hero_Axe" || name == "Hero_Pickaxe" ? _materials.Heritage : _materials.Equipment);
+                name == "Hero_Body" ? _materials.Hero : name.EndsWith("Axe") || name.EndsWith("axe") ? _materials.Heritage : _materials.Equipment);
         }
 
         /// <summary>

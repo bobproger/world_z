@@ -44,7 +44,7 @@ namespace Kotd.Tests
                 while (true)
                 {
                     for (float t = 0; t < 0.7f; t += Dt) g.Step(Dt);
-                    var hit = item == ItemId.Wood ? g.S.HitTree(r0.Id, g.Map.NameOf(r0), r0.Scale) : g.S.HitRock(r0.Id, r0.Scale);
+                    var hit = item == ItemId.Wood ? g.S.HitTree(r0.Id, g.Map.NameOf(r0), r0.Scale) : g.S.HitRock(r0.Id, g.Map.NameOf(r0), r0.Scale);
                     if (hit.Finished) break;
                 }
             }
@@ -187,7 +187,8 @@ namespace Kotd.Tests
             var g = new HeadlessGame(map, 7) { Bot = null };
             Gather(g, ItemId.Wood, 150);
             TestContext.WriteLine($"150 дерева мечом за {g.S.PlayTime:0} с, деревьев {g.S.Harvest.ChangedCount}");
-            Assert.That(g.S.PlayTime, Is.InRange(120, 600));
+            // Дровосек теста идёт от дерева к дереву по прямой и не отдыхает: живой игрок тратит раза в два больше.
+            Assert.That(g.S.PlayTime, Is.InRange(75, 600));
         }
 
         [Test]

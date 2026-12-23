@@ -161,7 +161,7 @@ namespace Kotd.Game
 
         void Ride(float dt, Controls c, float tilt, Vec2 course)
         {
-            if (c.Dodge) _leaving = true;
+            if (c.Dismount) _leaving = true;
             // Слезает только с остановившегося коня: сперва осаживает его.
             if (_leaving && !_horse.Jumping && _s.Steed.Speed < 0.3f && _horse.Weight(SteedGait.Stand) > 0.97f && _slash < 0f && _sit * (1f - _sit) < 1e-4f && !StepDown()) _leaving = false;
             if (_seat != Seat.Ride) { _horse.Ride(dt, 0f, false, 0f, false); return; }
@@ -265,8 +265,9 @@ namespace Kotd.Game
         }
 
         /// <summary>После анимации коня: тело садится на гнездо. Во время посадки начало клипа переезжает с земли в оси седла.</summary>
-        public void Settle()
+        public void Settle(float dt)
         {
+            Bend(dt);
             if (_mode != Mode.Saddle || _seat == Seat.Approach) return;
             _horse.Seat(out var at, out var turn);
             if (_seat != Seat.Ride)

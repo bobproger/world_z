@@ -90,7 +90,7 @@ namespace Kotd.Core
     public sealed class HeroState
     {
         public const float MaxHealth = 100f, MaxStamina = 100f, Radius = 0.32f;
-        public const float SprintPerSecond = 13f, DodgeCost = 20f, JumpCost = 10f, DodgeInvulnerable = 0.32f;
+        public const float SprintPerSecond = 13f, JumpCost = 8f;
 
         public Vec2 Position;
         public float Elevation, Yaw;
@@ -101,7 +101,7 @@ namespace Kotd.Core
         float _sinceDamage = 100f, _sinceEffort = 100f;
 
         public bool Alive => Health > 0f;
-        public Tool ActiveTool => Tool == ItemId.Axe ? Core.Tool.Axe : Tool == ItemId.Pickaxe ? Core.Tool.Pickaxe : Core.Tool.Sword;
+        public Tool ActiveTool => Items.ToolOf(Tool);
 
         public bool TrySpend(float stamina)
         {

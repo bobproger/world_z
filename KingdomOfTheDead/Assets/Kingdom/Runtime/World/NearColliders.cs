@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Kotd.Core;
 using UnityEngine;
+using EntityId = Kotd.Core.EntityId;
 
 namespace Kotd.Game
 {
@@ -22,6 +23,8 @@ namespace Kotd.Game
         int _usedCapsules, _usedBoxes;
         Vec2 _center = new Vec2(-99999, 0);
         public bool Dirty = true;
+        /// <summary>Что осталось от камня, который начали бить; null — он целый.</summary>
+        public System.Func<EntityId, Bounds?> Shape;
 
         public NearColliders(GameMap map, FieldRenderer field, FieldStreamer stream, Transform parent)
         {
@@ -57,7 +60,7 @@ namespace Kotd.Game
                 else Box(t.Position.ToWorld(t.Elevation), Quaternion.identity, new Vector3(0f, s.Cut * t.Scale * 0.5f, 0f), new Vector3(r * 1.7f, s.Cut * t.Scale, r * 1.7f));
             }
             foreach (var r in _rocks)
-                if (session.Harvest.StateOf(r.Id) != HarvestState.Removed) Model(_map.NameOf(r), r.Position, r.Elevation, r.YawDeg, r.Scale, 0.82f);
+                if (session.Harvest.StateOf(r.Id) != HarvestState.Removed) Model(_map.NameOf(r), r.Position, r.Elevation, r.YawDeg, r.Scale, 0.82f, Shape?.Invoke(r.Id));
             for (int dz = -1; dz <= 1; dz++)
                 for (int dx = -1; dx <= 1; dx++)
                     if (_props.TryGetValue(Key(hero + new Vec2(dx * Radius, dz * Radius)), out var list))
@@ -78,11 +81,11 @@ namespace Kotd.Game
             c.enabled = true;
         }
 
-        void Model(string model, Vec2 p, float elevation, float yaw, float scale, float shrink)
+        void Model(string model, Vec2 p, float elevation, float yaw, float scale, float shrink, Bounds? shape = null)
         {
             var entry = _field.Entry(model);
             if (entry == null) return;
-            var b = entry.Bounds;
+            var b = shape ?? entry.Bounds;
             Box(p.ToWorld(elevation), Space3.FromMap(yaw), b.center * scale, new Vector3(b.size.x * shrink, b.size.y, b.size.z * shrink) * scale);
         }
 

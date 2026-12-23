@@ -14,12 +14,12 @@ namespace Kotd.Game
         public Vector2 Look;
         public bool Sprint, AttackHeld, Block;
         /// <summary>Нажатия живут один кадр.</summary>
-        public bool Attack, Jump, Dodge, Interact, Heal, Repair, CallSteed;
+        public bool Attack, Jump, Dismount, Interact, Heal, Repair, CallSteed;
 
         public void EndFrame()
         {
             Look = Vector2.zero;
-            Attack = Jump = Dodge = Interact = Heal = Repair = CallSteed = false;
+            Attack = Jump = Dismount = Interact = Heal = Repair = CallSteed = false;
         }
 
         public void Clear()
@@ -55,7 +55,7 @@ namespace Kotd.Game
             if (Input.GetKey(KeyCode.F)) c.AttackHeld = true; else if (Input.GetKeyUp(KeyCode.F)) c.AttackHeld = false;
             if (Input.GetKey(KeyCode.Q)) c.Block = _blocked = true; else if (_blocked) c.Block = _blocked = false;
             if (Input.GetKeyDown(KeyCode.Space)) c.Jump = true;
-            if (Input.GetKeyDown(KeyCode.LeftControl)) c.Dodge = true;
+            if (Input.GetKeyDown(KeyCode.LeftControl)) c.Dismount = true;
             if (Input.GetKeyDown(KeyCode.E)) c.Interact = true;
             if (Input.GetKeyDown(KeyCode.H)) c.Heal = true;
             if (Input.GetKeyDown(KeyCode.R)) c.Repair = true;

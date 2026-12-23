@@ -23,13 +23,14 @@ namespace Kotd.Game
         public readonly RectTransform Root;
         readonly RectTransform _overlay;
         readonly Stick _stick;
-        readonly ProgressBar _health, _stamina, _heart;
-        readonly Text _healthText, _day, _dayHint, _heartText, _healCount, _frames;
+        readonly ProgressBar _health, _stamina, _heart, _work;
+        readonly Text _healthText, _day, _dayHint, _heartText, _healCount, _frames, _workText;
         readonly Caption _objective, _prompt;
-        readonly Image _dayIcon, _interactIcon, _healIcon, _dodgeIcon, _arrow, _hurt, _black, _staminaFill;
+        readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
         Play _play;
-        float _slow, _hurtPower, _tired, _frameTime = 0.02f, _worst;
+        float _slow, _hurtPower, _tired, _frameTime = 0.02f, _worst, _workLife;
+        Vector3 _workAt;
         string _lastNotice;
         float _lastNoticeTime;
 
@@ -47,6 +48,11 @@ namespace Kotd.Game
             UiKit.Stretch(_hurt.rectTransform);
             _black = ui.Picture(_overlay, "P_White", new Color(0f, 0f, 0f, 0f));
             UiKit.Stretch(_black.rectTransform, -20f, -20f, -20f, -20f);
+
+            _work = ui.Bar(_overlay, UiKit.Amber);
+            _workText = ui.Label(_work.Back.transform, "", 28, TextAnchor.LowerCenter, UiKit.Ink, true, true);
+            UiKit.Center(_workText, 0f, 30f, 220f, 36f);
+            UiKit.Show(_work.Back, false);
 
             Root = UiKit.Rect(ui.Safe, "Игровой экран");
             UiKit.Stretch(Root);
@@ -99,7 +105,7 @@ namespace Kotd.Game
             block.Holding = on => _controls.Block = on;
             block.Look = d => Look(d, 0.8f);
             Button("Jump", "I_Jump", () => _controls.Jump = true, 0.5f);
-            _dodgeIcon = Button("Dodge", "I_Dodge", () => _controls.Dodge = true, 0.56f).transform.GetChild(0).GetComponent<Image>();
+            Button("Dismount", "I_Dismount", () => _controls.Dismount = true, 0.56f);
             Button("Build", "I_Build", () => Build.Open(), 0.56f);
             _interactIcon = Button("Interact", "I_Hand", () => _controls.Interact = true, 0.54f).transform.GetChild(0).GetComponent<Image>();
             _healIcon = Button("Heal", "Item_Food", () => _controls.Heal = true, 0.66f).transform.GetChild(0).GetComponent<Image>();
@@ -200,6 +206,8 @@ namespace Kotd.Game
             foreach (var b in _bars) { b.Actor = null; UiKit.Show(b.Bar.Back, false); }
             _hurtPower = 0f;
             _slow = 0f;
+            _workLife = 0f;
+            UiKit.Show(_work.Back, false);
             // Затемнение от гибели не должно перейти в меню или в следующую партию.
             Fade(_hurt, 0f);
             Fade(_black, 0f);
@@ -210,6 +218,7 @@ namespace Kotd.Game
             play.Notice += text => { if (text == "Нет сил") _tired = 1f; };
             play.HeroStruck += (power, blocked) => { if (!blocked) _hurtPower = Mathf.Max(_hurtPower, 0.35f + power * 0.6f); };
             play.EnemyHurt += ShowBar;
+            play.WorkShown += ShowWork;
         }
 
         // ---------------------------------------------------------------- сообщения
@@ -274,6 +283,18 @@ namespace Kotd.Game
             bar.Life = 4f;
         }
 
+        static readonly Color WoodBar = new Color32(214, 160, 92, 255), RockBar = new Color32(176, 188, 194, 255);
+
+        /// <summary>Над местом удара — сколько ещё осталось: полоска и число таких же ударов.</summary>
+        void ShowWork(Vector3 at, bool rock, HarvestResult r)
+        {
+            _workAt = at;
+            _workLife = r.Finished ? 0.35f : 2.6f;
+            _work.Fill.color = rock ? RockBar : WoodBar;
+            _work.Set(1f - r.After);
+            UiKit.Set(_workText, r.Finished ? "" : "ещё " + r.HitsLeft);
+        }
+
         // ---------------------------------------------------------------- кадр
 
         public void Tick(float dt)
@@ -300,6 +321,7 @@ namespace Kotd.Game
                     case "HeartBar": on = s.Heart != null; break;
                     case "Build": on &= s.Status != SessionStatus.Defeat && !riding; break;
                     case "Block": on &= !riding; break;
+                    case "Dismount": on &= riding; break;
                     case "Steed": on &= s.Steed.Owned && !riding && s.Steed.Errand != SteedErrand.Come && Vec2.Distance(s.Steed.Position, h.Position) > 4f; break;
                     case "Demolish": on &= _play.Build.Pointed != null; break;
                     case "Plan": on &= s.Folk.CanPlan; break;
@@ -349,8 +371,6 @@ namespace Kotd.Game
             else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "тишина");
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
             _objective.Set(s.Objective);
-            // В седле уклоняться нечем: та же кнопка спешивает.
-            _dodgeIcon.sprite = _ui.Sprite(s.Steed.Ridden ? "I_Dismount" : "I_Dodge");
 
             if (s.Heart != null)
             {
@@ -400,6 +420,10 @@ namespace Kotd.Game
         void Bars(float dt)
         {
             var camera = _play.World.Camera.Camera;
+            _workLife -= dt;
+            var work = _workLife > 0f ? camera.WorldToScreenPoint(_workAt + Vector3.up * 0.62f) : default;
+            UiKit.Show(_work.Back, _workLife > 0f && work.z > 0.5f);
+            if (_workLife > 0f) UiKit.Put(_work.Back.rectTransform, new HudRect(work.x / _ui.Scale - 80f, work.y / _ui.Scale, 160f, 18f));
             foreach (var b in _bars)
             {
                 if (b.Life > 0f) b.Life -= dt;

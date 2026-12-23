@@ -155,13 +155,13 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void DodgeIgnoresDamageWhileInvulnerable()
+        public void RevivedHeroIsSafeForAMoment()
         {
             var s = Fight(out var e);
             for (float t = 0; t < 12; t += 1 / 30f)
                 if (e.Brain.Tick(1 / 30f, new ZombieSenses { Self = e.Position, Hero = s.Hero.Position, Yaw = e.Yaw, HeroAlive = true, PathComplete = true }).Contact)
                 {
-                    s.Hero.InvulnerableTime = HeroState.DodgeInvulnerable;
+                    s.Hero.Revive(1f);
                     Assert.IsFalse(s.ResolveEnemyContact(e).Landed);
                     Assert.AreEqual(100f, s.Hero.Health);
                     return;

@@ -14,6 +14,8 @@ namespace Kotd.Core
         readonly MapData _map;
         readonly Func<string, int> _model;
         readonly HashSet<int> _loaded = new HashSet<int>();
+        /// <summary>Раненые деревья и камни: их показывает не поле, а собственные сетки с зарубками.</summary>
+        readonly HashSet<ulong> _detached = new HashSet<ulong>();
         /// <summary>Все предметы карты подряд: реквизит, мебель, следы. Номер в списке — часть ключа.</summary>
         public readonly List<PropPlacement> PropTable = new List<PropPlacement>();
         GameSession _session;
@@ -40,6 +42,7 @@ namespace Kotd.Core
         public void Bind(GameSession session)
         {
             _session = session;
+            _detached.Clear();
             foreach (int key in new List<int>(_loaded)) Drop(key);
             for (int i = 0; i < PropTable.Count; i++) RefreshProp(i);
         }
@@ -119,10 +122,17 @@ namespace Kotd.Core
             _loaded.Remove(key);
         }
 
-        static byte StateOf(EntityId id, HarvestState state) =>
-            state == HarvestState.Removed ? FieldItem.Hidden : state == HarvestState.Felled && id.IsTree ? FieldItem.Changed : FieldItem.Normal;
+        byte StateOf(EntityId id, HarvestState state) =>
+            state == HarvestState.Removed || _detached.Contains(id.Key) ? FieldItem.Hidden : state == HarvestState.Felled && id.IsTree ? FieldItem.Changed : FieldItem.Normal;
 
         public void OnHarvest(EntityId id, HarvestState state) => Nature.SetState(id.Key, StateOf(id, state));
+
+        /// <summary>Поле перестаёт рисовать этот объект или берёт его обратно.</summary>
+        public void Detach(EntityId id, bool on)
+        {
+            if (on) _detached.Add(id.Key); else _detached.Remove(id.Key);
+            OnHarvest(id, _session.Harvest.StateOf(id));
+        }
 
         public void OnBuildingsChanged(Building b)
         {

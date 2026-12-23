@@ -26,7 +26,13 @@ namespace Kotd.Core
             foreach (var e in s.Enemies)
                 if (e.Alive) enemies.Add(new Map { ["id"] = e.Id, ["type"] = (int)e.Def.Type, ["x"] = e.Position.X, ["z"] = e.Position.Z, ["y"] = e.Elevation, ["yaw"] = e.Yaw, ["hp"] = e.Health });
             var harvest = new List<object>();
-            foreach (var (id, state, damage) in s.Harvest.Entries()) harvest.Add(new Map { ["id"] = id.ToString(), ["s"] = (int)state, ["d"] = damage });
+            foreach (var (id, state, damage, age, yaw) in s.Harvest.Entries())
+            {
+                var entry = new Map { ["id"] = id.ToString(), ["s"] = (int)state, ["d"] = damage };
+                if (age > 0f) entry["age"] = age;
+                if (damage > 0f) entry["yaw"] = yaw;
+                harvest.Add(entry);
+            }
             var loot = new List<object>();
             foreach (var kv in s.Loot.Entries) loot.Add(new Map { ["id"] = kv.Key, ["left"] = Stacks(kv.Value) });
             var piles = new List<object>();
@@ -112,7 +118,7 @@ namespace Kotd.Core
             foreach (var n in root["harvest"].Items)
             {
                 if (!EntityId.TryParse(n["id"].Str, out var id)) throw new FormatException("Неизвестный объект карты " + n["id"].Str);
-                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 2), n["d"].Float);
+                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 2), n["d"].Float, n["age"].Exists ? MathF.Max(0f, n["age"].Float) : 0f, n["yaw"].Exists ? n["yaw"].Float : 0f);
             }
             foreach (var n in root["loot"].Items) s.Loot.Restore(n["id"].Str, ReadStacks(n["left"]));
             foreach (var n in root["piles"].Items)

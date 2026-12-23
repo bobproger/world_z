@@ -27,7 +27,10 @@ namespace Kotd.EditorTools
             Doors(content, map, report);
             Character(content.Hero, CharacterBuilder.HeroHeight, report);
             foreach (var a in HeroAttack.All) Clip(content.Hero, a.Clip, a.Duration, report);
-            foreach (string clip in new[] { "Idle_relaxed", "Walk", "Jog", "Sprint", "Jump", "Action_interact", "Action_pick_up_from_a_table", "Shield_Hit_Front", "Shield_Hit_Left", "Shield_Hit_Right", "Shield_Hit_Back" }) Clip(content.Hero, clip, 0f, report);
+            foreach (string clip in new[] { "Idle_relaxed", "Walk", "Jog", "Sprint", "Action_interact", "Action_pick_up_from_a_table", "Shield_Hit_Front", "Shield_Hit_Left", "Shield_Hit_Right", "Shield_Hit_Back" }) Clip(content.Hero, clip, 0f, report);
+            Clip(content.Hero, "Jump_Up", HeroMotion.Hop.Length, report);
+            foreach (string clip in new[] { "Leap_Left", "Leap_Right" }) Clip(content.Hero, clip, HeroMotion.Leap.Length, report);
+            foreach (var w in WorkStroke.All) Clip(content.Hero, w.Clip, WorkStroke.Length, report);
             foreach (var def in ZombieDef.All)
             {
                 var entry = content.Zombie(def.Type);

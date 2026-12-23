@@ -51,10 +51,11 @@ namespace Kotd.Core
     /// <summary>Срубить дерево. Бревно падает на землю кучей и ждёт, пока его унесут.</summary>
     public sealed class ChopTree : Errand
     {
-        /// <summary>Топор героя снимает 28 за секунду с небольшим, житель — 13 за две: он помощник, а не замена.</summary>
-        public const float Damage = 13f;
+        /// <summary>Железный топор героя снимает 30 за 0,7 секунды, житель — 9 за две: он помощник, а не замена.</summary>
+        public const float Damage = 9f;
         readonly VhmpRecord _tree;
         readonly Species _species;
+        int _wood;
         public ChopTree(GameSession s, Villager v, VhmpRecord tree, Species species) : base(s, v) { _tree = tree; _species = species; Target = tree.Id; }
 
         public override object Target { get; }
@@ -69,10 +70,11 @@ namespace Kotd.Core
 
         public override bool Strike()
         {
-            var r = S.Harvest.HitTree(_tree.Id, _species.Name, _tree.Scale, Damage);
+            var r = S.Harvest.HitTree(_tree.Id, _species.Trunk * _tree.Scale, Damage);
+            _wood += r.Yield.Count;
             Folk.OnTreeStruck(V, _tree, r);
             if (!r.Finished) return false;
-            S.Drop(r.Yield, V.Position, V.Elevation);
+            S.Drop(new ItemStack(ItemId.Wood, _wood), V.Position, V.Elevation);
             return true;
         }
     }

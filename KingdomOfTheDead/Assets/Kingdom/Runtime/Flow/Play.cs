@@ -32,6 +32,8 @@ namespace Kotd.Game
         public event Action<float, bool> HeroStruck;
         /// <summary>Враг ранен: над ним показывают полоску здоровья.</summary>
         public event Action<ZombieActor> EnemyHurt;
+        /// <summary>Герой ударил по дереву или камню: где, камень ли, сколько осталось.</summary>
+        public event Action<Vector3, bool, HarvestResult> WorkShown;
 
         readonly GameObject _root;
         float _look, _prepare;
@@ -44,6 +46,7 @@ namespace Kotd.Game
             map.Bind(session);
             session.Folk.Enter(map);
             world.Stream.Bind(session);
+            world.Wounds.Bind(session);
             world.Effects.Clear();
             world.Near.Dirty = true;
             _root = world.Root.Child("Партия");
@@ -51,7 +54,7 @@ namespace Kotd.Game
             Nav = new NavWorld(map, world.Ground, world.Village, session);
             Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
             Steed = new SteedActor(world.Content, map, session, root);
-            Hero = new HeroActor(world.Content, map, session, Steed, root);
+            Hero = new HeroActor(world.Content, map, session, Steed, world.Wounds, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             People = new People(world.Content, map, session, Nav, root);
             Settlement.Passing = b => People.Passing(b) || Steed.Passing(b);
@@ -71,7 +74,19 @@ namespace Kotd.Game
             Steed.Hoof += at => fx.Chips(at, Vector3.up * 0.25f, Effects.Dust);
             Steed.Refused += text => Notice?.Invoke(text);
             Hero.Refused += text => Notice?.Invoke(text);
-            Hero.Chopped += (record, rock, r) => { OnStruck(record, rock, r, Session.Hero.Position); World.Camera.Shake(r.Finished ? 0.36f : 0.2f); };
+            Hero.Chopped += (record, rock, r) =>
+            {
+                WorkShown?.Invoke(OnStruck(record, rock, r, Session.Hero.Position, true), rock, r);
+                World.Camera.Shake(r.Finished ? 0.34f : 0.16f);
+            };
+            fx.TreeLanded = Crush;
+            Session.StumpGone += id =>
+            {
+                World.Wounds.Rot(id);
+                World.Stream.OnHarvest(id, HarvestState.Removed);
+                World.Near.Dirty = true;
+                Nav.MarkDirty();
+            };
             Hero.Tired += () => Notice?.Invoke("Нет сил");
             Crowd.BuildingStruck += (actor, building) =>
             {
@@ -95,7 +110,7 @@ namespace Kotd.Game
                 EnemyHurt?.Invoke(actor);
             };
             var folk = Session.Folk;
-            folk.TreeStruck += (v, tree, r) => OnStruck(tree, false, r, v.Position);
+            folk.TreeStruck += (v, tree, r) => OnStruck(tree, false, r, v.Position, false);
             folk.GuardStruck += (v, enemy, r) =>
             {
                 var actor = Crowd.Find(enemy);
@@ -136,23 +151,30 @@ namespace Kotd.Game
             EnemyHurt?.Invoke(actor);
         }
 
-        /// <summary>Топор героя или лесоруба дошёл до дерева. from — где стоит тот, кто ударил.</summary>
-        void OnStruck(VhmpRecord record, bool rock, HarvestResult r, Vec2 from)
+        /// <summary>Топор героя или лесоруба дошёл до дерева, кирка — до камня. from — где стоит тот, кто ударил. Возвращает точку удара.</summary>
+        Vector3 OnStruck(VhmpRecord record, bool rock, HarvestResult r, Vec2 from, bool hero)
         {
-            var away = (record.Position - from).Normalized;
-            float size = rock ? 0.35f : 1.0f;
-            var at = (record.Position - away * (rock ? 0.3f : World.Map.SpeciesOf(record).Trunk * record.Scale * 0.8f)).ToWorld(record.Elevation + size);
-            World.Effects.Chips(at, (away * -1f).ToWorld(0.35f), rock ? Effects.Rock : Effects.Wood);
-            if (!r.Finished) return;
+            var at = World.Wounds.Struck(record, rock, r, from, hero);
+            // Камень стал меньше — и упереться в него можно только там, где он ещё есть.
+            if (r.Finished || rock) World.Near.Dirty = true;
+            if (!r.Finished) return at;
             World.Stream.OnHarvest(record.Id, r.State);
-            World.Near.Dirty = true;
             Nav.MarkDirty();
-            if (!rock && r.State == HarvestState.Felled)
+            return at;
+        }
+
+        /// <summary>Дерево легло на мертвецов: кого накрыл ствол, того придавило.</summary>
+        void Crush(Vector3 from, Vector3 dir, float length)
+        {
+            var start = from.ToMap();
+            var along = dir.ToMap();
+            foreach (var e in Session.Enemies.ToArray())
             {
-                var tip = record.Position + away * 6f;
-                World.Effects.Fell(World.Field.Entry(World.Map.NameOf(record)), record, away.ToWorld(0f), World.Map.Elevation(tip));
+                var to = e.Position - start;
+                float k = Vec2.Dot(to, along), side = Mathf.Abs(to.X * along.Z - to.Z * along.X);
+                if (!e.Alive || k < 0.3f || k > length * 0.95f || side > e.Def.Radius + 0.55f || Mathf.Abs(e.Elevation - from.y) > 2.5f) continue;
+                OnHit(e, Session.StrikeEnemy(e, 85f, start));
             }
-            else World.Effects.Crumble(record.Position.ToWorld(record.Elevation), rock ? Effects.Rock : Effects.Wood, 0.7f * record.Scale);
         }
 
         // ---------------------------------------------------------------- кадр
@@ -194,7 +216,7 @@ namespace Kotd.Game
         public void Show(float dt, Controls c, bool follow)
         {
             // Кости коня уже на местах этого кадра: сперва на них садится всадник, потом повод тянется к его руке.
-            Hero.Settle();
+            Hero.Settle(dt);
             Steed.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
             camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
@@ -264,6 +286,8 @@ namespace Kotd.Game
             if (Build.Active) Build.Close();
             Release();
             World.Effects.Clear();
+            World.Effects.TreeLanded = null;
+            World.Wounds.Clear();
             World.Light.Extinguish();
             UnityEngine.Object.Destroy(_root);
         }

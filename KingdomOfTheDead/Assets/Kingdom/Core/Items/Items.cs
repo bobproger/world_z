@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
-    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, Bandage = 30 }
+    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30 }
 
     public readonly struct ItemStack
     {
@@ -17,7 +17,7 @@ namespace Kotd.Core
 
     public static class Items
     {
-        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage };
+        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage };
 
         public static string Name(ItemId id)
         {
@@ -33,6 +33,8 @@ namespace Kotd.Core
                 case ItemId.Gold: return "Золото";
                 case ItemId.Axe: return "Топор";
                 case ItemId.Pickaxe: return "Кирка";
+                case ItemId.StoneAxe: return "Каменный топор";
+                case ItemId.StonePickaxe: return "Каменная кирка";
                 case ItemId.Bandage: return "Повязка";
                 default: return "Пусто";
             }
@@ -51,7 +53,9 @@ namespace Kotd.Core
             }
         }
 
-        public static bool IsTool(ItemId id) => id == ItemId.Axe || id == ItemId.Pickaxe;
+        public static bool IsTool(ItemId id) => ToolOf(id) != Tool.Sword;
+        /// <summary>Чем работает герой с этим предметом в руке. Всё, что не инструмент, — меч: он всегда при нём.</summary>
+        public static Tool ToolOf(ItemId id) => id == ItemId.Axe || id == ItemId.StoneAxe ? Tool.Axe : id == ItemId.Pickaxe || id == ItemId.StonePickaxe ? Tool.Pickaxe : Tool.Sword;
         public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || IsTool(id);
         public static bool IsKnown(ItemId id) => Array.IndexOf(All, id) >= 0;
     }

@@ -47,14 +47,14 @@ namespace Kotd.Game
             foreach (var t in trees)
             {
                 if (Mathf.Abs(t.Position.X - center.X) > half || Mathf.Abs(t.Position.Z - center.Z) > half) continue;
-                while (S.Harvest.StateOf(t.Id) != HarvestState.Removed) S.Harvest.HitTree(t.Id, Map.NameOf(t), t.Scale, 1e6f);
+                while (S.Harvest.StateOf(t.Id) != HarvestState.Removed) S.Harvest.HitTree(t.Id, 1f, 1e6f);
                 Game.World.Stream.OnHarvest(t.Id, HarvestState.Removed);
                 n++;
             }
             foreach (var r in rocks)
             {
                 if (Mathf.Abs(r.Position.X - center.X) > half || Mathf.Abs(r.Position.Z - center.Z) > half) continue;
-                while (S.Harvest.StateOf(r.Id) != HarvestState.Removed) S.Harvest.HitRock(r.Id, r.Scale, Tool.Pickaxe);
+                while (S.Harvest.StateOf(r.Id) != HarvestState.Removed) S.Harvest.HitRock(r.Id, 1f, 1e6f);
                 Game.World.Stream.OnHarvest(r.Id, HarvestState.Removed);
                 n++;
             }

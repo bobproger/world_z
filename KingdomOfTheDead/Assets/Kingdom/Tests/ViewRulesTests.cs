@@ -36,11 +36,13 @@ namespace Kotd.Tests
         [Test]
         public void JumpArcMatchesClip()
         {
-            float air = 2f * HeroMotion.JumpSpeed / HeroMotion.Gravity, height = HeroMotion.JumpSpeed * HeroMotion.JumpSpeed / (2f * HeroMotion.Gravity);
-            Assert.That(HeroMotion.JumpLaunch + air, Is.EqualTo(HeroMotion.JumpLand).Within(0.03f), "ноги касаются земли тогда же, когда в клипе");
-            Assert.That(height, Is.EqualTo(0.37f).Within(0.03f));
-            Assert.That(HeroMotion.DodgeProgress(HeroMotion.DodgeTime), Is.EqualTo(1f));
-            Assert.That(HeroMotion.DodgeProgress(0), Is.EqualTo(0f));
+            float air = 2f * HeroMotion.JumpSpeed / HeroMotion.JumpGravity, height = HeroMotion.JumpSpeed * HeroMotion.JumpSpeed / (2f * HeroMotion.JumpGravity);
+            Assert.That(height, Is.EqualTo(0.8f).Within(0.02f));
+            foreach (var clip in new[] { HeroMotion.Hop, HeroMotion.Leap })
+            {
+                Assert.That(clip.Launch + air, Is.EqualTo(clip.Land).Within(0.001f), "ноги касаются земли тогда же, когда в клипе");
+                Assert.That(clip.Free, Is.InRange(clip.Land + 0.05f, clip.Length));
+            }
         }
 
         [Test]
@@ -183,6 +185,9 @@ namespace Kotd.Tests
         {
             var s = Game.New();
             s.EquipFor(false); Assert.AreEqual(ItemId.None, s.Hero.Tool);
+            s.Bag.Add(ItemId.StoneAxe, 1); s.Bag.Add(ItemId.StonePickaxe, 1);
+            s.EquipFor(false); Assert.AreEqual(ItemId.StoneAxe, s.Hero.Tool);
+            s.EquipFor(true); Assert.AreEqual(ItemId.StonePickaxe, s.Hero.Tool);
             s.Bag.Add(ItemId.Axe, 1); s.Bag.Add(ItemId.Pickaxe, 1);
             s.EquipFor(false); Assert.AreEqual(ItemId.Axe, s.Hero.Tool);
             s.EquipFor(true); Assert.AreEqual(ItemId.Pickaxe, s.Hero.Tool);
