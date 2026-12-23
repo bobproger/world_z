@@ -25,6 +25,8 @@ namespace Kotd.Core
 
         /// <summary>Приходят ли в поселение люди сами. Выключают только проверки, где считают работу одного человека.</summary>
         public bool Refugees = true;
+        /// <summary>Живут ли на острове звери.</summary>
+        public bool Wildlife = true;
 
         /// <summary>Быстрая проба: посмотреть, как идёт игра. Ночь через минуту, припасы бесконечны.</summary>
         public static GameConfig Trial() => new GameConfig { DayLength = 60f, DawnLength = 8f, AftermathLength = 3f, Haste = 0.2f, Endless = true };

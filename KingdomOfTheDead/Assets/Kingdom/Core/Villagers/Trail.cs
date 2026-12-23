@@ -75,7 +75,7 @@ namespace Kotd.Core
             return null;
         }
 
-        static bool Passable(MapData map, Vec2 p)
+        internal static bool Passable(MapData map, Vec2 p)
         {
             if (!PlanningGrid.InBounds(p) || map.Grid.SlopeDegrees(p) > 36f || map.DepthAt(p, map.Grid.Elevation(p)) > MapData.WadeDepth * 0.92f) return false;
             foreach (var h in map.Village) if (Vec2.SqrDistance(h.Position, p) < 64f && h.Footprint.Grow(0.9f).Contains(p)) return false;

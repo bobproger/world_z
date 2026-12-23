@@ -224,6 +224,29 @@ namespace Kotd.Core
         }
     }
 
+    /// <summary>Вынуть рыбу из верши у берега и отнести в хранилище.</summary>
+    public sealed class EmptyTrap : Errand
+    {
+        public const int Load = 4;
+        readonly Building _trap;
+        public EmptyTrap(GameSession s, Villager v, Building trap) : base(s, v) { _trap = trap; }
+        public override object Target => _trap;
+        public override bool Valid => _trap.IsAlive && _trap.Storage.Count(ItemId.Food) > 0;
+        public override Vec2 Spot => Edge(_trap.Footprint, V.Position, 0.5f);
+        public override float Near => 0.9f;
+        public override Vec2 Face => _trap.Position;
+        public override VillagerAct Act => VillagerAct.Put;
+        public override float Beat => 1.4f;
+        public override string Going => "Идёт к верше за рыбой";
+        public override string Doing => "Вынимает рыбу";
+        public override bool Strike()
+        {
+            int have = V.Carried.Item == ItemId.Food ? V.Carried.Count : 0, n = Math.Min(Math.Max(0, Load - have), _trap.Storage.Count(ItemId.Food));
+            if (n > 0 && _trap.Storage.Remove(ItemId.Food, n)) V.Carried = new ItemStack(ItemId.Food, have + n);
+            return true;
+        }
+    }
+
     /// <summary>Рабочий доходит до входа в шахту; каждый удар ускоряет добычу, пока вагонетка не заполнится.</summary>
     public sealed class DigMine : Errand
     {

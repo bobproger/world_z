@@ -21,7 +21,7 @@ namespace Kotd.Core
                 buildings.Add(new Map
                 {
                     ["id"] = b.Id, ["type"] = (int)b.Def.Type, ["x"] = b.Position.X, ["z"] = b.Position.Z, ["y"] = b.Elevation, ["yaw"] = b.Yaw,
-                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["workProgress"]=b.WorkProgress,["workCycles"]=b.WorkCycles,["wardDay"]=b.WardDay, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["order"] = (int)b.Order, ["items"] = b.Storage != null ? Slots(b.Storage) : null
+                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["workProgress"]=b.WorkProgress,["workCycles"]=b.WorkCycles,["wardDay"]=b.WardDay, ["burn"] = b.Burn, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["order"] = (int)b.Order, ["items"] = b.Storage != null ? Slots(b.Storage) : null
                 });
             var enemies = new List<object>();
             foreach (var e in s.Enemies)
@@ -58,6 +58,8 @@ namespace Kotd.Core
             foreach (var kv in s.Guests) guests[kv.Key] = kv.Value;
             var quivers = new Dictionary<string, object>();
             foreach (var kv in s.GuestArmory) quivers[kv.Key] = new Dictionary<string, object> { ["arrows"] = kv.Value.Arrows, ["bolts"] = kv.Value.Bolts };
+            var beasts = new List<object>();
+            foreach (var (id, day, health) in s.Wild.Changes()) beasts.Add(new Map { ["id"] = id, ["day"] = day, ["hp"] = health });
             var h = s.Hero;
             var steed = s.Steed;
             return Json.Write(new Map
@@ -76,7 +78,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts
             });
         }
 
@@ -92,7 +94,7 @@ namespace Kotd.Core
             {
                 var type = (BuildingType)n["type"].Int;
                 if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка " + (int)type);
-                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), WorkProgress=n["workProgress"].FloatOr(0f), WorkCycles=n["workCycles"].IntOr(0), WardDay=n["wardDay"].IntOr(0), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false), Order = (CampOrder)Num.Clamp(n["order"].IntOr(0), 0, 2) };
+                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), WorkProgress=n["workProgress"].FloatOr(0f), WorkCycles=n["workCycles"].IntOr(0), WardDay=n["wardDay"].IntOr(0), Burn = MathF.Max(0f, n["burn"].FloatOr(0f)), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false), Order = (CampOrder)Num.Clamp(n["order"].IntOr(0), 0, 2) };
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
@@ -168,6 +170,8 @@ namespace Kotd.Core
             var steed = root["steed"];
             if (steed.Exists)
                 s.Steed.Restore(new Vec2(steed["x"].Float, steed["z"].Float), steed["y"].Float, steed["yaw"].Float, steed["owned"].Bool, steed["ridden"].Bool && s.Hero.Alive, (SteedErrand)Num.Clamp(steed["errand"].Int, 0, 3));
+
+            if (root["beasts"].Exists) foreach (var n in root["beasts"].Items) s.Wild.Restore(n["id"].Int, n["day"].IntOr(1), n["hp"].FloatOr(0f));
 
             var day = root["day"];
             var phase = (DayPhase)Num.Clamp(day["phase"].Int, 0, 3);

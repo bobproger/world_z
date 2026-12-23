@@ -49,7 +49,7 @@ namespace Kotd.Core
 
         public Settlement(GameSession s) { _s = s; foreach (var d in VillagerDef.All) People.Add(new Villager(d)); }
 
-        public void Enter(MapData map) { Map = map; _springs = null; }
+        public void Enter(MapData map) { Map = map; _springs = null; _s.Wild.Enter(map); }
 
         // ---------------------------------------------------------------- люди
 
@@ -444,6 +444,9 @@ namespace Kotd.Core
             if (v.Carried.Count >= TendFarm.Load) return Bring(v);
             Building farm = null;
             float best = float.MaxValue;
+            // Полная верша ждать не должна: рыба в неё больше не идёт.
+            foreach (var b in _s.Buildings)
+                if (b.IsAlive && b.Def.Type == BuildingType.FishTrap && b.Storage.Count(ItemId.Food) >= EmptyTrap.Load && !v.Brain.Refuses(b) && !Taken(b, v)) return new EmptyTrap(_s, v, b);
             bool any = false;
             foreach (var b in _s.Buildings)
             {
@@ -538,7 +541,7 @@ namespace Kotd.Core
             foreach (var b in _s.Buildings)
             {
                 // Сундук и полка внутри хижины — домашние: снаружи до них только сквозь стену.
-                if (!b.IsAlive || b.Storage == null || b.Host != null || ResearchDef.ReservedStorage(b.Def.Type) || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
+                if (!b.IsAlive || b.Storage == null || b.Host != null || ResearchDef.ReservedStorage(b.Def.Type) || b.Def.Type == BuildingType.FishTrap || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
                 float d = Vec2.Distance(b.Position, v.Position);
                 if (d < nearest) { nearest = d; best = b; }
             }

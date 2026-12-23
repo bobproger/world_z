@@ -80,6 +80,8 @@ namespace Kotd.Core
         public readonly Settlement Folk;
         /// <summary>Верховой конь: один на весь остров.</summary>
         public readonly Steed Steed;
+        /// <summary>Олени, кабаны, зайцы и куры.</summary>
+        public readonly Wildlife Wild;
         /// <summary>Открытые двери домов и крышки на карте, по ID.</summary>
         public readonly HashSet<string> Opened = new HashSet<string>();
 
@@ -119,6 +121,7 @@ namespace Kotd.Core
             Loot = new LootLedger(seed);
             Folk = new Settlement(this);
             Steed = new Steed(this);
+            Wild = new Wildlife(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -170,6 +173,8 @@ namespace Kotd.Core
             Folk.Tick(dt);
             MineTick(dt);
             WorkshopTick(dt);
+            HearthTick(dt);
+            Wild.Tick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -327,11 +332,12 @@ namespace Kotd.Core
         }
 
         /// <summary>Удар по герою этого телефона: достал ли, закрылся ли щитом.</summary>
-        HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack)
+        HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack) => Suffer(enemy.Position, enemy.Yaw, attack.Damage, attack.Reach + slack);
+
+        HitReport Suffer(Vec2 from, float yaw, float damage, float reach)
         {
-            if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, HeroSpot(enemy.Position), HeroState.Radius, attack.Reach + slack, 55f)) return default;
-            var side = Shield.SideOf(Hero.Yaw, Hero.Position, enemy.Position);
-            float damage = attack.Damage;
+            if (!Hero.Alive || !CanStrike(from, yaw, HeroSpot(from), HeroState.Radius, reach, 55f)) return default;
+            var side = Shield.SideOf(Hero.Yaw, Hero.Position, from);
             bool blocked = false;
             if (Hero.Blocking && side != ShieldSide.Back)
             {
@@ -503,6 +509,7 @@ namespace Kotd.Core
         {
             string why=Homemade(def, position) ?? ResearchProblem(def.Type);
             if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
+            if (why == null && def.Shore && !AtShore(position)) why = "Ставь у самой воды: ручей, река или море";
             if (why == null && def.Type == BuildingType.Camp) why = Folk.CampProblem();
             if(why!=null)return new PlacementResult(PlacementError.Locked,world.Elevation(position),why);
             if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
@@ -794,6 +801,7 @@ namespace Kotd.Core
             foreach (var v in Folk.People) if (v.Bunk == b && v.Inside != null) return new PlacementResult(PlacementError.Locked, b.Elevation, "Здесь спят");
             if (Homemade(b.Def, position) is string home) return new PlacementResult(PlacementError.Locked, b.Elevation, home);
             if (b.Def.Type == BuildingType.FishRack && !NearFishingWater(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Нужна пресная вода в 120 м");
+            if (b.Def.Shore && !AtShore(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Ставь у самой воды: ручей, река или море");
             _taken.Clear();
             foreach (var o in Buildings) if (o != b) _taken.Add(o);
             foreach (var p in Folk.Plans) _taken.Add(p.Site);
@@ -1029,6 +1037,7 @@ namespace Kotd.Core
                     Hero.Stamina = HeroState.MaxStamina;
                     Hero.Heal(6f);
                     return true;
+                case ItemId.RawMeat: problem = "Сырое не съесть: зажарь на костре"; return false;
                 case ItemId.RepairKit: return Patch(out problem);
                 default:
                     var provision = Provision.Of(item);

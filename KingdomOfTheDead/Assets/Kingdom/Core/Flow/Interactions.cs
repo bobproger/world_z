@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -104,7 +104,7 @@ namespace Kotd.Core
             // Под другом коня не займёшь.
             if (steed.Rider == null) { float mountDistance=Vec2.Distance(steed.Position,hero); Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), mountDistance, Steed.MountReach, mountDistance<=1.35f ? -1.35f : -0.1f, lift: 0.8f); }
 
-            foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
+            foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, Meat(p) ? "Добыча" : "Вещи", Meat(p) ? "Взять мясо" : "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 
             foreach (var v in s.Folk.People)
             {
@@ -145,6 +145,13 @@ namespace Kotd.Core
                     case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone:
                     case BuildingType.Chest: case BuildingType.Shelf: case BuildingType.Storage: case BuildingType.Mine:
                         Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                    case BuildingType.Campfire:
+                        Consider(new Interaction(InteractionKind.Hearth, Hearth.State(b), Hearth.Verb(s.HearthNext(b)), at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
+                    case BuildingType.FishTrap:
+                    {
+                        int fish = b.Storage.Count(ItemId.Food);
+                        Consider(new Interaction(InteractionKind.Catch, fish > 0 ? $"Улов: {fish}" : b.Name, fish > 0 ? "Забрать рыбу" : "Проверить", at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
+                    }
                     case BuildingType.Well:
                         Consider(new Interaction(InteractionKind.Water, b.Name, "Набрать воды", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Workbench:
@@ -168,6 +175,8 @@ namespace Kotd.Core
                 best = new Interaction(InteractionKind.Water, "Ручей", "Набрать воды", hero + Vec2.FromYaw(s.Hero.Yaw), s.Hero.Elevation);
             return best;
         }
+
+        static bool Meat(Pile p) => p.Items.Count == 1 && p.Items[0].Item == ItemId.RawMeat;
 
         /// <summary>Повреждённая постройка рядом: для отдельной кнопки ремонта.</summary>
         public Building FindDamaged(GameSession s)
@@ -212,6 +221,8 @@ namespace Kotd.Core
             {
                 case InteractionKind.Blueprint: if(!s.StudyResearch(i.Prop.Id,out string researchProblem))s.Say(researchProblem);return true;
                 case InteractionKind.Inspect: s.Say(MapData.StoryClue(i.Prop.Model)); return true;
+                case InteractionKind.Hearth: if (!s.Tend(i.Building, out string cold) && cold != null) s.Say(cold); return true;
+                case InteractionKind.Catch: if (s.TakeCatch(i.Building) == 0) s.Say(i.Building.Storage.Count(ItemId.Food) > 0 ? "Сумка полна" : "Рыбы пока нет: ловится днём"); return true;
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
                 case InteractionKind.Water: if (i.Building == null || i.Building.IsAlive) s.DrawWater(); return true;

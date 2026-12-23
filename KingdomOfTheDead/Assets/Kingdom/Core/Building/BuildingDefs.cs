@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20, Ballista = 21, Bed = 22, Table = 23, Shelf = 24, Rug = 25, Camp = 26 }
+    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20, Ballista = 21, Bed = 22, Table = 23, Shelf = 24, Rug = 25, Camp = 26, Campfire = 27, FishTrap = 28 }
 
     public sealed class BuildingTier
     {
@@ -34,6 +34,8 @@ namespace Kotd.Core
         public bool Blocks = true;
         /// <summary>Стена ставится вплотную к соседней: короткие края могут касаться.</summary>
         public bool IsWall;
+        /// <summary>Ставится на самом берегу: близость воды ему не мешает, а нужна.</summary>
+        public bool Shore;
         /// <summary>Мебель: ставится только внутри хижины.</summary>
         public bool Furniture;
         /// <summary>Вещь, которой место и на улице, и в хижине: сундук, верстак.</summary>
@@ -88,6 +90,8 @@ namespace Kotd.Core
                     new BuildingTier("Лагерь дружины", "20 мест, учатся четверо сразу", 1100f, Cost.Of(ItemId.Wood, 46, ItemId.Stone, 36, ItemId.Iron, 10)),
                     new BuildingTier("Королевский лагерь", "30 мест, учатся пятеро сразу", 1600f, Cost.Of(ItemId.Wood, 60, ItemId.Stone, 60, ItemId.Iron, 20)),
                     new BuildingTier("Лагерь войска", "50 мест, учатся шестеро сразу", 2300f, Cost.Of(ItemId.Wood, 90, ItemId.Stone, 90, ItemId.Iron, 36)) } },
+            new BuildingDef { Type = BuildingType.Campfire, Name = "Костёр", Hint = "Сырое мясо и дрова → готовая еда", Width = 1.5f, Depth = 1.5f, Height = 1.1f, MaxHealth = 120f, StorageSlots = 3, MaxDrop = 0.7f, Cost = Cost.Of(ItemId.Wood, 6, ItemId.Stone, 6) },
+            new BuildingDef { Type = BuildingType.FishTrap, Name = "Рыбная верша", Hint = "Ставь у самой воды: рыба ловится сама", Width = 2.2f, Depth = 1.8f, Height = 1.7f, MaxHealth = 140f, StorageSlots = 1, MaxDrop = 1.3f, Shore = true, Cost = Cost.Of(ItemId.Wood, 12, ItemId.Cloth, 2) },
             new BuildingDef { Type = BuildingType.WardStone, Name = "Оберег сердца", Hint = "Кристалл за ночь: уменьшает урон сердцу на четверть в 14 м",Width=2.2f,Depth=2.2f,Height=2.2f,MaxHealth=360,Cost=Cost.Of(ItemId.Stone,14,ItemId.Iron,2,ItemId.Crystal,1),StorageSlots=3,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.Bed, Name = "Кровать", Hint = "В хижину: выспавшийся житель работает быстрее", Width = 0.8f, Depth = 1.96f, Height = 0.42f, MaxHealth = 60f, Furniture = true, Cost = Cost.Of(ItemId.Wood, 6, ItemId.Cloth, 1) },
             new BuildingDef { Type = BuildingType.Table, Name = "Стол", Hint = "В хижину: добавляет уюта", Width = 1.62f, Depth = 0.8f, Height = 0.8f, MaxHealth = 60f, Furniture = true, Cost = Cost.Of(ItemId.Wood, 6) },
@@ -131,6 +135,8 @@ namespace Kotd.Core
         public float MineProgress;
         public int MineCycles;
         public float WorkProgress;
+        /// <summary>Костёр: сколько ещё горит нынешнее полено, с. 0 — не горит.</summary>
+        public float Burn;
         public int WorkCycles, WardDay;
         public BuildingTier NextTier => Def.Next(Level);
         public string Name => Level == 1 ? Def.Name : Def.Upgrades[Level - 2].Name;

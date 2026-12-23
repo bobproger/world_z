@@ -107,7 +107,7 @@ namespace Kotd.Core
                 for (int iv = 0; iv <= nv; iv++)
                 {
                     var p = foot.Point(-1f + 2f * iu / nu, -1f + 2f * iv / nv);
-                    if (world.IsWater(p)) return new PlacementResult(PlacementError.Water, ground);
+                    if (def.Shore ? world is MapData shore && shore.WaterDepth(p) > 0.25f : world.IsWater(p)) return new PlacementResult(PlacementError.Water, ground);
                     float h = world.Elevation(p);
                     if (h < min) min = h;
                     if (h > max) max = h;

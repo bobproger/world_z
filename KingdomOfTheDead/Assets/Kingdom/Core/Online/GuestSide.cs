@@ -59,6 +59,9 @@ namespace Kotd.Core
 
         public GuestSide(ILink link, GameConfig config, MapData map, string device, string name) { _link = link; _config = config; _map = map; _device = device; _name = name; }
 
+        readonly Dictionary<int, Track> _beasts = new Dictionary<int, Track>();
+        readonly Dictionary<int, Snap> _beastWire = new Dictionary<int, Snap>();
+
         // ---------------------------------------------------------------- кадр
 
         /// <summary>До шага игры: что прислал хозяин.</summary>
@@ -75,6 +78,7 @@ namespace Kotd.Core
             float t = _clock.At(_now, dt);
             foreach (var f in Session.Friends) if (f.Track.Any) f.Shown = f.Track.At(t);
             Bodies(t, dt);
+            foreach (var kv in _beasts) if (kv.Value.Any && Session.Wild.Get(kv.Key) is Beast beast) Session.Wild.Mirror(beast, kv.Value.At(t), dt);
             foreach (var v in Session.Folk.People)
             {
                 if (!_folk.TryGetValue(v.Def.Id, out var track) || !track.Any) continue;
@@ -282,6 +286,7 @@ namespace Kotd.Core
             _armoryPending = false;
             _folk.Clear();
             _enemyWire.Clear(); _folkWire.Clear();
+            _beasts.Clear(); _beastWire.Clear();
             _horse.Clear();
             _coming = null;
             if (Session != null && epoch == _epoch) { foreach (var b in _bodies.Values) b.Track.Clear(); foreach (var f in Session.Friends) f.Track.Clear(); return; }
@@ -321,7 +326,7 @@ namespace Kotd.Core
             _hostTime = t; _hostAt = _now;
             float phase = r.Cm();
             bool full = r.Bool();
-            if (full) { _enemyWire.Clear(); _folkWire.Clear(); }
+            if (full) { _enemyWire.Clear(); _folkWire.Clear(); _beastWire.Clear(); }
             var c = Session.Cycle;
             if (MathF.Abs(c.PhaseTime - phase) > 1f) c.Restore(c.Phase, c.Day, phase);
 
@@ -380,6 +385,25 @@ namespace Kotd.Core
                 _gone.Clear(); foreach (var kv in _folk) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
                 foreach (int id in _gone) _folk.Remove(id);
             }
+
+            _heard.Clear();
+            for (int n = r.Count(500); n > 0; n--)
+            {
+                int id = (int)r.UInt(); _heard.Add(id);
+                var kind = (BeastKind)Num.Clamp(r.Byte(), 1, BeastDef.All.Length);
+                bool have = _beastWire.TryGetValue(id, out var last);
+                var snap = PoseDelta.Read(r, last, t, have, out bool valid);
+                if (!valid) continue;
+                _beastWire[id] = snap;
+                Session.Wild.Admit(id, kind);
+                if (!_beasts.TryGetValue(id, out var track)) _beasts[id] = track = new Track();
+                track.Push(snap);
+            }
+            if (full)
+            {
+                _gone.Clear(); foreach (var kv in _beasts) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
+                foreach (int id in _gone) { _beasts.Remove(id); if (Session.Wild.Get(id) is Beast b) Session.Wild.Lose(b); }
+            }
             int rider = r.Byte();
             _horse.Push(Snap.Read(r, t));
             Companion who = null;
@@ -424,6 +448,7 @@ namespace Kotd.Core
                     if (_bodies.TryGetValue(id, out var b)) s.TakeBlow(b.Enemy, attack);
                     break;
                 }
+                case News.Gore: s.TakeGore(s.Wild.Get((int)r.UInt()), 0.45f); break;
                 case News.Say: s.Say(r.Text()); break;
                 case News.Give: { var item = r.Stack(); if (!item.IsEmpty) s.Gain(item); break; }
                 case News.Owe: { var item = r.Stack(); int n = Math.Min(item.Count, s.Bag.Count(item.Item)); if (n > 0) s.Bag.Remove(item.Item, n); break; }
@@ -461,6 +486,8 @@ namespace Kotd.Core
             _armoryPending = true;
         }
         public void Struck(Enemy e, float damage, Vec2 from) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Hunted(Beast b, float damage, Vec2 from) { Do(Deed.Hunted); _deeds.UInt((uint)b.Id); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Kindle(Building campfire) { Stock(); Do(Deed.Kindle); _deeds.UInt((uint)campfire.Id); }
         public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); }
         public void Build(BuildingDef def, Vec2 p, float yaw) { Stock(); Do(Deed.Build); Site(def, p, yaw); }
         public void Mark(BuildingDef def, Vec2 p, float yaw) { Do(Deed.Mark); Site(def, p, yaw); }

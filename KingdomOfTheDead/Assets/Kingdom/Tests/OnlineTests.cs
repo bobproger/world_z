@@ -141,6 +141,50 @@ namespace Kotd.Tests
             Assert.AreEqual(0, p.G.Ammo(ItemId.Crossbow));
         }
 
+        [Test] public void GuestHuntsCooksAndIsGoredLikeTheHost()
+        {
+            var p = new Pair(); p.Enter();
+            Beast deer = null;
+            foreach (var b in p.H.Wild.Beasts) if (b.Def.Kind == BeastKind.Deer && Vec2.Distance(b.Home, p.H.StartPosition) > 150f) { deer = b; break; }
+            p.G.Hero.Position = deer.Position + new Vec2(14f, 0f);
+            p.G.Hero.Elevation = p.There.Elevation(p.G.Hero.Position);
+            p.Run(2f);
+            var seen = p.G.Wild.Get(deer.Id);
+            Assert.IsTrue(deer.Present, "зверь просыпается и рядом с гостем"); Assert.IsTrue(seen.Present); Assert.AreEqual(BeastKind.Deer, seen.Def.Kind);
+            Assert.Less(Vec2.Distance(seen.Position, deer.Position), 3f);
+            int wounds = 0; p.H.Wild.Wounded += (_, _, _) => wounds++;
+            for (int i = 0; i < 4 && deer.Alive; i++) { p.G.HeroStrike(seen, 24f, p.G.Hero.Position); p.Run(0.5f); p.G.Hero.Position = seen.Position + new Vec2(12f, 0f); p.Run(0.3f); }
+            Assert.IsFalse(deer.Alive); Assert.IsFalse(seen.Alive); Assert.AreEqual(3, wounds);
+            p.Run(0.6f);
+            Assert.AreEqual(1, p.H.Piles.Count); Assert.AreEqual(1, p.G.Piles.Count);
+            Assert.IsTrue(p.G.PickUp(p.G.Piles[0]));
+            p.Run(1f);
+            Assert.AreEqual(0, p.H.Piles.Count); Assert.AreEqual(4, p.G.Bag.Count(ItemId.RawMeat)); Assert.AreEqual(0, p.H.Bag.Count(ItemId.RawMeat));
+
+            var at = p.H.Heart.Position + new Vec2(7f, 0f);
+            p.H.RestoreBuilding(new Building(950, BuildingDef.Get(BuildingType.Campfire), at, p.H.Heart.Elevation, 0f));
+            p.G.Hero.Position = at + new Vec2(1.3f, 0f);
+            p.Run(1f);
+            Building Fire(GameSession s) { foreach (var b in s.Buildings) if (b.Id == 950) return b; return null; }
+            p.G.Bag.Add(ItemId.Wood, 5);
+            Assert.IsTrue(p.G.Tend(Fire(p.G), out _)); Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
+            p.Run(1f);
+            Assert.AreEqual(4, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
+            p.Run(Hearth.CookTime * 4f + 2f);
+            Assert.AreEqual(8, Hearth.Ready(Fire(p.G)));
+            int food = p.G.Bag.Count(ItemId.Food);
+            Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
+            p.Run(1f);
+            Assert.AreEqual(food + 8, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(0, Hearth.Ready(Fire(p.H)));
+
+            Beast boar = null;
+            foreach (var b in p.H.Wild.Beasts) if (b.Def.Kind == BeastKind.Boar) { boar = b; break; }
+            p.G.Hero.Position = boar.Position + new Vec2(2.8f, 0f);
+            bool gored = false; p.G.Gored += (_, r) => gored |= r.Landed;
+            for (int i = 0; i < 20 && !gored; i++) p.Run(0.5f);
+            Assert.IsTrue(gored, "кабан достаёт и гостя"); Assert.AreEqual(100f, p.H.Hero.Health, 0.1f);
+        }
+
         [Test] public void GuestSiegeUsesHostLeaseAndEjectsWhenDestroyed()
         {
             var p = new Pair(); p.Enter();

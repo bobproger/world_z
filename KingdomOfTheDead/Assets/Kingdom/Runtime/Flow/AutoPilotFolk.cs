@@ -156,6 +156,26 @@ namespace Kotd.Game
             OnDemandRendering.renderFrameInterval = before;
         }
 
+        /// <summary>Касание кнопки в списке: сперва палец пролистывает до её строки.</summary>
+        IEnumerator Pick(System.Predicate<Button> which)
+        {
+            foreach (var b in Game.Hud.Root.root.GetComponentsInChildren<Button>())
+            {
+                if (!which(b)) continue;
+                var list = b.GetComponentInParent<ScrollRect>();
+                if (list == null) break;
+                var r = (RectTransform)b.transform;
+                var window = list.viewport != null ? list.viewport : (RectTransform)list.transform;
+                var c = window.InverseTransformPoint(r.TransformPoint(r.rect.center));
+                float half = r.rect.height * 0.6f, low = window.rect.yMin + half - c.y, high = c.y - (window.rect.yMax - half);
+                if (low > 0f) list.content.anchoredPosition += new Vector2(0f, low);
+                else if (high > 0f) list.content.anchoredPosition -= new Vector2(0f, high);
+                break;
+            }
+            yield return Drawn();
+            Tap(which);
+        }
+
         /// <summary>Касание кнопки экрана: до неё должен доставать палец.</summary>
         void Tap(System.Predicate<Button> which)
         {

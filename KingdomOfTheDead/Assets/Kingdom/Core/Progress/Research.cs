@@ -27,7 +27,7 @@ namespace Kotd.Core
         public static ResearchDef ForProp(string id) { foreach(var x in All) if(x.PropId==id)return x;return null; }
         public static ResearchDef ForSite(string id) { foreach(var x in All) if(x.SiteId==id)return x;return null; }
         public static ResearchDef ForBuilding(BuildingType type,int level) { foreach(var x in All) if(x.Building==type && x.Level==level)return x;return null; }
-        public static bool ReservedStorage(BuildingType t) => t==BuildingType.HealingTent || t==BuildingType.ForgeWorkshop || t==BuildingType.WardStone;
+        public static bool ReservedStorage(BuildingType t) => t==BuildingType.HealingTent || t==BuildingType.ForgeWorkshop || t==BuildingType.WardStone || t==BuildingType.Campfire;
     }
 
     public sealed partial class GameSession
@@ -104,6 +104,8 @@ namespace Kotd.Core
             {
                 case BuildingType.HealingTent:return "Положи ткань и воду: 2 ткани + вода → 2 повязки за 35 секунд днём.";
                 case BuildingType.ForgeWorkshop:return "Дерево и железо → топор или кирка днём. Забирай готовые инструменты.";
+                case BuildingType.Campfire:return "Сырое мясо → еда. Огонь горит, пока есть дрова.";
+                case BuildingType.FishTrap:return "Рыба ловится сама весь день. Забирай еду или поставь фермера.";
                 case BuildingType.FishRack:return "Днём здесь сушат рыбу: +1 еда за 50 секунд, пока есть место.";
                 case BuildingType.WardStone:return b.WardDay==Cycle.Day && Cycle.IsNight ? "Оберег действует: сердце защищено." : "Положи кристалл. Ночью он защитит сердце поблизости.";
                 default:return "Коснись стопки, чтобы переложить её.";
@@ -130,6 +132,9 @@ namespace Kotd.Core
                     case BuildingType.FishRack:
                         if(!NearFishingWater(b.Position) || b.Storage.Count(ItemId.Food)>=20)continue;
                         input=Cost.Free;output=new ItemStack(ItemId.Food,1);seconds=50;break;
+                    case BuildingType.FishTrap:
+                        if(b.Storage.Count(ItemId.Food)>=CatchMax || !AtShore(b.Position))continue;
+                        input=Cost.Free;output=new ItemStack(ItemId.Food,1);seconds=CatchTime;break;
                     case BuildingType.HealingTent:
                         input=HealingInputs;output=new ItemStack(ItemId.Bandage,2);seconds=35;
                         if(b.Storage.Count(ItemId.Bandage)>=8)continue;break;

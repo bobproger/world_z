@@ -61,6 +61,8 @@ namespace Kotd.Core
         public static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
         public static int Clamp(int v, int min, int max) => v < min ? min : v > max ? max : v;
         public static float Clamp01(float v) => Clamp(v, 0f, 1f);
+        public static float MoveTowards(float from, float to, float step) => from < to ? MathF.Min(to, from + step) : MathF.Max(to, from - step);
+        public static float Repeat(float v, float length) { v %= length; return v < 0f ? v + length : v; }
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float SmoothStep(float a, float b, float x)
         {

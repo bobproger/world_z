@@ -8,14 +8,14 @@ namespace Kotd.Core
     {
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
-    enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25 }
+    enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 10; // Military camp, soldiers, refugees. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261224-camp"; // Increment whenever shared model/map assets change.
+        public const int Version = 11; // Animals, campfire, fish trap. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261225-wild"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -49,6 +49,7 @@ namespace Kotd.Core
         float _now = 1f, _frame, _scan, _nextFull;
         readonly Dictionary<int, (Snap pose, float at)> _enemySent = new Dictionary<int, (Snap, float)>();
         readonly Dictionary<int, (Snap pose, float at)> _folkSent = new Dictionary<int, (Snap, float)>();
+        readonly Dictionary<int, (Snap pose, float at)> _beastSent = new Dictionary<int, (Snap, float)>();
         readonly WireWriter _actorRows = new WireWriter();
 
         /// <summary>Кто пришёл и кто ушёл.</summary>
@@ -77,15 +78,15 @@ namespace Kotd.Core
         {
             if (_s != null)
             {
-                _s.Worked -= OnWorked; _s.TowerShot -= OnShot; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.Told -= OnTold; _s.ArmoryLaunched -= OnArmory;
+                _s.Worked -= OnWorked; _s.TowerShot -= OnShot; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.GoreAtFriend -= OnGore; _s.Told -= OnTold; _s.ArmoryLaunched -= OnArmory;
                 _s.Friends.Clear();
             }
             _s = s;
             _epoch = _epoch == 0 ? (uint)(DateTime.UtcNow.Ticks & 0x3FFFFFFF) | 1u : _epoch + 1;
             _sections.Reset();
-            _enemySent.Clear(); _folkSent.Clear(); _nextFull = 0f;
+            _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear(); _nextFull = 0f;
             if (s == null) return;
-            s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
+            s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.GoreAtFriend += OnGore; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
             foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); g.Station = null; g.Quiver = Quiver(g.Who.Device); s.Friends.Add(g.Who); Welcome(g); }
         }
 
@@ -174,7 +175,7 @@ namespace Kotd.Core
             if (full)
             {
                 _nextFull = _now + (Weak ? 2.5f : 1f) * PoseCadence.KeyframeSeconds;
-                _enemySent.Clear(); _folkSent.Clear();
+                _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear();
             }
             int players = 1;
             foreach (var g in _guests.Values) if (g.Who.Here) players++;
@@ -207,6 +208,16 @@ namespace Kotd.Core
                 if (v.Stage == VillagerStage.Hidden || !ShouldSend(_folkSent, v.Def.Id, v.Shown, full, out var old, out bool absolute)) continue;
                 sent++;
                 _actorRows.UInt((uint)v.Def.Id); PoseDelta.Write(_actorRows, old, v.Shown, absolute);
+            }
+            _w.UInt((uint)sent); _w.Append(_actorRows);
+            sent = 0; _actorRows.Clear();
+            foreach (var b in _s.Wild.Beasts)
+            {
+                if (!b.Present) continue;
+                var snap = Wildlife.Pose(b);
+                if (!ShouldSend(_beastSent, b.Id, snap, full, out var old, out bool absolute)) continue;
+                sent++;
+                _actorRows.UInt((uint)b.Id); _actorRows.Byte((int)b.Def.Kind); PoseDelta.Write(_actorRows, old, snap, absolute);
             }
             _w.UInt((uint)sent); _w.Append(_actorRows);
             var steed = _s.Steed;
@@ -279,6 +290,13 @@ namespace Kotd.Core
             g.News.Byte((int)News.Blow);
             g.News.UInt((uint)e.Id);
             g.News.Byte(attack);
+        }
+
+        void OnGore(Beast b, Companion who)
+        {
+            if (!_guests.TryGetValue(who.Number, out var g)) return;
+            g.News.Byte((int)News.Gore);
+            g.News.UInt((uint)b.Id);
         }
 
         static void Tell(Guest g, string text) { if (text == null) return; g.News.Byte((int)News.Say); g.News.Text(text); }
@@ -512,6 +530,15 @@ namespace Kotd.Core
                     if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from), from);
                     break;
                 }
+                case Deed.Hunted:
+                {
+                    var b = _s.Wild.Get((int)r.UInt());
+                    float damage = Num.Clamp(r.Cm(), 0f, 200f);
+                    var from = r.Place();
+                    if (g.Station == null) _s.Wild.Strike(b, damage, from);
+                    break;
+                }
+                case Deed.Kindle: _s.Kindle(FindBuilding((int)r.UInt())); break;
                 case Deed.Worked:
                 {
                     ulong key = r.UInt();

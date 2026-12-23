@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
-    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44,
+    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, RawMeat = 9, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44,
         SteelSword = 50, KnightSword = 51, IronShield = 52, Gambeson = 53, Mail = 54, Plate = 55,
         Stew = 60, Ration = 61, HealPotion = 62, VigorPotion = 63, WrathPotion = 64, StonePotion = 65, RepairKit = 67 }
 
@@ -21,7 +21,7 @@ namespace Kotd.Core
     {
         public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage, ItemId.Bow, ItemId.Crossbow, ItemId.Arrow, ItemId.Bolt,
             ItemId.SteelSword, ItemId.KnightSword, ItemId.IronShield, ItemId.Gambeson, ItemId.Mail, ItemId.Plate,
-            ItemId.Stew, ItemId.Ration, ItemId.HealPotion, ItemId.VigorPotion, ItemId.WrathPotion, ItemId.StonePotion, ItemId.RepairKit };
+            ItemId.Stew, ItemId.Ration, ItemId.HealPotion, ItemId.VigorPotion, ItemId.WrathPotion, ItemId.StonePotion, ItemId.RepairKit, ItemId.RawMeat };
 
         public static string Name(ItemId id)
         {
@@ -35,6 +35,7 @@ namespace Kotd.Core
                 case ItemId.Cloth: return "Ткань";
                 case ItemId.Crystal: return "Кристалл";
                 case ItemId.Gold: return "Золото";
+                case ItemId.RawMeat: return "Сырое мясо";
                 case ItemId.Axe: return "Топор";
                 case ItemId.Pickaxe: return "Кирка";
                 case ItemId.StoneAxe: return "Каменный топор";
@@ -67,7 +68,7 @@ namespace Kotd.Core
             {
                 case ItemId.Wood: case ItemId.Stone: return 50;
                 case ItemId.Iron: case ItemId.Cloth: return 30;
-                case ItemId.Food: case ItemId.Water: return 20;
+                case ItemId.Food: case ItemId.Water: case ItemId.RawMeat: return 20;
                 case ItemId.Arrow: case ItemId.Bolt: return 30;
                 case ItemId.Gold: return 100;
                 case ItemId.Crystal: case ItemId.Bandage: return 10;

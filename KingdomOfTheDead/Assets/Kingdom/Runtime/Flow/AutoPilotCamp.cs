@@ -15,11 +15,14 @@ namespace Kotd.Game
         IEnumerator ArmyStory(Vec2 middle)
         {
             S.Config.Refugees = false;
-            S.Config.Haste = 0.34f;
-            for (int i = 0; i < 2; i++) Put(BuildingType.Hut, middle, 12f, 120f + i * 90f);
-            var tower = Put(BuildingType.Tower, middle, 8f, 0f);
-            var yard = Put(BuildingType.Camp, middle, 13f, 200f);
-            Check("Лагерь, башня и хижины стоят", yard != null && tower != null && S.Folk.Beds >= 5, $"мест {S.Folk.Beds}");
+            // -kotdQuick: занятия почти мгновенные, без их съёмки — чтобы быстро дойти до вечера и боя.
+            bool quick = Has("-kotdQuick");
+            S.Config.Haste = quick ? 0.02f : 0.34f;
+            Building Grant(BuildingType type, float distance, float from) { Give(BuildingDef.Get(type).Cost); return Put(type, middle, distance, from); }
+            for (int i = 0; i < 2; i++) Grant(BuildingType.Hut, 12f, 120f + i * 90f);
+            var tower = Grant(BuildingType.Tower, 8f, 0f);
+            var yard = Grant(BuildingType.Camp, 13f, 200f);
+            Check("Лагерь, башня и хижины стоят", yard != null && tower != null && S.Folk.Beds >= 5, $"мест {S.Folk.Beds}, лагерь {yard != null}, башня {tower != null}: {S.CheckPlacement(BuildingDef.Get(BuildingType.Camp), middle + Vec2.FromYaw(200f) * 13f, 200f, Map).Message}");
             if (yard == null || tower == null) yield break;
             for (int id = 1; id <= 5; id++) Hire(id, Job.None, middle + Vec2.FromYaw(id * 60f) * 4.5f);
             yield return Wait(2f);
@@ -46,7 +49,7 @@ namespace Kotd.Game
                 Give(CampRules.Price(Job.Archer)); Give(CampRules.Price(Job.Swordsman));
                 var v = S.Folk.Get(id);
                 var trade = id <= 2 ? Job.Archer : Job.Swordsman;
-                Tap(b => b.name == v.Name + " " + trade);
+                yield return Pick(b => b.name == v.Name + " " + trade);
                 yield return Drawn();
                 if (v.Trade != trade) wrong += $" {v.Name}";
             }
@@ -55,27 +58,32 @@ namespace Kotd.Game
             // Отмена и обратно: материалы возвращаются.
             var third = S.Folk.Get(3);
             int iron = S.Bag.Count(ItemId.Iron);
-            Tap(b => b.name == third.Name + " Отменить");
+            yield return Pick(b => b.name == third.Name + " Отменить");
             yield return Drawn();
             Check("Обучение отменяется, железо вернулось", !third.Training && third.Camp == null, $"железа {iron}→{S.Bag.Count(ItemId.Iron)}");
-            Tap(b => b.name == third.Name + " " + Job.Swordsman);
+            yield return Pick(b => b.name == third.Name + " " + Job.Swordsman);
             yield return Drawn();
             while (Game.Top != null) Game.Top.Closed();
             yield return Wait(0.3f);
 
             // Занятия.
+            wrong = "";
             bool Busy(Villager v) => Game.Play.People.Find(v) is VillagerActor a && (a.Act == VillagerAct.Shoot || a.Act == VillagerAct.Strike);
-            yield return Until(() => { int n = 0; for (int id = 1; id <= 5; id++) if (Busy(S.Folk.Get(id))) n++; return n >= 2; }, 60f);
-            yield return Around(yard, "camp_drill");
-            var pupil = S.Folk.Get(1);
-            yield return Until(() => Busy(pupil), 40f);
-            yield return Film(pupil, "drill_archer", 0.42f);
-            var blade = S.Folk.Get(4);
-            yield return Until(() => Busy(blade), 60f);
-            yield return Film(blade, "drill_sword", 0.5f);
-            foreach (var v in S.Folk.People) if (Busy(v)) { CampRules.Post(yard, v.Trade, 0, out _, out _); wrong += Vec2.Distance(v.Position, yard.Position) > 6.5f ? " " + v.Name : ""; }
-            Check("Учатся на площадке", wrong.Length == 0, wrong);
+            if (!quick)
+            {
+                yield return Until(() => { int n = 0; for (int id = 1; id <= 5; id++) if (Busy(S.Folk.Get(id))) n++; return n >= 2; }, 60f);
+                yield return Around(yard, "camp_drill");
+                var pupil = S.Folk.Get(1);
+                yield return Until(() => Busy(pupil), 40f);
+                yield return Film(pupil, "drill_archer", 0.42f);
+                var blade = S.Folk.Get(4);
+                yield return Until(() => Busy(blade), 60f);
+                yield return Film(blade, "drill_sword", 0.5f);
+                foreach (var v in S.Folk.People) if (Busy(v)) { CampRules.Post(yard, v.Trade, 0, out _, out _); wrong += Vec2.Distance(v.Position, yard.Position) > 6.5f ? " " + v.Name : ""; }
+                Check("Учатся на площадке", wrong.Length == 0, wrong);
+            }
             float start = _clock;
+            S.Config.Haste = quick ? 0.02f : 0.34f;
             yield return Until(() => { for (int id = 1; id <= 5; id++) if (!S.Folk.Get(id).Soldier) return false; return true; }, 260f);
             yield return Wait(1.2f);
             string who = "";
@@ -89,6 +97,7 @@ namespace Kotd.Game
             }
             Check("Все пятеро выучились и в доспехах", dressed, $"за {_clock - start:0} с после первых занятий.{who}");
 
+            S.Config.Haste = 1f;
             // Приказ идти за героем.
             S.Folk.Command(yard, CampOrder.Stay);
             yield return Until(() => { foreach (var v in S.Folk.People) if (v.Soldier && !(v.Brain.Errand is Parade)) return false; return true; }, 8f);
@@ -113,12 +122,20 @@ namespace Kotd.Game
             _always = () => { H.Health = 100f; H.Stamina = 100f; };
             var post = S.Folk.People.FindAll(v => v.Job == Job.Archer);
             Stand(S.Anchor(tower).Entry + (S.Anchor(tower).Entry - tower.Position).Normalized * 4f);
-            yield return Until(() => post.Exists(v => v.Brain.OnLadder), 60f);
+            string told = "";
+            for (float t = 0f; t < 60f && !post.Exists(v => v.Brain.OnLadder); t += Frame)
+            {
+                string now = string.Join("; ", post.ConvertAll(v => $"{v.Name}: {v.Status}, до входа {Vec2.Distance(v.Position, S.Anchor(tower).Entry):0} м, отказ {v.Brain.Refuses(tower)}, вход {S.Anchor(tower).Valid}"));
+                string key = string.Join(";", post.ConvertAll(v => v.Status + v.Brain.Refuses(tower))) + S.Anchor(tower).Valid;
+                if (key != told) { told = key; Note("  " + now); }
+                yield return null;
+            }
             var climber = post.Find(v => v.Brain.OnLadder);
             if (climber != null) { yield return Wait(1.4f); yield return Film(climber, "ladder", -1f); }
             bool Up(Villager v) => v.Perch == tower && !v.Brain.OnLadder;
             yield return Until(() => post.TrueForAll(Up), 90f);
             Check("Оба лучника на башне, места разные", post.TrueForAll(Up) && post[0].Seat != post[1].Seat, string.Join(", ", post.ConvertAll(v => $"{v.Name} {v.Elevation - tower.Elevation:0.0} м, место {v.Seat}, {v.Status}")));
+            wrong = "";
             foreach (var v in post) if (Game.Play.People.Find(v) is VillagerActor a && Vector3.Distance(a.Transform.position, v.Position.ToWorld(v.Elevation)) > 0.05f) wrong += " " + v.Name;
             Check("Тела стоят там же, где правила", wrong.Length == 0, wrong);
             yield return Film(post[0], "tower_archers", -1f);
@@ -160,7 +177,7 @@ namespace Kotd.Game
 
             // Беженцы: есть место и еда — приходят сами.
             if (S.Cycle.Phase != DayPhase.Day) yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
-            Put(BuildingType.Hut, middle, 16f, 40f);
+            Grant(BuildingType.Hut, 16f, 40f);
             Give(Cost.Of(ItemId.Food, 40));
             S.Config.Refugees = true;
             int people = S.Folk.Count;

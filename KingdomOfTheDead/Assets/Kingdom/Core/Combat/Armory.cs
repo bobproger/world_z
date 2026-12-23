@@ -74,7 +74,7 @@ namespace Kotd.Core
 
     public sealed partial class GameSession
     {
-        sealed class PendingArmory { public Enemy Target; public ArmoryShot Shot; public float Left, Damage, Slack; }
+        sealed class PendingArmory { public Enemy Target; public Beast Game; public ArmoryShot Shot; public float Left, Damage, Slack; }
         readonly List<PendingArmory> _armoryShots = new List<PendingArmory>();
         internal readonly Dictionary<string, ArmoryState> GuestArmory = new Dictionary<string, ArmoryState>();
         public readonly ArmoryState Armory = new ArmoryState();
@@ -115,15 +115,19 @@ namespace Kotd.Core
             var result = state.Change(action, weapon, now, siege);
             if (result != ArmoryResult.Fired) return result;
             Enemy target = null;
-            foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
+            Beast game = null;
+            if (enemyId >= Beast.AimBase) { game = Wild.Get(enemyId - Beast.AimBase); if (game != null && !(game.Present && game.Alive)) game = null; }
+            else foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
             float reach = siege ? 31f : ArmoryRules.Range(weapon), fromHeight = height + 1.2f;
             Vec2 to = origin + Vec2.FromYaw(yaw) * reach;
             float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -55f, 55f) * Angles.Deg2Rad) * reach;
             if (target != null && AimsAt(origin, height, yaw, pitch, weapon, target, siege) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
             { to = target.Position; toHeight = target.Elevation + .95f; }
+            else if (game != null && AimsAt(origin, height, yaw, pitch, weapon, game, siege) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim))
+            { to = game.Position; toHeight = game.Elevation + game.Def.Aim; }
             else
             {
-                target = null;
+                target = null; game = null;
                 // Misses end at their first solid obstruction, not visibly through buildings.
                 for (int i = 1; i <= 28; i++)
                 {
@@ -135,7 +139,7 @@ namespace Kotd.Core
                 }
             }
             var shot = new ArmoryShot(weapon, origin, fromHeight, to, toHeight, ArmoryRules.Travel(Vec2.Distance(origin, to)), siege);
-            if (target != null) _armoryShots.Add(new PendingArmory { Target = target, Shot = shot, Left = shot.Duration, Damage = siege ? 68f : ArmoryRules.Damage(weapon), Slack = .6f });
+            if (target != null || game != null) _armoryShots.Add(new PendingArmory { Target = target, Game = game, Shot = shot, Left = shot.Duration, Damage = siege ? 68f : ArmoryRules.Damage(weapon), Slack = game != null ? 1.1f : .6f });
             OnArmoryLaunched(shot);
             return result;
         }
@@ -162,13 +166,18 @@ namespace Kotd.Core
 
         static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
 
-        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Enemy enemy, bool siege = false)
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Enemy enemy, bool siege = false) =>
+            enemy != null && enemy.Alive && AimsAt(origin, height, yaw, pitch, weapon, enemy.Position, enemy.Elevation + .95f, enemy.Def.Radius, siege);
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Beast game, bool siege = false) =>
+            game != null && game.Alive && AimsAt(origin, height, yaw, pitch, weapon, game.Position, game.Elevation + game.Def.Aim, game.Def.Radius, siege);
+
+        static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Vec2 at, float middle, float radius, bool siege)
         {
-            if (enemy == null || !enemy.Alive || !ArmoryRules.Ranged(weapon)) return false;
-            var offset = enemy.Position - origin;
+            if (!ArmoryRules.Ranged(weapon)) return false;
+            var offset = at - origin;
             float d = offset.Length;
-            float y = MathF.Atan2(enemy.Elevation + .95f - (height + 1.2f), MathF.Max(.1f, d)) * Angles.Rad2Deg;
-            return d >= .35f && d <= (siege ? 31f : ArmoryRules.Range(weapon)) + enemy.Def.Radius
+            float y = MathF.Atan2(middle - (height + 1.2f), MathF.Max(.1f, d)) * Angles.Rad2Deg;
+            return d >= .35f && d <= (siege ? 31f : ArmoryRules.Range(weapon)) + radius
                    && MathF.Abs(Angles.Delta(yaw, offset.Yaw)) <= 13f && MathF.Abs(pitch - y) <= 16f;
         }
 
@@ -197,6 +206,12 @@ namespace Kotd.Core
                 if (p.Left > 0f) continue;
                 _armoryShots.RemoveAt(i);
                 var e = p.Target; var s = p.Shot;
+                if (p.Game != null)
+                {
+                    var g = p.Game;
+                    if (g.Alive && Vec2.Distance(g.Position, s.To) <= p.Slack + g.Def.Radius && !ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) Wild.Strike(g, p.Damage, s.From);
+                    continue;
+                }
                 if (!e.Alive || Vec2.Distance(e.Position, s.To) > p.Slack + e.Def.Radius
                     || MathF.Abs(e.Elevation + .95f - s.ToHeight) > .8f || ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) continue;
                 OnWoundSeen(e, StrikeEnemy(e, p.Damage, s.From), s.From);
