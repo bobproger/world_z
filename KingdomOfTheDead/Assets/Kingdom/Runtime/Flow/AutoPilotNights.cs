@@ -85,6 +85,9 @@ namespace Kotd.Game
                 Supply();
                 Stand(camp + new Vec2(3.2f, 0f));
                 int built = 0;
+                // Выбитое ночью чинится днём, как у любого игрока: иначе с седьмой ночи в стене осталась бы дыра.
+                for (int i = 0; i < next; i++)
+                    if (!Standing(plan[i].type, camp + plan[i].at) && Raise(plan[i].type, camp + plan[i].at, plan[i].yaw) != null) built++;
                 for (int i = 0; i < 5 && next < plan.Count; i++, next++)
                     if (Raise(plan[next].type, camp + plan[next].at, plan[next].yaw) != null) built++;
                 foreach (var b in S.Buildings) while (b.Health < b.Def.MaxHealth && S.Repair(b, out _)) { }
@@ -95,6 +98,12 @@ namespace Kotd.Game
             yield return WaitUntil(() => Game.Top is ResultScreen, 10f);
             Check("Победа после десятой ночи", S.Status == SessionStatus.Victory && Game.Top is ResultScreen, S.Status.ToString());
             yield return Shot("victory");
+        }
+
+        bool Standing(BuildingType type, Vec2 at)
+        {
+            foreach (var b in S.Buildings) if (b.IsAlive && b.Def.Type == type && Vec2.Distance(b.Position, at) < 0.5f) return true;
+            return false;
         }
 
         IEnumerator NightOf(int night, int built)
@@ -178,6 +187,8 @@ namespace Kotd.Game
             C.Block = false;
             Halt();
             if (!H.Alive || S.Heart == null) return;
+            // Повязки и еда к десятой ночи есть у каждого: их дают дома, ферма и верстак.
+            if (H.Health < 45f && S.BestHeal() != ItemId.None) C.Heal = true;
             Enemy near = null;
             float best = float.MaxValue, guard = 15f;
             bool danger = false;
@@ -201,7 +212,7 @@ namespace Kotd.Game
 
         void Supply()
         {
-            foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 80), (ItemId.Iron, 20), (ItemId.Cloth, 8) })
+            foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 80), (ItemId.Iron, 20), (ItemId.Cloth, 8), (ItemId.Food, 6), (ItemId.Bandage, 4) })
                 if (S.Bag.Count(item) < count) S.Bag.Add(item, count - S.Bag.Count(item));
         }
 
