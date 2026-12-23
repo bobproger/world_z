@@ -87,7 +87,7 @@ namespace Kotd.Game
         public CharacterEntry[] Beasts;
         public CharacterEntry Dragon;
         [Header("Материалы")]
-        public Material GhostGood, SettlementDetails, Masonry;
+        public Material GhostGood, SettlementDetails, Masonry, Banner;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;

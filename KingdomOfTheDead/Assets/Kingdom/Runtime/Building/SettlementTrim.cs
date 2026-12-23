@@ -75,9 +75,22 @@ namespace Kotd.Game
                     break;
             }
             if(_vertices.Count==0) return null;
-            var mesh=new Mesh {name=b.Def.Type+" reinforcement "+b.Level};
+            return _levels[key]=Bake(b.Def.Type+" reinforcement "+b.Level);
+        }
+
+        /// <summary>Одна сетка из брусков в красках общей палитры.</summary>
+        public Mesh Boxes(string name, List<(Vector3 At, Vector3 Size, int Tile)> boxes)
+        {
+            _vertices.Clear(); _uv.Clear(); _triangles.Clear();
+            foreach(var box in boxes) Add(box.At,box.Size,box.Tile);
+            return Bake(name);
+        }
+
+        Mesh Bake(string name)
+        {
+            var mesh=new Mesh {name=name};
             mesh.SetVertices(_vertices); mesh.SetUVs(0,_uv); mesh.SetTriangles(_triangles,0);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds(); _levels[key]=mesh;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
             return mesh;
         }
 

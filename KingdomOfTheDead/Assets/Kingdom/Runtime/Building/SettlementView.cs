@@ -10,7 +10,7 @@ namespace Kotd.Game
         static readonly int Leaf = Shader.PropertyToID("_BaseColor");
         static readonly Color Sprout = new Color(0.86f, 1.12f, 0.62f), Lush = Color.white, Golden = new Color(1.55f, 1.28f, 0.6f);
         MaterialPropertyBlock _tint;
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop, Raw, Done, Coals, Catch; public Renderer CropsSkin; public float Ripe, Tint, Turned, Flame, Sizzle; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop, Raw, Done, Coals, Catch; public Renderer CropsSkin; public float Ripe, Tint, Turned, Flame, Sizzle; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; public Transform Dress; public Heraldry.Set Set; public Renderer[] Cloths; public Transform[] Flags; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -21,7 +21,11 @@ namespace Kotd.Game
         readonly Dictionary<int, View> _views = new Dictionary<int, View>();
         readonly List<Ruin> _ruins = new List<Ruin>();
         float _wait;
+        /// <summary>Куда дует ветер: по нему вытянуты все флаги.</summary>
+        const float Wind = 35f;
         readonly SettlementTrim _trim = new SettlementTrim();
+        readonly Heraldry _heraldry;
+        readonly Torchlight _torches;
         /// <summary>Идёт ли через эту дверь житель: он откроет её и закроет за собой. 0 — никто, 1 — с фасада, −1 — сзади.</summary>
         public System.Func<Building, int> Passing;
 
@@ -29,6 +33,8 @@ namespace Kotd.Game
         {
             _content = content; _map = map; _session = session; _effects = effects;
             _root = parent.Child("Поселение").transform;
+            _heraldry = new Heraldry(_trim);
+            _torches = new Torchlight(map, content, effects, _root);
             foreach (var b in session.Buildings) Add(b, 1f);
             session.BuildingAdded += b => { Add(b, 0f); _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Dust, 0.6f + b.Footprint.Radius * 0.3f); };
             session.BuildingHurt += Hurt;
@@ -118,6 +124,7 @@ namespace Kotd.Game
 
         void AddTrim(View v)
         {
+            Dress(v);
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
             if (v.Building.Def.Type == BuildingType.Ballista || v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut || v.Building.Def.Type == BuildingType.Camp) return;
             var mesh = _trim.For(v.Building);
@@ -147,6 +154,32 @@ namespace Kotd.Game
             v.Health = b.Health;
         }
 
+        /// <summary>Стяги, флаги и факелы по уровню постройки.</summary>
+        void Dress(View v)
+        {
+            if (v.Dress != null) { v.Dress.gameObject.SetActive(false); Object.Destroy(v.Dress.gameObject); }
+            v.Dress = null; v.Cloths = null; v.Flags = null;
+            v.Set = _heraldry.For(v.Building);
+            if (v.Set == null || _content.Banner == null || _content.SettlementDetails == null) return;
+            v.Dress = v.Model.Root.Child("Убранство").transform;
+            var cloths = new List<Renderer>();
+            var flags = new List<Transform>();
+            if (v.Set.Frame != null) cloths.Add(v.Dress.MeshChild("Древки и скобы", v.Set.Frame, _content.SettlementDetails, Layers.Buildings));
+            int n = v.Building.Id;
+            foreach (var c in v.Set.Cloths)
+            {
+                n++;
+                var r = v.Dress.MeshChild(c.Flag ? "Флаг" : "Стяг", c.Flag ? _heraldry.Flag(n) : _heraldry.Banner(n), _content.Banner, Layers.Buildings);
+                r.transform.localPosition = c.At;
+                r.transform.localRotation = Quaternion.Euler(0f, c.Turn, 0f);
+                r.transform.localScale = new Vector3(c.Width, c.Height, 1f);
+                cloths.Add(r);
+                if (c.Flag) flags.Add(r.transform);
+            }
+            v.Cloths = cloths.ToArray();
+            v.Flags = flags.ToArray();
+        }
+
         void Remove(Building b)
         {
             if (!_views.TryGetValue(b.Id, out var v)) return;
@@ -165,8 +198,13 @@ namespace Kotd.Game
             }
         }
 
+        /// <summary>Ближайший горящий факел поселения.</summary>
+        public Vector3? Torch => _torches.Nearest;
+
         public void Tick(float dt, Vector3 camera, LodProfile profile, float time)
         {
+            _heraldry.Tick(dt, time);
+            _torches.Tick(dt, time, _session.Cycle.Daylight);
             foreach (var v in _views.Values)
             {
                 if (v.BallistaTop != null)
@@ -230,6 +268,7 @@ namespace Kotd.Game
             _wait -= dt;
             if (_wait > 0f) return;
             _wait = 0.25f;
+            _torches.Begin(_session.Cycle.Daylight);
             foreach (var v in _views.Values)
             {
                 float d = Vector3.Distance(v.Model.Root.position, camera);
@@ -237,12 +276,24 @@ namespace Kotd.Game
                 bool shadows = d < profile.ShadowDistance + 6f;
                 v.Model.SetLod(!near ? -1 : d < profile.BuildingLod ? 0 : 1, shadows);
                 foreach (var stone in v.Stones) stone.View.enabled = near;
+                if (v.Dress != null)
+                {
+                    foreach (var r in v.Cloths)
+                    {
+                        r.enabled = near;
+                        r.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                    // Все флаги смотрят по ветру, как бы ни стояла постройка.
+                    if (near) foreach (var f in v.Flags) f.rotation = Quaternion.Euler(0f, Wind + Mathf.Sin(time * 0.35f) * 9f, 0f);
+                    if (v.Grow >= 1f) foreach (var fire in v.Set.Torches) _torches.Offer(v.Model.Root.TransformPoint(fire.At), v.Model.Root.TransformDirection(fire.Out), camera);
+                }
                 if (v.Trim != null)
                 {
                     v.Trim.enabled = near;
                     v.Trim.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             }
+            _torches.Settle();
         }
 
         static void Seen(Transform t, bool on) { if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }

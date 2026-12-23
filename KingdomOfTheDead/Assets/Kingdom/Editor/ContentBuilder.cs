@@ -49,6 +49,7 @@ namespace Kotd.EditorTools
             c.GhostGood = _materials.GhostGood;
             c.SettlementDetails = _materials.SettlementPalette;
             c.Masonry = _materials.Heritage;
+            c.Banner = _materials.Banner;
             c.GhostBad = _materials.GhostBad;
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;

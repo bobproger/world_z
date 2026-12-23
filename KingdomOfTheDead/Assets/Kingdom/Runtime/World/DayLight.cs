@@ -19,6 +19,8 @@ namespace Kotd.Game
         readonly Material _sky;
         readonly Camera _camera;
         readonly GroundGlow _heartGlow, _lampGlow;
+        Vector3 _lampAt;
+        float _lampPower, _lampTime;
         float _night = -1f;
 
         public DayLight(Light main, Camera camera, GameContent content, GameMap map, Transform parent)
@@ -92,13 +94,20 @@ namespace Kotd.Game
         }
 
         /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>
-        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, float daylight, float time)
+        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time)
         {
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
             // Днём отсвет на земле не виден: солнце ярче огня.
             float ground = flicker * Mathf.Lerp(1f, 0.1f, daylight), life = Mathf.Lerp(0.45f, 1f, heartHealth);
             Fire(_heart, _heartGlow, heart, 3.4f * flicker * dark * life, new Color(0.5f, 0.33f, 0.19f) * (ground * life));
-            Fire(_lamp, _lampGlow, lamp, 2.2f * flicker * dark, new Color(0.42f, 0.33f, 0.21f) * ground);
+            // Огонёк переходит от фонаря к факелу не рывком: прежний гаснет, потом разгорается новый.
+            float step = Mathf.Clamp(time - _lampTime, 0f, 0.1f) * 5f;
+            _lampTime = time;
+            bool same = lamp.HasValue && (lamp.Value - _lampAt).sqrMagnitude < 0.01f;
+            _lampPower = Mathf.MoveTowards(_lampPower, same ? 1f : 0f, step);
+            if (!same && _lampPower <= 0f && lamp.HasValue) _lampAt = lamp.Value;
+            float glow = _lampPower * (torch ? 0f : 1f);
+            Fire(_lamp, _lampGlow, _lampPower > 0f ? _lampAt : (Vector3?)null, 2.2f * flicker * dark * _lampPower, new Color(0.42f, 0.33f, 0.21f) * (ground * glow));
         }
 
         static void Fire(Light light, GroundGlow glow, Vector3? at, float intensity, Color color)
@@ -111,6 +120,10 @@ namespace Kotd.Game
         }
 
         /// <summary>Партия закрыта: её огни в меню не нужны.</summary>
-        public void Extinguish() => Fires(null, 0f, null, 1f, 0f);
+        public void Extinguish()
+        {
+            _lampPower = 0f;
+            Fires(null, 0f, null, false, 1f, 0f);
+        }
     }
 }

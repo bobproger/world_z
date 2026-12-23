@@ -313,6 +313,17 @@ namespace Kotd.Game
             }, 1);
         }
 
+        /// <summary>Язычок факела: узкий и быстрый.</summary>
+        public void TorchFlame(Vector3 at, float size)
+        {
+            var flat = Random.insideUnitCircle * 0.035f;
+            _flame.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(flat.x, Random.value * 0.03f - 0.04f, flat.y), velocity = new Vector3(Random.Range(-0.05f, 0.09f), Random.Range(0.3f, 0.6f), Random.Range(-0.05f, 0.05f)),
+                startLifetime = Random.Range(0.3f, 0.5f), startSize = Random.Range(0.24f, 0.4f) * size, startColor = Color.white
+            }, 1);
+        }
+
         /// <summary>Клуб пламени из пасти дракона: долетает до земли ровно к концу жизни.</summary>
         public void Breath(Vector3 from, Vector3 to)
         {

@@ -431,7 +431,11 @@ namespace Kotd.Game
             Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
-            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
+            // Точечный свет один: он достаётся тому огню, что ближе к герою, — фонарю на дороге или факелу на стене.
+            Vector3? lamp = World.Lamp, fire = Settlement.Torch;
+            bool torch = fire.HasValue && (!lamp.HasValue || (fire.Value - Hero.Position).sqrMagnitude < (lamp.Value - Hero.Position).sqrMagnitude);
+            if (torch) lamp = fire;
+            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, lamp, torch, Session.Cycle.Daylight, Time.time);
         }
 
         // ---------------------------------------------------------------- действия
