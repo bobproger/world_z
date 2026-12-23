@@ -179,7 +179,11 @@ namespace Kotd.Core
             new Recipe(ItemId.StonePickaxe, 1, Cost.Of(ItemId.Wood, 3, ItemId.Stone, 3), false),
             new Recipe(ItemId.Axe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 2), true),
             new Recipe(ItemId.Pickaxe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 3), true),
-            new Recipe(ItemId.Bandage, 1, Cost.Of(ItemId.Cloth, 2), false)
+            new Recipe(ItemId.Bandage, 1, Cost.Of(ItemId.Cloth, 2), false),
+            new Recipe(ItemId.Arrow, 6, Cost.Of(ItemId.Wood, 2, ItemId.Stone, 1), false),
+            new Recipe(ItemId.Bolt, 4, Cost.Of(ItemId.Wood, 2, ItemId.Iron, 1), false),
+            new Recipe(ItemId.Bow, 1, Cost.Of(ItemId.Wood, 6, ItemId.Cloth, 2), false),
+            new Recipe(ItemId.Crossbow, 1, Cost.Of(ItemId.Wood, 8, ItemId.Iron, 3), true)
         };
     }
 }

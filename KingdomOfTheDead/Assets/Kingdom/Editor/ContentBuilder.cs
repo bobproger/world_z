@@ -28,6 +28,8 @@ namespace Kotd.EditorTools
             c.Ground = Ground();
             _report.Progress("Лес, камни и предметы", 0.35f);
             c.Models = Models();
+            c.ArrowModel = Ammunition("KD_Arrow");
+            c.BoltModel = Ammunition("KD_Bolt");
             _report.Progress("Дома и постройки", 0.6f);
             c.Houses = Houses();
             c.Buildings = Buildings();
@@ -109,6 +111,12 @@ namespace Kotd.EditorTools
             return list.ToArray();
         }
 
+        ModelEntry Ammunition(string name)
+        {
+            string f = Paths.Hero + "Equipment/" + name + ".fbx";
+            return File.Exists(f) ? Simple(name, "ammunition", _materials.DevelopmentAtlas, f) : null;
+        }
+
         ModelEntry Tree(string name)
         {
             var files = new string[3];
@@ -172,6 +180,8 @@ namespace Kotd.EditorTools
                     case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
+                    case BuildingType.Ballista:
+                        list.Add(Ballista(name)); break;
                     case BuildingType.Tower: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Tower_Tier1_Body.fbx")); break;
                     case BuildingType.Mine: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Mine_Body.fbx")); break;
                     case BuildingType.SignalPost: case BuildingType.LumberCamp: case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone: list.Add(Simple(name,"building",_materials.DevelopmentAtlas,Paths.Structures+"KD_"+name+"_Body.fbx",Paths.Structures+"KD_"+name+"_LOD1.fbx"));break;
@@ -198,6 +208,19 @@ namespace Kotd.EditorTools
                 list.Add(Finish("Hut_" + tier, "building", body, door));
             }
             return list.ToArray();
+        }
+
+        ModelEntry Ballista(string name)
+        {
+            const string path = Paths.Structures + "KD_FantasyBallista";
+            if (!File.Exists(path + "_Base.fbx") || !File.Exists(path + "_Top.fbx"))
+                return Simple(name, "building", _materials.DevelopmentAtlas, path + "_Body.fbx", path + "_LOD1.fbx");
+            var body = Part(name, "Body", _materials.DevelopmentAtlas, null, false, path + "_Base.fbx");
+            var pivot = new Vector3(0f, 1.59390f, .23957f);
+            var mesh = Mesh(name + "_AimTop", pivot, Nodes(path + "_Top.fbx").ToArray());
+            var top = new ModelPart { Role = "AimTop", Material = _materials.DevelopmentAtlas, Pivot = pivot, Lods = new[] { mesh } };
+            // Split meshes stay animated at distance; single-mesh LOD would freeze the visual turn.
+            return Finish(name, "building", body, top);
         }
 
         /// <summary>Дом из деревни с крыльцом: он может встать на склоне, и порог окажется высоко над землёй.</summary>
@@ -304,6 +327,7 @@ namespace Kotd.EditorTools
                 return asset;
             }
             c.UiAtlas = Load<Texture2D>("UI/UI_Atlas.png");
+            c.ArmoryIcons = AssetDatabase.LoadAssetAtPath<Texture2D>(Paths.Kingdom + "UI/KD_ArmoryIcons.png");
             c.UiSprites = Load<TextAsset>("UI/UI_Atlas.csv");
             c.FontLicense = Load<TextAsset>("Fonts/Lora-OFL.txt");
             c.Font = Load<Font>("Fonts/Lora-Regular.ttf");

@@ -33,6 +33,14 @@ namespace Kotd.Game
                 _sprites[table.Str(i, "name")] = UnityEngine.Sprite.Create(content.UiAtlas, rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
             }
 
+            if (content.ArmoryIcons != null)
+            {
+                string[] names = { "Item_Bow", "Item_Crossbow", "Item_Arrow", "Item_Bolt" };
+                for (int i = 0; i < names.Length; i++)
+                    _sprites[names[i]] = UnityEngine.Sprite.Create(content.ArmoryIcons,
+                        new Rect((i % 2) * 128, (1 - i / 2) * 128, 128, 128), new Vector2(.5f, .5f));
+            }
+
             var g = new GameObject("Интерфейс", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             _canvas = g.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -65,7 +73,13 @@ namespace Kotd.Game
             return true;
         }
 
-        public Sprite Sprite(string name) => _sprites.TryGetValue(name, out var s) ? s : throw new KeyNotFoundException("Нет картинки " + name);
+        public Sprite Sprite(string name)
+        {
+            if (_sprites.TryGetValue(name, out var s)) return s;
+            if (name == "Item_Bow" || name == "Item_Crossbow") return _sprites["I_Attack"];
+            if (name == "Item_Arrow" || name == "Item_Bolt") return _sprites["Item_Wood"];
+            throw new KeyNotFoundException("Нет картинки " + name);
+        }
 
         // ---------------------------------------------------------------- размещение
 

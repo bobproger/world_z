@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -53,6 +53,11 @@ namespace Kotd.Core
             float bestScore = float.MaxValue;
             if (!s.Hero.Alive) return best;
             var hero = s.Hero.Position;
+            if (s.HeroStation != null)
+            {
+                var seat = s.HeroStation;
+                return new Interaction(InteractionKind.Station, seat.Name, seat.Def.Type == BuildingType.Tower ? "Спуститься" : "Оставить", hero, s.Hero.Elevation, building: seat);
+            }
 
             // Сама дверь или постройка — преграда для взгляда, поэтому прямая видимость нужна только предметам.
             void Consider(in Interaction i, float distance, float reach, float bias, bool item = true, float lift = 0f)
@@ -120,6 +125,13 @@ namespace Kotd.Core
             {
                 if (!b.IsAlive) continue;
                 float d = b.Footprint.Distance(hero);
+                if (SiegeRules.Station(b))
+                {
+                    var a = s.Anchor(b);
+                    if (a.Valid) Consider(new Interaction(InteractionKind.Station, b.Name, b.Def.Type == BuildingType.Tower ? "Подняться" : "Управлять", a.Entry, a.Floor, building: b),
+                        Vec2.Distance(a.Entry, hero), SiegeRules.Reach, -.22f);
+                    continue;
+                }
                 if (d > 1.8f) continue;
                 var at = b.Footprint.Closest(hero);
                 switch (b.Def.Type)

@@ -10,10 +10,10 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
-        static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/");
+        static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/") && !path.StartsWith(Paths.Hero + "Equipment/");
 
         // ---------------------------------------------------------------- модели
 

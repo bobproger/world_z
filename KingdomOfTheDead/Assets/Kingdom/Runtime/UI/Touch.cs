@@ -88,7 +88,7 @@ namespace Kotd.Game
     /// <summary>Игровая кнопка: действует в момент касания, а не отпускания, и позволяет тем же пальцем вести камеру.</summary>
     public sealed class ActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
     {
-        public Action Pressed;
+        public Action Pressed, Released, Cancelled;
         public Action<bool> Holding;
         public Action<Vector2> Look;
         public bool Held { get; private set; }
@@ -106,10 +106,10 @@ namespace Kotd.Game
             Holding?.Invoke(true);
         }
 
-        public void OnPointerUp(PointerEventData e) { if (Held && e.pointerId == _finger) Release(); }
-        public void OnDrag(PointerEventData e) { if (e.pointerId == _finger) Look?.Invoke(e.delta); }
-        void OnDisable() { if (Held) Release(); }
-        void Release() { Held = false; Holding?.Invoke(false); }
+        public void OnPointerUp(PointerEventData e) { if (Held && e.pointerId == _finger) Release(true); }
+        public void OnDrag(PointerEventData e) { if (Held && e.pointerId == _finger) Look?.Invoke(e.delta); }
+        void OnDisable() { if (Held) Release(false); }
+        void Release(bool explicitUp) { Held = false; Holding?.Invoke(false); if (explicitUp) Released?.Invoke(); else Cancelled?.Invoke(); }
 
         void Update()
         {

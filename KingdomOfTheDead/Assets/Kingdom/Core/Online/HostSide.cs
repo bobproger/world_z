@@ -8,14 +8,14 @@ namespace Kotd.Core
     {
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
-    enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Move = 20 }
+    enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 6; // Move buildings, shared research. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261223-research"; // Increment whenever shared model/map assets change.
+        public const int Version = 8; // Move buildings, armory, siege stations. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261223-siege"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -31,6 +31,9 @@ namespace Kotd.Core
             public Companion Who;
             public readonly Track Horse = new Track();
             public readonly WireWriter News = new WireWriter();
+            public ArmoryState Quiver;
+            public Building Station;
+            public float LastPoseAt;
         }
 
         readonly ILink _link;
@@ -74,7 +77,7 @@ namespace Kotd.Core
         {
             if (_s != null)
             {
-                _s.Worked -= OnWorked; _s.TowerShot -= OnShot; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.Told -= OnTold;
+                _s.Worked -= OnWorked; _s.TowerShot -= OnShot; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.Told -= OnTold; _s.ArmoryLaunched -= OnArmory;
                 _s.Friends.Clear();
             }
             _s = s;
@@ -82,8 +85,8 @@ namespace Kotd.Core
             _sections.Reset();
             _enemySent.Clear(); _folkSent.Clear(); _nextFull = 0f;
             if (s == null) return;
-            s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.Told += OnTold;
-            foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); s.Friends.Add(g.Who); Welcome(g); }
+            s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
+            foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); g.Station = null; g.Quiver = Quiver(g.Who.Device); s.Friends.Add(g.Who); Welcome(g); }
         }
 
         // ---------------------------------------------------------------- кадр
@@ -99,6 +102,8 @@ namespace Kotd.Core
             foreach (var g in _guests.Values)
             {
                 g.Who.Tick(_now, dt);
+                if (g.Station != null && (!g.Station.IsAlive || !g.Who.Alive)) LeaveStation(g, true);
+
                 var steed = _s.Steed;
                 if (steed.Rider != g.Who || !g.Horse.Any) continue;
                 steed.Shown = g.Horse.At(g.Who.Shown.T);
@@ -237,6 +242,36 @@ namespace Kotd.Core
         void OnWorked(VhmpRecord r, bool rock, float damage, Vec2 from) => Post(News.Worked, w => { w.UInt(r.Id.Key); w.Place(r.Position); w.Bool(rock); w.Cm(damage); w.Place(from); }, _author);
         void OnShot(Building tower, Enemy e) => Post(News.Shot, w => { w.UInt((uint)tower.Id); w.UInt((uint)e.Id); });
         void OnBattered(Enemy e, Building b) => Post(News.Battered, w => { w.UInt((uint)e.Id); w.UInt((uint)b.Id); });
+        void OnArmory(ArmoryShot shot) => Post(News.Armory, w => {
+            w.Byte((int)shot.Weapon); w.Place(shot.From); w.Cm(shot.FromHeight); w.Place(shot.To); w.Cm(shot.ToHeight); w.Cm(shot.Duration); w.Bool(shot.Siege);
+        });
+        ArmoryState Quiver(string device)
+        {
+            if (!_s.GuestArmory.TryGetValue(device, out var q))
+                _s.GuestArmory.Add(device, q = new ArmoryState());
+            q.Cancel(); return q;
+        }
+        void SendQuiver(Guest g)
+        {
+            g.News.Byte((int)News.Quiver); g.News.Byte(g.Quiver.Arrows); g.News.Byte(g.Quiver.Bolts);
+        }
+        void StationNews(Guest g, Building b, Vec2 p, float y)
+        {
+            g.News.Byte((int)News.Station); g.News.UInt((uint)(b?.Id ?? 0)); g.News.Place(p); g.News.Cm(y);
+        }
+
+        void LeaveStation(Guest g, bool emergency = false)
+        {
+            var b = g.Station;
+            if (b == null) return;
+            var a = emergency ? _s.EmergencyExit(b) : _s.Anchor(b);
+            if (!a.Valid) { Tell(g, "Выход перекрыт"); return; }
+            g.Station = null;
+            _s.ExitStation(g.Who.Device);
+            g.Quiver?.Cancel();
+            StationNews(g, null, a.Entry, a.Floor);
+        }
+
         void OnTold(string text) => Post(News.Say, w => w.Text(text));
         void OnBlow(Enemy e, Companion who, int attack)
         {
@@ -272,7 +307,27 @@ namespace Kotd.Core
                     var pose = Snap.Read(r, t);
                     g.Who.Clock.Hear(t, _now, pose.Speed > 0.3f && g.Who.Track.Any && g.Who.Track.Last.Speed > 0.3f);
                     g.Who.SentAt = t; g.Who.HeardAt = _now;
-                    g.Who.Track.Push(pose);
+                    pose.Flags &= ~Snap.Ballista;
+                    if (g.Station != null)
+                    {
+                        if (g.Station.Def.Type == BuildingType.Ballista) pose.Flags |= Snap.Ballista;
+                        var anchor = _s.Anchor(g.Station);
+                        // While the lease is still settling, share intermediate ladder poses within
+                        // the one authorized corridor. Settled shots always use the fixed anchor.
+                        var lane = anchor.Entry - anchor.Hold;
+                        float along = Num.Clamp(Vec2.Dot(pose.Position - anchor.Hold, lane) / MathF.Max(.001f, lane.SqrLength), 0f, 1f);
+                        bool climbing = g.Station.Def.Type == BuildingType.Tower && !_s.StationReady(g.Who.Device, _now)
+                            && Vec2.Distance(pose.Position, anchor.Hold + lane * along) <= 1.25f
+                            && pose.Elevation >= anchor.Floor - .25f && pose.Elevation <= anchor.Deck + .20f;
+                        if (!climbing) { pose.Position = anchor.Hold; pose.Elevation = anchor.Deck; }
+                        pose.Speed = 0f;
+                    }
+                    if (!g.Who.Track.Any || t > g.Who.Track.Last.T)
+                    {
+                        g.Who.Track.Push(pose); g.LastPoseAt = _now;
+                        if (g.Quiver != null && (!pose.Has(Snap.Alive) || pose.Has(Snap.Riding) ||
+                            g.Quiver.Charging != ItemId.None && g.Quiver.Charging != (g.Station?.Def.Type == BuildingType.Ballista ? ItemId.Crossbow : pose.Tool))) g.Quiver.Cancel();
+                    }
                     if (r.Bool()) g.Horse.Push(Snap.Read(r, t));
                     float echo = Online.Time(r);
                     if (echo > 0f) g.Who.Pace.Hear(_now - echo, _now);
@@ -309,7 +364,7 @@ namespace Kotd.Core
             }
             // Тот же телефон вернулся под новым номером раньше, чем сервер заметил обрыв.
             foreach (var old in new List<Guest>(_guests.Values)) if (old.Who.Device == device || old.Who.Number == n) Leave(old.Who.Number, true);
-            var g = new Guest { Who = new Companion(n, name, device) };
+            var g = new Guest { Who = new Companion(n, name, device), Quiver = Quiver(device) };
             _guests[n] = g;
             _s.Friends.Add(g.Who);
             Notice?.Invoke(name + " в игре");
@@ -322,6 +377,7 @@ namespace Kotd.Core
             _guests.Remove(n);
             if (_s != null)
             {
+                _s.ExitStation(g.Who.Device);
                 _s.Friends.Remove(g.Who);
                 if (_s.Steed.Rider == g.Who) _s.Steed.Return();
                 foreach (var e in _s.Enemies) if (e.Quarry == g.Who) e.Quarry = null;
@@ -352,6 +408,7 @@ namespace Kotd.Core
             _sections.Full(full);
             _link.Send(full.ToArray());
             _frame = _nextFull = 0f;
+            SendQuiver(g);
         }
 
         /// <summary>Свободное место в двух шагах от хозяина.</summary>
@@ -398,12 +455,60 @@ namespace Kotd.Core
             string problem = null;
             switch (deed)
             {
+                case Deed.Station:
+                {
+                    uint id = (uint)r.UInt();
+                    if (id == 0) { LeaveStation(g); break; }
+                    var b = _s.Buildings.Find(x => x.Id == id);
+                    var from = g.Who.Track.Last;
+                    var reason = _s.EnterStation(g.Who.Device, b, from.Position, from.Elevation,
+                        g.Who.Track.Any && _now - g.LastPoseAt <= 1f && from.Has(Snap.Alive), from.Has(Snap.Riding), _now);
+                    if (reason != null) { Tell(g, reason); break; }
+                    g.Station = b;
+                    g.Quiver?.Cancel();
+                    var anchor = _s.Anchor(b);
+                    StationNews(g, b, anchor.Hold, anchor.Deck);
+                    break;
+                }
+                case Deed.Armory:
+                {
+                    var action = (ArmoryAction)r.Byte(); var weapon = (ItemId)r.Byte();
+                    int target = (int)r.UInt(); float aim = r.Angle(), pitch = r.Cm();
+                    var pose = g.Who.Track.Last;
+                    if (action == ArmoryAction.Cancel) { g.Quiver?.Cancel(); break; }
+                    if (action == ArmoryAction.Craft)
+                    {
+                        if (_s.Status != SessionStatus.Playing || !pose.Has(Snap.Alive) || _now - g.LastPoseAt > 1f || !ArmoryRules.IsAmmo(weapon)) break;
+                        foreach (var recipe in Recipe.All)
+                        {
+                            if (recipe.Result.Item != weapon) continue;
+                            int have = weapon == ItemId.Arrow ? g.Quiver.Arrows : g.Quiver.Bolts;
+                            if (have + recipe.Result.Count > ArmoryRules.GuestCapacity) { Tell(g, "Колчан полон"); break; }
+                            var pool = _s.UpgradeResources(false);
+                            if (!pool.Spend(recipe.Cost)) { Tell(g, "Не хватает общих припасов: " + pool.Missing(recipe.Cost)); break; }
+                            g.Quiver.Grant(weapon, recipe.Result.Count);
+                            SendQuiver(g);
+                            Tell(g, "Готово: " + recipe.Result);
+                            break;
+                        }
+                        break;
+                    }
+                    if (!_s.StationReady(g.Who.Device, _now) || _s.Status != SessionStatus.Playing || !g.Who.Track.Any || _now - g.LastPoseAt > 1f
+                        || !pose.Has(Snap.Alive) || pose.Has(Snap.Riding) || action == ArmoryAction.Begin && !pose.Has(Snap.Aim) || g.Quiver == null || (g.Station?.Def.Type == BuildingType.Ballista ? ItemId.Crossbow : pose.Tool) != weapon)
+                    { g.Quiver?.Cancel(); break; }
+                    var result = _s.ApplyArmory(g.Quiver, action, weapon, target, pose.Position, pose.Elevation, pose.Yaw, aim, pitch, _now, g.Station);
+                    if (result == ArmoryResult.Fired || result == ArmoryResult.NoAmmo || action == ArmoryAction.Release)
+                        SendQuiver(g);
+                    if (result == ArmoryResult.NoAmmo) Tell(g, "Колчан пуст. Сделай боеприпасы");
+                    break;
+                }
                 case Deed.Study: { string id=r.Text(); if(g.Who.Alive && g.Who.Here && !_s.StudyFor(id,g.Who.Position,g.Who.Elevation,out problem))Tell(g,problem);break; }
                 case Deed.Struck:
                 {
                     var e = FindEnemy((int)r.UInt());
                     float damage = Num.Clamp(r.Cm(), 0f, 200f);
                     var from = r.Place();
+                    if (g.Station != null) break;
                     if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from), from);
                     break;
                 }

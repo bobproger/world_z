@@ -56,6 +56,9 @@ namespace Kotd.Game
             Session = session;
             var map = world.Map;
             map.Bind(session);
+            session.StationGround = map.Elevation;
+            session.StationGroundBlocked = (p, y) => Physics.CheckCapsule(p.ToWorld(y + .4f), p.ToWorld(y + 1.45f), .31f,
+                Layers.BarrierMask, QueryTriggerInteraction.Ignore);
             session.Folk.Enter(map);
             world.Stream.Bind(session);
             world.Wounds.Bind(session);
@@ -147,6 +150,9 @@ namespace Kotd.Game
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
             }
             Crowd.HeroStruck += Struck;
+            Session.StationAccessBlocked = (a, h, b, j) => Physics.Linecast(a.ToWorld(h + .9f), b.ToWorld(j + .9f), Layers.BarrierMask, QueryTriggerInteraction.Ignore);
+            Session.ArmoryObstructed = (a, h, b, j) => Physics.Linecast(a.ToWorld(h), b.ToWorld(j), Layers.SolidMask, QueryTriggerInteraction.Ignore);
+            Session.ArmoryLaunched += shot => fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
             Session.TowerShot += (tower, enemy) =>
             {
                 var actor = Crowd.Find(enemy);
@@ -277,7 +283,9 @@ namespace Kotd.Game
             _snort -= dt;
             if (_snort <= 0f) HorseBreath();
             Gather(dt);
-            Hero.Tick(dt, c, World.Camera.Yaw);
+            if (Build.Active) Hero.CancelArmory();
+            if (Build.Active) c.AttackCancelled = true;
+            Hero.Tick(dt, c, World.Camera.Yaw, -World.Camera.Pitch);
             Crowd.Tick(dt);
             People.Tick(dt);
             World.Near.Tick(Session.Hero.Position, Session);
@@ -288,7 +296,7 @@ namespace Kotd.Game
             if (_look <= 0f)
             {
                 _look = 0.12f;
-                Current = Build.Active || Hero.Attacking ? default : Interactor.Find(Session, Hero.Sees);
+                Current = Build.Active || Hero.Attacking && Session.HeroStation == null ? default : Interactor.Find(Session, Hero.Sees);
                 Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
                 Own = Build.Active || Hero.InFight ? null : Interactor.FindOwn(Session);
             }
@@ -313,7 +321,9 @@ namespace Kotd.Game
             foreach (var a in Friends) a.Settle();
             Steed.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
-            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
+            var look = c.Look;
+            if (Session.HeroStation?.Def.Type == BuildingType.Ballista) look.x = Angles.Delta(camera.Yaw, SiegeRules.Aim(Session.HeroStation, camera.Yaw + look.x));
+            camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Aiming && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);
@@ -328,7 +338,16 @@ namespace Kotd.Game
         public void Interact()
         {
             var i = Current;
-            if (!i.Exists || Hero.Busy) return;
+            if (!i.Exists) return;
+            if (i.Kind == InteractionKind.Station)
+            {
+                if (Hero.StationTransition || Session.HeroStation == null && Hero.Busy) return;
+                var problem = Session.ToggleStation(Session.HeroStation == null ? i.Building : null);
+                if (problem != null) Notice?.Invoke(problem);
+                _look = 0f;
+                return;
+            }
+            if (Hero.Busy || Session.HeroStation != null) return;
             if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
             if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
@@ -402,6 +421,7 @@ namespace Kotd.Game
 
         public void Repair()
         {
+            if (Session.HeroStation != null) return;
             var b = Damaged;
             if (b == null || Hero.Busy) return;
             Hero.StartUse(b.Footprint.Closest(Session.Hero.Position), false, () => { if (!Session.Repair(b, out string problem)) Notice?.Invoke(problem); });

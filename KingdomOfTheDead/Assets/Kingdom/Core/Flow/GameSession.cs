@@ -137,6 +137,7 @@ namespace Kotd.Core
             PlayTime += dt;
             Hero.Tick(dt);
             Cycle.Tick(dt, Wave.Cleared);
+            TickArmory(dt);
             Reveal();
             SpawnTick(dt);
             TowerTick(dt);
@@ -322,6 +323,7 @@ namespace Kotd.Core
                 Hero.Blocking = false;
                 Hero.RespawnTimer = Config.RespawnDelay;
                 if (Steed.Ridden) Steed.Dismount();
+                if (HeroStation != null) ClearBrokenStation(HeroStation);
                 HeroDied?.Invoke();
             }
             return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
@@ -364,6 +366,8 @@ namespace Kotd.Core
         public Building ShelterDoor(IReadOnlyList<SettlementBuilding> village, Companion who = null)
         {
             if (who == null ? !Hero.Alive : !who.Alive) return null;
+            var seat = who != null ? StationFor(who.Device) : HeroStation;
+            if (seat != null && seat.IsAlive) return seat;
             var hero = who != null ? who.Position : Hero.Position;
             foreach (var h in village)
             {
@@ -553,6 +557,7 @@ namespace Kotd.Core
             Buildings.Remove(b);
             _towerCooldown.Remove(b.Id);
             BuildingsVersion++;
+            ClearBrokenStation(b);
             BuildingRemoved?.Invoke(b);
         }
 
@@ -917,6 +922,8 @@ namespace Kotd.Core
                 case ItemId.Pickaxe:
                 case ItemId.StoneAxe:
                 case ItemId.StonePickaxe:
+                case ItemId.Bow:
+                case ItemId.Crossbow:
                     Hero.Tool = Hero.Tool == item ? ItemId.None : item;
                     return true;
                 case ItemId.Food:
@@ -938,6 +945,12 @@ namespace Kotd.Core
         public bool Craft(Recipe recipe, out string problem)
         {
             problem = null;
+            if (ArmoryRules.IsAmmo(recipe.Result.Item) && Owner is GuestSide guest)
+            {
+                guest.Armory(ArmoryAction.Craft, recipe.Result.Item, 0, 0f, 0f);
+                problem = "Запрошено из общих припасов";
+                return false;
+            }
             if (recipe.NeedsWorkbench && !HasNear(BuildingType.Workbench, 4f)) { problem = "Нужен верстак рядом"; return false; }
             var pool = Resources();
             if (!pool.Has(recipe.Cost)) { problem = "Не хватает: " + pool.Missing(recipe.Cost); return false; }

@@ -8,7 +8,7 @@ namespace Kotd.Game
     public sealed class Effects
     {
         sealed class Falling { public Transform Body; public Mesh Mesh; public Vector3 Axis, Hinge, Lip, Side; public float Time, Speed, Angle, Rest, Length; public bool Landed; public string Species; }
-        sealed class Bolt { public LineRenderer Line; public Vector3 From, To; public float Time; }
+        sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration; public bool Active, MeshShown; }
 
         readonly Transform _root;
         readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist;
@@ -17,6 +17,7 @@ namespace Kotd.Game
         readonly Material _line;
         /// <summary>Что слышно: имя звука, где, громкость.</summary>
         public System.Action<string, Vector3, float> Heard;
+        readonly ModelPart _arrowModel, _boltModel;
         /// <summary>Просьба встряхнуть камеру: сила 0–1.</summary>
         public System.Action<float> Shake;
         /// <summary>Дерево легло: откуда, в какую сторону, какой длины. Кого придавило, решает партия.</summary>
@@ -32,6 +33,8 @@ namespace Kotd.Game
         {
             _root = parent.Child("Эффекты").transform;
             _line = content.Line;
+            if (content.ArrowModel?.Parts != null) _arrowModel = content.ArrowModel.Part("Body");
+            if (content.BoltModel?.Parts != null) _boltModel = content.BoltModel.Part("Body");
             _debris = Particles("Щепа", content.Chip, 1.4f, Splinter(), true);
             _leaves = Particles("Листва", content.Chip, 0.13f, Leaf(), false);
             _sparks = Particles("Искры", content.Particle, 0.5f, null, false);
@@ -295,10 +298,10 @@ namespace Kotd.Game
             });
         }
 
-        public void Arrow(Vector3 from, Vector3 to)
+        public void Arrow(Vector3 from, Vector3 to, float duration = .22f, ItemId weapon = ItemId.None, bool siege = false)
         {
             Bolt bolt = null;
-            foreach (var b in _bolts) if (!b.Line.enabled) { bolt = b; break; }
+            foreach (var b in _bolts) if (!b.Active) { bolt = b; break; }
             if (bolt == null)
             {
                 var line = _root.Child("Стрела").AddComponent<LineRenderer>();
@@ -308,12 +311,27 @@ namespace Kotd.Game
                 line.endWidth = 0.045f;
                 line.startColor = line.endColor = new Color(0.86f, 0.78f, 0.62f);
                 line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                _bolts.Add(bolt = new Bolt { Line = line });
+                var model = _root.Child("Модель снаряда");
+                model.AddComponent<MeshRenderer>();
+                _bolts.Add(bolt = new Bolt { Line = line, Model = model.AddComponent<MeshFilter>() });
             }
             bolt.From = from;
             bolt.To = to;
-            bolt.Time = 0f;
-            bolt.Line.enabled = true;
+            bolt.Time = 0f; bolt.Duration = Mathf.Max(.02f, duration); bolt.Line.SetPosition(0, from); bolt.Line.SetPosition(1, from);
+            bolt.Active = true;
+            var part = weapon == ItemId.Bow ? _arrowModel : weapon == ItemId.Crossbow ? _boltModel : null;
+            bolt.MeshShown = part?.Lods != null && part.Lods.Length > 0 && part.Lod(0) != null && (to - from).sqrMagnitude > .001f;
+            bolt.Model.gameObject.SetActive(bolt.MeshShown);
+            bolt.Line.enabled = !bolt.MeshShown;
+            if (bolt.MeshShown)
+            {
+                bolt.Model.sharedMesh = part.Lod(0);
+                bolt.Model.transform.localScale = Vector3.one * (siege ? 1.65f : 1f);
+                bolt.Model.GetComponent<MeshRenderer>().sharedMaterial = part.Material;
+                var size = bolt.Model.sharedMesh.bounds.size;
+                var axis = size.x > size.y && size.x > size.z ? Vector3.right : size.y > size.z ? Vector3.up : Vector3.forward;
+                bolt.Model.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from) * Quaternion.FromToRotation(axis, Vector3.forward));
+            }
         }
 
         public void Tick(float dt)
@@ -350,9 +368,10 @@ namespace Kotd.Game
             }
             foreach (var b in _bolts)
             {
-                if (!b.Line.enabled) continue;
-                b.Time += dt / 0.22f;
-                if (b.Time >= 1f) { b.Line.enabled = false; continue; }
+                if (!b.Active) continue;
+                b.Time += dt / b.Duration;
+                if (b.Time >= 1f) { b.Active = b.Line.enabled = false; b.Model.gameObject.SetActive(false); continue; }
+                if (b.MeshShown) { b.Model.transform.position = Vector3.Lerp(b.From, b.To, b.Time); continue; }
                 b.Line.SetPosition(0, Vector3.Lerp(b.From, b.To, Mathf.Max(0f, b.Time - 0.12f)));
                 b.Line.SetPosition(1, Vector3.Lerp(b.From, b.To, b.Time));
             }
