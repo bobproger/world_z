@@ -77,7 +77,7 @@ namespace Kotd.Core
 
     /// <summary>
     /// Укрытие выжившего: место в доме и путь от него через дверь наружу. Таблица рассчитана по настоящим моделям домов и мебели
-    /// скриптом Tools/assets/build_hideouts.py и лежит в HideoutTable.cs.
+    /// проверкой DryRun -- hideouts и лежит в HideoutTable.cs.
     /// </summary>
     public sealed partial class Hideout
     {

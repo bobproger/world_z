@@ -21,6 +21,7 @@ namespace Kotd.Core
         Task<List<Vec2>> _planning;
         List<Vec2> _far, _near;
         int _farNext, _nearNext, _fails;
+        bool _last;
         Vec2 _goal;
 
         public Trail(MapData map, IReadOnlyList<Building> buildings) { _map = map; _buildings = buildings; }
@@ -28,12 +29,15 @@ namespace Kotd.Core
         /// <summary>Дороги нет: ни моста, ни брода, ни прохода.</summary>
         public bool Failed { get; private set; }
         public bool Ready => _far != null;
+        /// <summary>Тропа пройдена: ближе к цели она не подводит.</summary>
+        public bool Arrived { get; private set; }
         public IReadOnlyList<Vec2> Route => _far;
 
         /// <summary>Начать дорогу. Повторный вызов с той же целью ничего не меняет.</summary>
         public void Go(Vec2 from, Vec2 to)
         {
-            if ((_far != null || _planning != null) && Vec2.Distance(_goal, to) < 3f) return;
+            // Пока идёт, цель может немного сдвинуться. Дошёл не туда — дорога считается заново.
+            if ((_far != null || _planning != null) && Vec2.Distance(_goal, to) < (Arrived ? 0.3f : 3f)) return;
             Stop();
             _goal = to;
             var map = _map;
@@ -41,10 +45,10 @@ namespace Kotd.Core
             else Accept(Plan(map, from, to));
         }
 
-        public void Stop() { _far = _near = null; _planning = null; _farNext = _nearNext = _fails = 0; Failed = false; }
+        public void Stop() { _far = _near = null; _planning = null; _farNext = _nearNext = _fails = 0; Failed = Arrived = false; }
 
         /// <summary>Идёт по навигации поселения: на тропу вернётся с ближайшей точки, а не с той, где её оставил.</summary>
-        public void Rest() { _near = null; }
+        public void Rest() { _near = null; Arrived = false; }
 
         void Accept(List<Vec2> route) { _far = route; Failed = route == null; }
 
@@ -90,7 +94,7 @@ namespace Kotd.Core
             {
                 if (_near == null || _nearNext >= _near.Count)
                 {
-                    if (Vec2.Distance(at, _goal) < 1f) return at;
+                    if (Vec2.Distance(at, _goal) < 0.45f || _near != null && _last) { Arrived = true; return at; }
                     if (!Look(at)) return at;
                 }
                 var to = _near[_nearNext] - at;
@@ -108,17 +112,22 @@ namespace Kotd.Core
             if (_near == null)
                 for (int i = _farNext + 1; i < _far.Count; i++) if (Vec2.SqrDistance(_far[i], at) < Vec2.SqrDistance(_far[_farNext], at)) _farNext = i;
             while (_farNext < _far.Count - 1 && Vec2.Distance(at, _far[_farNext]) < Ahead) _farNext++;
-            var target = _farNext >= _far.Count - 1 && Vec2.Distance(at, _goal) < Ahead * 1.5f ? _goal : _far[_farNext];
+            bool last = _farNext >= _far.Count - 1 && Vec2.Distance(at, _goal) < Ahead * 1.5f;
+            var target = last ? _goal : _far[_farNext];
             float half = Vec2.Distance(at, target) * 0.5f + 7f;
             var center = (at + target) * 0.5f;
             Collect(center, half * 1.42f);
             var nav = new GridNav(center, half, FineStep, Clear);
-            _near = nav.Find(at, target, out bool complete, 0.8f);
+            _near = nav.Find(at, target, out bool complete, last ? 0.4f : 0.8f);
             _nearNext = _near.Count > 1 ? 1 : 0;
+            // Последний отрезок: подошёл к цели вплотную или настолько, насколько пускают берег и стволы.
+            _last = last && Vec2.Distance(_near.Count > 0 ? _near[_near.Count - 1] : at, _goal) < 1f;
+            if (_last) complete = true;
             bool moves = _near.Count > 1 && Vec2.Distance(_near[_near.Count - 1], at) > 1.5f;
             _fails = complete || moves && _fails < 2 ? complete ? 0 : _fails + 1 : _fails + 1;
             if (_fails > 3) { Failed = true; _near = null; return false; }
             if (_near.Count > 1) return true;
+            Arrived = _last;
             _near = null;
             return false;
         }
@@ -158,6 +167,8 @@ namespace Kotd.Core
         /// <summary>true — идти по тропе методом Trail.Walk, false — к точке Target по навигации поселения.</summary>
         public bool ByTrail { get; private set; }
         public Vec2 Target { get; private set; }
+        /// <summary>По тропе дальше не пройти: она кончилась у цели.</summary>
+        public bool Arrived => ByTrail && Trail.Arrived;
 
         public Journey(MapData map, IReadOnlyList<Building> buildings) { Trail = new Trail(map, buildings); }
 

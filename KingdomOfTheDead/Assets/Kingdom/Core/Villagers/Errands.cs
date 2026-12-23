@@ -18,6 +18,9 @@ namespace Kotd.Core
         /// <summary>Есть ли ещё смысл: дерево могли срубить, постройку — разрушить.</summary>
         public virtual bool Valid => true;
         public abstract Vec2 Spot { get; }
+        /// <summary>Подходит на это расстояние: клип рассчитан так, что топор, молоток и руки достают до цели.</summary>
+        public virtual float Close => 0.15f;
+        /// <summary>Если ближе не подпускают, берётся за дело и отсюда. Дальше — цель недоступна.</summary>
         public virtual float Near => 0.6f;
         /// <summary>Куда смотреть за работой.</summary>
         public virtual Vec2 Face => Spot;
@@ -57,7 +60,8 @@ namespace Kotd.Core
         public override object Target { get; }
         public override bool Valid => S.Harvest.StateOf(_tree.Id) == HarvestState.Intact;
         public override Vec2 Spot => _tree.Position;
-        public override float Near => _species.Trunk * _tree.Scale + 0.85f;
+        public override float Close => _species.Trunk * _tree.Scale + 0.66f;
+        public override float Near => _species.Trunk * _tree.Scale + 0.95f;
         public override VillagerAct Act => VillagerAct.Chop;
         public override float Beat => 2f;
         public override string Going => "Идёт к дереву";
@@ -84,6 +88,7 @@ namespace Kotd.Core
         public override object Target => _pile;
         public override bool Valid => S.Piles.Contains(_pile);
         public override Vec2 Spot => _pile.Position;
+        public override float Close => 0.5f;
         public override float Near => 0.9f;
         public override VillagerAct Act => VillagerAct.Take;
         public override float Beat => 1.4f;
@@ -109,6 +114,7 @@ namespace Kotd.Core
         public override bool Valid => _depot.IsAlive && !V.Carried.IsEmpty;
         bool Store => _depot.Storage != null;
         public override Vec2 Spot => Store ? Edge(_depot.Footprint, V.Position, 0.55f) : Folk.Yard;
+        public override float Close => Store ? 0.15f : 0.5f;
         public override float Near => Store ? 0.8f : 1.3f;
         public override Vec2 Face => _depot.Position;
         public override VillagerAct Act => VillagerAct.Put;
@@ -134,8 +140,7 @@ namespace Kotd.Core
 
         public override object Target => _plan;
         public override bool Valid => Folk.Plans.Contains(_plan) && (_plan.Paid || S.Resources().Has(_plan.Site.Def.Cost));
-        public override Vec2 Spot => Edge(_plan.Site.Footprint, V.Position, 0.7f);
-        public override float Near => 0.6f;
+        public override Vec2 Spot => Edge(_plan.Site.Footprint, V.Position, 0.62f);
         public override Vec2 Face => _plan.Site.Footprint.Closest(V.Position);
         public override VillagerAct Act => VillagerAct.Hammer;
         public override float Beat => 1.2f;
@@ -165,7 +170,7 @@ namespace Kotd.Core
 
         public override object Target => _b;
         public override bool Valid => _b.IsAlive && _b.Health < _b.Def.MaxHealth && S.Resources().Has(_b.RepairCost);
-        public override Vec2 Spot => Edge(_b.Footprint, V.Position, 0.7f);
+        public override Vec2 Spot => Edge(_b.Footprint, V.Position, 0.62f);
         public override Vec2 Face => _b.Footprint.Closest(V.Position);
         public override VillagerAct Act => VillagerAct.Hammer;
         public override float Beat => 1.2f;
@@ -249,6 +254,7 @@ namespace Kotd.Core
         public Stroll(GameSession s, Villager v, Vec2 spot, int looks, string text) : base(s, v) { _spot = spot; _looks = looks; _text = text; }
 
         public override Vec2 Spot => _spot;
+        public override float Close => 0.4f;
         public override float Near => 0.9f;
         public override Vec2 Face => _spot + (_spot - (S.Heart != null ? S.Heart.Position : _spot + new Vec2(0f, 1f)));
         public override bool Strike() => ++_look >= _looks;
@@ -284,6 +290,7 @@ namespace Kotd.Core
         /// <summary>Нарочно не занимает цель: на сильного мертвеца можно идти вдвоём.</summary>
         public override bool Valid => _enemy.Alive && S.Heart != null && Vec2.Distance(_enemy.Position, S.Heart.Position) < Leash + 6f;
         public override Vec2 Spot => _enemy.Position;
+        public override float Close => _enemy.Def.Radius + Reach * 0.6f;
         public override float Near => _enemy.Def.Radius + Reach * 0.75f;
         public override VillagerAct Act => VillagerAct.Strike;
         public override float Beat => 1.3f;

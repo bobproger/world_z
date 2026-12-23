@@ -18,7 +18,7 @@ namespace Kotd.Core
         readonly List<Vec2> _walk = new List<Vec2>();
         Errand _errand;
         float _beat, _wait;
-        bool _working, _struck, _done;
+        bool _placed, _working, _struck, _done;
         string _excuse;
 
         public VillagerBrain(Villager v) { _v = v; }
@@ -34,7 +34,14 @@ namespace Kotd.Core
         /// <summary>Причина, по которой дела нет: её видит игрок в списке жителей.</summary>
         public Errand Excuse(string text) { _excuse = text; return null; }
         /// <summary>Новая работа или новая фаза суток: начатое бросает, груз остаётся в руках.</summary>
-        public void Reconsider() { _errand = null; _wait = 0f; _refused.Clear(); }
+        public void Reconsider()
+        {
+            _errand = null;
+            _wait = 0f;
+            _refused.Clear();
+            _placed = _working = _struck = _done = false;
+            if (_v.Settled && !_v.Wounded && _v.Inside == null) Status = "Берётся за дело";
+        }
 
         /// <summary>Позвали: из укрытия через дверь наружу.</summary>
         internal void Leave(Hideout h) { _walk.Clear(); _walk.AddRange(h.Path); }
@@ -115,13 +122,16 @@ namespace Kotd.Core
             intent.Move = intent.Run = true;
             intent.Destination = s.Heart.Position;
             intent.Near = Settlement.ArriveDistance - 1f;
+            intent.Slack = Settlement.ArriveDistance - 0.5f;
             return intent;
         }
 
         VillagerIntent Work(float dt, GameSession s, in VillagerSenses senses, bool night)
         {
             var intent = default(VillagerIntent);
-            if (_errand != null && !_working && senses.Blocked)
+            // Дорога кончилась дальше, чем достаёт рука: для дела это то же, что закрытый проход.
+            bool stuck = senses.Arrived && _errand != null && Vec2.Distance(_v.Position, _errand.Spot) > _errand.Near;
+            if (_errand != null && !_working && (senses.Blocked || stuck))
             {
                 if (_errand.Target != null) _refused[_errand.Target] = Grudge;
                 _excuse = "Нет прохода: поставь ворота";
@@ -138,25 +148,29 @@ namespace Kotd.Core
                     _excuse = null;
                     _errand = s.Folk.Choose(_v, night);
                     _beat = 0f;
-                    _struck = _done = false;
+                    _placed = _struck = _done = false;
                     if (_errand == null) _wait = 1.5f;
                 }
                 if (_errand == null) { Status = _excuse ?? "Отдыхает"; return intent; }
             }
 
             var spot = _errand.Spot;
-            // Начатый замах доводит до конца, даже если цель отошла.
-            if (!_working && Vec2.Distance(_v.Position, spot) > _errand.Near)
+            float far = Vec2.Distance(_v.Position, spot);
+            // Подходит вплотную. Встав на место, не переступает между ударами, а начатый замах доводит до конца, даже если цель отошла.
+            bool there = far <= (_placed ? _errand.Near : _errand.Close + 0.05f) || senses.Arrived && far <= _errand.Near;
+            if (!_working && !there)
             {
+                _placed = false;
                 Status = _errand.Going;
                 intent.Move = true;
                 intent.Run = _errand.Run;
                 intent.Destination = spot;
-                intent.Near = _errand.Near * 0.85f;
+                intent.Near = _errand.Close;
+                intent.Slack = _errand.Near;
                 return intent;
             }
 
-            _working = true;
+            _placed = _working = true;
             float beat = _errand.Beat * (_v.Hungry ? 2f : 1f);
             _beat += dt;
             Status = _errand.Doing;
@@ -165,6 +179,7 @@ namespace Kotd.Core
             intent.FaceYaw = face.Yaw;
             intent.Act = _errand.Act;
             intent.Beat = MathF.Min(1f, _beat / beat);
+            intent.BeatTime = beat;
             if (!_struck && _beat >= beat * 0.5f)
             {
                 _struck = true;

@@ -145,7 +145,7 @@ namespace Kotd.Tests
 
         // ---------------------------------------------------------------- жители
 
-        sealed class Trip { public Journey Way; public List<Vec2> Path = new List<Vec2>(); public int Next; public Vec2 Goal = new Vec2(-9999, 0); public GridNav On; public bool Blocked; public float Age; }
+        sealed class Trip { public Journey Way; public List<Vec2> Path = new List<Vec2>(); public int Next; public Vec2 Goal = new Vec2(-9999, 0); public GridNav On; public bool Blocked, Arrived; public float Age; }
         readonly Dictionary<int, Trip> _trips = new Dictionary<int, Trip>();
         /// <summary>Наибольшая глубина, где побывал хоть один житель, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
         public float FolkDeepest, FolkJump;
@@ -154,9 +154,9 @@ namespace Kotd.Tests
         void Move(Villager v, float dt)
         {
             if (!_trips.TryGetValue(v.Def.Id, out var t)) _trips[v.Def.Id] = t = new Trip { Way = new Journey(Map, S.Buildings) };
-            var intent = v.Brain.Tick(dt, S, new VillagerSenses { Blocked = t.Blocked });
+            var intent = v.Brain.Tick(dt, S, new VillagerSenses { Blocked = t.Blocked, Arrived = t.Arrived });
             if (intent.Turn) v.Yaw = Angles.MoveTowards(v.Yaw, intent.FaceYaw, 360f * dt);
-            t.Blocked = false;
+            t.Blocked = t.Arrived = false;
             if (!intent.Move) return;
             var before = v.Position;
             float step = (intent.Run ? Villager.RunPace : Villager.WalkPace) * dt;
@@ -174,16 +174,20 @@ namespace Kotd.Tests
                 if (t.Way.ByTrail)
                 {
                     v.Position = t.Way.Trail.Walk(v.Position, step);
+                    t.Arrived = t.Way.Arrived;
                     t.Goal = new Vec2(-9999, 0);
                 }
                 else
                 {
                     Navigate();
+                    bool last = Vec2.Distance(t.Way.Target, intent.Destination) < 0.1f;
                     t.Age += dt;
                     if (t.On != _folk || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
                     {
-                        float near = Vec2.Distance(t.Way.Target, intent.Destination) < 0.1f ? Math.Max(0.55f, intent.Near) : 1.5f;
+                        // Сначала вплотную, как в игре, а если не пускают — на допустимое расстояние.
+                        float near = last ? Math.Max(0.55f, intent.Near) : 1.5f;
                         t.On = _folk; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
+                        if (last && !_folk.Connected(v.Position, t.Goal, near)) near = Math.Max(near, intent.Slack);
                         if (!_folk.Connected(v.Position, t.Goal, near)) { t.Blocked = true; t.Path.Clear(); return; }
                         t.Path = _folk.Find(v.Position, t.Goal, out _, near);
                     }
@@ -195,6 +199,7 @@ namespace Kotd.Tests
                         v.Position += to * (step / d);
                         step = 0;
                     }
+                    t.Arrived = last && t.Next >= t.Path.Count;
                 }
                 v.Elevation = Map.Grid.Elevation(v.Position);
                 FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(v.Position));

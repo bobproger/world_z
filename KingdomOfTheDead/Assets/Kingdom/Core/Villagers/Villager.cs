@@ -8,6 +8,8 @@ namespace Kotd.Core
     {
         /// <summary>До места из прошлого намерения не дойти.</summary>
         public bool Blocked;
+        /// <summary>Дорога кончилась: ближе к месту уже не подойти.</summary>
+        public bool Arrived;
     }
 
     public struct VillagerIntent
@@ -16,13 +18,15 @@ namespace Kotd.Core
         /// <summary>Идти по прямой: сквозь дверь дома, где общей навигации нет.</summary>
         public bool Straight;
         public Vec2 Destination;
-        /// <summary>Подойти не дальше этого расстояния, м.</summary>
-        public float Near;
+        /// <summary>Остановиться на этом расстоянии, м. Если ближе не подпускают, годится и всё, что не дальше Slack.</summary>
+        public float Near, Slack;
         public bool Turn;
         public float FaceYaw;
         public VillagerAct Act;
         /// <summary>Доля текущего движения, 0…1. Контакт всегда на середине, поэтому клип и правила не расходятся.</summary>
         public float Beat;
+        /// <summary>Длина всего движения, с.</summary>
+        public float BeatTime;
         /// <summary>Топор, молот или меч дошёл до цели именно в этом шаге.</summary>
         public bool Contact;
     }
