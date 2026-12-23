@@ -70,6 +70,35 @@ namespace Kotd.Core
         public Func<string, bool> IsPropTaken;
 
         readonly IMapFiles _files;
+        string _networkFingerprint;
+        public string NetworkFingerprint => _networkFingerprint ??= Fingerprint();
+
+        string Fingerprint()
+        {
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            void Add(string name, byte[] data)
+            {
+                byte[] label = System.Text.Encoding.UTF8.GetBytes(name + "\n" + (data?.Length ?? -1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n");
+                hash.TransformBlock(label, 0, label.Length, label, 0);
+                if (data != null && data.Length > 0) hash.TransformBlock(data, 0, data.Length, data, 0);
+            }
+            foreach (var name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes" }) Add(name, _files.Bytes(name));
+            void Text(string name)
+            {
+                string data = _files.Text(name);
+                Add(name, data == null ? null : System.Text.Encoding.UTF8.GetBytes(data));
+            }
+            foreach (var name in new[] { "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv", "Interior_Placements.csv", "Horror_Stains.csv",
+                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Text(name);
+            for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
+            {
+                string name=VhmpChunk.Name(e,n);
+                Add("Chunks/"+name+".bytes",_files.Bytes("Chunks/"+name+".bytes"));
+                Text("ShrubChunks/"+name+".csv");
+            }
+            hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            return BitConverter.ToString(hash.Hash).Replace("-", "").ToLowerInvariant();
+        }
         readonly bool[] _treeAsset, _rockAsset;
         readonly Dictionary<int, MapChunk> _chunks = new Dictionary<int, MapChunk>();
         readonly Dictionary<int, List<PropPlacement>> _solidProps = new Dictionary<int, List<PropPlacement>>();

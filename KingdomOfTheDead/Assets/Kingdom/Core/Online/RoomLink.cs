@@ -209,6 +209,8 @@ namespace Kotd.Core
                 case 4004: Refuse("Такой игры нет. Проверь ID"); return;
                 case 4003: _id = _key = null; return;
                 case 4001: Refuse("Версии игры разные: обновите её оба"); return;
+                case 4002: Refuse("Сервер отклонил неверный пакет: обновите игру"); return;
+                case 4008: _problem = "Слишком много данных; восстанавливаю связь"; return;
                 case 4005: Refuse("В этом мире уже нет мест"); return;
                 case 4000: Refuse("Этот мир открыт на другом телефоне"); return;
             }

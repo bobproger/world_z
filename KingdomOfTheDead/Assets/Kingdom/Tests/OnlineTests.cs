@@ -37,7 +37,7 @@ namespace Kotd.Tests
         sealed class Pair
         {
             public readonly HeadlessGame Game;
-            public readonly MapData There = TestMap.Fresh();
+            public readonly MapData There;
             public readonly HostSide Host;
             public readonly GuestSide Guest;
             public GameSession H => Game.S;
@@ -45,8 +45,9 @@ namespace Kotd.Tests
             public readonly Wire Wire;
             readonly ILink _host, _guest;
 
-            public Pair(ILink host = null, ILink guest = null)
+            public Pair(ILink host = null, ILink guest = null, MapData guestMap = null)
             {
+                There = guestMap ?? TestMap.Fresh();
                 Game = new HeadlessGame(TestMap.Fresh(), 11, new GameConfig { DayLength = 600f }) { Bot = null };
                 H.Folk.Enter(Game.Map);
                 var camp = Game.Map.Camps[0].Position;
@@ -272,6 +273,94 @@ namespace Kotd.Tests
             Assert.IsFalse(p.G.Steed.Mount());
         }
 
+        [Test] public void PoseDeltasNeverAccumulateCentimetreError()
+        {
+            var old=new Snap { Position=new Vec2(850.267f,-500.125f), Elevation=41.512f, Yaw=359.8f, Extra=100f, Speed=1.5f };
+            Snap wire=default;
+            int total=0, complete=0;
+            for(int i=0;i<500;i++)
+            {
+                var next=old;
+                next.Position+=new Vec2(.034f,-.073f);
+                next.Yaw=(next.Yaw+1.7f)%360f;
+                next.Time+=.0833f;
+                if(i%50==0){next.Part++;next.Extra-=3.25f;}
+                var w=new WireWriter(); PoseDelta.Write(w,old,next,i%12==0);
+                var full=new WireWriter(); next.Write(full);
+                total+=w.Length;complete+=full.Length;
+                var r=new WireReader(w.ToArray());
+                wire=PoseDelta.Read(r,wire,i,i!=0,out bool valid);
+                Assert.IsTrue(valid); Assert.IsTrue(r.End);
+                Assert.That(Vec2.Distance(next.Position,wire.Position),Is.LessThan(.009f));
+                Assert.That(MathF.Abs(Angles.Delta(next.Yaw,wire.Yaw)),Is.LessThan(.006f));
+                Assert.AreEqual(next.Part,wire.Part);Assert.That(wire.Extra,Is.EqualTo(next.Extra).Within(.01f));
+                old=next;
+            }
+            TestContext.WriteLine($"500 поз: {total} Б вместо {complete} Б");
+            Assert.That(total,Is.LessThan(complete*.65f));
+        }
+
+        [Test] public void CadencePreservesActionAndThrottlesDistantMotion()
+        {
+            var old = new Snap { Position = new Vec2(10, 20), Yaw = 359, Extra = 100, Flags = 1 };
+            var move = old; move.Position += new Vec2(0.3f, 0); move.Yaw = 1;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, true));
+            Assert.IsFalse(PoseCadence.Due(old, 0, move, 0.09f, false));
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.31f, false));
+            move.Act = 1;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, false), "атака передаётся немедленно");
+            move = old; move.Extra = 95;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, false), "ранение передаётся немедленно");
+            Assert.IsFalse(PoseCadence.Due(old, 0, old, 0.1f, true));
+            Assert.IsTrue(PoseCadence.Due(old, 0, old, 0.36f, true), "периодический абсолютный кадр");
+        }
+
+        [Test] public void SparseFramesDoNotDeleteIdleOrFarEnemies()
+        {
+            var p = new Pair();
+            p.Enter();
+            var at = p.H.Hero.Position + new Vec2(200f, 0f);
+            var def=ZombieDef.Get(ZombieType.Ordinary);
+            for(int i=0;i<30;i++) p.H.Enemies.Add(new Enemy { Id=9000+i, Def=def, Brain=new ZombieBrain(def,(ulong)i+1),
+                Position=at+new Vec2(i,0f), Elevation=10f, Health=100f });
+            p.Run(1.5f, true);
+            Assert.AreEqual(30,p.G.Enemies.FindAll(e=>e.Alive).Count);
+            int hostBefore=p.Wire.Host.Bytes, guestBefore=p.Wire.Guest.Bytes;
+            p.Run(6f, true);
+            float down=(p.Wire.Host.Bytes-hostBefore)/6f, up=(p.Wire.Guest.Bytes-guestBefore)/6f;
+            TestContext.WriteLine($"30 неподвижных врагов: хозяин {down:0} Б/с, гость {up:0} Б/с");
+            Assert.That(down,Is.LessThan(4000f));
+            Assert.That(up,Is.LessThan(250f));
+            Assert.AreEqual(30,p.G.Enemies.FindAll(e=>e.Alive).Count,"пропущенная поза не удаляет врага");
+            var e0=p.H.Enemies.Find(e=>e.Id==9000);
+            e0.Position += new Vec2(2f,0);
+            p.Run(1.4f,true);
+            var mirrored=p.G.Enemies.Find(e=>e.Id==9000);
+            Assert.That(Vec2.Distance(e0.Position,mirrored.Position),Is.LessThan(.1f));
+            p.H.Enemies.Remove(e0);
+            p.Run(1.5f,true);
+            Assert.IsFalse(p.G.Enemies.Exists(e=>e.Id==9000 && e.Alive),"полный кадр удаляет ушедший объект");
+        }
+
+        sealed class EditedMap : IMapFiles
+        {
+            readonly string _root=TestMap.Folder;
+            public byte[] Bytes(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllBytes(p):null; }
+            public string Text(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p)+(name=="Asset_Catalog.json"?"\n":""):null; }
+        }
+
+        [Test] public void MismatchedMapIsRefusedBeforeGuestEnters()
+        {
+            var same=TestMap.Fresh();
+            Assert.AreEqual(same.NetworkFingerprint,TestMap.Fresh().NetworkFingerprint);
+            var changed=new MapData(new EditedMap());
+            Assert.AreNotEqual(same.NetworkFingerprint,changed.NetworkFingerprint);
+            var p=new Pair(guestMap:changed);
+            p.Run(2f);
+            Assert.IsFalse(p.Guest.Ready);
+            StringAssert.Contains("Карты игры различаются",p.Guest.Refused);
+        }
+
         [Test] public void TrafficFitsAPhone()
         {
             var p = new Pair();
@@ -408,7 +497,7 @@ namespace Kotd.Tests
         {
             string server = Environment.GetEnvironmentVariable("KOTD_ROOM");
             if (string.IsNullOrEmpty(server)) Assert.Ignore("сервер не запущен");
-            void Opened(RoomLink l) { for (int i = 0; i < 80 && !l.Open; i++) Thread.Sleep(100); Assert.IsTrue(l.Open, l.Problem); }
+            void Opened(RoomLink l) { for (int i = 0; i < 180 && !l.Open; i++) Thread.Sleep(100); Assert.IsTrue(l.Open, l.State + ": " + l.Problem); }
             string id, key;
             using (var host = RoomLink.Host(server, "Хозяин")) { Opened(host); id = host.Id; key = host.Key; }
             for (int k = 0; k < 3; k++)

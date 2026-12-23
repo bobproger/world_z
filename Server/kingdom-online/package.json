@@ -1,0 +1,11 @@
+{
+  "name": "kingdom-online",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/relay.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0"
+  }
+}

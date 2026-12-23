@@ -18,13 +18,17 @@ namespace Kotd.Core
         readonly WorldSections _sections = new WorldSections();
         readonly Dictionary<int, Body> _bodies = new Dictionary<int, Body>();
         readonly Dictionary<int, Track> _folk = new Dictionary<int, Track>();
+        readonly Dictionary<int,Snap> _enemyWire = new Dictionary<int,Snap>(), _folkWire = new Dictionary<int,Snap>();
         readonly Track _horse = new Track();
         readonly Queue<(float t, WireReader body, bool world)> _news = new Queue<(float, WireReader, bool)>();
         readonly Dictionary<int, int[]> _stock = new Dictionary<int, int[]>();
         readonly WireWriter _deeds = new WireWriter();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
         readonly List<int> _gone = new List<int>();
-        readonly HashSet<int> _heard = new HashSet<int>();
+        readonly HashSet<int> _heard = new HashSet<int>(), _presentPlayers = new HashSet<int>();
+        Snap _sentHero, _sentHorse;
+        bool _poseSent, _sentRiding;
+        float _sentPoseAt;
         RemoteClock _clock = new RemoteClock();
         uint _epoch;
         float _now = 1f, _pose, _flush, _own, _knock;
@@ -92,7 +96,7 @@ namespace Kotd.Core
             foreach (var b in _bodies.Values)
             {
                 var e = b.Enemy;
-                if (!e.Alive) continue;
+                if (!e.Alive || !b.Track.Any) continue;
                 var s = e.Shown = b.Track.At(t);
                 e.Position = s.Position;
                 e.Elevation = s.Elevation;
@@ -119,12 +123,16 @@ namespace Kotd.Core
             if (_pose <= 0f)
             {
                 _pose = MathF.Max(0f, _pose + Online.FrameEvery);
-                var w = new WireWriter(Msg.Pose);
-                Online.Time(w, _now);
-                hero.Write(w);
-                w.Bool(Session.Steed.Ridden);
-                if (Session.Steed.Ridden) horse.Write(w);
-                _link.Send(w.ToArray());
+                bool riding = Session.Steed.Ridden;
+                if (!_poseSent || riding != _sentRiding || PoseCadence.Due(_sentHero, _sentPoseAt, hero, _now, true)
+                    || riding && PoseCadence.Due(_sentHorse, _sentPoseAt, horse, _now, true))
+                {
+                    var w = new WireWriter(Msg.Pose);
+                    Online.Time(w, _now); hero.Write(w); w.Bool(riding);
+                    if (riding) horse.Write(w);
+                    _link.Send(w.ToArray());
+                    _poseSent = true; _sentPoseAt = _now; _sentRiding = riding; _sentHero = hero; _sentHorse = horse;
+                }
             }
             if (_own <= 0f) { _own = 3f; SendOwn(); }
         }
@@ -217,6 +225,7 @@ namespace Kotd.Core
             var w = new WireWriter(Msg.Hello, Online.Version);
             w.Text(_device);
             w.Text(_name);
+            w.Text(Online.ContentRevision + "/" + _map.NetworkFingerprint);
             _link.Send(w.ToArray());
         }
 
@@ -253,9 +262,11 @@ namespace Kotd.Core
             var place = r.Place();
             float y = r.Cm(), yaw = r.Angle();
             _clock = new RemoteClock();
+            _poseSent = false;
             _news.Clear();
             _deeds.Clear();
             _folk.Clear();
+            _enemyWire.Clear(); _folkWire.Clear();
             _horse.Clear();
             _coming = null;
             if (Session != null && epoch == _epoch) { foreach (var b in _bodies.Values) b.Track.Clear(); foreach (var f in Session.Friends) f.Track.Clear(); return; }
@@ -293,27 +304,35 @@ namespace Kotd.Core
             _clock.Hear(t, _now);
             _heardAt = _now;
             float phase = r.Cm();
+            bool full = r.Bool();
+            if (full) { _enemyWire.Clear(); _folkWire.Clear(); }
             var c = Session.Cycle;
             if (MathF.Abs(c.PhaseTime - phase) > 1f) c.Restore(c.Phase, c.Day, phase);
 
+            _presentPlayers.Clear();
             for (int n = r.Count(16); n > 0; n--)
             {
                 int number = r.Byte();
                 var snap = Snap.Read(r, t);
                 if (number == _link.Number) continue;
+                _presentPlayers.Add(number);
                 Companion f = null;
                 foreach (var x in Session.Friends) if (x.Number == number) f = x;
                 if (f == null) Session.Friends.Add(f = new Companion(number, number == 0 ? HostName : "Друг " + number, ""));
                 f.Track.Push(snap);
             }
 
+            Session.Friends.RemoveAll(f => !_presentPlayers.Contains(f.Number));
             _heard.Clear();
             for (int n = r.Count(2000); n > 0; n--)
             {
                 int id = (int)r.UInt();
                 var type = (ZombieType)Num.Clamp(r.Byte(), 1, ZombieDef.All.Length);
-                var snap = Snap.Read(r, t);
+                bool have = _enemyWire.TryGetValue(id, out var last);
+                var snap = PoseDelta.Read(r,last,t,have,out bool valid);
                 _heard.Add(id);
+                if(!valid) continue;
+                _enemyWire[id]=snap;
                 if (!_bodies.TryGetValue(id, out var b))
                 {
                     if (snap.Act == (int)ZombieState.Dead) continue;
@@ -321,15 +340,28 @@ namespace Kotd.Core
                 }
                 b.Track.Push(snap);
             }
-            _gone.Clear();
-            foreach (var kv in _bodies) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
-            foreach (int id in _gone) { Session.MirrorDeath(_bodies[id].Enemy); _bodies.Remove(id); }
+            if (full)
+            {
+                _gone.Clear();
+                foreach (var kv in _bodies) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
+                foreach (int id in _gone) { Session.MirrorDeath(_bodies[id].Enemy); _bodies.Remove(id); }
+            }
 
+            _heard.Clear();
             for (int n = r.Count(200); n > 0; n--)
             {
-                int id = (int)r.UInt();
+                int id = (int)r.UInt(); _heard.Add(id);
+                bool have = _folkWire.TryGetValue(id, out var last);
+                var snap=PoseDelta.Read(r,last,t,have,out bool valid);
+                if(!valid)continue;
+                _folkWire[id]=snap;
                 if (!_folk.TryGetValue(id, out var track)) _folk[id] = track = new Track();
-                track.Push(Snap.Read(r, t));
+                track.Push(snap);
+            }
+            if (full)
+            {
+                _gone.Clear(); foreach (var kv in _folk) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
+                foreach (int id in _gone) _folk.Remove(id);
             }
             int rider = r.Byte();
             _horse.Push(Snap.Read(r, t));
