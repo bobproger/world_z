@@ -195,7 +195,7 @@ namespace Kotd.Game
             });
         }
 
-        public void Arrow(Vector3 from, Vector3 to, float duration = .22f, ItemId weapon = ItemId.None)
+        public void Arrow(Vector3 from, Vector3 to, float duration = .22f, ItemId weapon = ItemId.None, bool siege = false)
         {
             Bolt bolt = null;
             foreach (var b in _bolts) if (!b.Active) { bolt = b; break; }
@@ -223,6 +223,7 @@ namespace Kotd.Game
             if (bolt.MeshShown)
             {
                 bolt.Model.sharedMesh = part.Lod(0);
+                bolt.Model.transform.localScale = Vector3.one * (siege ? 1.65f : 1f);
                 bolt.Model.GetComponent<MeshRenderer>().sharedMaterial = part.Material;
                 var size = bolt.Model.sharedMesh.bounds.size;
                 var axis = size.x > size.y && size.x > size.z ? Vector3.right : size.y > size.z ? Vector3.up : Vector3.forward;

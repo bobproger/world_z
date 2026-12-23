@@ -125,6 +125,48 @@ namespace Kotd.Tests
             Assert.AreEqual(0, p.G.Ammo(ItemId.Crossbow));
         }
 
+        [Test] public void GuestSiegeUsesHostLeaseAndEjectsWhenDestroyed()
+        {
+            var p = new Pair(); p.Enter();
+            var b = SiegeTests.Create(p.H, BuildingType.Ballista);
+            p.H.ArmoryObstructed = (_, _, _, _) => false;
+            p.Run(1f);
+            Assert.That(Same(p.G, b), Is.Not.Null, "buildings synchronize by type and id");
+            p.Guest.Station(b.Id); p.Run(.5f);
+            Assert.Null(p.G.HeroStation, "remote trigger cannot claim the seat from out of range");
+            SiegeTests.AtEntrance(p.G, Same(p.G, b)); p.Run(.5f);
+            p.Guest.Station(b.Id); p.Run(.75f);
+            Assert.That(p.G.HeroStation?.Id, Is.EqualTo(b.Id));
+            Assert.That(Vec2.Distance(p.G.Hero.Position, p.H.Anchor(b).Hold), Is.LessThan(.02f));
+            Assert.That(p.G.Hero.Elevation, Is.EqualTo(p.H.Anchor(b).Deck).Within(.02f));
+            SiegeTests.AtEntrance(p.H, b);
+            Assert.That(p.H.ToggleStation(b), Does.Contain("занята"), "one operator per station");
+            var guest = p.H.Friends[0];
+            // New guest reserve comes from real shared materials only; simulate delivery to the yard.
+            p.H.Hero.Position = p.H.Heart.Position; p.H.Bag.Add(ItemId.Wood, 2); p.H.Bag.Add(ItemId.Iron, 1);
+            for (int i = 0; i < p.H.Bag.SlotCount; i++)
+                if (p.H.Bag[i].Item == ItemId.Iron || p.H.Bag[i].Item == ItemId.Wood) p.H.DropSlot(i);
+            p.Guest.Armory(ArmoryAction.Craft, ItemId.Bolt, 0, 0f, 0f); p.Run(.75f);
+            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(4));
+            int shots = 0;
+            p.H.ArmoryLaunched += a => { if (a.Siege) shots++; };
+            p.G.Hero.Yaw = 180f;
+            p.GuestAiming = true;
+            p.Guest.Armory(ArmoryAction.Begin, ItemId.Crossbow, 0, 180, 0); p.Run(1.15f);
+            p.GuestAiming = false;
+            p.Guest.Armory(ArmoryAction.Release, ItemId.Crossbow, 0, 180, 0);
+            p.Guest.Armory(ArmoryAction.Release, ItemId.Crossbow, 0, 180, 0);
+            p.Run(.8f);
+            Assert.That(shots, Is.EqualTo(1));
+            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(3));
+            Assert.That(p.H.StationFor(guest.Device), Is.SameAs(b));
+            p.H.DamageBuilding(b, b.Health + 1f); p.Run(1f);
+            Assert.Null(p.H.StationFor(guest.Device));
+            Assert.Null(p.G.HeroStation);
+            Assert.That(p.G.Hero.Elevation, Is.EqualTo(p.H.Anchor(b).Floor).Within(.02f));
+            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(3));
+        }
+
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
 
         [Test] public void GuestBlueprintIsSharedAndCannotBeDuplicated()

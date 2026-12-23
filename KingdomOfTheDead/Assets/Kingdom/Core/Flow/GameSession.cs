@@ -321,6 +321,7 @@ namespace Kotd.Core
                 Hero.Blocking = false;
                 Hero.RespawnTimer = Config.RespawnDelay;
                 if (Steed.Ridden) Steed.Dismount();
+                if (HeroStation != null) ClearBrokenStation(HeroStation);
                 HeroDied?.Invoke();
             }
             return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
@@ -363,6 +364,8 @@ namespace Kotd.Core
         public Building ShelterDoor(IReadOnlyList<SettlementBuilding> village, Companion who = null)
         {
             if (who == null ? !Hero.Alive : !who.Alive) return null;
+            var seat = who != null ? StationFor(who.Device) : HeroStation;
+            if (seat != null && seat.IsAlive) return seat;
             var hero = who != null ? who.Position : Hero.Position;
             foreach (var h in village)
             {
@@ -552,6 +555,7 @@ namespace Kotd.Core
             Buildings.Remove(b);
             _towerCooldown.Remove(b.Id);
             BuildingsVersion++;
+            ClearBrokenStation(b);
             BuildingRemoved?.Invoke(b);
         }
 

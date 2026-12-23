@@ -158,8 +158,10 @@ namespace Kotd.Core
             own.Cm(h.Health);
             own.Cm(h.Stamina);
             own.Byte((int)h.Tool);
-            own.Place(h.Position);
-            own.Cm(h.Elevation);
+            var station = Session.HeroStation;
+            var exit = station == null ? default : Session.Anchor(station);
+            own.Place(station == null ? h.Position : exit.Entry);
+            own.Cm(station == null ? h.Elevation : exit.Floor);
             own.Angle(h.Yaw);
             own.Stacks(Session.Bag.Snapshot());
             string text = Convert.ToBase64String(own.ToArray());
@@ -412,7 +414,15 @@ namespace Kotd.Core
                 case News.Give: { var item = r.Stack(); if (!item.IsEmpty) s.Gain(item); break; }
                 case News.Owe: { var item = r.Stack(); int n = Math.Min(item.Count, s.Bag.Count(item.Item)); if (n > 0) s.Bag.Remove(item.Item, n); break; }
                 case News.Armory:
-                    s.OnArmoryLaunched(new ArmoryShot((ItemId)r.Byte(),r.Place(),r.Cm(),r.Place(),r.Cm(),r.Cm())); break;
+                    s.OnArmoryLaunched(new ArmoryShot((ItemId)r.Byte(),r.Place(),r.Cm(),r.Place(),r.Cm(),r.Cm(),r.Bool())); break;
+                case News.Station:
+                {
+                    uint id = (uint)r.UInt();
+                    var p = r.Place(); float y = r.Cm();
+                    var b = s.Buildings.Find(x => x.Id == id);
+                    if (b != null || id == 0) s.ApplyStation(b, p, y);
+                    break;
+                }
                 case News.Quiver: s.Armory.Sync(r.Byte(),r.Byte()); break;
                 case News.Unseat: if (s.Steed.Ridden) s.Steed.Dismount(); break;
                 default: throw new FormatException("Неизвестная новость");
@@ -422,6 +432,13 @@ namespace Kotd.Core
         // ---------------------------------------------------------------- дела гостя
 
         void Do(Deed d) => _deeds.Byte((int)d);
+        public void Station(int id)
+        {
+            if (!Ready) return;
+            Do(Deed.Station); _deeds.UInt((uint)Math.Max(0, id));
+            _armoryPending = true;
+        }
+
         public void Armory(ArmoryAction action, ItemId weapon, int enemy, float yaw, float pitch)
         {
             if (!Ready) return;

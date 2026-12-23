@@ -9,7 +9,7 @@ namespace Kotd.Core
     public struct Snap
     {
         /// <summary>Биты героя.</summary>
-        public const int Alive = 1, Riding = 2, Block = 4, Aim = 8, ToolShift = 4;
+        public const int Alive = 1, Riding = 2, Block = 4, Aim = 8, ToolShift = 4, Ballista = 4096;
         /// <summary>Биты жителя.</summary>
         public const int Walking = 1, Climbing = 2, Vaulting = 4, Doorway = 8;
 
@@ -21,6 +21,7 @@ namespace Kotd.Core
         public int Act, Part, Flags;
         public float Time, Extra;
 
+        public ItemId Tool => (ItemId)((Flags >> ToolShift) & 255);
         public bool Has(int flag) => (Flags & flag) != 0;
 
         public void Write(WireWriter w)

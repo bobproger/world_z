@@ -7,7 +7,7 @@ namespace Kotd.Game
     /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
     public sealed class SettlementView
     {
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops; public Vector3 GlowAt; public float Grow, Shake, Health; public int Level; public MeshRenderer Trim; }
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop; public Vector3 GlowAt; public float Grow, Shake, Health; public int Level; public MeshRenderer Trim; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -56,6 +56,7 @@ namespace Kotd.Game
                     break;
             }
             var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health, Level = b.Level };
+            v.BallistaTop = model.Renderer("AimTop")?.transform;
             var glow = model.Renderer("Glow");
             if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
             var crops = model.Renderer("Extra");
@@ -68,7 +69,7 @@ namespace Kotd.Game
         void AddTrim(View v)
         {
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
-            if (v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut) return;
+            if (v.Building.Def.Type == BuildingType.Ballista || v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut) return;
             var mesh = _trim.For(v.Building);
             if (mesh != null && _content.SettlementDetails != null)
                 v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
@@ -118,6 +119,20 @@ namespace Kotd.Game
         {
             foreach (var v in _views.Values)
             {
+                if (v.BallistaTop != null)
+                {
+                    var b = v.Building;
+                    float centre = b.Yaw + 180f;
+                    float command = centre;
+                    if (_session.HeroStation == b) command = _session.Hero.Yaw;
+                    else foreach (var f in _session.Friends)
+                    {
+                        if (f.Alive && f.Shown.Has(Snap.Ballista) && Vec2.Distance(f.Position, _session.Anchor(b).Hold) < .7f)
+                        { command = f.Shown.Yaw; break; }
+                    }
+                    var turn = Quaternion.Euler(0f, Angles.Delta(centre, SiegeRules.Aim(b, command)), 0f);
+                    v.BallistaTop.localRotation = Quaternion.RotateTowards(v.BallistaTop.localRotation, turn, dt * 260f);
+                }
                 if (v.Model.HasDoor)
                 {
                     int pass = Passing != null ? Passing(v.Building) : 0;

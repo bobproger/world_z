@@ -86,10 +86,11 @@ namespace Kotd.Game
             _rideLength = entry.Clip("Ride").length;
             _player = _look.Player;
             Place();
+            _s.HeroStationChanged += BeginStationTransition;
         }
 
         /// <summary>Сам объект удаляется вместе с партией.</summary>
-        public void Dispose() => _player.Dispose();
+        public void Dispose() { _s.HeroStationChanged -= BeginStationTransition; _player.Dispose(); }
 
         public Vector3 Position => Transform.position;
         public Vector3 Chest => Transform.position + Vector3.up * (1.15f + 0.75f * Mounted);
@@ -104,6 +105,18 @@ namespace Kotd.Game
             CancelArmory();
             var h = _s.Hero;
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
+            if (_s.HeroStation != null)
+            {
+                var anchor = _s.Anchor(_s.HeroStation);
+                if (anchor.Valid)
+                {
+                    _animationStation = _s.HeroStation;
+                    _s.ApplyStation(_s.HeroStation, anchor.Hold, anchor.Deck);
+                    _mode = Mode.Move; _stationTween = 0f;
+                    SetStationFeet(anchor.Hold.ToWorld(anchor.Deck)); return;
+                }
+                _s.EjectHeroStation();
+            }
             if (_s.Steed.Ridden) { SitAtOnce(); return; }
             float ground = _map.Elevation(h.Position);
             // На площадке фундамента высота больше рельефа — верим сохранению, если оно не под землёй.
@@ -132,6 +145,7 @@ namespace Kotd.Game
             _time += dt;
             if (!h.Alive) { CancelArmory(); Fall(dt); return; }
             if (_mode == Mode.Dead) Place();
+            if (TickStation(dt, c, cameraYaw, cameraPitch)) return;
 
             InFight = Nearest(14f) != null;
             _buffer = c.Attack ? 0.3f : _buffer - dt;
@@ -454,12 +468,12 @@ namespace Kotd.Game
             // Со щитом герой пятится лицом к врагу: шаги идут в обратную сторону.
             bool facing = h.Blocking || _mode == Mode.Work;
             Gaits(dt, facing && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f);
-            var carry = _mode == Mode.Move && Grounded && !h.Blocking && ArmoryRules.Ranged(h.Tool)
+            var carry = _mode == Mode.Move && Grounded && !h.Blocking && !UsingBallista && !StationTransition && ArmoryRules.Ranged(h.Tool)
                 ? _look.ArmoryClip(h.Tool, "Charge") : null;
             if (h.Blocking && _mode == Mode.Move) _player.PlayUpper(_guard, 0.12f, 0f);
             else if (carry != null) _player.PlayUpper(carry, .15f, 0f);
             else _player.StopUpper(_mode == Mode.Aim || _mode == Mode.RangedRelease ? .06f : .16f);
-            if (_mode == Mode.Move)
+            if (_mode == Mode.Move && !StationTransition)
             {
                 // Шагнул с уступа: поза полёта до приземления.
                 if (_airTime > 0.35f) { if (!_player.Playing) _player.Play(_hop, 0.2f, 0f, 0.76f); }
@@ -482,7 +496,7 @@ namespace Kotd.Game
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
 
-        void Tools() => _look.Hold(_s.Hero.Tool, Aiming);
+        void Tools() => _look.Hold(_s.Hero.Tool, Aiming, UsingBallista || StationTransition);
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()
@@ -495,7 +509,7 @@ namespace Kotd.Game
             {
                 Position = at.ToMap(), Elevation = at.y, Yaw = ride ? _s.Steed.Yaw : h.Alive ? _visual.Pivot.eulerAngles.y : h.Yaw, Speed = _shownSpeed,
                 Act = h.Alive ? _player.Action : 0, Time = _player.Time, Part = _player.Upper, Extra = _player.UpperTime,
-                Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (Aiming ? Snap.Aim : 0) | (int)h.Tool << Snap.ToolShift
+                Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (_s.HeroStation?.Def.Type == BuildingType.Ballista ? Snap.Ballista : 0) | (Aiming ? Snap.Aim : 0) | (int)h.Tool << Snap.ToolShift
             };
         }
     }

@@ -68,7 +68,7 @@ namespace Kotd.Core
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
-                    ["tool"] = (int)h.Tool, ["respawn"] = h.RespawnTimer, ["bag"] = Slots(s.Bag)
+                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["bag"] = Slots(s.Bag)
                 },
                 ["steed"] = new Map
                 {
@@ -150,6 +150,7 @@ namespace Kotd.Core
             s.Hero.Health = Num.Clamp(hero["hp"].Float, 0f, HeroState.MaxHealth);
             s.Hero.Stamina = Num.Clamp(hero["st"].Float, 0f, HeroState.MaxStamina);
             s.Hero.Tool = (ItemId)hero["tool"].Int;
+            s.RestoreStation(hero["station"].IntOr(0));
             s.Hero.RespawnTimer = hero["respawn"].Float;
             s.Bag.Restore(ReadStacks(hero["bag"]));
             if (s.Hero.Tool != ItemId.None && s.Bag.Count(s.Hero.Tool) == 0) s.Hero.Tool = ItemId.None;

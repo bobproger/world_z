@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20 }
+    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20, Ballista = 21 }
 
     public sealed class BuildingTier
     {
@@ -50,7 +50,7 @@ namespace Kotd.Core
                 Cost = Cost.Of(ItemId.Wood, 14), MaxDrop = 0.6f, IsWall = true, HasDoor = true, Upgrades = new[] { new BuildingTier("Окованные ворота", "Усиленные столбы", 800f, Cost.Of(ItemId.Wood, 10, ItemId.Stone, 10, ItemId.Iron, 4)), new BuildingTier("Крепостные ворота", "Больше защиты", 1700f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 26, ItemId.Iron, 8)) } },
             new BuildingDef { Type = BuildingType.Fence, Name = "Ограда", Hint = "Дешёвая преграда", Width = 2.2f, Depth = 0.25f, Height = 0.95f, MaxHealth = 80,
                 Cost = Cost.Of(ItemId.Wood, 3), MaxDrop = 0.8f, IsWall = true },
-            new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Стреляет по зомби в 18 м", Width = 3.0f, Depth = 3.0f, Height = 6.3f, MaxHealth = 450,
+            new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Можно подняться и стрелять с площадки", Width = 3.0f, Depth = 3.0f, Height = 6.3f, MaxHealth = 450,
                 Cost = Cost.Of(ItemId.Wood, 24, ItemId.Stone, 8, ItemId.Iron, 2), MaxDrop = 0.8f, Upgrades = new[] { new BuildingTier("Каменная башня", "Дальность и урон увеличены", 800f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 24, ItemId.Iron, 4)), new BuildingTier("Крепостная башня", "Ещё выше урон и дальность", 1400f, Cost.Of(ItemId.Stone, 38, ItemId.Iron, 9)) } },
             new BuildingDef { Type = BuildingType.Foundation, Name = "Фундамент", Hint = "Ровная площадка для построек", Width = 4.0f, Depth = 4.0f, Height = 0.36f, MaxHealth = 400,
                 Cost = Cost.Of(ItemId.Wood, 8, ItemId.Stone, 8), MaxDrop = 0.65f, Blocks = false },
@@ -77,6 +77,7 @@ namespace Kotd.Core
             new BuildingDef { Type = BuildingType.HealingTent, Name = "Лазарет", Hint = "Ткань и вода превращаются в повязки",Width=3.6f,Depth=3.6f,Height=2.7f,MaxHealth=240,Cost=Cost.Of(ItemId.Wood,18,ItemId.Stone,6,ItemId.Cloth,4),StorageSlots=6,MaxDrop=.6f },
             new BuildingDef { Type = BuildingType.FishRack, Name = "Рыбный двор", Hint = "Еда днём; нужен доступ к пресной воде в 120 м",Width=3.8f,Depth=3f,Height=2.8f,MaxHealth=220,Cost=Cost.Of(ItemId.Wood,16,ItemId.Stone,6),StorageSlots=5,MaxDrop=.6f },
             new BuildingDef { Type = BuildingType.ForgeWorkshop, Name = "Кузница", Hint = "Производит топоры и кирки",Width=4.4f,Depth=3.5f,Height=3.2f,MaxHealth=550,Cost=Cost.Of(ItemId.Wood,28,ItemId.Stone,24,ItemId.Iron,6),StorageSlots=6,MaxDrop=.6f },
+            new BuildingDef { Type = BuildingType.Ballista, Name = "Баллиста", Hint = "Ручная оборона: удержи атаку, затем отпусти. Расходует болт.", Width = 2.95f, Depth = 2.34f, Height = 2.02f, MaxHealth = 320f, MaxDrop = .45f, Cost = Cost.Of(ItemId.Wood, 28, ItemId.Iron, 12, ItemId.Cloth, 4) },
             new BuildingDef { Type = BuildingType.WardStone, Name = "Оберег сердца", Hint = "Кристалл за ночь: уменьшает урон сердцу на четверть в 14 м",Width=2.2f,Depth=2.2f,Height=2.2f,MaxHealth=360,Cost=Cost.Of(ItemId.Stone,14,ItemId.Iron,2,ItemId.Crystal,1),StorageSlots=3,MaxDrop=.6f }
         };
 

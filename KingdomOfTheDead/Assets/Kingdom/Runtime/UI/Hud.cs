@@ -310,15 +310,18 @@ namespace Kotd.Game
             var s = _play.Session;
             var h = s.Hero;
             bool building = _play.Build.Active, riding = s.Steed.Ridden;
-            bool equipped = !building && h.Alive && !riding && ArmoryRules.Ranged(h.Tool);
+            bool station = s.HeroStation != null;
+            bool ballista = s.HeroStation?.Def.Type == BuildingType.Ballista;
+            var rangedTool = ballista ? ItemId.Crossbow : h.Tool;
+            bool equipped = !building && h.Alive && !riding && ArmoryRules.Ranged(rangedTool);
             bool aiming = equipped && _play.Hero.Aiming;
             UiKit.Show(_reticle, aiming);
             UiKit.Show(_ammo, equipped);
             if (equipped)
             {
-                int left = s.Ammo(h.Tool);
+                int left = s.Ammo(rangedTool);
                 bool ready = _play.Hero.AimCharge >= 1f;
-                UiKit.Set(_ammo, Items.Name(ArmoryRules.Ammunition(h.Tool)) + ": " + left +
+                UiKit.Set(_ammo, Items.Name(ArmoryRules.Ammunition(rangedTool)) + ": " + left +
                     (aiming ? (ready ? " · Готово" : " · Прицеливание") : left == 0 ? " · Сделай в сумке" : ""));
                 _reticle.color = ready ? UiKit.Amber : UiKit.Ink;
             }
@@ -338,8 +341,8 @@ namespace Kotd.Game
                     case "Repair": on &= _play.Damaged != null; break;
                     case "Heal": on &= s.BestHeal() != ItemId.None; break;
                     case "HeartBar": on = s.Heart != null; break;
-                    case "Build": on &= s.Status != SessionStatus.Defeat && !riding; break;
-                    case "Block": on &= !riding; break;
+                    case "Build": on &= s.Status != SessionStatus.Defeat && !riding && !station; break;
+                    case "Block": on &= !riding && !station; break;
                     case "Dismount": on &= riding; break;
                     case "Steed": on &= s.Steed.Owned && !riding && s.Steed.Errand != SteedErrand.Come && Vec2.Distance(s.Steed.Position, h.Position) > 4f; break;
                     case "Mic": on = Voice != null && s.Friends.Count > 0 && !building; break;
@@ -349,8 +352,8 @@ namespace Kotd.Game
                 }
                 UiKit.Show(kv.Value, on);
             }
-            if (!h.Alive && _stick.gameObject.activeSelf) _stick.gameObject.SetActive(false);
-            else if (h.Alive && !_stick.gameObject.activeSelf) _stick.gameObject.SetActive(true);
+            bool movement = h.Alive && !station && !_play.Hero.StationTransition;
+            if (movement != _stick.gameObject.activeSelf) _stick.gameObject.SetActive(movement);
             Build.Tick(building);
 
             _slow -= dt;

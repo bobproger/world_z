@@ -9,14 +9,17 @@ namespace Kotd.Game
         float _held;
         float _rangedReadyAt;
         public bool Aiming => _mode == Mode.Aim;
-        public float AimCharge => Aiming ? Mathf.Clamp01(_held / ArmoryRules.Charge(_armed)) : 0f;
+        bool UsingBallista => _s.HeroStation?.Def.Type == BuildingType.Ballista;
+        ItemId CurrentRanged => UsingBallista ? ItemId.Crossbow : _s.Hero.Tool;
+        float RequiredCharge => UsingBallista ? SiegeRules.ChargeSeconds : ArmoryRules.Charge(_armed);
+        public float AimCharge => Aiming ? Mathf.Clamp01(_held / RequiredCharge) : 0f;
 
         bool StartAim(float yaw, float pitch)
         {
             var h = _s.Hero;
-            if (_s.Ammo(h.Tool) <= 0 || _time < _rangedReadyAt) return false;
+            if (_s.Ammo(CurrentRanged) <= 0 || _time < _rangedReadyAt) return false;
             h.Yaw = yaw;
-            _armed = h.Tool;
+            _armed = CurrentRanged;
             _held = 0f;
             _velocity = _push = default;
             _shownSpeed = 0f;
@@ -29,7 +32,7 @@ namespace Kotd.Game
         void Aim(float dt, Controls c, float yaw, float pitch)
         {
             var h = _s.Hero;
-            if (c.AttackCancelled || c.Block || c.Jump || !Grounded || h.Tool != _armed || _held > 14.8f)
+            if (c.AttackCancelled || c.Block || c.Jump || (_s.HeroStation == null && !Grounded) || CurrentRanged != _armed || _held > 14.8f)
             { CancelArmory(); return; }
 
             h.Yaw = yaw;
@@ -38,7 +41,7 @@ namespace Kotd.Game
             {
                 if (AimCharge < 1f) { CancelArmory(); return; }
                 _s.UseArmory(ArmoryAction.Release, _armed, AimTarget(yaw, pitch), yaw, pitch);
-                _rangedReadyAt = _time + Mathf.Max(ArmoryRules.Recovery(_armed), ArmoryRules.ReleaseSeconds(_armed));
+                _rangedReadyAt = _time + (UsingBallista ? SiegeRules.RecoverSeconds : Mathf.Max(ArmoryRules.Recovery(_armed), ArmoryRules.ReleaseSeconds(_armed)));
                 _mode = Mode.RangedRelease;
                 _length = 0f;
                 PlayArmory("Release", 1f);
@@ -48,11 +51,11 @@ namespace Kotd.Game
             if (!c.AttackHeld) { CancelArmory(); return; }
             float start = _held;
             _held += dt;
-            float charge = ArmoryRules.Charge(_armed);
+            float charge = RequiredCharge;
             if (start < charge && _held >= charge) PlayArmory("Aim", 0f);
             if (_held < charge)
             {
-                var clip = _look.ArmoryClip(_armed, "Charge");
+                var clip = _look.ArmoryClip(_armed, "Charge", UsingBallista);
                 if (clip != null) _player.Time = _held / charge * clip.length;
             }
         }
@@ -60,13 +63,16 @@ namespace Kotd.Game
         int AimTarget(float yaw, float pitch)
         {
             var h = _s.Hero;
+            var origin = UsingBallista ? _s.HeroStation.Position + Vec2.FromYaw(yaw) * 1.75f : h.Position;
+            float elevation = UsingBallista ? _s.HeroStation.Elevation + .64f : h.Elevation;
             float best = float.MaxValue;
             int id = 0;
             foreach (var e in _s.Enemies)
             {
-                if (!GameSession.AimsAt(h.Position, h.Elevation, yaw, pitch, _armed, e) || !Sees(e.Position, e.Elevation + .6f)) continue;
-                var offset = e.Position - h.Position;
-                float vertical = Mathf.Atan2(e.Elevation - h.Elevation - .25f, offset.Length) * Mathf.Rad2Deg;
+                if (!GameSession.AimsAt(origin, elevation, yaw, pitch, _armed, e, UsingBallista) ||
+                    Physics.Linecast(origin.ToWorld(elevation + 1.2f), e.Position.ToWorld(e.Elevation + .95f), Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
+                var offset = e.Position - origin;
+                float vertical = Mathf.Atan2(e.Elevation - elevation - .25f, offset.Length) * Mathf.Rad2Deg;
                 float score = Mathf.Abs(Angles.Delta(yaw, offset.Yaw)) + Mathf.Abs(pitch - vertical) + offset.Length * .08f;
                 if (score >= best) continue;
                 best = score;
@@ -78,14 +84,14 @@ namespace Kotd.Game
         void RangedRelease(float dt, Controls c)
         {
             _length += dt;
-            if (_length >= ArmoryRules.ReleaseSeconds(_armed) || c.AttackCancelled || _s.Hero.Tool != _armed)
+            if (_length >= ArmoryRules.ReleaseSeconds(_armed) || c.AttackCancelled || CurrentRanged != _armed)
             { _armed = ItemId.None; _buffer = 0f; EndAction(.12f); }
         }
 
         void PlayArmory(string phase, float speed)
         {
-            var clip = _look.ArmoryClip(_armed, phase);
-            if (clip != null) _player.Play(clip, .08f, speed);
+            var clip = _look.ArmoryClip(_armed, phase, UsingBallista);
+            if (clip != null) _player.Play(clip, .08f, UsingBallista && phase == "Release" ? clip.length / ArmoryRules.ReleaseSeconds(_armed) : speed);
             else _player.Stop(.1f);
         }
 
