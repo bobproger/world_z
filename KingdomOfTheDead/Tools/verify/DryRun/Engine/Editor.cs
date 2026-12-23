@@ -49,6 +49,18 @@ namespace UnityEditor
         public bool swapUVChannels { get; set; }
         public bool optimizeGameObjects { get; set; }
         public bool isReadable { get; set; }
+        // Начальные значения — те, что настоящая Unity берёт для метафайла из одного GUID.
+        public ModelImporterIndexFormat indexFormat { get; set; } = ModelImporterIndexFormat.UInt16;
+        public ModelImporterMaterialLocation materialLocation { get; set; } = ModelImporterMaterialLocation.External;
+        public bool keepQuads { get; set; }
+        public bool importConstraints { get; set; }
+        public bool bakeAxisConversion { get; set; }
+        public bool weldVertices { get; set; } = true;
+        public bool useFileUnits { get; set; } = true;
+        public bool sortHierarchyByName { get; set; } = true;
+        public bool optimizeMeshPolygons { get; set; } = true;
+        public bool optimizeMeshVertices { get; set; } = true;
+        public ModelImporterSkinWeights skinWeights { get; set; }
         public ModelImporterNormals importNormals { get; set; }
         public ModelImporterTangents importTangents { get; set; }
         public bool importAnimation { get; set; } = true;
@@ -66,6 +78,13 @@ namespace UnityEditor
     public sealed class TextureImporter : AssetImporter
     {
         public TextureImporterType textureType { get; set; }
+        /// <summary>Для метафайла из одного GUID настоящая Unity берёт куб, пока правила импорта не скажут иначе.</summary>
+        public TextureImporterShape textureShape { get; set; } = TextureImporterShape.TextureCube;
+        public bool isReadable { get; set; }
+        public bool convertToNormalmap { get; set; }
+        public bool borderMipmap { get; set; }
+        public bool streamingMipmaps { get; set; }
+        public TextureImporterCompression textureCompression { get; set; }
         public bool sRGBTexture { get; set; }
         public TextureImporterNPOTScale npotScale { get; set; }
         public bool mipmapEnabled { get; set; }
@@ -77,6 +96,12 @@ namespace UnityEditor
         public int anisoLevel { get; set; }
         public void SetPlatformTextureSettings(TextureImporterPlatformSettings s) { }
     }
+
+    public enum ModelImporterIndexFormat { Auto, UInt16, UInt32 }
+    public enum ModelImporterMaterialLocation { External, InPrefab }
+    public enum ModelImporterSkinWeights { Standard, Custom }
+    [Flags] public enum TextureImporterShape { Texture2D = 1, TextureCube = 2 }
+    public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
 
     public abstract class AssetPostprocessor
     {
@@ -140,6 +165,7 @@ namespace UnityEditor
                     var t = new TextureImporter { assetPath = path };
                     Importers[path] = t;
                     AssetPostprocessor.Tell("OnPreprocessTexture", t);
+                    if (t.textureShape != TextureImporterShape.Texture2D) return Array.Empty<Object>();
                     var (w, h) = Size(path);
                     return new Object[] { new Texture2D { name = name, width = w, height = h, File = path } };
                 case ".mat":
@@ -262,7 +288,7 @@ namespace UnityEditor
 
     public enum UIOrientation { Portrait, PortraitUpsideDown, LandscapeRight, LandscapeLeft, AutoRotation }
     public enum ScriptingImplementation { Mono2x, IL2CPP }
-    public enum BuildTarget { Android = 13 }
+    public enum BuildTarget { StandaloneOSX = 2, Android = 13, StandaloneWindows64 = 19, StandaloneLinux64 = 24 }
     public enum BuildTargetGroup { Unknown, Android = 7 }
     [Flags] public enum AndroidArchitecture : uint { None, ARMv7, ARM64 }
     [Flags] public enum BuildOptions { None, CompressWithLz4HC = 512 }
@@ -284,6 +310,8 @@ namespace UnityEditor
         public static bool stripUnusedMeshComponents { get; set; }
         internal static readonly List<string> Said = new List<string>();
         public static void SetApplicationIdentifier(Build.NamedBuildTarget t, string id) => Said.Add($"{t.Name}: {id}");
+        public static void SetUseDefaultGraphicsAPIs(BuildTarget t, bool auto) { }
+        public static void SetGraphicsAPIs(BuildTarget t, UnityEngine.Rendering.GraphicsDeviceType[] apis) { }
         public static void SetScriptingBackend(Build.NamedBuildTarget t, ScriptingImplementation b) => Said.Add($"{t.Name}: {b}");
         public static void SetIcons(Build.NamedBuildTarget t, Texture2D[] icons, IconKind kind) => Said.Add($"{t.Name}: иконка {icons[0].name}");
         public static class Android { public static AndroidArchitecture targetArchitectures { get; set; } public static bool renderOutsideSafeArea { get; set; } }
@@ -311,6 +339,7 @@ namespace UnityEditor
     public static class BuildPipeline
     {
         public static bool IsBuildTargetSupported(BuildTargetGroup g, BuildTarget t) => false;
+        public static BuildTargetGroup GetBuildTargetGroup(BuildTarget t) => t == BuildTarget.Android ? BuildTargetGroup.Android : BuildTargetGroup.Unknown;
         public static Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions o) => throw new NotSupportedException("APK в сухом прогоне не собирается");
     }
 }
@@ -320,7 +349,7 @@ namespace UnityEditor.Build { public readonly struct NamedBuildTarget { public r
 namespace UnityEditor.Build.Reporting
 {
     public enum BuildResult { Unknown, Succeeded, Failed, Cancelled }
-    public struct BuildSummary { public BuildResult result { get; } public TimeSpan totalTime { get; } public int totalErrors { get; } public int totalWarnings { get; } }
+    public struct BuildSummary { public BuildResult result { get; } public ulong totalSize { get; } public TimeSpan totalTime { get; } public int totalErrors { get; } public int totalWarnings { get; } }
     public struct BuildStepMessage { public LogType type { get; } public string content { get; } }
     public struct BuildStep { public BuildStepMessage[] messages => Array.Empty<BuildStepMessage>(); }
     public sealed class BuildReport : Object { public BuildSummary summary => default; public BuildStep[] steps => Array.Empty<BuildStep>(); }

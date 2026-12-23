@@ -15,6 +15,7 @@ namespace Kotd.DryRun
     /// Ловит ошибки выполнения, порядок вызовов, пропавшие имена, путь зомби и сценарий целиком. Это НЕ игра в Unity:
     /// картинка, шейдеры, скорость, точная физика и NavMesh проверяются только в редакторе и на телефоне.
     ///   dotnet run --project Tools/verify/DryRun -- -kotdAutopilot      сценарий приёмки
+    ///   dotnet run --project Tools/verify/DryRun -- -kotdNights         десять ночей подряд
     ///   dotnet run --project Tools/verify/DryRun -- screens 2400x1080   все экраны касаниями
     /// </summary>
     static class Program
@@ -28,7 +29,7 @@ namespace Kotd.DryRun
             while (project != null && !Directory.Exists(Path.Combine(project, "Assets", "Kingdom"))) project = Path.GetDirectoryName(project);
             if (project == null) { Console.Error.WriteLine("Не найден проект: запусти из папки KingdomOfTheDead"); return 2; }
             string mode = args.Length > 0 ? args[0].TrimStart('-') : "help", size = args.Length > 1 ? args[1] : "2400x1080";
-            if (mode != "kotdAutopilot" && mode != "screens" && mode != "doors") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), doors (все дома) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
+            if (mode != "kotdAutopilot" && mode != "kotdNights" && mode != "screens" && mode != "doors") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), -kotdNights (десять ночей), doors (все дома) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
 
             // Рабочая папка своя: исходники видны через ссылку, а сохранения, отчёт и кадры проект не трогают.
             string work = Path.Combine(project, "Tools", "verify", ".build", "dryrun", mode + "_" + size);

@@ -398,7 +398,8 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
-    public enum GraphicsDeviceType { Null = 4, Vulkan = 21 }
+    public enum GraphicsDeviceType { Null = 4, OpenGLCore = 17, Vulkan = 21 }
+    public static class OnDemandRendering { public static int renderFrameInterval { get; set; } = 1; }
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
     public enum LightProbeUsage { Off, BlendProbes, UseProxyVolume, CustomProvided = 4 }

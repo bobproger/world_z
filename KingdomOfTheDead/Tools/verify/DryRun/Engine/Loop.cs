@@ -64,6 +64,7 @@ namespace UnityEngine
 
         public static void Step(float dt)
         {
+            if (Time.captureDeltaTime > 0f) dt = Time.captureDeltaTime;
             Frame++;
             Delta = dt;
             Real += dt;

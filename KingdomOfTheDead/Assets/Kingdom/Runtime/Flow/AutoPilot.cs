@@ -6,6 +6,7 @@ using System.Text;
 using Kotd.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 // С 6000.2 свой EntityId есть и у Unity: здесь нужен номер предмета карты.
 using EntityId = Kotd.Core.EntityId;
 
@@ -14,9 +15,11 @@ namespace Kotd.Game
     /// <summary>
     /// Автопрогон сценария приёмки на настоящей сборке. Играет теми же командами, что и палец игрока, и пишет протокол,
     /// кадры и время кадра в папку autopilot рядом с сохранениями. Запуск — меню Kingdom, ключ -kotdAutopilot
-    /// или adb shell am start … --ez kotdAutopilot true. В обычной игре не участвует.
+    /// или adb shell am start … --ez kotdAutopilot true: на телефоне так же задаются и остальные ключи.
+    /// В обычной игре не участвует.
+    /// Ключ -kotdFast — для машины без видеокарты: игра идёт равными шагами, а рисуются почти только кадры для протокола.
     /// </summary>
-    public sealed class AutoPilot : MonoBehaviour
+    public sealed partial class AutoPilot : MonoBehaviour
     {
         public const string Flag = "kotd.autopilot";
         public GameRoot Game;
@@ -42,15 +45,29 @@ namespace Kotd.Game
                 bool asked = PlayerPrefs.GetInt(Flag, 0) == 1;
                 PlayerPrefs.DeleteKey(Flag);
                 if (asked) return true;
-#elif UNITY_ANDROID
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
-                    if (intent.Call<bool>("getBooleanExtra", "kotdAutopilot", false)) return true;
 #endif
-                return Array.IndexOf(Environment.GetCommandLineArgs(), "-kotdAutopilot") >= 0;
+                return Has("-kotdAutopilot") || Has("-kotdNights");
             }
         }
+
+        static bool Has(string key)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+            using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
+                return intent.Call<bool>("getBooleanExtra", key.TrimStart('-'), false);
+#else
+            return Array.IndexOf(Environment.GetCommandLineArgs(), key) >= 0;
+#endif
+        }
+
+        const float Step = 1f / 30f;
+        const int Sparse = 30;
+        int _taken;
+
+        /// <summary>Равные шаги времени: итог не зависит от скорости машины.</summary>
+        static void RunFast() { Time.captureDeltaTime = Step; OnDemandRendering.renderFrameInterval = Sparse; }
 
         void Start()
         {
@@ -60,7 +77,8 @@ namespace Kotd.Game
             Application.logMessageReceived += OnLog;
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
-            _steps.Push(Scenario());
+            if (Has("-kotdFast") || Has("-kotdNights")) RunFast();
+            _steps.Push(Has("-kotdNights") ? TenNights() : Scenario());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -112,14 +130,30 @@ namespace Kotd.Game
             _frames.Clear();
         }
 
-        void Shot(string name) => StartCoroutine(Capture($"{++_shots:00}_{name}.png"));
+        /// <summary>Снимает кадр и ждёт, пока он готов: иначе на нём окажется то, что сценарий сделал следом.</summary>
+        IEnumerator Shot(string name)
+        {
+            int before = _taken;
+            StartCoroutine(Capture($"{++_shots:00}_{name}.png"));
+            while (_taken == before) yield return null;
+        }
 
         IEnumerator Capture(string file)
         {
+            bool sparse = Time.captureDeltaTime > 0f;
+            if (sparse)
+            {
+                // Кадр для протокола рисуется целиком, вместе с тенями и интерфейсом, поэтому перед ним идут ещё два.
+                OnDemandRendering.renderFrameInterval = 1;
+                yield return null;
+                yield return null;
+            }
             yield return new WaitForEndOfFrame();
             var t = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(_folder, file), t.EncodeToPNG());
             Destroy(t);
+            if (sparse) OnDemandRendering.renderFrameInterval = Sparse;
+            _taken++;
         }
 
         void Finish()
@@ -198,7 +232,7 @@ namespace Kotd.Game
             Check("Остров загружен, меню открыто", Game.InMenu);
             if (!Game.InMenu) yield break;
             yield return Wait(1.5f);
-            Shot("menu");
+            yield return Shot("menu");
             Speed("меню");
 
             Game.StartNew(7);
@@ -207,7 +241,7 @@ namespace Kotd.Game
             float ground = Map.Elevation(H.Position);
             Check("Герой стоит на земле", Mathf.Abs(H.Elevation - ground) < 0.35f, $"герой {H.Elevation:0.00}, рельеф {ground:0.00}");
             Check("Начало с нуля", S.Heart == null && S.Buildings.Count == 0 && S.Bag.IsEmpty && Vec2.Distance(H.Position, Map.Start.Position) < 2f);
-            Shot("spawn");
+            yield return Shot("spawn");
             yield return Touches();
             yield return Moves();
             yield return Gather(ItemId.Wood, 12, true);
@@ -286,7 +320,7 @@ namespace Kotd.Game
             C.Block = true;
             yield return Wait(0.3f);
             Check("Щит поднимается", H.Blocking);
-            Shot("shield");
+            yield return Shot("shield");
             C.Block = false;
             yield return Wait(0.3f);
         }
@@ -315,10 +349,10 @@ namespace Kotd.Game
                 if (++felled == 1 && trees)
                 {
                     yield return Wait(0.8f);
-                    Shot("tree_falls");
+                    yield return Shot("tree_falls");
                     yield return Wait(2f);
                     Check("Дерево упало, остался пень", S.Harvest.StateOf(r0.Id) == HarvestState.Felled, Map.NameOf(r0));
-                    Shot("stump");
+                    yield return Shot("stump");
                 }
                 yield return Until(() => !Game.Play.Hero.Busy, 3f);
             }
@@ -332,7 +366,8 @@ namespace Kotd.Game
             Check("Лес → брод", _arrived, H.Position.ToString());
             float deepest = 0f;
             var crossing = Go(new Vec2(-74f, 20f), 3f, 40f);
-            while (crossing.MoveNext()) { deepest = Mathf.Max(deepest, Map.WaterDepth(H.Position)); if (deepest > 0.3f && _shots < 7) Shot("ford"); yield return null; }
+            bool shown = false;
+            while (crossing.MoveNext()) { deepest = Mathf.Max(deepest, Map.WaterDepth(H.Position)); if (deepest > 0.3f && !shown) { shown = true; yield return Shot("ford"); } yield return null; }
             Check("Брод перейдён", _arrived, $"глубже всего {deepest:0.00} м");
 
             SettlementBuilding house = null;
@@ -345,7 +380,7 @@ namespace Kotd.Game
             yield return Go(outside, 0.7f, 120f, true);
             Check("Брод → Старый Брод", _arrived, house.Id);
             Speed("дорога и деревня");
-            Shot("village");
+            yield return Shot("village");
             yield return Face(house.Door);
             yield return Until(() => Game.Play.Current.Kind == InteractionKind.Door, 2f);
             C.Interact = true;
@@ -354,7 +389,7 @@ namespace Kotd.Game
             var inside = house.Door + (house.Position - house.Door).Normalized * 1.4f;
             yield return Walk(inside, 0.5f, 8f);
             Check("Вошёл в дом", house.Footprint.Contains(H.Position), $"{Vec2.Distance(H.Position, house.Position):0.0} м до середины");
-            Shot("interior");
+            yield return Shot("interior");
             yield return Walk(loot.Position, 1.25f, 10f);
             yield return Face(loot.Position);
             yield return Until(() => Game.Play.Current.Kind == InteractionKind.Loot, 2f);
@@ -363,7 +398,7 @@ namespace Kotd.Game
             C.Interact = true;
             yield return Wait(1.3f);
             Check("Лут попал в сумку", prop != null && Items() > before && S.Loot.IsOpened(prop.Id), prop != null ? $"{prop.Model}: +{Items() - before}" : "предмета под рукой нет");
-            Shot("loot");
+            yield return Shot("loot");
             // Обратно тем же путём: сначала к двери, потом наружу.
             yield return Walk(inside, 0.6f, 10f);
             yield return Walk(outside, 0.8f, 12f);
@@ -394,12 +429,12 @@ namespace Kotd.Game
             int wood = S.Bag.Count(ItemId.Wood), stone = S.Bag.Count(ItemId.Stone);
             yield return Place(BuildingType.Heart, camp, 0f);
             Check("Сердце поставлено, цена списана", S.Heart != null && wood - S.Bag.Count(ItemId.Wood) == 12 && stone - S.Bag.Count(ItemId.Stone) == 6);
-            Shot("heart");
+            yield return Shot("heart");
             if (S.Heart == null) yield break;
             int before = S.Buildings.Count;
             for (int i = 0; i < 3; i++) yield return Place(i == 1 ? BuildingType.Fence : BuildingType.Palisade, camp + new Vec2(-3f + 3f * i, 6.5f), 0f);
             Check("Стены поставлены", S.Buildings.Count > before, $"{S.Buildings.Count - before} из 3");
-            Shot("walls");
+            yield return Shot("walls");
             yield return Until(() => Game.Play.Nav.IsReady(ZombieDef.Get(ZombieType.Ordinary)), 25f);
             Check("NavMesh построен", Game.Play.Nav.IsReady(ZombieDef.Get(ZombieType.Ordinary)));
             Speed("стройка");
@@ -412,7 +447,7 @@ namespace Kotd.Game
             build.Override = at;
             build.Yaw = yaw;
             yield return Wait(0.6f);
-            if (type == BuildingType.Heart) { Shot("preview"); yield return Wait(0.2f); }
+            if (type == BuildingType.Heart) { yield return Shot("preview"); yield return Wait(0.2f); }
             if (!build.Confirm(out string problem)) Note($"{type}: {problem}");
             build.Override = null;
             build.Close();
@@ -441,7 +476,7 @@ namespace Kotd.Game
             yield return Until(() => S.Enemies.Count > 0, 40f);
             Check("Первой ночью пришёл один обычный зомби", S.Wave.Total == 1 && S.Enemies.Count == 1 && S.Enemies[0].Def.Type == ZombieType.Ordinary);
             if (S.Enemies.Count == 0) yield break;
-            Shot("night");
+            yield return Shot("night");
             var e = S.Enemies[0];
             var last = e.Position;
             float jump = 0f, far = Vec2.Distance(e.Position, H.Position);
@@ -454,7 +489,7 @@ namespace Kotd.Game
                 yield return null;
             }
             Check("Зомби дошёл сам, без телепортов", Vec2.Distance(e.Position, H.Position) <= 4f && jump < 0.6f, $"с {far:0} м, лишний скачок {jump:0.00} м");
-            Shot("zombie");
+            yield return Shot("zombie");
             float facing = Mathf.Abs(Angles.Delta(e.Yaw, (H.Position - e.Position).Yaw));
             Check("Зомби смотрит на цель", facing < 60f, $"{facing:0}°");
             C.Block = true;
@@ -472,11 +507,11 @@ namespace Kotd.Game
             Halt();
             Check("Зомби убит", !e.Alive && S.Kills == 1, $"здоровье героя {H.Health:0}");
             yield return Wait(1.2f);
-            Shot("killed");
+            yield return Shot("killed");
             Speed("ночь и бой");
             yield return Until(() => S.Cycle.Day == 2, 60f);
             Check("Рассвет, день 2", S.Cycle.Day == 2 && S.Cycle.Phase == DayPhase.Day);
-            Shot("dawn");
+            yield return Shot("dawn");
         }
 
         IEnumerator Defeat()
@@ -493,7 +528,7 @@ namespace Kotd.Game
             yield return Until(() => Game.Top is ResultScreen, 8f);
             Check("Экран поражения открыт", Game.Top is ResultScreen);
             yield return Until(() => false, 0.5f);
-            Shot("defeat");
+            yield return Shot("defeat");
             yield return Until(() => false, 0.5f);
         }
     }

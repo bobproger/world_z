@@ -430,6 +430,8 @@ namespace UnityEngine
         public static float unscaledTime => Engine.Real;
         public static float realtimeSinceStartup => Engine.Real;
         public static int frameCount => Engine.Frame;
+        /// <summary>Не ноль — игра идёт равными шагами этой длины.</summary>
+        public static float captureDeltaTime { get; set; }
         static float _scale = 1f;
         public static float timeScale { get => _scale; set { if (value < 0f || value > 100f) throw new ArgumentOutOfRangeException(nameof(timeScale)); _scale = value; } }
     }

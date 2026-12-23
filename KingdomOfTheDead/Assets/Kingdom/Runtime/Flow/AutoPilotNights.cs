@@ -1,0 +1,186 @@
+using System.Collections;
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Десять ночей подряд на настоящей сборке, ключ -kotdNights: доходят ли все виды зомби, не застревают ли и не проходят ли
+    /// сквозь стены, наступает ли рассвет, открывается ли победа. Проверяются ночи, а не добыча, поэтому материалы выдаются,
+    /// день пропускается, а время идёт равными шагами так быстро, как успевает машина.
+    /// </summary>
+    public sealed partial class AutoPilot
+    {
+        /// <summary>Наблюдение за одним зомби: сколько он стоял без дела, не прыгал ли и не оказывался ли там, где нельзя.</summary>
+        sealed class Watch
+        {
+            public Vec2 Last, Mark;
+            public float Idle, Longest, Jump, Life;
+            public string Where = "", Broke = "";
+            public bool Struck;
+        }
+
+        readonly Dictionary<int, Watch> _watched = new Dictionary<int, Watch>();
+
+        /// <summary>Очередь построек: что и где ставится вокруг сердца, по дням.</summary>
+        static List<(BuildingType type, Vec2 at, float yaw)> Fortress()
+        {
+            var list = new List<(BuildingType, Vec2, float)> { (BuildingType.Tower, new Vec2(5f, 5f), 0f) };
+            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(i * 3f, 9f), 0f));
+            list.Add((BuildingType.Tower, new Vec2(-5f, -5f), 0f));
+            for (int i = -2; i <= 2; i++) list.Add((i == 0 ? BuildingType.Gate : BuildingType.Palisade, new Vec2(i * 3f, -9f), 180f));
+            list.Add((BuildingType.Tower, new Vec2(-5f, 5f), 0f));
+            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(9f, i * 3f), 90f));
+            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(-9f, i * 3f), 90f));
+            list.Add((BuildingType.Tower, new Vec2(5f, -5f), 0f));
+            return list;
+        }
+
+        IEnumerator TenNights()
+        {
+            yield return Until(() => Game.InMenu, 180f);
+            Game.StartNew(7);
+            yield return Until(() => Game.InGame, 60f);
+            Note("Материалы выданы, дни пропущены: проверяются только ночи");
+
+            var camp = Map.Camps[0].Position;
+            Stand(camp + new Vec2(4f, 0f));
+            Supply();
+            yield return Wait(1f);
+            Check("Сердце поставлено", S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var how) != null, how.Message ?? "");
+            if (S.Heart == null) yield break;
+
+            var plan = Fortress();
+            int next = 0;
+            for (int night = 1; night <= WaveTable.Goal; night++)
+            {
+                Supply();
+                Stand(camp + new Vec2(3.2f, 0f));
+                int built = 0;
+                for (int i = 0; i < 4 && next < plan.Count; i++, next++)
+                    if (S.Build(BuildingDef.Get(plan[next].type), camp + plan[next].at, plan[next].yaw, Map, out _) != null) built++;
+                foreach (var b in S.Buildings) while (b.Health < b.Def.MaxHealth && S.Repair(b, out _)) { }
+                H.Heal(HeroState.MaxHealth);
+                yield return NightOf(night, built);
+                if (S.Status == SessionStatus.Defeat) { Check($"Ночь {night} пережита", false, "сердце разрушено"); yield break; }
+            }
+            yield return WaitUntil(() => Game.Top is ResultScreen, 10f);
+            Check("Победа после десятой ночи", S.Status == SessionStatus.Victory && Game.Top is ResultScreen, S.Status.ToString());
+            yield return Shot("victory");
+        }
+
+        IEnumerator NightOf(int night, int built)
+        {
+            _watched.Clear();
+            int kills = S.Kills, deaths = 0, most = 0, walls = 0;
+            bool alive = true, reloaded = false;
+            string problems = "";
+            float heart = S.Heart.Health, start = Time.time;
+            foreach (var b in S.Buildings) if (b.Def.IsWall) walls++;
+            S.Cycle.SkipTo(1f);
+            yield return WaitUntil(() => S.Cycle.Phase == DayPhase.Night, 5f);
+            int total = S.Wave.Total;
+            float limit = 900f;
+            while (S.Cycle.Phase == DayPhase.Night && S.Status == SessionStatus.Playing && Time.time - start < limit)
+            {
+                Fight();
+                int here = 0;
+                foreach (var e in S.Enemies) if (e.Alive) { here++; Follow(e, ref problems); }
+                if (here > most) { most = here; if (most == Mathf.Min(total, 8)) yield return Shot($"night_{night:00}"); }
+                if (alive && !H.Alive) deaths++;
+                alive = H.Alive;
+                // Сохранение посреди волны: враги обязаны вернуться те же и столько же.
+                if (!reloaded && night % 3 == 0 && here >= 3)
+                {
+                    reloaded = true;
+                    string Crowd() { var t = $"{S.Wave.Spawned}/{S.Wave.Killed}"; foreach (var e in S.Enemies) if (e.Alive) t += $" {e.Id}:{e.Def.Type}:{e.Health:0}"; return t; }
+                    string before = Crowd();
+                    Game.SaveNow();
+                    Game.Continue();
+                    yield return WaitUntil(() => Game.InGame, 60f);
+                    Check($"Ночь {night}: загрузка посреди волны вернула тех же врагов", Crowd() == before, Crowd() == before ? $"живых {here}" : $"было {before}; стало {Crowd()}");
+                    _watched.Clear();
+                }
+                yield return null;
+            }
+            C.Clear();
+            bool over = S.Cycle.Phase != DayPhase.Night;
+            float longest = 0f, jump = 0f, life = 0f;
+            string where = "";
+            foreach (var w in _watched.Values)
+            {
+                if (w.Longest > longest) { longest = w.Longest; where = w.Where; }
+                jump = Mathf.Max(jump, w.Jump);
+                life = Mathf.Max(life, w.Life);
+            }
+            int left = 0;
+            foreach (var b in S.Buildings) if (b.Def.IsWall) left++;
+            Check($"Ночь {night}: пали все", over && S.Kills - kills == total, $"врагов {total}, разом до {most}, {Time.time - start:0} с, построено {built}, стен {walls}→{left}, сердце {heart:0}→{S.Heart?.Health ?? 0f:0}, герой падал {deaths}");
+            Check($"Ночь {night}: никто не застрял", longest < 30f, $"дольше всего без дела {longest:0} с {where}");
+            Check($"Ночь {night}: без телепортов и прохода сквозь стены", jump < 0.6f && problems.Length == 0, $"лишний скачок {jump:0.00} м{problems}");
+            if (!over && S.Status == SessionStatus.Playing)
+                foreach (var e in S.Enemies.ToArray()) if (e.Alive) { Note($"  остался {e.Def.Name} {e.Position}, до сердца {Vec2.Distance(e.Position, S.Heart.Position):0} м, {e.Brain.State}, цель {e.Brain.Target}"); S.StrikeEnemy(e, 1e6f, H.Position); }
+            yield return WaitUntil(() => S.Cycle.Phase == DayPhase.Day || S.Status != SessionStatus.Playing, 60f);
+            if (night < WaveTable.Goal) Check($"Рассвет, день {night + 1}", S.Cycle.Day == night + 1 && S.Cycle.Phase == DayPhase.Day);
+        }
+
+        void Follow(Enemy e, ref string problems)
+        {
+            if (!_watched.TryGetValue(e.Id, out var w)) { _watched[e.Id] = w = new Watch { Last = e.Position, Mark = e.Position }; return; }
+            w.Life += Time.deltaTime;
+            w.Jump = Mathf.Max(w.Jump, Vec2.Distance(e.Position, w.Last) - e.Def.RunPace * 1.6f * Time.deltaTime);
+            w.Last = e.Position;
+            bool busy = e.Brain.State != ZombieState.Approach || Vec2.Distance(e.Position, w.Mark) > 0.5f;
+            if (busy) { w.Mark = e.Position; w.Idle = 0f; }
+            else if ((w.Idle += Time.deltaTime) > w.Longest)
+            {
+                w.Longest = w.Idle;
+                w.Where = $"({e.Def.Name} {e.Position}, до сердца {(S.Heart != null ? Vec2.Distance(e.Position, S.Heart.Position) : 0f):0.0} м, до героя {Vec2.Distance(e.Position, H.Position):0.0} м, цель {e.Brain.Target})";
+            }
+            if (w.Broke.Length > 0) return;
+            foreach (var b in S.Buildings) if (b.BlocksPath && b.Footprint.Grow(-0.2f).Contains(e.Position)) w.Broke = $"; {e.Def.Name} внутри «{b.Def.Name}» {e.Position}";
+            if (Map.WaterDepth(e.Position) > MapData.WadeDepth + 0.15f) w.Broke = $"; {e.Def.Name} на глубине {Map.WaterDepth(e.Position):0.0} м {e.Position}";
+            problems += w.Broke;
+        }
+
+        /// <summary>Бьётся у сердца, как средний игрок: подходит к ближайшему, закрывается щитом от замаха, бережёт силы.</summary>
+        void Fight()
+        {
+            C.AttackHeld = false;
+            C.Block = false;
+            Halt();
+            if (!H.Alive || S.Heart == null) return;
+            Enemy near = null;
+            float best = float.MaxValue, guard = 15f;
+            bool danger = false;
+            foreach (var e in S.Enemies)
+            {
+                if (!e.Alive) continue;
+                float d = Vec2.Distance(e.Position, H.Position);
+                if (d < best && Vec2.Distance(e.Position, S.Heart.Position) < guard) { best = d; near = e; }
+                if (e.Brain.State != ZombieState.Attack || e.Brain.Target != TargetKind.Hero || d > 4f) continue;
+                float left = e.Def.Attacks[e.Brain.AttackIndex].Contact - e.Brain.StateTime;
+                danger |= left > 0f && left < 0.4f;
+            }
+            var post = S.Heart.Position + new Vec2(3.2f, 0f);
+            if (near == null) { if (Vec2.Distance(H.Position, post) > 1.5f) Steer((post - H.Position).Yaw, 1f, false); return; }
+            var to = near.Position - H.Position;
+            Game.World.Camera.Yaw = to.Yaw;
+            if (danger && H.Stamina > 20f) { C.Block = true; return; }
+            if (to.Length > near.Def.Radius + 1.3f) { Steer(to.Yaw, 1f, false); return; }
+            C.AttackHeld = H.Stamina > 12f;
+        }
+
+        void Supply()
+        {
+            foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 80), (ItemId.Iron, 20), (ItemId.Cloth, 8) })
+                if (S.Bag.Count(item) < count) S.Bag.Add(item, count - S.Bag.Count(item));
+        }
+
+        void Stand(Vec2 at) { H.Position = at; H.Elevation = Map.Elevation(at); Game.Play.Hero.Place(); }
+
+        /// <summary>Ждёт условия по игровому времени: в этом режиме оно идёт не так, как настоящее.</summary>
+        static IEnumerator WaitUntil(System.Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += Step) yield return null; }
+    }
+}

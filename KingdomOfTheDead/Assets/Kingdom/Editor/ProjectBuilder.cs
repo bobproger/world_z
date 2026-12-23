@@ -157,6 +157,22 @@ namespace Kotd.EditorTools
         }
 
         /// <summary>
+        /// Проект и APK для эмулятора Android на компьютере: у него процессор x86_64, а обычный APK собран только под
+        /// телефоны. Содержимое то же самое.
+        /// </summary>
+        public static void BuildEmulator()
+        {
+            bool ok = Assemble(out _);
+            if (ok)
+            {
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.X86_64;
+                try { ok = BuildApk(out _); }
+                finally { PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; }
+            }
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>
         /// Проект и сборка для компьютера: автопрогон проходит на настоящем движке без телефона. Платформу задаёт ключ,
         /// например -buildTarget Linux64, а готовую игру запускают с -kotdAutopilot.
         /// </summary>
