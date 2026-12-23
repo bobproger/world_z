@@ -12,6 +12,8 @@ namespace Kotd.Core
         readonly int _w, _h;
         readonly float _step, _x0, _z0;
         readonly bool[] _open;
+        /// <summary>Во сколько раз дороже шаг в клетку. null — все одинаковы.</summary>
+        readonly float[] _toll;
         readonly float[] _cost;
         readonly int[] _from;
         readonly int[] _stamp;
@@ -20,12 +22,14 @@ namespace Kotd.Core
         // Очередь с приоритетом: в .NET Standard 2.1 готовой нет.
         readonly List<(float f, int i)> _heap = new List<(float, int)>();
 
-        public GridNav(Vec2 center, float half, float step, Func<Vec2, bool> walkable)
+        /// <summary>toll — где идти можно, но дорого: 1 — как обычно.</summary>
+        public GridNav(Vec2 center, float half, float step, Func<Vec2, bool> walkable, Func<Vec2, float> toll = null)
         {
             _step = step; _w = _h = (int)(half * 2f / step) + 1;
             _x0 = center.X - half; _z0 = center.Z - half;
             _open = new bool[_w * _h]; _cost = new float[_open.Length]; _from = new int[_open.Length]; _stamp = new int[_open.Length];
             for (int i = 0; i < _open.Length; i++) _open[i] = walkable(At(i));
+            if (toll != null) { _toll = new float[_open.Length]; for (int i = 0; i < _open.Length; i++) if (_open[i]) _toll[i] = toll(At(i)); }
             _area = Areas();
         }
 
@@ -122,7 +126,7 @@ namespace Kotd.Core
                         int j = nz * _w + nx;
                         // Угол двух стен не срезается: по диагонали нужны обе соседние клетки.
                         if (!_open[j] || dx != 0 && dz != 0 && (!_open[z * _w + nx] || !_open[nz * _w + x])) continue;
-                        float c = _cost[i] + (dx != 0 && dz != 0 ? 1.41421356f : 1f) * _step;
+                        float c = _cost[i] + (dx != 0 && dz != 0 ? 1.41421356f : 1f) * _step * (_toll != null ? _toll[j] : 1f);
                         if (_stamp[j] == _search && c >= _cost[j] - 1e-4f) continue;
                         _stamp[j] = _search; _cost[j] = c; _from[j] = i;
                         Push(c + Vec2.Distance(At(j), to), j);

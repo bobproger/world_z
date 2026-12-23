@@ -17,29 +17,47 @@ namespace Kotd.Core
         /// <summary>Прямые отрезки через дверь: из укрытия или в хижину и обратно.</summary>
         readonly List<Vec2> _walk = new List<Vec2>();
         Errand _errand;
-        float _beat, _wait;
+        float _beat, _wait, _look;
         bool _placed, _working, _struck, _done, _dark;
-        string _excuse;
+        string _excuse, _status = "Прячется";
 
         public VillagerBrain(Villager v) { _v = v; }
 
         public Errand Errand => _errand;
-        /// <summary>Сколько точек обхода пройдено: стражник каждый раз идёт к следующей.</summary>
+        /// <summary>Сколько раз выбирал, куда пойти без дела: каждый раз место новое.</summary>
         public int Rounds;
-        public string Status { get; private set; } = "Прячется";
+        /// <summary>Почему сейчас нет дела по его работе. null — есть.</summary>
+        public string Reason { get; internal set; }
+        public string Status
+        {
+            get => Reason != null && _errand != null ? $"{Reason}, а пока {char.ToLowerInvariant(_status[0])}{_status.Substring(1)}" : _status;
+            private set => _status = value;
+        }
+        /// <summary>Что делает руками прямо сейчас. None — идёт или стоит.</summary>
+        public VillagerAct Doing => _working && _errand != null ? _errand.Act : VillagerAct.None;
+        /// <summary>Сколько секунд не сходил с места.</summary>
+        public float Still { get; private set; }
+        Vec2 _mark;
         /// <summary>Идёт по прямой сквозь дверь.</summary>
         public bool InDoorway => _walk.Count > 0;
 
         public bool Refuses(object target) => target != null && _refused.ContainsKey(target);
         /// <summary>Причина, по которой дела нет: её видит игрок в списке жителей.</summary>
         public Errand Excuse(string text) { _excuse = text; return null; }
+        internal string TakeExcuse() { string text = _excuse; _excuse = null; return text; }
+        /// <summary>Берётся за это дело сейчас же: его попросили отойти или позвали поговорить.</summary>
+        internal void Take(Errand errand)
+        {
+            _errand = errand;
+            _beat = _wait = 0f;
+            _placed = _working = _struck = _done = false;
+        }
         /// <summary>Новая работа или новая фаза суток: начатое бросает, груз остаётся в руках.</summary>
         public void Reconsider()
         {
-            _errand = null;
-            _wait = 0f;
+            Take(null);
+            Reason = null;
             _refused.Clear();
-            _placed = _working = _struck = _done = false;
             if (_v.Settled && !_v.Wounded && _v.Inside == null) Status = "Берётся за дело";
         }
 
@@ -86,6 +104,7 @@ namespace Kotd.Core
                 return intent;
             }
             Forgive(dt);
+            if (Vec2.SqrDistance(_mark, _v.Position) > 0.25f) { _mark = _v.Position; Still = 0f; } else Still += dt;
             if (_v.Inside != null && !_v.Inside.IsAlive) { _v.Inside = null; _walk.Clear(); }
 
             if (_walk.Count > 0)
@@ -132,14 +151,22 @@ namespace Kotd.Core
             // Стемнело: мирный бросает начатое сразу, а груз донесёт. Стражник каждый раз и так выбирает заново.
             if (night && !_dark && _v.Job != Job.Guard && !(_errand is Deliver || _errand is TakeShelter)) { _errand = null; _wait = 0f; }
             _dark = night;
+            // Мертвец рядом: мирный бросает всё и бежит.
+            if (_v.Job != Job.Guard && !(_errand is Flee || _errand is TakeShelter) && s.Folk.Threatened(_v)) { _errand = null; _wait = 0f; }
             // Дорога кончилась дальше, чем достаёт рука: для дела это то же, что закрытый проход.
             bool stuck = senses.Arrived && _errand != null && Vec2.Distance(_v.Position, _errand.Spot) > _errand.Near;
             if (_errand != null && !_working && (senses.Blocked || stuck))
             {
                 if (_errand.Target != null) _refused[_errand.Target] = Grudge;
-                _excuse = "Нет прохода: поставь ворота";
+                _excuse = "Туда не пройти";
                 _errand = null;
                 _wait = 0.6f;
+            }
+            // Пока помогал, появилось дело по его работе: железо нашлось, ферму построили.
+            if (Reason != null && !_working && (_look -= dt) <= 0f)
+            {
+                _look = 1.5f;
+                if (s.Folk.Wanted(_v)) { _errand = null; _wait = 0f; }
             }
             if (_errand != null && !_errand.Valid) _errand = null;
             if (_errand == null)
@@ -148,7 +175,7 @@ namespace Kotd.Core
                 _wait -= dt;
                 if (_wait <= 0f)
                 {
-                    _excuse = null;
+                    _excuse = Reason = null;
                     _errand = s.Folk.Choose(_v, night);
                     _beat = 0f;
                     _placed = _struck = _done = false;

@@ -174,7 +174,7 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void ClosedWallExplainsAndGateLetsThrough()
+        public void ClosedWallIsClimbedAndGateSpares()
         {
             var g = Camp();
             g.Ring(g.S.Heart.Position, 9f, true);
@@ -184,12 +184,129 @@ namespace Kotd.Tests
             Assert.That(g.S.Harvest.ChangedCount, Is.GreaterThan(0), "закрытые ворота житель открывает сам: " + v.Status);
             Assert.IsFalse(gate.DoorOpen, "ворота для мертвецов остаются закрытыми");
 
+            // Глухой частокол своих не держит: житель перелезает, рубит и приносит дрова обратно.
             g = Camp();
             g.Ring(g.S.Heart.Position, 9f, false);
             v = Settle(g, 9, Job.Woodcutter);
-            Run(g, 60f);
-            Assert.AreEqual(0, g.S.Harvest.ChangedCount);
-            StringAssert.Contains("ворота", v.Status);
+            Run(g, 300f, () => g.S.Piles.Any(p => Vec2.Distance(p.Position, g.S.Heart.Position) < 5f));
+            Assert.IsTrue(g.Climbed);
+            Assert.That(g.S.Harvest.ChangedCount, Is.GreaterThan(0), v.Status);
+            Assert.IsTrue(g.S.Piles.Any(p => Vec2.Distance(p.Position, g.S.Heart.Position) < 5f), "дрова не принёс: " + v.Status);
+            Assert.That(g.FolkJump, Is.LessThan(0.02f));
+        }
+
+        [Test]
+        public void ClimbCurveStartsAndEndsOnGround([Values(BuildingType.Palisade, BuildingType.Fence)] BuildingType type)
+        {
+            var def = BuildingDef.Get(type);
+            var climb = new Climb(def);
+            float near = 10.2f, far = 9.7f, top = 10f + def.Height, last = 0f, high = 0f, fast = 0f, wasHeight = near;
+            for (float t = 0f; t <= climb.Length + 0.001f; t += 1f / 60f)
+            {
+                climb.At(t, near, far, top, out float across, out float height);
+                Assert.That(across, Is.GreaterThanOrEqualTo(last - 1e-4f), $"{t:0.00} с: пошёл назад");
+                Assert.That(height, Is.GreaterThanOrEqualTo(Math.Min(near, far) - 1e-3f));
+                fast = Math.Max(fast, Math.Abs(height - wasHeight) * 60f);
+                // Над стеной тело не ниже, чем позволяют подобранные ноги.
+                if (across > 0.35f && across < 0.65f) Assert.That(top - height, Is.LessThan(1f), $"{t:0.00} с: сквозь стену");
+                last = across; wasHeight = height; high = Math.Max(high, height);
+            }
+            climb.At(0f, near, far, top, out float a0, out float h0);
+            climb.At(climb.Length, near, far, top, out float a1, out float h1);
+            Assert.AreEqual(0f, a0, 1e-4f); Assert.AreEqual(near, h0, 1e-3f);
+            Assert.AreEqual(1f, a1, 1e-4f); Assert.AreEqual(far, h1, 1e-3f);
+            Assert.That(fast, Is.LessThan(7f), "рывок по высоте");
+            TestContext.WriteLine($"{def.Name}: тело поднимается на {high - near:0.00} м, быстрее всего {fast:0.0} м/с");
+        }
+
+        [Test]
+        public void HelperFindsWorkByNeed()
+        {
+            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            g.S.Bag.Restore(new List<ItemStack>());
+            var v = Settle(g, 7, Job.None);
+            var seen = new HashSet<string>();
+            Run(g, 900f, () => { if (v.Brain.Errand != null) seen.Add(v.Brain.Errand.GetType().Name); return false; });
+            Assert.IsTrue(seen.Contains(nameof(FetchWater)), "воду не носил: " + string.Join(", ", seen));
+            Assert.IsTrue(seen.Contains(nameof(ChopTree)), "дрова не рубил: " + string.Join(", ", seen));
+            Assert.That(Stored(g, ItemId.Water), Is.GreaterThanOrEqualTo(4));
+            Assert.That(Stored(g, ItemId.Wood), Is.GreaterThanOrEqualTo(12));
+            TestContext.WriteLine($"Помощник за 900 с: воды {Stored(g, ItemId.Water)}, дров {Stored(g, ItemId.Wood)}, дела: {string.Join(", ", seen)}");
+        }
+
+        [Test]
+        public void HelperRaisesPlansFromYardPile()
+        {
+            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            g.S.Bag.Restore(new List<ItemStack>());
+            Settle(g, 7, Job.None);
+            var plan = g.S.Mark(BuildingDef.Get(BuildingType.Palisade), g.S.Heart.Position + new Vec2(0, 9), 0f, g.Map, out var r);
+            Assert.IsNotNull(plan, r.Message);
+            float time = Run(g, 600f, () => g.S.Folk.Plans.Count == 0);
+            Assert.AreEqual(0, g.S.Folk.Plans.Count, $"сам не нарубил и не построил за {time:0} с: {g.S.Folk.Get(7).Status}");
+            TestContext.WriteLine($"Помощник сам добыл дерево и поставил частокол за {time:0} с");
+        }
+
+        [Test]
+        public void IdlePeopleNeverStandStill()
+        {
+            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            g.Ring(g.S.Heart.Position, 9f, false);
+            Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(-4f, 2f), 180f);
+            // Запасов вдоволь: работы нет ни у кого.
+            foreach (var i in new[] { ItemId.Water, ItemId.Food, ItemId.Wood }) g.S.Bag.Add(i, 60);
+            var all = new[] { Settle(g, 1, Job.None), Settle(g, 2, Job.None), Settle(g, 7, Job.Builder), Settle(g, 9, Job.None) };
+            var kinds = new HashSet<string>();
+            var since = all.ToDictionary(v => v, v => (v.Position, 0f));
+            float worst = 0f; string who = "";
+            Run(g, 600f, () =>
+            {
+                foreach (var v in all)
+                {
+                    if (v.Brain.Errand != null) kinds.Add(v.Brain.Errand.GetType().Name);
+                    var (at, t) = since[v];
+                    // Сидит, греется и беседует он на месте, но не вечно.
+                    if (Vec2.Distance(at, v.Position) > 0.5f) since[v] = (v.Position, 0f);
+                    else { since[v] = (at, t += Dt); if (t > worst) { worst = t; who = v.Name + ": " + v.Status; } }
+                    Assert.That(Vec2.Distance(v.Position, g.S.Heart.Position), Is.LessThan(8.9f), "без дела за стену не лезет");
+                }
+                return false;
+            });
+            TestContext.WriteLine($"Дольше всего на одном месте {worst:0} с ({who}); занятия: {string.Join(", ", kinds)}");
+            Assert.That(worst, Is.LessThan(45f), who);
+            CollectionAssert.IsSupersetOf(kinds, new[] { nameof(Rest), nameof(Chat), nameof(Stroll) });
+        }
+
+        [Test]
+        public void CivilianRunsFromZombie()
+        {
+            var g = Camp();
+            g.S.Hero.Position = g.S.Heart.Position + new Vec2(40f, 0f);
+            var v = Settle(g, 3, Job.None);
+            Game.ToNight(g.S);
+            Run(g, 90f, () => g.S.Enemies.Any(e => e.Alive && Vec2.Distance(e.Position, v.Position) < Settlement.Danger));
+            Assert.That(g.S.Enemies.Count, Is.GreaterThan(0));
+            bool ran = false;
+            float health = v.Health;
+            Run(g, 20f, () => { ran |= v.Brain.Errand is Flee; return false; });
+            Assert.IsTrue(ran, v.Status);
+            Assert.That(v.Health, Is.GreaterThan(health * 0.4f), "увернулся от большей части ударов");
+        }
+
+        [Test]
+        public void VillagerStepsAsideForBuilding()
+        {
+            var g = Camp();
+            var v = Settle(g, 3, Job.None);
+            Run(g, 1f);
+            v.Position = g.S.Heart.Position + new Vec2(8f, 0f);
+            var def = BuildingDef.Get(BuildingType.Workbench);
+            foreach (var p in def.Cost.Parts) g.S.Bag.Add(p.Item, p.Count);
+            Assert.IsNull(g.S.Build(def, v.Position, 0f, g.Map, out var r));
+            Assert.AreEqual(PlacementError.Creature, r.Error, r.Message);
+            var at = v.Position;
+            Run(g, 4f, () => g.S.Build(def, at, 0f, g.Map, out r) != null);
+            Assert.IsNotNull(g.S.Buildings.Find(b => b.Def.Type == BuildingType.Workbench), r.Message);
         }
 
         [Test]
@@ -197,7 +314,7 @@ namespace Kotd.Tests
         {
             var g = Camp();
             var hut = BuildingDef.Get(BuildingType.Hut);
-            Assert.IsNull(g.S.Mark(hut, g.S.Heart.Position + new Vec2(12, 0), 0f, g.Map, out _), "без строителя планов нет");
+            Assert.IsNull(g.S.Mark(hut, g.S.Heart.Position + new Vec2(12, 0), 0f, g.Map, out _), "некому строить — планов нет");
             var v = Settle(g, 10, Job.Builder);
             var plan = g.S.Mark(hut, g.S.Heart.Position + new Vec2(12, 0), 0f, g.Map, out var result);
             Assert.IsNotNull(plan, result.Message);

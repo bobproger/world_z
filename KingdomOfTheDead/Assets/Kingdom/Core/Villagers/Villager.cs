@@ -1,7 +1,7 @@
 namespace Kotd.Core
 {
     /// <summary>Что житель делает руками прямо сейчас: по этому слой Unity выбирает клип и предмет в руке.</summary>
-    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down }
+    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down, Sit, Warm, Talk }
 
     /// <summary>Что тело сообщает мозгу. Дорогу ищет навигация движка, решения принимает мозг.</summary>
     public struct VillagerSenses
@@ -48,6 +48,9 @@ namespace Kotd.Core
         public bool Hungry;
         /// <summary>Хижина, в которой он ночует: внутри его не достать.</summary>
         public Building Inside;
+        /// <summary>Лезет через стену и спрыгнет здесь. Сохраняется это место, а не то, где он висит.</summary>
+        public Vec2? Landing;
+        public Vec2 Foothold => Landing ?? Position;
 
         public Villager(VillagerDef def)
         {
@@ -68,6 +71,8 @@ namespace Kotd.Core
         public bool Exposed => Stage != VillagerStage.Hidden && !Wounded && Inside == null;
         /// <summary>Одной строкой: чем занят. Показывается в списке жителей.</summary>
         public string Status => Brain.Status;
+        /// <summary>Свободен: ничем полезным не занят и не идёт.</summary>
+        public bool Free => Settled && Exposed && Brain.Errand != null && Brain.Errand.Idle;
     }
 
     /// <summary>План постройки: место занято, но самой постройки ещё нет. Материалы тратятся, когда строитель берётся за работу.</summary>

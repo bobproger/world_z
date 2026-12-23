@@ -395,7 +395,21 @@ namespace Kotd.Core
         {
             var list = new List<Inventory> { Bag };
             foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) list.Add(b.Storage);
-            return new ResourcePool(list);
+            return new ResourcePool(list, Loose, TakeLoose);
+        }
+
+        /// <summary>Кучи у самого сердца — общий запас, хотя сундука ещё нет: жители складывают туда дрова и воду.</summary>
+        public const float YardRadius = 6f;
+        bool InYard(Pile p) => Heart != null && Vec2.Distance(p.Position, Heart.Position) < YardRadius;
+        internal int Loose(ItemId item)
+        {
+            int n = 0;
+            foreach (var p in Piles) if (InYard(p)) foreach (var i in p.Items) if (i.Item == item) n += i.Count;
+            return n;
+        }
+        internal void TakeLoose(ItemId item, int count)
+        {
+            for (int i = Piles.Count - 1; i >= 0 && count > 0; i--) if (InYard(Piles[i])) count -= TakeFromPile(Piles[i], item, count);
         }
 
         public bool HasNear(BuildingType type, float distance)
@@ -460,7 +474,7 @@ namespace Kotd.Core
         internal bool FinishPlan(Plan plan)
         {
             var site = plan.Site;
-            if (Occupied(site.Def, site.Position, site.Yaw)) return false;
+            if (Occupied(site.Def, site.Position, site.Yaw)) { Folk.MakeWay(site.Footprint); return false; }
             Folk.RemovePlan(plan);
             Add(site);
             Built(site);
@@ -473,6 +487,7 @@ namespace Kotd.Core
         public Building Build(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
         {
             result = Status == SessionStatus.Defeat ? new PlacementResult(PlacementError.Locked, 0f) : CheckPlacement(def, position, yaw, world);
+            if (result.Error == PlacementError.Creature) Folk.MakeWay(new Obb(position, def.Width, def.Depth, yaw));
             if (!result.Ok || !Resources().Spend(def.Cost)) return null;
             var b = new Building(_nextBuilding++, def, position, result.Elevation, yaw);
             Add(b);
@@ -737,7 +752,7 @@ namespace Kotd.Core
                 foreach (var b in Buildings) if (b.Def.IsWall) walls++;
                 if (walls == 0) return "Огороди сердце частоколом";
                 if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай железный топор на верстаке" : "Построй верстак";
-                if (Folk.Workers(Job.None) > 0) return "Дай жителям работу: осмотри сердце";
+                if (Folk.Workers(Job.None) > 0 && Folk.Workers(Job.None) == Folk.Settled) return "Назначь работы жителям: осмотри сердце";
                 if (Folk.Count < Folk.Beds && Folk.HiddenCount > 0) return $"Найди выживших в домах Старого Брода: {Folk.Count} из {Folk.Beds}";
                 if (!Steed.Owned) return "В Старом Броде за кузницей ждёт конь";
                 if (Steed.Stable == null) return "Построй конюшню: конь придёт на зов отовсюду";

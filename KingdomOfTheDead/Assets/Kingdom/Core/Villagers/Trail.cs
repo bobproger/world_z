@@ -17,6 +17,7 @@ namespace Kotd.Core
         readonly MapData _map;
         readonly IReadOnlyList<Building> _buildings;
         readonly float _radius;
+        readonly bool _climbs;
         readonly List<Obstacle> _obstacles = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
         Task<List<Vec2>> _planning;
@@ -25,8 +26,8 @@ namespace Kotd.Core
         bool _last;
         Vec2 _goal;
 
-        /// <summary>radius — ширина того, кто идёт: коню между стволами нужно больше места, чем человеку.</summary>
-        public Trail(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius) { _map = map; _buildings = buildings; _radius = radius; }
+        /// <summary>radius — ширина того, кто идёт: коню между стволами нужно больше места, чем человеку. climbs — умеет ли перелезать через стены.</summary>
+        public Trail(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius, bool climbs = true) { _map = map; _buildings = buildings; _radius = radius; _climbs = climbs; }
 
         /// <summary>Дороги нет: ни моста, ни брода, ни прохода.</summary>
         public bool Failed { get; private set; }
@@ -119,7 +120,7 @@ namespace Kotd.Core
             float half = Vec2.Distance(at, target) * 0.5f + 7f;
             var center = (at + target) * 0.5f;
             Collect(center, half * 1.42f);
-            var nav = new GridNav(center, half, FineStep, Clear);
+            var nav = new GridNav(center, half, FineStep, Clear, _climbs ? Toll : (Func<Vec2, float>)null);
             _near = nav.Find(at, target, out bool complete, last ? 0.4f : 0.8f);
             _nearNext = _near.Count > 1 ? 1 : 0;
             // Последний отрезок: подошёл к цели вплотную или настолько, насколько пускают берег и стволы.
@@ -153,9 +154,17 @@ namespace Kotd.Core
         {
             if (!Passable(_map, p)) return false;
             foreach (var o in _obstacles) if (Vec2.SqrDistance(o.Position, p) < (o.Radius + _radius) * (o.Radius + _radius)) return false;
-            // Ворота житель открывает сам, остальное обходит.
-            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Distance(p) < _radius + 0.05f) return false;
+            // Ворота житель открывает сам, через стену перелезает, остальное обходит.
+            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && !(_climbs && Climb.Over(b.Def)) && b.Footprint.Distance(p) < _radius + 0.05f) return false;
             return true;
+        }
+
+        float Toll(Vec2 p) => Toll(_buildings, p, _radius);
+        /// <summary>Во сколько раз дороже обычного идти через эту точку: стена стоит Climb.Toll метров на всю свою толщину.</summary>
+        public static float Toll(IReadOnlyList<Building> buildings, Vec2 p, float radius)
+        {
+            foreach (var b in buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(p) < radius) return 1f + Climb.Toll / (b.Def.Depth + radius * 2f);
+            return 1f;
         }
     }
 
@@ -176,7 +185,7 @@ namespace Kotd.Core
         /// <summary>По тропе дальше не пройти: она кончилась у цели.</summary>
         public bool Arrived => ByTrail && Trail.Arrived;
 
-        public Journey(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius) { Trail = new Trail(map, buildings, radius); }
+        public Journey(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius, bool climbs = true) { Trail = new Trail(map, buildings, radius, climbs); }
 
         /// <summary>false — дороги нет или она ещё считается (тогда Trail.Failed = false).</summary>
         public bool Choose(Vec2 self, Vec2 goal, Vec2 center)

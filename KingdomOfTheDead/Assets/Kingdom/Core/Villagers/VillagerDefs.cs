@@ -22,7 +22,7 @@ namespace Kotd.Core
                 case Job.Farmer: return "Фермер";
                 case Job.WaterCarrier: return "Водонос";
                 case Job.Guard: return "Стражник";
-                default: return "Без работы";
+                default: return "Помощник";
             }
         }
 
@@ -35,7 +35,7 @@ namespace Kotd.Core
                 case Job.Farmer: return "Растит еду на ферме, с водой вдвое больше";
                 case Job.WaterCarrier: return "Носит воду с ручья: чем он дальше, тем её меньше";
                 case Job.Guard: return "Ночью бьётся с мертвецами у сердца";
-                default: return "Отдыхает у сердца";
+                default: return "Сам видит, чего не хватает: строит, чинит, носит воду, еду и дрова";
             }
         }
     }

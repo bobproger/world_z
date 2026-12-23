@@ -28,6 +28,8 @@ namespace Kotd.Core
         /// <summary>Длина одного движения, с.</summary>
         public virtual float Beat => 1.5f;
         public virtual bool Run => false;
+        /// <summary>Досуг: ради дела его бросают сразу.</summary>
+        public virtual bool Idle => false;
         /// <summary>Середина движения: топор дошёл до ствола, ведро — до воды. true — поручение выполнено.</summary>
         public abstract bool Strike();
         public abstract string Going { get; }
@@ -79,7 +81,7 @@ namespace Kotd.Core
         }
     }
 
-    /// <summary>Поднять с земли столько, сколько унесут руки.</summary>
+    /// <summary>Поднять с земли столько, сколько унесут руки. Чужое поднимает только с пустыми руками.</summary>
     public sealed class TakePile : Errand
     {
         readonly Pile _pile;
@@ -94,8 +96,8 @@ namespace Kotd.Core
         public override float Near => 0.9f;
         public override VillagerAct Act => VillagerAct.Take;
         public override float Beat => 1.4f;
-        public override string Going => "Идёт за дровами";
-        public override string Doing => "Собирает дрова";
+        public override string Going => _item == ItemId.Wood ? "Идёт за дровами" : "Идёт за вещами";
+        public override string Doing => _item == ItemId.Wood ? "Собирает дрова" : "Собирает вещи";
 
         public override bool Strike()
         {
@@ -248,14 +250,16 @@ namespace Kotd.Core
         }
     }
 
-    /// <summary>Постоять, оглядеться и пойти дальше: отдых без работы и дневной обход стражника.</summary>
+    /// <summary>Постоять, оглядеться и пойти дальше: прогулка без дела и обход стражника.</summary>
     public sealed class Stroll : Errand
     {
         readonly Vec2 _spot;
         readonly int _looks;
         readonly string _text;
         int _look;
-        public Stroll(GameSession s, Villager v, Vec2 spot, int looks, string text) : base(s, v) { _spot = spot; _looks = looks; _text = text; }
+        public Stroll(GameSession s, Villager v, Vec2 spot, int looks, string text, bool idle = false) : base(s, v) { _spot = spot; _looks = looks; _text = text; Idle = idle; }
+
+        public override bool Idle { get; }
 
         public override Vec2 Spot => _spot;
         public override float Close => 0.4f;

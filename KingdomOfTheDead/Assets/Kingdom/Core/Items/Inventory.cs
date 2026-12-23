@@ -109,13 +109,16 @@ namespace Kotd.Core
     public sealed class ResourcePool
     {
         readonly List<Inventory> _sources = new List<Inventory>();
-        public ResourcePool(IEnumerable<Inventory> sources) { _sources.AddRange(sources); }
+        /// <summary>Сложенное на земле: сколько там предметов и как их забрать.</summary>
+        readonly Func<ItemId, int> _loose;
+        readonly Action<ItemId, int> _take;
+        public ResourcePool(IEnumerable<Inventory> sources, Func<ItemId, int> loose = null, Action<ItemId, int> take = null) { _sources.AddRange(sources); _loose = loose; _take = take; }
 
         public int Count(ItemId item)
         {
             int n = 0;
             foreach (var s in _sources) n += s.Count(item);
-            return n;
+            return n + (_loose?.Invoke(item) ?? 0);
         }
 
         public bool Has(Cost cost)
@@ -130,13 +133,15 @@ namespace Kotd.Core
             if (!Has(cost)) return false;
             foreach (var p in cost.Parts)
             {
-                int left = p.Count;
+                // Сначала то, что лежит на земле: сумка героя остаётся полной дольше.
+                int left = p.Count, loose = Math.Min(left, _loose?.Invoke(p.Item) ?? 0);
+                if (loose > 0) { _take(p.Item, loose); left -= loose; }
                 foreach (var s in _sources)
                 {
+                    if (left == 0) break;
                     int take = Math.Min(left, s.Count(p.Item));
                     if (take > 0) s.Remove(p.Item, take);
                     left -= take;
-                    if (left == 0) break;
                 }
             }
             return true;

@@ -17,8 +17,8 @@ namespace Kotd.Tests
         public HeroBot Bot;
         readonly Dictionary<int, Walk> _walks = new Dictionary<int, Walk>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
-        /// <summary>Зомби ворота не проходят, жители проходят: сетки разные, как области NavMesh в игре.</summary>
-        GridNav _nav, _folk;
+        /// <summary>Зомби ворота не проходят, конь проходит, а житель ещё и перелезает через стены: сетки разные, как области NavMesh в игре.</summary>
+        GridNav _nav, _folk, _horse;
         int _navVersion = -1, _navFelled;
         Vec2 _navCenter;
 
@@ -52,13 +52,10 @@ namespace Kotd.Tests
             return built;
         }
 
-        /// <summary>Своя сетка нужна, пока по поселению ходят жители или конь.</summary>
-        bool People => S.Folk.Count > 0 || S.Steed.Owned;
-
         void Navigate()
         {
             var center = S.Heart != null ? S.Heart.Position : S.Hero.Position;
-            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f && (_folk != null || !People) && _navFelled == S.Harvest.ChangedCount) return;
+            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f && (_folk != null || S.Folk.Count == 0) && (_horse != null || !S.Steed.Owned) && _navFelled == S.Harvest.ChangedCount) return;
             _navVersion = S.BuildingsVersion;
             _navCenter = center;
             _trees.Clear();
@@ -73,19 +70,20 @@ namespace Kotd.Tests
                     for (float dz = -r; dz <= r; dz += step * 0.5f)
                         if (dx * dx + dz * dz <= r * r) trunks.Add(Key(t.Position + new Vec2(dx, dz)));
             }
-            GridNav Grid(bool gates)
+            GridNav Grid(bool gates, bool climbs)
             {
                 var walls = new List<Obb>();
-                foreach (var b in S.Buildings) if (b.BlocksPath && (!gates || b.Def.Type != BuildingType.Gate)) walls.Add(b.Footprint.Grow(0.35f));
+                foreach (var b in S.Buildings) if (b.BlocksPath && (!gates || b.Def.Type != BuildingType.Gate) && !(climbs && Climb.Over(b.Def))) walls.Add(b.Footprint.Grow(0.35f));
                 return new GridNav(center, 74, step, p =>
                 {
                     if (!PlanningGrid.InBounds(p) || trunks.Contains(Key(p)) || Map.Grid.IsWater(p) && Map.WaterDepth(p) > MapData.WadeDepth) return false;
                     foreach (var w in walls) if (w.Contains(p)) return false;
                     return true;
-                });
+                }, climbs ? p => Trail.Toll(S.Buildings, p, 0.35f) : (Func<Vec2, float>)null);
             }
-            _nav = Grid(false);
-            _folk = People ? Grid(true) : null;
+            _nav = Grid(false, false);
+            _folk = S.Folk.Count > 0 ? Grid(true, true) : null;
+            _horse = S.Steed.Owned ? Grid(true, false) : null;
             _navFelled = S.Harvest.ChangedCount;
             foreach (var w in _walks.Values) w.Age = 99;
         }
@@ -154,10 +152,12 @@ namespace Kotd.Tests
         Trip _steed;
         /// <summary>Наибольшая глубина, где побывал хоть один житель или конь, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
         public float FolkDeepest, FolkJump;
+        /// <summary>Хоть один житель перелез через стену.</summary>
+        public bool Climbed;
         static readonly Vec2 Nowhere = new Vec2(-9999, 0);
 
         /// <summary>То же, что делает в игре Walker: у сердца — по навигации поселения, дальше — по тропе.</summary>
-        Vec2 Travel(Trip t, Vec2 at, Vec2 goal, float near, float slack, float step, float dt)
+        Vec2 Travel(Trip t, bool horse, Vec2 at, Vec2 goal, float near, float slack, float step, float dt)
         {
             t.Blocked = t.Arrived = false;
             if (!t.Way.Choose(at, goal, S.Heart != null ? S.Heart.Position : Nowhere)) { t.Blocked = t.Way.Trail.Failed; return at; }
@@ -169,16 +169,19 @@ namespace Kotd.Tests
                 return at;
             }
             Navigate();
+            var net = horse ? _horse : _folk;
+            // Перелезть через стену дольше, чем пройти то же место шагом.
+            if (!horse) foreach (var b in S.Buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(at) < 0.4f) { step = Math.Min(step, 2f * Climb.Gap(b.Def) / new Climb(b.Def).Length * dt); Climbed = true; break; }
             bool last = Vec2.Distance(t.Way.Target, goal) < 0.1f;
             t.Age += dt;
-            if (t.On != _folk || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
+            if (t.On != net || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
             {
                 // Сначала вплотную, как в игре, а если не пускают — на допустимое расстояние.
                 float close = last ? Math.Max(0.55f, near) : 1.5f;
-                t.On = _folk; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
-                if (last && !_folk.Connected(at, t.Goal, close)) close = Math.Max(close, slack);
-                if (!_folk.Connected(at, t.Goal, close)) { t.Blocked = true; t.Path.Clear(); return at; }
-                t.Path = _folk.Find(at, t.Goal, out _, close);
+                t.On = net; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
+                if (last && !net.Connected(at, t.Goal, close)) close = Math.Max(close, slack);
+                if (!net.Connected(at, t.Goal, close)) { t.Blocked = true; t.Path.Clear(); return at; }
+                t.Path = net.Find(at, t.Goal, out _, close);
             }
             while (step > 0 && t.Next < t.Path.Count)
             {
@@ -212,7 +215,7 @@ namespace Kotd.Tests
             else
             {
                 if (S.Heart == null) return;
-                v.Position = Travel(t, v.Position, intent.Destination, intent.Near, intent.Slack, step, dt);
+                v.Position = Travel(t, false, v.Position, intent.Destination, intent.Near, intent.Slack, step, dt);
                 v.Elevation = Map.Grid.Elevation(v.Position);
                 FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(v.Position));
             }
@@ -225,7 +228,7 @@ namespace Kotd.Tests
         {
             var h = S.Steed;
             if (h.Ridden) return;
-            _steed ??= new Trip { Way = new Journey(Map, S.Buildings, Steed.Radius) };
+            _steed ??= new Trip { Way = new Journey(Map, S.Buildings, Steed.Radius, false) };
             var t = _steed;
             var intent = h.Tick(dt, t.Blocked, t.Arrived);
             t.Blocked = t.Arrived = false;
@@ -236,7 +239,7 @@ namespace Kotd.Tests
             if (intent.Straight) { h.Carry(Straight(before, intent.Destination, step), Map.Grid.Elevation(before)); t.Goal = Nowhere; }
             else
             {
-                var at = Travel(t, before, intent.Destination, 0.1f, intent.Slack, step, dt);
+                var at = Travel(t, true, before, intent.Destination, 0.1f, intent.Slack, step, dt);
                 h.Carry(at, Map.Grid.Elevation(at));
                 FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(at));
             }

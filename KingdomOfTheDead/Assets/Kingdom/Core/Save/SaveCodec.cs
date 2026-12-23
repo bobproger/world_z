@@ -42,7 +42,7 @@ namespace Kotd.Core
                 if (v.Stage != VillagerStage.Hidden)
                     folk.Add(new Map
                     {
-                        ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Position.X, ["z"] = v.Position.Z, ["y"] = v.Elevation, ["yaw"] = v.Yaw,
+                        ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Foothold.X, ["z"] = v.Foothold.Z, ["y"] = v.Landing != null ? s.Grid.Elevation(v.Foothold) : v.Elevation, ["yaw"] = v.Yaw,
                         ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["hut"] = v.Inside?.Id ?? 0
                     });
             var plans = new List<object>();

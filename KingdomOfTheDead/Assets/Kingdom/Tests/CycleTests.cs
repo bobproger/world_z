@@ -185,7 +185,7 @@ namespace Kotd.Tests
             var map = TestMap.Shared;
             var s = Game.New();
             var heart = Game.Heart(s, map);
-            s.Bag.Add(ItemId.Wood, 6); s.Bag.Add(ItemId.Iron, 1);
+            foreach (var p in BuildingDef.Get(BuildingType.Chest).Cost.Parts) s.Bag.Add(p.Item, p.Count);
             Building chest = null;
             for (int a = 0; a < 360 && chest == null; a += 15) chest = s.Build(BuildingDef.Get(BuildingType.Chest), heart.Position + Vec2.FromYaw(a) * 3, a, map, out _);
             chest.Storage.Add(ItemId.Crystal, 3);

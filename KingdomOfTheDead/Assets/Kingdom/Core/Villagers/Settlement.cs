@@ -22,6 +22,12 @@ namespace Kotd.Core
         public const float ArriveDistance = 12f;
         public const float TreeRadius = 55f, WaterRadius = 260f, PileRadius = 60f;
         public const int HeartBeds = 2, HutBeds = 3, WoodLoad = 6, MaxPlans = 24;
+        /// <summary>Мертвец ближе этого — мирный бросает всё и бежит.</summary>
+        public const float Danger = 6f;
+        /// <summary>Столько дров поселение держит про запас. Еды и воды — на два дня вперёд.</summary>
+        const int WoodStock = 30;
+        /// <summary>Отдыхая, дольше стольких секунд на одном месте не задерживается.</summary>
+        const float Linger = 20f;
 
         readonly GameSession _s;
         public readonly List<Villager> People = new List<Villager>();
@@ -77,6 +83,7 @@ namespace Kotd.Core
             return best;
         }
 
+        public int Settled { get { int n = 0; foreach (var v in People) if (v.Settled) n++; return n; } }
         public int Workers(Job job) { int n = 0; foreach (var v in People) if (v.Settled && v.Job == job) n++; return n; }
 
         /// <summary>Позвать выжившего из укрытия. Сам идёт к сердцу пешком, поэтому дорога для него настоящая.</summary>
@@ -99,7 +106,7 @@ namespace Kotd.Core
         {
             v.Stage = VillagerStage.Settled;
             v.Brain.Reconsider();
-            _s.Say(v.Def.Woman ? $"{v.Name} пришла. Дай ей работу у сердца" : $"{v.Name} пришёл. Дай ему работу у сердца");
+            _s.Say(v.Def.Woman ? $"{v.Name} пришла и возьмётся за дело сама" : $"{v.Name} пришёл и возьмётся за дело сам");
             Arrived?.Invoke(v);
         }
 
@@ -168,18 +175,178 @@ namespace Kotd.Core
         {
             if (_s.Heart == null) return v.Brain.Excuse("Ждёт: сердца больше нет");
             if (v.Job == Job.Guard) return Guard(v, night);
+            if (Threatened(v)) return Escape(v);
             if (night) return Hide(v);
             if (v.Hungry && Consume(ItemId.Food)) v.Hungry = !Consume(ItemId.Water);
             // Груз от прежней работы сначала относит.
-            if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v);
+            if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v) ?? Walk(v);
+            var own = Own(v);
+            if (own != null) return own;
+            // Своего дела сейчас нет. Причину видит игрок, а человек пока помогает там, где нужнее.
+            if (v.Job != Job.None) v.Brain.Reason = v.Brain.TakeExcuse();
+            return Help(v) ?? Relax(v);
+        }
+
+        /// <summary>Дело по его работе. null — сейчас нет, причина записана.</summary>
+        Errand Own(Villager v)
+        {
             switch (v.Job)
             {
                 case Job.Woodcutter: return Woodcutter(v);
                 case Job.Builder: return Builder(v);
                 case Job.Farmer: return Farmer(v);
                 case Job.WaterCarrier: return v.Carried.IsEmpty ? Water(v) : Bring(v);
-                default: return new Stroll(_s, v, Post(v, 4.6f), 4, "Ждёт работы");
+                default: return null;
             }
+        }
+
+        /// <summary>Появилось ли у того, кто пока помогает другим, дело по его собственной работе.</summary>
+        internal bool Wanted(Villager v) => v.Carried.IsEmpty && Own(v) != null;
+
+        // ---------------------------------------------------------------- помощь и досуг
+
+        /// <summary>Что поселению нужнее всего прямо сейчас: намеченное и сломанное, потом запасы, потом вещи на земле. null — всё есть.</summary>
+        Errand Help(Villager v)
+        {
+            if (!v.Carried.IsEmpty) return Bring(v);
+            Errand found = v.Job != Job.Builder ? Builder(v) : null;
+            int people = Settled;
+            var need = new[] { (share: Share(v, ItemId.Water, people * 2 + 2), item: ItemId.Water), (share: Share(v, ItemId.Food, people * 2 + 2), item: ItemId.Food), (share: Share(v, ItemId.Wood, WoodStock), item: ItemId.Wood) };
+            Array.Sort(need, (a, b) => a.share.CompareTo(b.share));
+            foreach (var n in need)
+            {
+                if (found != null || n.share >= 1f) break;
+                found = n.item == ItemId.Water ? Water(v) : n.item == ItemId.Food ? Farmer(v) : Woodcutter(v);
+            }
+            found ??= Tidy(v);
+            v.Brain.TakeExcuse();
+            return found;
+        }
+
+        /// <summary>Какая доля нужного запаса уже есть, вместе с тем, что сейчас несут и добывают другие.</summary>
+        float Share(Villager v, ItemId item, int need)
+        {
+            int have = _s.Resources().Count(item);
+            foreach (var o in People)
+            {
+                if (o == v || !o.Settled) continue;
+                if (o.Carried.Item == item) have += o.Carried.Count;
+                else if (item == ItemId.Water && o.Brain.Errand is FetchWater) have += FetchWater.Load;
+                else if (item == ItemId.Food && o.Brain.Errand is TendFarm) have += TendFarm.Load;
+                else if (item == ItemId.Wood && (o.Brain.Errand is ChopTree || o.Brain.Errand is TakePile)) have += WoodLoad;
+            }
+            return have / (float)need;
+        }
+
+        /// <summary>Отнести домой то, что лежит вокруг поселения.</summary>
+        Errand Tidy(Villager v)
+        {
+            Pile best = null;
+            float nearest = float.MaxValue;
+            foreach (var p in _s.Piles)
+            {
+                float home = Vec2.Distance(p.Position, _s.Heart.Position), d = Vec2.Distance(p.Position, v.Position);
+                if (home < GameSession.YardRadius || home > PileRadius || d >= nearest || v.Brain.Refuses(p) || Taken(p, v)) continue;
+                nearest = d;
+                best = p;
+            }
+            return best != null ? new TakePile(_s, v, best, best.Items[0].Item, WoodLoad) : null;
+        }
+
+        /// <summary>Дел нет: посидеть у сердца, погреться, поговорить, пройтись. Каждый раз другое и в другом месте.</summary>
+        Errand Relax(Villager v)
+        {
+            var rng = Rng.For(_s.Seed, "relax", v.Def.Id * 4096 + v.Brain.Rounds);
+            float roll = rng.NextFloat();
+            // Уже отдохнул здесь: пора пройтись, иначе посиделки подряд выглядят как столб.
+            if (v.Brain.Still > Linger) return Walk(v);
+            if (roll < 0.45f)
+            {
+                Villager with = null;
+                float near = 16f;
+                foreach (var o in People)
+                {
+                    float d = Vec2.Distance(o.Position, v.Position);
+                    if (o == v || !o.Free || o.Brain.Still > Linger || o.Brain.Errand is Chat || d >= near || Walled(o.Position, v.Position)) continue;
+                    near = d;
+                    with = o;
+                }
+                if (with != null)
+                {
+                    v.Brain.Rounds++;
+                    with.Brain.Take(new Chat(_s, with, v, false));
+                    return new Chat(_s, v, with, true);
+                }
+            }
+            if (roll > 0.8f) return Walk(v);
+            v.Brain.Rounds++;
+            bool sit = roll < 0.55f;
+            return new Rest(_s, v, Within(sit ? 3.3f : 2.7f, rng.Range(0f, 360f)), sit, rng.RangeInclusive(3, 6));
+        }
+
+        /// <summary>Пройтись по поселению, не вылезая за стену.</summary>
+        Errand Walk(Villager v)
+        {
+            var rng = Rng.For(_s.Seed, "walk", v.Def.Id * 4096 + v.Brain.Rounds++);
+            Vec2 spot = v.Position;
+            for (int i = 0; i < 6 && Vec2.SqrDistance(spot, v.Position) < 9f; i++) spot = Within(rng.Range(4f, 13f), rng.Range(0f, 360f));
+            return new Stroll(_s, v, spot, rng.RangeInclusive(2, 4), "Прогуливается", true);
+        }
+
+        /// <summary>Есть ли мертвец так близко, что пора бежать.</summary>
+        internal bool Threatened(Villager v)
+        {
+            foreach (var e in _s.Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, v.Position) < Danger * Danger) return true;
+            return false;
+        }
+
+        /// <summary>В хижину, если мертвец не ближе к двери, чем он сам, иначе туда у сердца, где мертвецы дальше всего.</summary>
+        Errand Escape(Villager v)
+        {
+            var hut = Shelter(v);
+            if (hut != null && Peril(hut.Door) > Vec2.Distance(v.Position, hut.Door)) return new TakeShelter(_s, v, hut);
+            Vec2 best = v.Position;
+            float most = float.MinValue;
+            for (int i = 0; i < 16; i++)
+            {
+                var p = Within(i % 2 == 0 ? 3.2f : 8f, i * 22.5f + v.Def.Id * 7f);
+                float score = MathF.Min(18f, Peril(p)) - Vec2.Distance(v.Position, p) * 0.35f;
+                if (score > most) { most = score; best = p; }
+            }
+            return new Flee(_s, v, best);
+        }
+
+        /// <summary>Сколько метров отсюда до ближайшего мертвеца.</summary>
+        float Peril(Vec2 p)
+        {
+            float best = float.MaxValue;
+            foreach (var e in _s.Enemies) if (e.Alive) best = MathF.Min(best, Vec2.Distance(e.Position, p));
+            return best;
+        }
+
+        /// <summary>Место у сердца в стороне yaw: не дальше radius и не за стеной.</summary>
+        Vec2 Within(float radius, float yaw)
+        {
+            for (; radius > 3.4f; radius -= 1f)
+            {
+                var p = Open(_s.Heart.Position, radius, yaw);
+                if (!Walled(_s.Heart.Position, p)) return p;
+            }
+            return Open(_s.Heart.Position, radius, yaw);
+        }
+
+        bool Walled(Vec2 a, Vec2 b)
+        {
+            foreach (var w in _s.Buildings) if (w.IsAlive && w.Def.IsWall && w.Footprint.Grow(0.5f).Raycast(a, b, out _)) return true;
+            return false;
+        }
+
+        /// <summary>Просит людей выйти с места, где сейчас встанет постройка.</summary>
+        internal void MakeWay(in Obb foot)
+        {
+            foreach (var v in People)
+                if (v.Settled && v.Exposed && v.Landing == null && foot.Distance(v.Position) < Villager.Radius + 0.05f && !(v.Brain.Errand is Flee))
+                    v.Brain.Take(new Stroll(_s, v, Errand.Edge(foot, v.Position, 1.2f), 1, "Отходит в сторону"));
         }
 
         static ItemId Produce(Job job) => job == Job.Woodcutter ? ItemId.Wood : job == Job.Farmer ? ItemId.Food : job == Job.WaterCarrier ? ItemId.Water : ItemId.None;
@@ -246,7 +413,7 @@ namespace Kotd.Core
                 float d = b.Footprint.Distance(v.Position);
                 if (d < nearest) { nearest = d; best = new Mend(_s, v, b); }
             }
-            return best ?? (lacking != null ? v.Brain.Excuse("Не хватает: " + lacking.ToLowerInvariant()) : new Stroll(_s, v, Post(v, 4.6f), 4, "Нечего строить и чинить"));
+            return best ?? v.Brain.Excuse(lacking != null ? "Не хватает: " + lacking.ToLowerInvariant() : "Нечего строить и чинить");
         }
 
         Errand Farmer(Villager v)
@@ -281,7 +448,7 @@ namespace Kotd.Core
             if (spring == null) return v.Brain.Excuse(_springs.Count == 0 ? "Вода слишком далеко" : "Нет прохода к воде");
             // Туда и обратно с ведром, с запасом на обходы. Не успевает до ночи — ждёт у сердца, а не встречает её в лесу.
             float trip = (Vec2.Distance(v.Position, spring.Bank) + best) * 1.3f / Villager.WalkPace + 12f;
-            if (_s.Cycle.Phase == DayPhase.Day && _s.Cycle.TimeToNight < trip) return new Stroll(_s, v, Post(v, 4.6f), 4, "Скоро ночь: за водой утром");
+            if (_s.Cycle.Phase == DayPhase.Day && _s.Cycle.TimeToNight < trip) return v.Brain.Excuse("Скоро ночь: за водой утром");
             return new FetchWater(_s, v, spring);
         }
 
@@ -315,7 +482,7 @@ namespace Kotd.Core
         Errand Bring(Villager v)
         {
             var depot = Depot(v, v.Carried.Item);
-            return depot != null ? new Deliver(_s, v, depot) : v.Brain.Excuse("Нет прохода: поставь ворота");
+            return depot != null ? new Deliver(_s, v, depot) : v.Brain.Excuse("Не подойти ни к сердцу, ни к складу");
         }
 
         /// <summary>Куда нести: ближайшее хранилище со свободным местом, иначе само сердце.</summary>
@@ -344,10 +511,7 @@ namespace Kotd.Core
         Vec2 _yard;
         int _yardFor = -1;
 
-        /// <summary>Своё место каждого у сердца: люди не толпятся в одной точке.</summary>
-        Vec2 Post(Villager v, float radius) => Open(_s.Heart.Position, radius, v.Def.Id * 137.5f);
-
-        /// <summary>Ближайшая по кругу точка, где не стоит постройка и нет воды.</summary>
+        /// <summary>Ближайшая по кругу точка, где нет воды и ничего не стоит и не намечено.</summary>
         Vec2 Open(Vec2 center, float radius, float yaw)
         {
             for (int i = 0; i < 24; i++)
@@ -355,6 +519,7 @@ namespace Kotd.Core
                 var p = center + Vec2.FromYaw(yaw + (i % 2 == 0 ? i : -i) * 7.5f) * radius;
                 bool free = !_s.Grid.NearWater(p);
                 foreach (var b in _s.Buildings) if (free && b.IsAlive && b.Def.Blocks && b.Footprint.Distance(p) < 0.6f) free = false;
+                foreach (var plan in Plans) if (free && plan.Site.Def.Blocks && plan.Site.Footprint.Distance(p) < 0.6f) free = false;
                 if (free) return p;
             }
             return center + Vec2.FromYaw(yaw) * radius;
@@ -363,7 +528,15 @@ namespace Kotd.Core
         Errand Hide(Villager v)
         {
             // Пока мертвецов нет, успевает донести груз.
-            if (!v.Carried.IsEmpty && _s.Cycle.Phase == DayPhase.Day) return Bring(v);
+            if (!v.Carried.IsEmpty && _s.Cycle.Phase == DayPhase.Day && Bring(v) is Errand bring) return bring;
+            var hut = Shelter(v);
+            if (hut != null) return new TakeShelter(_s, v, hut);
+            return new Rest(_s, v, Within(2.9f, v.Def.Id * 137.5f), true, 2);
+        }
+
+        /// <summary>Ближайшая хижина, где ещё есть место.</summary>
+        Building Shelter(Villager v)
+        {
             Building hut = null;
             float best = float.MaxValue;
             foreach (var b in _s.Buildings)
@@ -374,8 +547,7 @@ namespace Kotd.Core
                 float d = Vec2.Distance(b.Position, v.Position);
                 if (guests < HutBeds && d < best) { best = d; hut = b; }
             }
-            if (hut != null) return new TakeShelter(_s, v, hut);
-            return new Stroll(_s, v, Post(v, 2.9f), 4, "Прячется у сердца");
+            return hut;
         }
 
         Errand Guard(Villager v, bool night)
@@ -389,10 +561,10 @@ namespace Kotd.Core
                 if (d < best) { best = d; enemy = e; }
             }
             if (enemy != null) return new Fight(_s, v, enemy);
-            if (!v.Carried.IsEmpty) return Bring(v);
+            if (!v.Carried.IsEmpty && Bring(v) is Errand bring) return bring;
             // Обход: каждый раз следующая точка круга, ночью ближе к сердцу.
             v.Brain.Rounds++;
-            return new Stroll(_s, v, Open(_s.Heart.Position, night ? 5f : 8f, v.Def.Id * 137.5f + v.Brain.Rounds * 55f), 2, night ? "Стоит на страже" : "Обходит поселение");
+            return new Stroll(_s, v, Within(night ? 5f : 8f, v.Def.Id * 137.5f + v.Brain.Rounds * 55f), 2, night ? "Стоит на страже" : "Обходит поселение");
         }
 
         /// <summary>Занята ли цель другим жителем.</summary>
@@ -407,10 +579,16 @@ namespace Kotd.Core
 
         // ---------------------------------------------------------------- планы построек
 
-        /// <summary>Наметить можно только при строителе: иначе план стоял бы вечно.</summary>
-        public bool CanPlan => Workers(Job.Builder) > 0;
+        /// <summary>Наметить можно, если есть кому построить: иначе план стоял бы вечно.</summary>
+        public bool CanPlan => Workers(Job.Builder) + Workers(Job.None) > 0;
 
-        internal void AddPlan(Plan p) { Plans.Add(p); PlansVersion++; }
+        /// <summary>Новый план: кто отдыхал, берётся за него сразу.</summary>
+        internal void AddPlan(Plan p)
+        {
+            Plans.Add(p);
+            PlansVersion++;
+            foreach (var v in People) if (v.Free) v.Brain.Reconsider();
+        }
         internal bool RemovePlan(Plan p) { if (!Plans.Remove(p)) return false; PlansVersion++; return true; }
     }
 }

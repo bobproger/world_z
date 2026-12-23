@@ -106,7 +106,7 @@ namespace Kotd.Core
                 if (v.Stage == VillagerStage.Hidden) Consider(new Interaction(InteractionKind.Survivor, v.Name, "Позвать", v.Position, v.Elevation, person: v), d, 2.2f, -0.35f, lift: 0.7f);
                 // Встречный житель не должен перехватывать кнопку у сундука и двери.
                 else if (v.Settled && v.Inside == null && !v.Wounded)
-                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Дать работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f, lift: 0.7f);
+                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Назначить работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f, lift: 0.7f);
             }
 
             foreach (var h in _map.Village)
