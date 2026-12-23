@@ -135,6 +135,22 @@ namespace Kotd.Tests
             TestContext.WriteLine($"копыта выше ограды {over:0.00} с, наибольшая высота {top:0.00} м");
         }
 
+        [Test]
+        public void TakesOffSoThatTheTopIsOverTheFence([Values(3.6f, 5.4f, 10f)] float speed, [Values(0.0167f, 0.05f)] float dt)
+        {
+            const float fence = 9f;
+            float at = 0f, start = -1f;
+            for (int i = 0; i < 2000 && start < 0f; i++) { start = SteedMotion.JumpStart(fence - at, speed); if (start < 0f) at += speed * dt; }
+            Assert.That(start, Is.InRange(SteedMotion.JumpFrom, SteedMotion.JumpFrom + 0.1f), "толкается не позже, чем нужно");
+            float carry = MathF.Max(speed, SteedMotion.JumpCarry);
+            at += carry * (SteedMotion.JumpLaunch + SteedMotion.JumpRise - start);
+            Assert.That(at, Is.EqualTo(fence).Within(carry * dt + 0.12f), "верхняя точка пришлась на ограду");
+
+            // Нажал поздно: клип начинается ближе к толчку. Совсем вплотную толкаться уже нечем.
+            Assert.That(SteedMotion.JumpStart(carry * 0.45f, speed), Is.InRange(0.3f, 0.5f));
+            Assert.That(SteedMotion.JumpStart(carry * 0.2f, speed), Is.GreaterThan(SteedMotion.JumpLaunch));
+        }
+
         // ---------------------------------------------------------------- чей он и где
 
         [Test]
@@ -275,6 +291,27 @@ namespace Kotd.Tests
             h.Speed = SteedMotion.Gallop;
             for (int i = 0; i < 60 && hits < 2; i++) s.Tick(0.02f);
             Assert.That(h.Speed, Is.LessThan(4f), "об короля конь останавливается");
+        }
+
+        [Test]
+        public void CrowdHoldsTheHorseUntilItCharges()
+        {
+            var s = Game.New();
+            Game.ToNight(s);
+            var e = Game.SpawnFirst(s);
+            var h = s.Steed;
+            h.Mount();
+            Bring(h, e, 1.3f);
+            h.Speed = SteedMotion.Walk;
+            Assert.That(h.Held(), Is.LessThan(SteedMotion.Walk), "сквозь мертвеца шагом не пройти");
+            h.Yaw = 180f;
+            Assert.AreEqual(SteedMotion.Gallop, h.Held(), "от него уходит свободно");
+            Bring(h, e, 1.3f);
+            h.Speed = SteedMotion.Gallop;
+            Assert.AreEqual(SteedMotion.Gallop, h.Held(), "разогнавшегося не удержать");
+            s.Tick(0.02f);
+            h.Speed = 2f;
+            Assert.AreEqual(SteedMotion.Gallop, h.Held(), "только что сбитый не держит");
         }
 
         [Test]

@@ -295,6 +295,27 @@ namespace Kotd.Core
             }
         }
 
+        /// <summary>
+        /// Быстрее этого сейчас не пойти: мертвец перед мордой держит коня, пока тот не разогнался. Только что сбитый уже не держит,
+        /// поэтому сквозь толпу пробиваются с разбега.
+        /// </summary>
+        public float Held()
+        {
+            if (Speed >= ChargeSpeed) return SteedMotion.Gallop;
+            var forward = Vec2.FromYaw(Yaw);
+            var right = Vec2.FromYaw(Yaw + 90f);
+            float limit = SteedMotion.Gallop;
+            foreach (var e in _s.Enemies)
+            {
+                if (!e.Alive || _struck.ContainsKey(e.Id) || MathF.Abs(e.Elevation - Elevation) > 1.6f) continue;
+                var d = e.Position - Position;
+                float along = Vec2.Dot(d, forward);
+                if (along < 0.2f || along > SteedMotion.Nose + e.Def.Radius + 0.3f || MathF.Abs(Vec2.Dot(d, right)) > SteedMotion.HalfWidth + e.Def.Radius * 0.7f) continue;
+                limit = MathF.Min(limit, Heavy(e.Def) ? 0.3f : 1.2f);
+            }
+            return limit;
+        }
+
         /// <summary>Этих конь с ног не сбивает: упирается сам.</summary>
         public static bool Heavy(ZombieDef def) => def.Radius > 0.45f;
 

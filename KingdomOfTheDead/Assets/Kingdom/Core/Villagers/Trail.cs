@@ -134,17 +134,19 @@ namespace Kotd.Core
             return false;
         }
 
-        void Collect(Vec2 center, float radius)
+        void Collect(Vec2 center, float radius) => Gather(_map, center, radius, _trees, _obstacles);
+
+        /// <summary>Что обходить на пути. У деревьев для ходьбы важен ствол, а не корни, которые мешают стройке. trees — рабочий список.</summary>
+        public static void Gather(MapData map, Vec2 center, float radius, List<VhmpRecord> trees, List<Obstacle> result)
         {
-            _obstacles.Clear();
-            _trees.Clear();
-            _map.Obstacles(center, radius, _obstacles);
-            // У деревьев для ходьбы важен ствол, а не корни, которые мешают стройке.
-            _obstacles.RemoveAll(o => o.Kind == PlacementError.Tree);
-            _map.Nearby(center, radius, _trees, null);
-            foreach (var t in _trees)
-                if (_map.Harvest == null || _map.Harvest.StateOf(t.Id) != HarvestState.Removed)
-                    _obstacles.Add(new Obstacle(t.Position, _map.SpeciesOf(t).Trunk * t.Scale, PlacementError.Tree));
+            result.Clear();
+            trees.Clear();
+            map.Obstacles(center, radius, result);
+            result.RemoveAll(o => o.Kind == PlacementError.Tree);
+            map.Nearby(center, radius, trees, null);
+            foreach (var t in trees)
+                if (map.Harvest == null || map.Harvest.StateOf(t.Id) != HarvestState.Removed)
+                    result.Add(new Obstacle(t.Position, map.SpeciesOf(t).Trunk * t.Scale, PlacementError.Tree));
         }
 
         bool Clear(Vec2 p)

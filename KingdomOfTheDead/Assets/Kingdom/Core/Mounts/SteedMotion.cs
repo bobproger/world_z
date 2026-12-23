@@ -90,6 +90,20 @@ namespace Kotd.Core
         /// Клип начинается не с нуля: первые 0,2 с в нём — ещё обычный скок.
         /// </summary>
         public const float JumpFrom = 0.20f, JumpLaunch = 0.50f, JumpSpeed = 3.1f, JumpLength = 1.458f, JumpMinSpeed = 3.6f;
+        /// <summary>Скорость в полёте не ниже этой: медленнее копыта не успели бы пройти над оградой.</summary>
+        public const float JumpCarry = 4.8f;
+        /// <summary>От толчка до верхней точки, с.</summary>
+        public const float JumpRise = JumpSpeed / HeroMotion.Gravity;
+
+        /// <summary>
+        /// Когда толкаться, если до середины ограды far метров. Меньше нуля — рано, ждать. Иначе это момент клипа, с которого его начать,
+        /// чтобы верхняя точка пришлась точно на ограду. Больше JumpLaunch — поздно, конь осадит.
+        /// </summary>
+        public static float JumpStart(float far, float speed)
+        {
+            float start = JumpLaunch + JumpRise - far / MathF.Max(speed, JumpCarry);
+            return start < JumpFrom - 0.02f ? -1f : MathF.Max(JumpFrom, start);
+        }
 
         /// <summary>На сколько клип поднимает нижнее копыто над корнем модели в момент t, м. По замерам клипа Gallop_Jump.</summary>
         public static float HoofLift(float t)

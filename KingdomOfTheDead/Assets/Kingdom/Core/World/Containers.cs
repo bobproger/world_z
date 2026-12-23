@@ -48,6 +48,7 @@ namespace Kotd.Core
         public int SeenCount { get; private set; }
 
         public bool IsSeen(int column, int row) => column >= 0 && row >= 0 && column < Columns && row < Rows && _seen[row * Columns + column];
+        public bool IsSeen(Vec2 p) => IsSeen((int)MathF.Floor((p.X + 1280f) / Cell), (int)MathF.Floor((p.Z + 960f) / Cell));
 
         /// <summary>Открывает клетки в радиусе обзора. true, если открылось новое.</summary>
         public bool Reveal(Vec2 p, float radius = 70f)
