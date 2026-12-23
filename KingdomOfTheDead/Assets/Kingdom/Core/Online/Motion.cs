@@ -9,7 +9,7 @@ namespace Kotd.Core
     public struct Snap
     {
         /// <summary>Биты героя.</summary>
-        public const int Alive = 1, Riding = 2, Block = 4, ToolShift = 4;
+        public const int Alive = 1, Riding = 2, Block = 4, Aim = 8, ToolShift = 4;
         /// <summary>Биты жителя.</summary>
         public const int Walking = 1, Climbing = 2, Vaulting = 4, Doorway = 8;
 

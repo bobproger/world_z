@@ -43,6 +43,7 @@ namespace Kotd.Tests
             public GameSession H => Game.S;
             public GameSession G => Guest.Session;
             public readonly Wire Wire;
+            public bool GuestAiming;
             readonly ILink _host, _guest;
 
             public Pair(ILink host = null, ILink guest = null, MapData guestMap = null)
@@ -61,7 +62,7 @@ namespace Kotd.Tests
                 Wire?.Guest.Put(new Packet(PacketKind.Hello, 1, true));
             }
 
-            static Snap Pose(GameSession s) => new Snap { Position = s.Hero.Position, Elevation = s.Hero.Elevation, Yaw = s.Hero.Yaw, Flags = s.Hero.Alive ? Snap.Alive : 0 };
+            Snap Pose(GameSession s) => new Snap { Position = s.Hero.Position, Elevation = s.Hero.Elevation, Yaw = s.Hero.Yaw, Flags = (s.Hero.Alive ? Snap.Alive : 0) | (s == G && GuestAiming ? Snap.Aim : 0) | (int)s.Hero.Tool << Snap.ToolShift };
 
             public void Run(float seconds, bool still = false)
             {
@@ -80,6 +81,48 @@ namespace Kotd.Tests
             }
 
             public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
+        }
+
+        [Test] public void GuestArmoryCraftAndShotAreConfirmedByHost()
+        {
+            var p = new Pair(); p.Enter();
+            p.H.ArmoryObstructed = (_, _, _, _) => false;
+            p.G.Bag.Add(ItemId.Bow, 1); p.G.Use(ItemId.Bow, out _);
+            int shots = 0, guestEffects = 0;
+            p.H.ArmoryLaunched += _ => shots++;
+            p.G.ArmoryLaunched += _ => guestEffects++;
+            p.GuestAiming = true;
+            p.Guest.Armory(ArmoryAction.Begin, ItemId.Bow, 0, 0, 0);
+            p.Run(.6f);
+            p.Guest.Armory(ArmoryAction.Release, ItemId.Bow, 0, 0, 0);
+            p.Run(.6f);
+            Assert.AreEqual(0, shots, "a guest cannot shoot imaginary ammunition");
+
+            var at = p.H.Heart.Position;
+            p.H.Bag.Add(ItemId.Wood, 3); p.H.Bag.Add(ItemId.Stone, 2);
+            for (int i = 0; i < p.H.Bag.SlotCount; i++)
+                if (p.H.Bag[i].Item == ItemId.Wood || p.H.Bag[i].Item == ItemId.Stone)
+                { p.H.Hero.Position = at; p.H.DropSlot(i); }
+            p.Guest.Armory(ArmoryAction.Craft, ItemId.Arrow, 0, 0, 0);
+            p.Run(.9f);
+            Assert.AreEqual(6, p.G.Ammo(ItemId.Bow));
+
+            p.G.Hero.Yaw = 0;
+            p.Guest.Armory(ArmoryAction.Begin, ItemId.Bow, 0, 0, 0);
+            p.Run(.85f);
+            p.GuestAiming = false;
+            p.Guest.Armory(ArmoryAction.Release, ItemId.Bow, 0, 0, 0);
+            p.Guest.Armory(ArmoryAction.Release, ItemId.Bow, 0, 0, 0);
+            p.Run(.9f);
+            Assert.AreEqual(1, shots);
+            Assert.AreEqual(1, guestEffects);
+            Assert.AreEqual(5, p.G.Ammo(ItemId.Bow));
+            Assert.AreEqual(0, p.G.Ammo(ItemId.Crossbow));
+            var restored = SaveCodec.Decode(SaveCodec.Encode(p.H), new GameConfig(), p.Game.Map.Grid);
+            p.Host.Bind(restored);
+            p.Run(1.15f, still: true);
+            Assert.AreEqual(5, p.G.Ammo(ItemId.Bow), "re-binding a deserialized host must restore reserve without free ammo");
+            Assert.AreEqual(0, p.G.Ammo(ItemId.Crossbow));
         }
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);

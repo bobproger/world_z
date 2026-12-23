@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    public enum ArmoryAction { Begin = 1, Release = 2, Cancel = 3, Craft = 4 }
+    public enum ArmoryResult { Ignored, Started, NoAmmo, TooSoon, Fired }
+
+    public static class ArmoryRules
+    {
+        public const int GuestCapacity = 90;
+        public static ItemId Ammunition(ItemId weapon) => weapon == ItemId.Crossbow ? ItemId.Bolt : ItemId.Arrow;
+        public static bool IsAmmo(ItemId item) => item == ItemId.Arrow || item == ItemId.Bolt;
+        public static bool Ranged(ItemId id) => id == ItemId.Bow || id == ItemId.Crossbow;
+        // Invented game tuning only, shared by local and host rules.
+        public static float Charge(ItemId id) => id == ItemId.Crossbow ? 17f / 30f : 20f / 30f;
+        public static float ReleaseSeconds(ItemId id) => id == ItemId.Crossbow ? 23f / 30f : 19f / 30f;
+        public static float Recovery(ItemId id) => id == ItemId.Crossbow ? .85f : .48f;
+        public static float Range(ItemId id) => id == ItemId.Crossbow ? 22f : 18f;
+        public static string Prefix(ItemId id) => id == ItemId.Crossbow ? "Crossbow_" : "Bow_";
+        internal static float Damage(ItemId id) => id == ItemId.Crossbow ? 45f : 31f;
+        internal static float Travel(float distance) => Num.Clamp(distance * .022f, .12f, .52f);
+    }
+
+    public sealed class ArmoryState
+    {
+        public ItemId Charging { get; private set; }
+        public int Arrows { get; private set; }
+        public int Bolts { get; private set; }
+        float _started, _next;
+        public int Ammo(ItemId weapon) => weapon == ItemId.Crossbow ? Bolts : Arrows;
+
+        public void Cancel() { Charging = ItemId.None; _started = 0f; }
+        public void Sync(int arrows, int bolts) { Arrows = Math.Max(0, arrows); Bolts = Math.Max(0, bolts); }
+        public void Grant(ItemId item, int count)
+        {
+            if (count <= 0) return;
+            if (item == ItemId.Arrow) Arrows = Math.Min(ArmoryRules.GuestCapacity, Arrows + count);
+            if (item == ItemId.Bolt) Bolts = Math.Min(ArmoryRules.GuestCapacity, Bolts + count);
+        }
+        public ArmoryResult Change(ArmoryAction action, ItemId weapon, float now)
+        {
+            if (action == ArmoryAction.Cancel) { Cancel(); return ArmoryResult.Ignored; }
+            if (float.IsNaN(now) || float.IsInfinity(now)) return ArmoryResult.Ignored;
+            if (!ArmoryRules.Ranged(weapon)) return ArmoryResult.Ignored;
+            if (action == ArmoryAction.Begin)
+            {
+                if (Charging == weapon || now < _next) return ArmoryResult.Ignored;
+                Cancel();
+                if (Ammo(weapon) <= 0) return ArmoryResult.NoAmmo;
+                Charging = weapon; _started = now;
+                return ArmoryResult.Started;
+            }
+            if (action != ArmoryAction.Release || Charging != weapon) return ArmoryResult.Ignored;
+            float held = now - _started;
+            Cancel();
+            if (held + 1e-5f < ArmoryRules.Charge(weapon)) return ArmoryResult.TooSoon;
+            if (held > 15f || Ammo(weapon) <= 0 || now < _next) return ArmoryResult.Ignored;
+            if (weapon == ItemId.Bow) Arrows--; else Bolts--;
+            _next = now + ArmoryRules.Recovery(weapon);
+            return ArmoryResult.Fired;
+        }
+    }
+
+    public readonly struct ArmoryShot
+    {
+        public readonly ItemId Weapon;
+        public readonly Vec2 From, To;
+        public readonly float FromHeight, ToHeight, Duration;
+        public ArmoryShot(ItemId weapon, Vec2 from, float fromHeight, Vec2 to, float toHeight, float duration)
+        { Weapon = weapon; From = from; FromHeight = fromHeight; To = to; ToHeight = toHeight; Duration = duration; }
+    }
+
+    public sealed partial class GameSession
+    {
+        sealed class PendingArmory { public Enemy Target; public ArmoryShot Shot; public float Left; }
+        readonly List<PendingArmory> _armoryShots = new List<PendingArmory>();
+        internal readonly Dictionary<string, ArmoryState> GuestArmory = new Dictionary<string, ArmoryState>();
+        public readonly ArmoryState Armory = new ArmoryState();
+        public int Ammo(ItemId weapon) => Owner is GuestSide ? Armory.Ammo(weapon) : Bag.Count(ArmoryRules.Ammunition(weapon));
+        public event Action<ArmoryShot> ArmoryLaunched;
+
+        /// <summary>Unity binds the same solid-world check on the authority; a missing callback falls back to the planning grid.</summary>
+        public Func<Vec2, float, Vec2, float, bool> ArmoryObstructed;
+
+        internal void OnArmoryLaunched(ArmoryShot shot) => ArmoryLaunched?.Invoke(shot);
+
+        public ArmoryResult UseArmory(ArmoryAction action, ItemId weapon, int enemy, float yaw, float pitch)
+        {
+            if (Owner is GuestSide guest) { guest.Armory(action, weapon, enemy, yaw, pitch); return ArmoryResult.Ignored; }
+            if (Owner != null) return ArmoryResult.Ignored;
+            if (action != ArmoryAction.Cancel && (!Hero.Alive || Steed.Ridden || Hero.Tool != weapon || Bag.Count(weapon) == 0)) return ArmoryResult.Ignored;
+            Armory.Sync(Bag.Count(ItemId.Arrow), Bag.Count(ItemId.Bolt));
+            var result = ApplyArmory(Armory, action, weapon, enemy, Hero.Position, Hero.Elevation, Hero.Yaw, yaw, pitch, (float)PlayTime);
+            if (result == ArmoryResult.Fired) Bag.Remove(ArmoryRules.Ammunition(weapon), 1);
+            return result;
+        }
+
+        internal ArmoryResult ApplyArmory(ArmoryState state, ArmoryAction action, ItemId weapon, int enemyId, Vec2 origin, float height, float bodyYaw, float yaw, float pitch, float now)
+        {
+            if (action != ArmoryAction.Cancel && (!PlanningGrid.InBounds(origin) || !Finite(height) || !Finite(bodyYaw) || !Finite(yaw) || !Finite(pitch)
+                || MathF.Abs(Angles.Delta(bodyYaw, yaw)) > 105f)) return ArmoryResult.Ignored;
+            var result = state.Change(action, weapon, now);
+            if (result != ArmoryResult.Fired) return result;
+            Enemy target = null;
+            foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
+            float reach = ArmoryRules.Range(weapon), fromHeight = height + 1.2f;
+            Vec2 to = origin + Vec2.FromYaw(yaw) * reach;
+            float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -55f, 55f) * Angles.Deg2Rad) * reach;
+            if (target != null && AimsAt(origin, height, yaw, pitch, weapon, target) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
+            { to = target.Position; toHeight = target.Elevation + .95f; }
+            else
+            {
+                target = null;
+                // Misses end at their first solid obstruction, not visibly through buildings.
+                for (int i = 1; i <= 28; i++)
+                {
+                    float t = i / 28f;
+                    var p = origin + (to - origin) * t;
+                    float h = Num.Lerp(fromHeight, toHeight, t);
+                    if (!ArmoryBlocked(origin, fromHeight, p, h)) continue;
+                    to = p; toHeight = h; break;
+                }
+            }
+            var shot = new ArmoryShot(weapon, origin, fromHeight, to, toHeight, ArmoryRules.Travel(Vec2.Distance(origin, to)));
+            if (target != null) _armoryShots.Add(new PendingArmory { Target = target, Shot = shot, Left = shot.Duration });
+            OnArmoryLaunched(shot);
+            return result;
+        }
+
+        static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
+
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Enemy enemy)
+        {
+            if (enemy == null || !enemy.Alive || !ArmoryRules.Ranged(weapon)) return false;
+            var offset = enemy.Position - origin;
+            float d = offset.Length;
+            float y = MathF.Atan2(enemy.Elevation + .95f - (height + 1.2f), MathF.Max(.1f, d)) * Angles.Rad2Deg;
+            return d >= .35f && d <= ArmoryRules.Range(weapon) + enemy.Def.Radius
+                   && MathF.Abs(Angles.Delta(yaw, offset.Yaw)) <= 13f && MathF.Abs(pitch - y) <= 16f;
+        }
+
+        bool ArmoryBlocked(Vec2 a, float h1, Vec2 b, float h2)
+        {
+            if (ArmoryObstructed != null) return ArmoryObstructed(a, h1, b, h2);
+            int steps = Math.Max(1, (int)MathF.Ceiling(Vec2.Distance(a, b) / .7f));
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                var p = a + (b - a) * t;
+                float y = Num.Lerp(h1, h2, t);
+                if (Grid.Elevation(p) > y + .12f) return true;
+                foreach (var box in Buildings)
+                    if (box.IsAlive && box.Def.Blocks && !(box.Def.Type == BuildingType.Gate && box.DoorOpen)
+                        && box.Footprint.Distance(p) < .04f && y < box.Elevation + 2.6f) return true;
+            }
+            return false;
+        }
+
+        void TickArmory(float dt)
+        {
+            for (int i = _armoryShots.Count - 1; i >= 0; i--)
+            {
+                var p = _armoryShots[i]; p.Left -= dt;
+                if (p.Left > 0f) continue;
+                _armoryShots.RemoveAt(i);
+                var e = p.Target; var s = p.Shot;
+                if (!e.Alive || Vec2.Distance(e.Position, s.To) > .6f + e.Def.Radius
+                    || MathF.Abs(e.Elevation + .95f - s.ToHeight) > .8f || ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) continue;
+                OnWoundSeen(e, StrikeEnemy(e, ArmoryRules.Damage(s.Weapon), s.From), s.From);
+            }
+        }
+    }
+}

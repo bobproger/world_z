@@ -75,6 +75,7 @@ namespace Kotd.Game
         public TextAsset[] MapFiles;
         public GroundPart[] Ground;
         public ModelEntry[] Models, Houses, Buildings;
+        public ModelEntry ArrowModel, BoltModel;
         [Header("Персонажи")]
         public CharacterEntry Hero, Villager, Horse;
         /// <summary>Седло и уздечка в осях модели коня: отдельные детали без костей и клипов.</summary>
@@ -84,7 +85,7 @@ namespace Kotd.Game
         public Material GhostGood, SettlementDetails;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, FreshWood, FreshRock;
         [Header("Интерфейс")]
-        public Texture2D UiAtlas;
+        public Texture2D UiAtlas, ArmoryIcons;
         public TextAsset UiSprites, FontLicense;
         public Font Font, FontBold;
         [Header("Качество: низкое, среднее, высокое")]

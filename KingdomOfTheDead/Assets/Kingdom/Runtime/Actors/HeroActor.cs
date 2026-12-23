@@ -12,7 +12,7 @@ namespace Kotd.Game
     /// </summary>
     public sealed partial class HeroActor
     {
-        enum Mode { Move, Attack, Work, Jump, Use, Flinch, Saddle, Dead }
+        enum Mode { Move, Attack, Work, Jump, Use, Flinch, Saddle, Dead, Aim, RangedRelease }
 
         /// <summary>Дерево, пень или камень под удар.</summary>
         struct HarvestTarget { public bool Exists, Rock, Stump; public VhmpRecord Record; public Vec2 Position; public float Radius; }
@@ -94,13 +94,14 @@ namespace Kotd.Game
         public Vector3 Position => Transform.position;
         public Vector3 Chest => Transform.position + Vector3.up * (1.15f + 0.75f * Mounted);
         public bool Busy => _mode != Mode.Move && !Riding;
-        public bool Attacking => _mode == Mode.Attack || _mode == Mode.Work;
+        public bool Attacking => _mode == Mode.Attack || _mode == Mode.Work || Aiming || _mode == Mode.RangedRelease;
         public float Speed => _shownSpeed;
         public bool InFight { get; private set; }
 
         /// <summary>Ставит героя туда, где он по состоянию партии: новая игра, загрузка, возвращение к жизни.</summary>
         public void Place()
         {
+            CancelArmory();
             var h = _s.Hero;
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
             if (_s.Steed.Ridden) { SitAtOnce(); return; }
@@ -124,12 +125,12 @@ namespace Kotd.Game
 
         // ---------------------------------------------------------------- кадр
 
-        public void Tick(float dt, Controls c, float cameraYaw)
+        public void Tick(float dt, Controls c, float cameraYaw, float cameraPitch = 0f)
         {
             _visual.Tick(dt);
             var h = _s.Hero;
             _time += dt;
-            if (!h.Alive) { Fall(dt); return; }
+            if (!h.Alive) { CancelArmory(); Fall(dt); return; }
             if (_mode == Mode.Dead) Place();
 
             InFight = Nearest(14f) != null;
@@ -151,7 +152,9 @@ namespace Kotd.Game
             }
             switch (_mode)
             {
-                case Mode.Move: Walk(dt, c, input.magnitude, course, cameraYaw); break;
+                case Mode.Move: Walk(dt, c, input.magnitude, course, cameraYaw, cameraPitch); break;
+                case Mode.Aim: Aim(dt, c, cameraYaw, cameraPitch); break;
+                case Mode.RangedRelease: RangedRelease(dt, c); break;
                 case Mode.Attack: Attack(dt, c, input.magnitude, course); break;
                 case Mode.Work: Work(dt, c, input.magnitude, course); break;
                 case Mode.Jump: Jump(dt, input.magnitude, course); break;
@@ -166,14 +169,19 @@ namespace Kotd.Game
 
         // ---------------------------------------------------------------- движение
 
-        void Walk(float dt, Controls c, float tilt, Vec2 course, float cameraYaw)
+        void Walk(float dt, Controls c, float tilt, Vec2 course, float cameraYaw, float cameraPitch)
         {
             var h = _s.Hero;
             if (Grounded)
             {
                 // Удержание кнопки продолжает рубку само, как только сил хватает на удар.
                 bool again = c.AttackHeld && !_enough && _sinceAttack > 0.35f && h.Stamina > 20f;
-                if ((_buffer > 0f || again) && StartAttack()) return;
+                if (ArmoryRules.Ranged(h.Tool))
+                {
+                    _buffer = 0f;
+                    if (c.Attack && c.AttackHeld && !c.AttackCancelled && !c.Block && StartAim(cameraYaw, cameraPitch)) return;
+                }
+                else if ((_buffer > 0f || again) && StartAttack()) return;
                 if (c.Jump && StartJump()) return;
             }
             bool guard = c.Block && h.Stamina > 1f;
@@ -376,6 +384,7 @@ namespace Kotd.Game
         /// <summary>Удар врага дошёл до героя: реакция щитом с нужной стороны или пошатывание.</summary>
         public void OnStruck(HitReport r, Vec2 from)
         {
+            CancelArmory();
             if (!_s.Hero.Alive) return;
             if (!r.Blocked) _visual.Flash();
             // В седле не шатается: держат стремена.
@@ -445,8 +454,11 @@ namespace Kotd.Game
             // Со щитом герой пятится лицом к врагу: шаги идут в обратную сторону.
             bool facing = h.Blocking || _mode == Mode.Work;
             Gaits(dt, facing && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f);
+            var carry = _mode == Mode.Move && Grounded && !h.Blocking && ArmoryRules.Ranged(h.Tool)
+                ? _look.ArmoryClip(h.Tool, "Charge") : null;
             if (h.Blocking && _mode == Mode.Move) _player.PlayUpper(_guard, 0.12f, 0f);
-            else _player.StopUpper(0.16f);
+            else if (carry != null) _player.PlayUpper(carry, .15f, 0f);
+            else _player.StopUpper(_mode == Mode.Aim || _mode == Mode.RangedRelease ? .06f : .16f);
             if (_mode == Mode.Move)
             {
                 // Шагнул с уступа: поза полёта до приземления.
@@ -470,7 +482,7 @@ namespace Kotd.Game
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
 
-        void Tools() => _look.Hold(_s.Hero.Tool);
+        void Tools() => _look.Hold(_s.Hero.Tool, Aiming);
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()
@@ -483,7 +495,7 @@ namespace Kotd.Game
             {
                 Position = at.ToMap(), Elevation = at.y, Yaw = ride ? _s.Steed.Yaw : h.Alive ? _visual.Pivot.eulerAngles.y : h.Yaw, Speed = _shownSpeed,
                 Act = h.Alive ? _player.Action : 0, Time = _player.Time, Part = _player.Upper, Extra = _player.UpperTime,
-                Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (int)h.Tool << Snap.ToolShift
+                Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (Aiming ? Snap.Aim : 0) | (int)h.Tool << Snap.ToolShift
             };
         }
     }

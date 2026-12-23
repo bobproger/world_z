@@ -135,6 +135,7 @@ namespace Kotd.Core
             PlayTime += dt;
             Hero.Tick(dt);
             Cycle.Tick(dt, Wave.Cleared);
+            TickArmory(dt);
             Reveal();
             SpawnTick(dt);
             TowerTick(dt);
@@ -843,6 +844,8 @@ namespace Kotd.Core
                 case ItemId.Pickaxe:
                 case ItemId.StoneAxe:
                 case ItemId.StonePickaxe:
+                case ItemId.Bow:
+                case ItemId.Crossbow:
                     Hero.Tool = Hero.Tool == item ? ItemId.None : item;
                     return true;
                 case ItemId.Food:
@@ -864,6 +867,12 @@ namespace Kotd.Core
         public bool Craft(Recipe recipe, out string problem)
         {
             problem = null;
+            if (ArmoryRules.IsAmmo(recipe.Result.Item) && Owner is GuestSide guest)
+            {
+                guest.Armory(ArmoryAction.Craft, recipe.Result.Item, 0, 0f, 0f);
+                problem = "Запрошено из общих припасов";
+                return false;
+            }
             if (recipe.NeedsWorkbench && !HasNear(BuildingType.Workbench, 4f)) { problem = "Нужен верстак рядом"; return false; }
             var pool = Resources();
             if (!pool.Has(recipe.Cost)) { problem = "Не хватает: " + pool.Missing(recipe.Cost); return false; }

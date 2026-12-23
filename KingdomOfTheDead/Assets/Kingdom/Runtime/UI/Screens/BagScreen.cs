@@ -67,7 +67,7 @@ namespace Kotd.Game
         readonly RectTransform _things, _store, _craft;
         readonly Grid _bag, _left, _right;
         readonly Image _icon;
-        readonly Text _name, _about, _note, _useText;
+        readonly Text _name, _about, _note, _useText, _quiver;
         readonly Button _use, _drop, _tabThings, _tabCraft;
         readonly List<Row> _rows = new List<Row>();
         Play _play;
@@ -96,11 +96,16 @@ namespace Kotd.Game
             _left = new Grid(ui, _store, 40f, 40f, 590f, 580f, 5, i => Move(true, i));
             _right = new Grid(ui, _store, 660f, 40f, 590f, 580f, 5, i => Move(false, i));
 
+            _quiver = UiKit.Top(ui.Label(_things, "", 25, TextAnchor.MiddleLeft, UiKit.Dim), 44f, 596f, 740f, 32f);
+
             _craft = Area("Ремесло");
+            var craftList = ui.Scroll(_craft, false, out var craftFrame);
+            UiKit.Stretch(craftFrame);
+            craftList.sizeDelta = new Vector2(0f, Recipe.All.Length * 168f);
             for (int i = 0; i < Recipe.All.Length; i++)
             {
                 var recipe = Recipe.All[i];
-                var back = UiKit.Top(ui.Picture(_craft, "P_Slot", Color.white), 40f, i * 168f, 1210f, 154f);
+                var back = UiKit.Top(ui.Picture(craftList, "P_Slot", Color.white), 40f, i * 168f, 1210f, 154f);
                 var picture = UiKit.Top(ui.Picture(back.transform, Icons.Of(recipe.Result.Item), Color.white), 24f, 17f, 120f, 120f);
                 picture.preserveAspect = true;
                 UiKit.Top(ui.Label(back.transform, Items.Name(recipe.Result.Item) + (recipe.NeedsWorkbench ? "  (у верстака)" : ""), 38, TextAnchor.MiddleLeft, UiKit.Ink, true), 176f, 22f, 660f, 50f);
@@ -140,12 +145,13 @@ namespace Kotd.Game
             if (store) { _left.Fill(s.Bag, -1); _right.Fill(_storage.Storage, -1); return; }
             if (_crafting)
             {
-                var pool = s.Resources();
                 foreach (var r in _rows)
                 {
+                    bool sharedAmmo = s.Owner is GuestSide && ArmoryRules.IsAmmo(r.Recipe.Result.Item);
+                    var pool = sharedAmmo ? s.UpgradeResources(false) : s.Resources();
                     bool can = pool.Has(r.Recipe.Cost);
                     string missing = can ? "" : "   не хватает: " + pool.Missing(r.Recipe.Cost);
-                    UiKit.Set(r.Cost, r.Recipe.Cost + missing);
+                    UiKit.Set(r.Cost, r.Recipe.Cost + (sharedAmmo ? " · из общих запасов" : "") + missing);
                     r.Cost.color = can ? UiKit.Green : UiKit.Red;
                     r.Make.interactable = can;
                 }
@@ -153,6 +159,7 @@ namespace Kotd.Game
             }
             if (_selected >= s.Bag.SlotCount || _selected >= 0 && s.Bag[_selected].IsEmpty) _selected = -1;
             _bag.Fill(s.Bag, _selected);
+            UiKit.Set(_quiver, s.Owner is GuestSide ? $"Колчан: стрелы {s.Ammo(ItemId.Bow)} · болты {s.Ammo(ItemId.Crossbow)}" : "");
             bool any = _selected >= 0;
             UiKit.Show(_icon, any);
             UiKit.Show(_drop, any);
@@ -162,13 +169,17 @@ namespace Kotd.Game
             UiKit.Set(_about, any ? About(item.Item) : "Коснись ячейки, чтобы рассмотреть вещь");
             if (!any) return;
             _icon.sprite = Ui.Sprite(Icons.Of(item.Item));
-            _useText.text = item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : "Перевязать";
+            _useText.text = ArmoryRules.Ranged(item.Item) ? (s.Hero.Tool == item.Item ? "Убрать" : "Снарядить") : item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : "Перевязать";
         }
 
         static string About(ItemId item)
         {
             switch (item)
             {
+                case ItemId.Bow: return "Удерживай кнопку атаки для прицеливания, отпусти для выстрела. Нужны стрелы.";
+                case ItemId.Crossbow: return "Удерживай кнопку атаки для прицеливания, отпусти для выстрела. Нужны болты.";
+                case ItemId.Arrow: return "Боеприпас для лука.";
+                case ItemId.Bolt: return "Боеприпас для арбалета.";
                 case ItemId.Wood: return "Основа любой постройки. Рубится мечом и топором.";
                 case ItemId.Stone: return "Добывается из валунов, быстрее всего киркой.";
                 case ItemId.Iron: return "Для ворот, башен и инструментов. Есть в Старом Броде и в камнях, под киркой.";

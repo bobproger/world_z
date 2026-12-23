@@ -45,7 +45,7 @@ namespace Kotd.Game
             var s = Friend.Shown;
             var player = _look.Player;
             _body.Tick(dt);
-            _look.Hold((ItemId)(s.Flags >> Snap.ToolShift));
+            _look.Hold((ItemId)(s.Flags >> Snap.ToolShift), s.Has(Snap.Aim));
             Transform.position = s.Position.ToWorld(s.Elevation);
             bool solid = Friend.Alive && !Seated;
             if (_capsule.enabled != solid) _capsule.enabled = solid;

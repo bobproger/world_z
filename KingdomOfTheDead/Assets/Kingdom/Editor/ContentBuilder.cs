@@ -28,6 +28,8 @@ namespace Kotd.EditorTools
             c.Ground = Ground();
             _report.Progress("Лес, камни и предметы", 0.35f);
             c.Models = Models();
+            c.ArrowModel = Ammunition("KD_Arrow");
+            c.BoltModel = Ammunition("KD_Bolt");
             _report.Progress("Дома и постройки", 0.6f);
             c.Houses = Houses();
             c.Buildings = Buildings();
@@ -106,6 +108,12 @@ namespace Kotd.EditorTools
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
             foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));
             return list.ToArray();
+        }
+
+        ModelEntry Ammunition(string name)
+        {
+            string f = Paths.Hero + "Equipment/" + name + ".fbx";
+            return File.Exists(f) ? Simple(name, "ammunition", _materials.DevelopmentAtlas, f) : null;
         }
 
         ModelEntry Tree(string name)
@@ -303,6 +311,7 @@ namespace Kotd.EditorTools
                 return asset;
             }
             c.UiAtlas = Load<Texture2D>("UI/UI_Atlas.png");
+            c.ArmoryIcons = AssetDatabase.LoadAssetAtPath<Texture2D>(Paths.Kingdom + "UI/KD_ArmoryIcons.png");
             c.UiSprites = Load<TextAsset>("UI/UI_Atlas.csv");
             c.FontLicense = Load<TextAsset>("Fonts/Lora-OFL.txt");
             c.Font = Load<Font>("Fonts/Lora-Regular.ttf");

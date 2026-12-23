@@ -127,6 +127,8 @@ namespace Kotd.Game
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
             }
             Crowd.HeroStruck += Struck;
+            Session.ArmoryObstructed = (a, h, b, j) => Physics.Linecast(a.ToWorld(h), b.ToWorld(j), Layers.SolidMask, QueryTriggerInteraction.Ignore);
+            Session.ArmoryLaunched += shot => fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon);
             Session.TowerShot += (tower, enemy) =>
             {
                 var actor = Crowd.Find(enemy);
@@ -232,7 +234,9 @@ namespace Kotd.Game
             if (!Guest) Nav.Tick(dt);
             Steed.Tick(dt, Nav);
             Gather(dt);
-            Hero.Tick(dt, c, World.Camera.Yaw);
+            if (Build.Active) Hero.CancelArmory();
+            if (Build.Active) c.AttackCancelled = true;
+            Hero.Tick(dt, c, World.Camera.Yaw, -World.Camera.Pitch);
             Crowd.Tick(dt);
             People.Tick(dt);
             World.Near.Tick(Session.Hero.Position, Session);
@@ -267,7 +271,7 @@ namespace Kotd.Game
             foreach (var a in Friends) a.Settle();
             Steed.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
-            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
+            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Hero.Aiming && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);

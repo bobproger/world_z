@@ -24,7 +24,7 @@ namespace Kotd.Game
         readonly RectTransform _overlay;
         readonly Stick _stick;
         readonly ProgressBar _health, _stamina, _heart, _work;
-        readonly Text _healthText, _day, _dayHint, _heartText, _healCount, _frames, _workText;
+        readonly Text _reticle, _ammo, _healthText, _day, _dayHint, _heartText, _healCount, _frames, _workText;
         readonly Caption _objective, _prompt;
         readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
@@ -49,6 +49,10 @@ namespace Kotd.Game
             _black = ui.Picture(_overlay, "P_White", new Color(0f, 0f, 0f, 0f));
             UiKit.Stretch(_black.rectTransform, -20f, -20f, -20f, -20f);
 
+            _reticle = UiKit.Center(ui.Label(_overlay, "+", 41, TextAnchor.MiddleCenter, UiKit.Ink, true, true), 0f, 0f, 90f, 60f);
+            _ammo = UiKit.Center(ui.Label(_overlay, "", 29, TextAnchor.MiddleCenter, UiKit.Ink, true, true), 0f, -55f, 300f, 50f);
+            UiKit.Show(_reticle, false);
+            UiKit.Show(_ammo, false);
             _work = ui.Bar(_overlay, UiKit.Amber);
             _workText = ui.Label(_work.Back.transform, "", 28, TextAnchor.LowerCenter, UiKit.Ink, true, true);
             UiKit.Center(_workText, 0f, 30f, 220f, 36f);
@@ -101,6 +105,8 @@ namespace Kotd.Game
 
             var attack = Button("Attack", "I_Attack", () => _controls.Attack = true, 0.52f);
             attack.Holding = on => _controls.AttackHeld = on;
+            attack.Released = () => _controls.AttackReleased = true;
+            attack.Cancelled = () => _controls.AttackCancelled = true;
             attack.Look = d => Look(d, 0.8f);
             var block = Button("Block", "I_Block", null, 0.52f);
             block.Holding = on => _controls.Block = on;
@@ -304,6 +310,18 @@ namespace Kotd.Game
             var s = _play.Session;
             var h = s.Hero;
             bool building = _play.Build.Active, riding = s.Steed.Ridden;
+            bool equipped = !building && h.Alive && !riding && ArmoryRules.Ranged(h.Tool);
+            bool aiming = equipped && _play.Hero.Aiming;
+            UiKit.Show(_reticle, aiming);
+            UiKit.Show(_ammo, equipped);
+            if (equipped)
+            {
+                int left = s.Ammo(h.Tool);
+                bool ready = _play.Hero.AimCharge >= 1f;
+                UiKit.Set(_ammo, Items.Name(ArmoryRules.Ammunition(h.Tool)) + ": " + left +
+                    (aiming ? (ready ? " · Готово" : " · Прицеливание") : left == 0 ? " · Сделай в сумке" : ""));
+                _reticle.color = ready ? UiKit.Amber : UiKit.Ink;
+            }
             _health.Set(h.Health / HeroState.MaxHealth);
             _stamina.Set(h.Stamina / HeroState.MaxStamina);
             _tired = Mathf.Max(0f, _tired - dt * 1.8f);

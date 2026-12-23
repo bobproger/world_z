@@ -55,6 +55,8 @@ namespace Kotd.Core
                 });
             var guests = new Map();
             foreach (var kv in s.Guests) guests[kv.Key] = kv.Value;
+            var quivers = new Dictionary<string, object>();
+            foreach (var kv in s.GuestArmory) quivers[kv.Key] = new Dictionary<string, object> { ["arrows"] = kv.Value.Arrows, ["bolts"] = kv.Value.Bolts };
             var h = s.Hero;
             var steed = s.Steed;
             return Json.Write(new Map
@@ -73,7 +75,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guests"] = guests
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests
             });
         }
 
@@ -132,6 +134,13 @@ namespace Kotd.Core
             }
             foreach (var n in root["opened"].Items) s.Opened.Add(n.Str);
             s.Explored.Decode(root["map"].Str);
+            if (root["guestQuivers"].Exists) foreach (var kv in root["guestQuivers"].Pairs)
+            {
+                var q = new ArmoryState();
+                q.Grant(ItemId.Arrow, Num.Clamp(kv.Value["arrows"].Int, 0, ArmoryRules.GuestCapacity));
+                q.Grant(ItemId.Bolt, Num.Clamp(kv.Value["bolts"].Int, 0, ArmoryRules.GuestCapacity));
+                s.GuestArmory[kv.Key] = q;
+            }
             if (root["guests"].Exists) foreach (var kv in root["guests"].Pairs) s.Guests[kv.Key] = kv.Value.Str;
 
             var hero = root["hero"];

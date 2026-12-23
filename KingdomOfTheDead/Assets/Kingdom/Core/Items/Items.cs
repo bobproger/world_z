@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
-    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30 }
+    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44 }
 
     public readonly struct ItemStack
     {
@@ -17,7 +17,7 @@ namespace Kotd.Core
 
     public static class Items
     {
-        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage };
+        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage, ItemId.Bow, ItemId.Crossbow, ItemId.Arrow, ItemId.Bolt };
 
         public static string Name(ItemId id)
         {
@@ -36,6 +36,10 @@ namespace Kotd.Core
                 case ItemId.StoneAxe: return "Каменный топор";
                 case ItemId.StonePickaxe: return "Каменная кирка";
                 case ItemId.Bandage: return "Повязка";
+                case ItemId.Bow: return "Лук";
+                case ItemId.Crossbow: return "Арбалет";
+                case ItemId.Arrow: return "Стрелы";
+                case ItemId.Bolt: return "Болты";
                 default: return "Пусто";
             }
         }
@@ -47,6 +51,7 @@ namespace Kotd.Core
                 case ItemId.Wood: case ItemId.Stone: return 50;
                 case ItemId.Iron: case ItemId.Cloth: return 30;
                 case ItemId.Food: case ItemId.Water: return 20;
+                case ItemId.Arrow: case ItemId.Bolt: return 30;
                 case ItemId.Gold: return 100;
                 case ItemId.Crystal: case ItemId.Bandage: return 10;
                 default: return 1;
@@ -56,7 +61,8 @@ namespace Kotd.Core
         public static bool IsTool(ItemId id) => ToolOf(id) != Tool.Sword;
         /// <summary>Чем работает герой с этим предметом в руке. Всё, что не инструмент, — меч: он всегда при нём.</summary>
         public static Tool ToolOf(ItemId id) => id == ItemId.Axe || id == ItemId.StoneAxe ? Tool.Axe : id == ItemId.Pickaxe || id == ItemId.StonePickaxe ? Tool.Pickaxe : Tool.Sword;
-        public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || IsTool(id);
+        public static bool IsEquipment(ItemId id) => IsTool(id) || ArmoryRules.Ranged(id);
+        public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || IsEquipment(id);
         public static bool IsKnown(ItemId id) => Array.IndexOf(All, id) >= 0;
     }
 

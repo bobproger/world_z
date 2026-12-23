@@ -103,6 +103,19 @@ namespace Kotd.Tests
             var atlas = new Csv(File.ReadAllText(Path.Combine(project, "Assets/Kingdom/UI/UI_Atlas.csv")));
             var names = new HashSet<string>();
             for (int i = 0; i < atlas.Rows.Count; i++) names.Add(atlas.Str(i, "name"));
+            // The four armory icons use their own 2x2 atlas, registered by UiKit.
+            // Verify the actual PNG dimensions and each declared registration, rather than weakening the atlas test.
+            var armoryPng = File.ReadAllBytes(Path.Combine(project, "Assets/Kingdom/UI/KD_ArmoryIcons.png"));
+            Assert.That(armoryPng.Length, Is.GreaterThan(33));
+            Assert.AreEqual(137, armoryPng[0]);
+            int WidthAt(int at) => (armoryPng[at] << 24) | (armoryPng[at + 1] << 16) | (armoryPng[at + 2] << 8) | armoryPng[at + 3];
+            Assert.AreEqual(256, WidthAt(16)); Assert.AreEqual(256, WidthAt(20)); Assert.AreEqual(6, armoryPng[25]);
+            string uiKit = File.ReadAllText(Path.Combine(project, "Assets/Kingdom/Runtime/UI/UiKit.cs"));
+            foreach (string icon in new[] { "Item_Bow", "Item_Crossbow", "Item_Arrow", "Item_Bolt" })
+            {
+                Assert.That(uiKit, Does.Contain("\"" + icon + "\""));
+                names.Add(icon);
+            }
             foreach (var item in Items.All) Assert.IsTrue(names.Contains(Icons.Of(item)), Icons.Of(item));
             foreach (var b in BuildingDef.All) Assert.IsTrue(names.Contains(Icons.Of(b.Type)), Icons.Of(b.Type));
             // Все имена картинок, упомянутые в коде, есть в атласе.

@@ -237,7 +237,7 @@ namespace Kotd.Game
         void Open(Modal modal)
         {
             if (_open.Contains(modal)) return;
-            if (Play != null && Play.Build.Active) Play.Build.Close();
+            if (Play != null) { Play.Hero.CancelArmory(); if (Play.Build.Active) Play.Build.Close(); }
             _open.Add(modal);
             modal.Show(true);
             Clock();
@@ -393,11 +393,11 @@ namespace Kotd.Game
             if (_online.Visible) _online.Set(_host != null ? Room.Id ?? "" : null, _host != null ? RoomState() : "", _guest != null ? RoomState() : "");
             if (_stage != Stage.Playing) return;
             Clock();
-            if (Stuck(real)) { Controls.Clear(); return; }
-            if (Top != null) { Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
+            if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
+            if (Top != null) { Play.Hero.CancelArmory(); Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            DesktopInput.Read(Controls, _settings.Sensitivity);
+            if (Top == null) DesktopInput.Read(Controls, _settings.Sensitivity);
             Play.Tick(dt, Controls);
             _host?.Send(real, Play.Hero.Pose());
             _guest?.Send(real, Play.Hero.Pose(), Play.Steed.Pose());

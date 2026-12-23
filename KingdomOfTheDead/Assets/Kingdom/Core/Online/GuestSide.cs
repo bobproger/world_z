@@ -27,7 +27,7 @@ namespace Kotd.Core
         readonly List<int> _gone = new List<int>();
         readonly HashSet<int> _heard = new HashSet<int>(), _presentPlayers = new HashSet<int>();
         Snap _sentHero, _sentHorse;
-        bool _poseSent, _sentRiding;
+        bool _poseSent, _sentRiding, _armoryPending;
         float _sentPoseAt;
         RemoteClock _clock = new RemoteClock();
         uint _epoch;
@@ -119,12 +119,11 @@ namespace Kotd.Core
             _flush -= dt;
             _pose -= dt;
             _own -= dt;
-            if (_flush <= 0f) { _flush = 1f / 15f; Stock(); Flush(); }
-            if (_pose <= 0f)
+            if (_pose <= 0f || _armoryPending)
             {
                 _pose = MathF.Max(0f, _pose + Online.FrameEvery);
                 bool riding = Session.Steed.Ridden;
-                if (!_poseSent || riding != _sentRiding || PoseCadence.Due(_sentHero, _sentPoseAt, hero, _now, true)
+                if (!_poseSent || _armoryPending || riding != _sentRiding || PoseCadence.Due(_sentHero, _sentPoseAt, hero, _now, true)
                     || riding && PoseCadence.Due(_sentHorse, _sentPoseAt, horse, _now, true))
                 {
                     var w = new WireWriter(Msg.Pose);
@@ -134,6 +133,7 @@ namespace Kotd.Core
                     _poseSent = true; _sentPoseAt = _now; _sentRiding = riding; _sentHero = hero; _sentHorse = horse;
                 }
             }
+            if (_flush <= 0f || _armoryPending) { _flush = 1f / 15f; _armoryPending=false; Stock(); Flush(); }
             if (_own <= 0f) { _own = 3f; SendOwn(); }
         }
 
@@ -265,6 +265,7 @@ namespace Kotd.Core
             _poseSent = false;
             _news.Clear();
             _deeds.Clear();
+            _armoryPending = false;
             _folk.Clear();
             _enemyWire.Clear(); _folkWire.Clear();
             _horse.Clear();
@@ -410,6 +411,9 @@ namespace Kotd.Core
                 case News.Say: s.Say(r.Text()); break;
                 case News.Give: { var item = r.Stack(); if (!item.IsEmpty) s.Gain(item); break; }
                 case News.Owe: { var item = r.Stack(); int n = Math.Min(item.Count, s.Bag.Count(item.Item)); if (n > 0) s.Bag.Remove(item.Item, n); break; }
+                case News.Armory:
+                    s.OnArmoryLaunched(new ArmoryShot((ItemId)r.Byte(),r.Place(),r.Cm(),r.Place(),r.Cm(),r.Cm())); break;
+                case News.Quiver: s.Armory.Sync(r.Byte(),r.Byte()); break;
                 case News.Unseat: if (s.Steed.Ridden) s.Steed.Dismount(); break;
                 default: throw new FormatException("Неизвестная новость");
             }
@@ -418,6 +422,13 @@ namespace Kotd.Core
         // ---------------------------------------------------------------- дела гостя
 
         void Do(Deed d) => _deeds.Byte((int)d);
+        public void Armory(ArmoryAction action, ItemId weapon, int enemy, float yaw, float pitch)
+        {
+            if (!Ready) return;
+            Do(Deed.Armory); _deeds.Byte((int)action); _deeds.Byte((int)weapon);
+            _deeds.UInt((uint)Math.Max(0,enemy)); _deeds.Angle(yaw); _deeds.Cm(pitch);
+            _armoryPending = true;
+        }
         public void Struck(Enemy e, float damage, Vec2 from) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); }
         public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); }
         public void Build(BuildingDef def, Vec2 p, float yaw) { Stock(); Do(Deed.Build); Site(def, p, yaw); }
