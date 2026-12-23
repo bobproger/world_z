@@ -67,11 +67,13 @@ namespace Kotd.Core
         /// <summary>Улучшенная башня выпускает стрелы немного чаще.</summary>
         public static float TowerInterval(float baseInterval, int level) => baseInterval / (1f + 0.22f * (Num.Clamp(level, 1, 3) - 1));
 
-        /// <summary>Ночью 3–6 два фронта, с 7-й три. Зерно меняет их направление;
-        /// группа идёт одним фронтом. Порядок видов остаётся прежним.</summary>
+        /// <summary>С трёх сторон с первой же ночи, с седьмой — с четырёх.</summary>
+        public static int Fronts(int night) => night < 7 ? 3 : 4;
+
+        /// <summary>Зерно меняет направления; группа идёт одним фронтом, следующая — другим. Порядок видов остаётся прежним.</summary>
         public static float FrontYaw(int seed, int night, int index)
         {
-            int fronts = night < 7 ? 2 : 3;
+            int fronts = Fronts(night);
             var rng = Rng.For(seed, "wave-front", night);
             int group = Math.Max(0, index - 1) / PulseSize(night);
             return rng.Range(0f, 360f) + (group % fronts) * (360f / fronts);
@@ -154,7 +156,7 @@ namespace Kotd.Core
                 float radius = rng.Range(MinRadius - Math.Min(widen * 0.5f, 12f), MaxRadius + widen);
                 // Первые попытки — из направления группы; дальше полный круг.
                 // Море, высокие склоны и здания никогда не запирают волну в одном секторе.
-                float yaw = night >= 3 && attempt < 36
+                float yaw = attempt < 36
                     ? WaveTable.FrontYaw(seed, night, index) + rng.Range(-38f, 38f)
                     : rng.Range(0f, 360f);
                 position = center + Vec2.FromYaw(yaw) * radius;

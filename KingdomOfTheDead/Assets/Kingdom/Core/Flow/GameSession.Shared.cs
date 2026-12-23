@@ -106,7 +106,15 @@ namespace Kotd.Core
         public bool Hunt(Enemy e, out Vec2 spot)
         {
             if (e.Brain.State == ZombieState.Attack && (e.Quarry != null ? e.Quarry.Alive : Hero.Alive)) { spot = e.Quarry != null ? e.Quarry.Spot(e.Position) : HeroSpot(e.Position); return true; }
-            return NearestHero(e.Position, out spot, out e.Quarry);
+            if (!NearestHero(e.Position, out spot, out e.Quarry)) return false;
+            // Рядом никого, а ранил другой герой: идёт за ним.
+            var g = e.Grudge;
+            if (g.Left > 0f && g.Kind == TargetKind.Hero && g.Friend != e.Quarry && Vec2.Distance(e.Position, spot) > 3f && (g.Friend != null ? g.Friend.Alive : Hero.Alive))
+            {
+                e.Quarry = g.Friend;
+                spot = g.Friend != null ? g.Friend.Spot(e.Position) : HeroSpot(e.Position);
+            }
+            return true;
         }
 
         Companion AliveFriend { get { foreach (var f in Friends) if (f.Alive) return f; return null; } }
@@ -127,6 +135,7 @@ namespace Kotd.Core
             Cycle.Glide(dt);
             Reveal();
             HutTick(dt);
+            Smoulder(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
         }

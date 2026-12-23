@@ -93,8 +93,28 @@ namespace Kotd.Core
         const int Shortlist = 8;
         [ThreadStatic] static List<(float Time, Building Wall)> _found;
 
-        public static Building Pick(Enemy e, Vec2 to, GameSession s, Building current)
+        /// <summary>
+        /// Обход есть, но длинный. Если вместе с теми, кто идёт рядом, проломить стену быстрее, вернёт её секцию, иначе null.
+        /// Поэтому толпа не тянется вся к одному проходу. way — длина обхода.
+        /// </summary>
+        public static Building Shortcut(Enemy e, Vec2 to, float way, GameSession s, Building current)
         {
+            float direct = Vec2.Distance(e.Position, to);
+            if (way < direct + 10f || way < direct * 1.6f) return null;
+            int crew = 0;
+            foreach (var o in s.Enemies) if (o != e && o.Alive && Vec2.SqrDistance(o.Position, e.Position) < 49f) crew++;
+            var wall = Pick(e, to, s, current, crew, out float time);
+            if (wall == null || !wall.Def.IsWall) return null;
+            // Начатое не бросает из-за пары секунд разницы.
+            return time < way / MathF.Max(0.4f, e.Def.RunPace) * (wall == current ? 1.3f : 0.9f) ? wall : null;
+        }
+
+        public static Building Pick(Enemy e, Vec2 to, GameSession s, Building current) => Pick(e, to, s, current, 0, out _);
+
+        /// <summary>crew — сколько мертвецов рядом поможет ломать.</summary>
+        static Building Pick(Enemy e, Vec2 to, GameSession s, Building current, int crew, out float least)
+        {
+            least = float.MaxValue;
             var from = e.Position;
             var straight = BarrierPicker.Pick(from, to, s.Buildings);
             // На пути не стена, а дом или башня, где укрылся герой: искать обход в другой стене незачем.
@@ -111,14 +131,13 @@ namespace Kotd.Core
                 int helpers = 0;
                 foreach (var o in s.Enemies) if (o != e && o.Alive && o.Brain.TargetBuilding == b) helpers++;
                 // Втроём у одной секции ещё помещаются, четвёртому там стоять негде.
-                float time = way / pace + b.Health / (damage * (1 + Math.Min(2, helpers))) + Vec2.Distance(b.Position, to) / pace + (helpers > 3 ? 12f : 0f);
+                float time = way / pace + b.Health / (damage * (1 + Math.Min(2, Math.Max(crew, helpers)))) + Vec2.Distance(b.Position, to) / pace + (helpers > 3 ? 12f : 0f);
                 if (b == current) time -= 3f;
                 found.Add((time, b));
             }
             if (found.Count == 0) return straight;
             found.Sort((x, y) => x.Time.CompareTo(y.Time));
             Building best = null;
-            float least = float.MaxValue;
             for (int i = 0; i < found.Count && i < Shortlist; i++)
             {
                 var (time, wall) = found[i];
@@ -126,7 +145,7 @@ namespace Kotd.Core
                 // Вторая стена за первой тоже займёт время.
                 var past = wall.Position + (to - wall.Position).Normalized * (wall.Def.Depth + 0.3f);
                 foreach (var b in s.Buildings)
-                    if (b != wall && b.BlocksPath && b.Def.IsWall && b.Footprint.Raycast(past, to, out _)) time += b.Health / damage;
+                    if (b != wall && b.BlocksPath && b.Def.IsWall && b.Footprint.Raycast(past, to, out _)) time += b.Health / (damage * (1 + Math.Min(2, crew)));
                 if (time < least) { least = time; best = wall; }
             }
             return best ?? straight;

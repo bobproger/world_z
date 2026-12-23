@@ -122,7 +122,7 @@ namespace Kotd.Game
             UiKit.Stretch(_healCount.rectTransform, 0f, 6f, 12f);
             Button("Repair", "I_Repair", () => _controls.Repair = true, 0.52f);
             Button("Manage", "I_Settings", () => _play.Manage(), 0.54f);
-            _prompt = new Caption(ui, Slot("Prompt"), 31, HudLayout.Get("Prompt").W, 48f, true, true);
+            _prompt = new Caption(ui, Slot("Prompt"), 31, HudLayout.Get("Prompt").W, 48f, true, true) { Tall = true };
 
             Slot("Toasts");
             Slot("Gains");

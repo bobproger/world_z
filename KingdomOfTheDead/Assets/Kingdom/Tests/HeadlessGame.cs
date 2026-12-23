@@ -111,20 +111,29 @@ namespace Kotd.Tests
             var desired = e.Brain.Desired == TargetKind.None ? (S.Heart != null ? TargetKind.Heart : TargetKind.Hero) : e.Brain.Desired;
             bool heart = desired == TargetKind.Heart && S.Heart != null;
             bool alive = S.Hunt(e, out var spot);
-            var goal = heart ? S.Heart.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : spot;
+            var solid = heart ? S.Heart : desired == TargetKind.Building ? e.Brain.Nest : null;
+            var goal = solid != null ? solid.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : spot;
             w.Age += dt;
-            if (w.Age > (heart ? 2f : 0.4f) || w.For != desired)
+            if (w.Age > (solid != null ? 2f : 0.4f) || w.For != desired)
             {
-                float near = heart ? S.Heart.Footprint.Radius + 0.75f : 1.0f;
+                float near = solid != null ? solid.Footprint.Radius + 0.75f : 1.0f;
                 w.Complete = _nav.Connected(e.Position, goal, near);
-                w.Barrier = w.Complete ? null : WeakSpot.Pick(e, goal, S, w.Barrier);
+                if (!w.Complete) w.Barrier = WeakSpot.Pick(e, goal, S, w.Barrier);
+                else
+                {
+                    float way = 0f;
+                    var road = desired == TargetKind.Villager ? null : _nav.Find(e.Position, goal, out _, near);
+                    for (int i = 1; road != null && i < road.Count; i++) way += Vec2.Distance(road[i - 1], road[i]);
+                    w.Barrier = road == null ? null : WeakSpot.Shortcut(e, goal, way, S, w.Barrier);
+                    if (w.Barrier != null) w.Complete = false;
+                }
                 w.Path = w.Barrier != null ? _nav.Find(e.Position, w.Barrier.Footprint.Closest(e.Position), out _, 0.9f) : e.Post.HasValue && desired == TargetKind.Hero ? _nav.Find(e.Position, e.Post.Value, out _, 0.4f) : _nav.Find(e.Position, goal, out _, near);
                 w.Next = 1; w.Age = 0; w.For = desired;
             }
             var senses = new ZombieSenses
             {
                 Self = e.Position, Hero = spot, Yaw = e.Yaw, HeroAlive = alive, Heart = S.Heart, PathComplete = w.Complete,
-                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position), Post = e.Post, Around = e.Around
+                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position), Post = e.Post, Around = e.Around, Grudge = e.Grudge
             };
             var intent = e.Brain.Tick(dt, senses);
             if (intent.Turn) e.Yaw = Angles.MoveTowards(e.Yaw, intent.FaceYaw, 240f * dt);
@@ -282,8 +291,13 @@ namespace Kotd.Tests
             if (_stunned > 0) { _stunned -= dt; return; }
             if (S.Cycle.Phase != DayPhase.Night || S.Enemies.Count == 0) { h.Blocking = false; if (!_attack.Active) Day?.Invoke(dt); }
             if (!Fights && !_attack.Active) return;
+            // Игрок держится у сердца: за дальним мертвецом в лес не убегает.
             Enemy near = null; float best = 40;
-            foreach (var e in S.Enemies) { if (!e.Alive) continue; float d = Vec2.Distance(e.Position, h.Position); if (d < best) { best = d; near = e; } }
+            foreach (var e in S.Enemies)
+            {
+                float d = e.Alive ? Vec2.Distance(e.Position, h.Position) : 99f;
+                if (d < best && (d < 4f || S.Heart == null || Vec2.Distance(e.Position, S.Heart.Position) < 18f)) { best = d; near = e; }
+            }
 
             if (_attack.Active)
             {
@@ -295,7 +309,14 @@ namespace Kotd.Tests
                 }
                 if (_attack.Active && !_attack.CanChain) return;
             }
-            if (near == null) return;
+            if (near == null)
+            {
+                if (S.Cycle.Phase != DayPhase.Night) return;
+                h.Blocking = false;
+                var home = S.Heart != null ? S.Heart.Position - h.Position : default;
+                if (home.Length > 3.5f) { h.Position += home.Normalized * (4.5f * dt); h.Yaw = home.Yaw; }
+                return;
+            }
             if (h.Health < 45 && (S.Bag.Count(ItemId.Food) > 0 && S.Use(ItemId.Food, out _))) return;
 
             _blockFor -= dt;

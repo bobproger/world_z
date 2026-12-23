@@ -253,6 +253,8 @@ namespace Kotd.Game
         readonly int _size;
         readonly float _width, _height;
         string _said = "";
+        /// <summary>Длинную подсказку делит на две строки. Сообщениям в столбик нельзя: они налезли бы друг на друга.</summary>
+        public bool Tall;
 
         public Caption(UiKit ui, Transform parent, int size, float width, float height, bool centered, bool bold)
         {
@@ -278,7 +280,7 @@ namespace Kotd.Game
             float wide = _text.preferredWidth, room = _width - Pad * 2f;
             float high = _height;
             int cut = text.IndexOf(": ", System.StringComparison.Ordinal);
-            if (wide > room * 1.15f && cut > 0)
+            if (Tall && wide > room * 1.15f && cut > 0)
             {
                 // Длинная подсказка идёт в две строки, вверх от кнопки, а не мельчит.
                 _text.text = text.Substring(0, cut + 1) + "\n" + text.Substring(cut + 2);

@@ -229,9 +229,9 @@ namespace Kotd.Core
             if (night && !_dark && !_v.Fighter && !(_errand is Deliver || _errand is TakeShelter)) { _errand = null; _wait = 0f; }
             _dark = night;
             // Мертвец рядом: мирный бросает всё и бежит.
-            if (!_v.Fighter && !(_errand is Flee || _errand is TakeShelter) && s.Folk.Threatened(_v)) { _errand = null; _wait = 0f; }
+            if (!_v.Fighter && !(_errand is Flee || _errand is TakeShelter || _errand is Fight) && s.Folk.Threatened(_v)) { _errand = null; _wait = 0f; }
             // Боец смотрит по сторонам и на ходу: появился враг или освободилась башня — бросает обход.
-            if (_v.Soldier && _errand != null && !_working && (_look -= dt) <= 0f)
+            if (_v.Fighter && _errand != null && !_working && (_look -= dt) <= 0f)
             {
                 _look = 0.6f;
                 if (s.Folk.Alarmed(_v)) { _errand = null; _wait = 0f; }

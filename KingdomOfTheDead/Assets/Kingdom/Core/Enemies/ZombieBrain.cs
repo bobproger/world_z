@@ -21,6 +21,8 @@ namespace Kotd.Core
         /// <summary>Место вокруг героя, которое дала стая, и надо ли сначала обойти щит.</summary>
         public Vec2? Post;
         public bool Around;
+        /// <summary>Кто его ранил.</summary>
+        public Grudge Grudge;
     }
 
     public struct ZombieIntent
@@ -47,6 +49,8 @@ namespace Kotd.Core
         public TargetKind Target { get; private set; }
         public Building TargetBuilding { get; private set; }
         public Villager Prey { get; private set; }
+        /// <summary>Башня, на которую он зол. Desired в это время Building.</summary>
+        public Building Nest { get; private set; }
         public int AttackIndex { get; private set; } = -1;
         public float StateTime { get; private set; }
         float _cooldown;
@@ -54,6 +58,9 @@ namespace Kotd.Core
         /// <summary>Сколько уже обходит щит: вечно кружить нельзя.</summary>
         float _circling;
         const float Patience = 4.5f;
+        /// <summary>Выбранную цель столько не меняет: без этого между двумя людьми он метался бы на месте.</summary>
+        const float Loyalty = 2.5f, Touch = 2.2f;
+        float _loyal;
         Rng _rng;
 
         public ZombieBrain(ZombieDef def, ulong seed) { Def = def; _rng = new Rng(seed); _cooldown = 0.2f; }
@@ -64,6 +71,7 @@ namespace Kotd.Core
             if (State == ZombieState.Dead) return intent;
             StateTime += dt;
             if (_cooldown > 0f) _cooldown -= dt;
+            _loyal -= dt;
 
             if (State == ZombieState.Hit)
             {
@@ -129,11 +137,15 @@ namespace Kotd.Core
         {
             bool heart = s.Heart != null && s.Heart.IsAlive;
             float reach = Desired == TargetKind.Hero ? Def.Aggro * 1.5f : Def.Aggro;
-            bool hero = s.HeroAlive && (!heart || Vec2.SqrDistance(s.Self, s.Hero) < reach * reach);
+            float far = s.HeroAlive ? Vec2.Distance(s.Self, s.Hero) : float.MaxValue;
+            bool hero = s.HeroAlive && (!heart || far < reach);
             // Житель рядом отвлекает на себя, но далеко за ним от сердца и героя мертвец не уходит.
             float prey = s.Prey != null && s.Prey.Exposed ? Vec2.Distance(s.Self, s.Prey.Position) : float.MaxValue;
-            bool villager = prey < (Desired == TargetKind.Villager ? 1f : 0.7f) * Def.Aggro && (!hero || prey < Vec2.Distance(s.Self, s.Hero) * 0.8f);
-            if (heart && (Def.Type == ZombieType.Mutant || Def.Type == ZombieType.King))
+            bool villager = prey < (Desired == TargetKind.Villager ? 1f : 0.7f) * Def.Aggro && (!hero || prey < far * 0.8f);
+            bool siege = heart && (Def.Type == ZombieType.Mutant || Def.Type == ZombieType.King);
+            var who = s.Prey;
+            Building nest = null;
+            if (siege)
             {
                 // Осадные мертвецы не бросают поселение ради далёкой приманки.
                 // Если герой совсем рядом, он остаётся угрозой. Без сердца обычная логика сохраняется.
@@ -143,8 +155,26 @@ namespace Kotd.Core
                     < (reachOfAttack + HeroState.Radius + 2.2f) * (reachOfAttack + HeroState.Radius + 2.2f);
                 villager = !hero && prey < reachOfAttack + Villager.Radius + 0.35f;
             }
-            Prey = villager ? s.Prey : null;
-            Desired = villager ? TargetKind.Villager : hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
+            else if (s.Grudge.Left > 0f && !(hero && far < Touch) && !(villager && prey < Touch))
+            {
+                // Помнит обидчика. Но того, кто стоит вплотную, ради дальнего стрелка не бросает.
+                if (s.Grudge.Kind == TargetKind.Hero && s.HeroAlive) { hero = true; villager = false; }
+                else if (s.Grudge.Kind == TargetKind.Villager && s.Grudge.Person.Exposed) { villager = true; who = s.Grudge.Person; prey = Vec2.Distance(s.Self, who.Position); }
+                else if (s.Grudge.Kind == TargetKind.Building && s.Grudge.Nest.IsAlive) nest = s.Grudge.Nest;
+            }
+            var kind = nest != null ? TargetKind.Building : villager ? TargetKind.Villager : hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
+            if (kind != TargetKind.Villager) who = null;
+            if (kind != Desired || who != Prey || nest != Nest)
+            {
+                float held = Desired == TargetKind.Hero && s.HeroAlive ? far : Desired == TargetKind.Villager && Prey.Exposed ? Vec2.Distance(s.Self, Prey.Position)
+                    : Desired == TargetKind.Building && Nest.IsAlive ? Nest.Footprint.Distance(s.Self) : float.MaxValue;
+                bool close = kind == TargetKind.Hero && far < Touch || kind == TargetKind.Villager && prey < Touch;
+                if (!siege && _loyal > 0f && held < Def.Aggro * 2f && (!close || held < Touch)) { kind = Desired; who = Prey; nest = Nest; }
+                else _loyal = Loyalty;
+            }
+            Prey = who;
+            Nest = nest;
+            Desired = kind;
             if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }
             if (!s.PathComplete && s.Barrier != null && s.Barrier.IsAlive)
             {
@@ -153,7 +183,7 @@ namespace Kotd.Core
                 return;
             }
             Target = Desired;
-            TargetBuilding = Desired == TargetKind.Heart ? s.Heart : null;
+            TargetBuilding = Desired == TargetKind.Heart ? s.Heart : Nest;
         }
 
         /// <summary>Точка цели и расстояние до её поверхности.</summary>
@@ -180,7 +210,7 @@ namespace Kotd.Core
         /// <summary>Копия чужого мертвеца: состояние прислал хозяин мира, своих решений нет.</summary>
         internal void Mirror(ZombieState state, int attack, float time) { if (State == ZombieState.Dead) return; State = state; AttackIndex = attack; StateTime = time; }
 
-        public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = null; Prey = null; }
+        public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = Nest = null; Prey = null; }
         void Enter(ZombieState state) { State = state; StateTime = 0f; }
     }
 

@@ -275,10 +275,13 @@ namespace Kotd.Core
             return false;
         }
 
-        readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
+        // Свои у каждого потока: проверки ведут несколько партий на одной карте сразу.
+        [ThreadStatic] static List<VhmpRecord> _trees, _rocks;
 
         public void Obstacles(Vec2 center, float radius, List<Obstacle> result)
         {
+            _trees ??= new List<VhmpRecord>();
+            _rocks ??= new List<VhmpRecord>();
             _trees.Clear();
             _rocks.Clear();
             // Запас на самый крупный валун и дуб: их центр может лежать вне пятна.

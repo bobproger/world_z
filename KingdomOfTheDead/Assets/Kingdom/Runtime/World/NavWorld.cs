@@ -317,6 +317,15 @@ namespace Kotd.Game
             return NavMesh.CalculatePath(from, point, filter, _path) && _path.status == NavMeshPathStatus.PathComplete;
         }
 
+        static readonly Vector3[] Corners = new Vector3[96];
+        /// <summary>Длина последнего найденного пути, м.</summary>
+        public float WayLength()
+        {
+            float sum = 0f;
+            for (int i = 1, n = _path.GetCornersNonAlloc(Corners); i < n; i++) sum += Vector3.Distance(Corners[i - 1], Corners[i]);
+            return sum;
+        }
+
         static bool Sample(NavMeshQueryFilter filter, Vector3 near, float distance, out Vector3 point)
         {
             bool ok = NavMesh.SamplePosition(near, out var hit, distance, filter);

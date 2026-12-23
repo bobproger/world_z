@@ -334,7 +334,7 @@ namespace Kotd.Core
             foreach (var e in _hit)
             {
                 _struck[e.Id] = 1f;
-                var r = _s.StrikeEnemy(e, 6f + Speed * 2.4f, Position);
+                var r = _s.StrikeEnemy(e, 6f + Speed * 2.4f, Position, _s.Hero);
                 Speed *= Heavy(e.Def) ? 0.25f : 0.86f;
                 Trampled?.Invoke(e, r);
             }

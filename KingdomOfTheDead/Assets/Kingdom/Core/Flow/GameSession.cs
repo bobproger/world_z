@@ -26,6 +26,11 @@ namespace Kotd.Core
         public Vec2? Post;
         /// <summary>Его место за щитом героя: сначала обходит, потом бьёт.</summary>
         public bool Around;
+        /// <summary>Кто его ранил.</summary>
+        public Grudge Grudge;
+        /// <summary>Сколько ещё горит, с.</summary>
+        public float Burning;
+        internal float Scorched;
         public bool Alive => Health > 0f;
     }
 
@@ -170,6 +175,7 @@ namespace Kotd.Core
             TowerTick(dt);
             HutTick(dt);
             _pack.Tick(dt, this);
+            Smoulder(dt);
             Folk.Tick(dt);
             MineTick(dt);
             WorkshopTick(dt);
@@ -270,7 +276,8 @@ namespace Kotd.Core
         // ---------------------------------------------------------------- бой
 
         /// <summary>Удар героя по врагу в момент контакта. Дальность и сектор уже проверены вызывающим кодом через CanStrike.</summary>
-        public HitReport StrikeEnemy(Enemy enemy, float damage, Vec2 from)
+        /// <summary>by — кто бил: герой, друг, житель или башня. Мертвец это запомнит.</summary>
+        public HitReport StrikeEnemy(Enemy enemy, float damage, Vec2 from, object by = null)
         {
             if (enemy == null || !enemy.Alive) return default;
             // Доспех защищает только спереди: заход со спины вознаграждается.
@@ -288,6 +295,7 @@ namespace Kotd.Core
                 EnemyDied?.Invoke(enemy);
                 return new HitReport(true, dealt, true, false);
             }
+            if (by != null) Provoke(enemy, by);
             return new HitReport(true, dealt, false, enemy.Brain.OnHurt(dealt));
         }
 
@@ -442,7 +450,7 @@ namespace Kotd.Core
                     if (target != null)
                     {
                         TowerShot?.Invoke(b, target);
-                        StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position);
+                        StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position, b);
                         wait = WaveTable.TowerInterval(Config.TowerInterval, b.Level);
                     }
                     else wait = 0f;

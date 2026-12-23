@@ -197,6 +197,7 @@ namespace Kotd.Core
         internal bool Alarmed(Villager v)
         {
             if (v.Brain.Errand is Fight || v.Brain.Errand is ManTower) return false;
+            if (v.Job == Job.Guard) return Intruder(v) != null;
             if (v.Job == Job.Swordsman) return !(v.Brain.Errand is Deliver) && Foe(v, OrderOf(v), out _, out _) != null;
             if (v.Brain.Errand is Flee) return false;
             return OnDuty && FreeSeat(v, out _, out _) || !(v.Brain.Errand is Volley) && Aim(v.Position, v.Elevation, ArcherRange, v) != null;

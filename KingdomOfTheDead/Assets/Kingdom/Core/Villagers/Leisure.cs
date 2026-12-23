@@ -13,8 +13,10 @@ namespace Kotd.Core
         public override Vec2 Spot => _spot;
         public override float Close => 0.3f;
         public override float Near => 0.9f;
-        public override Vec2 Face => S.Heart != null ? S.Heart.Position : _spot + Vec2.FromYaw(V.Yaw);
-        public override VillagerAct Act => _sit ? VillagerAct.Sit : VillagerAct.Warm;
+        /// <summary>Мертвец на виду: встаёт и не спускает с него глаз.</summary>
+        Enemy Seen => Folk.Closest(V.Position, 14f);
+        public override Vec2 Face => Seen is Enemy e ? e.Position : S.Heart != null ? S.Heart.Position : _spot + Vec2.FromYaw(V.Yaw);
+        public override VillagerAct Act => Seen != null ? VillagerAct.None : _sit ? VillagerAct.Sit : VillagerAct.Warm;
         public override float Beat => 3f;
         public override bool Strike() => ++_beat >= _beats;
         public override string Going => "Идёт к сердцу";

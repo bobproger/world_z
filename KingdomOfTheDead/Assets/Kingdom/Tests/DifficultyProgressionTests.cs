@@ -39,10 +39,11 @@ namespace Kotd.Tests
         [Test]
         public void FrontsAlternateButWithinEachGroupRemainCoherent()
         {
-            for (int n = 3; n <= 12; n++)
+            for (int n = 1; n <= 12; n++)
             {
                 int size = WaveTable.PulseSize(n);
-                int fronts = n < 7 ? 2 : 3;
+                int fronts = WaveTable.Fronts(n);
+                Assert.That(fronts, Is.GreaterThanOrEqualTo(3));
                 float a = WaveTable.FrontYaw(77, n, 1);
                 for (int i = 1; i <= size; i++) Assert.AreEqual(a, WaveTable.FrontYaw(77, n, i));
                 Assert.That(Math.Abs(Angles.Delta(a, WaveTable.FrontYaw(77, n, size + 1))), Is.EqualTo(360f / fronts).Within(0.01f));

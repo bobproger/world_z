@@ -355,6 +355,8 @@ namespace Kotd.Core
         public const float Damage = 16f, Reach = 1.5f, Leash = 24f;
         /// <summary>Мечник учился и бьёт сильнее.</summary>
         const float Trained = 24f;
+        /// <summary>Мирный, которого загнали в угол, бьёт чем попало.</summary>
+        const float Desperate = 8f;
         readonly Enemy _enemy;
         readonly float _leash;
         readonly Func<Vec2> _centre;
@@ -374,7 +376,7 @@ namespace Kotd.Core
 
         public override bool Strike()
         {
-            if (GameSession.CanStrike(V.Position, V.Yaw, _enemy.Position, _enemy.Def.Radius, Reach)) Folk.OnGuardStruck(V, _enemy, S.StrikeEnemy(_enemy, V.Job == Job.Swordsman ? Trained : Damage, V.Position));
+            if (GameSession.CanStrike(V.Position, V.Yaw, _enemy.Position, _enemy.Def.Radius, Reach)) Folk.OnGuardStruck(V, _enemy, S.StrikeEnemy(_enemy, V.Job == Job.Swordsman ? Trained : V.Fighter ? Damage : Desperate, V.Position, V));
             // После каждого удара выбирает заново: рядом может стоять тот, кто опаснее.
             return true;
         }

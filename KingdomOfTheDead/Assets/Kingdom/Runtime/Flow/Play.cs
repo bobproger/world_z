@@ -143,6 +143,20 @@ namespace Kotd.Game
             };
             Session.BlowTaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
             Session.Gored += (beast, r) => Taken(beast.Position, r);
+            Session.Ignited += enemy => { var actor = Crowd.Find(enemy); if (actor != null) { _sound.Effect("Fire_Light", actor.Chest, .8f); _sound.Effect("Zombie_Grunt", actor.Chest, .8f); } };
+            Crowd.Blazing = (actor, dt) =>
+            {
+                float far = (actor.Transform.position - World.Camera.Camera.transform.position).sqrMagnitude;
+                if (far > 50f * 50f) return;
+                // Пламя бежит по всему телу и гаснет вместе с памятью об огне.
+                float left = Mathf.Clamp01(actor.Enemy.Burning / 1.5f);
+                for (actor.Blaze += dt * (far < 18f * 18f ? 20f : 9f) * left; actor.Blaze >= 1f; actor.Blaze--)
+                {
+                    fx.Flame(actor.Transform.position + Vector3.up * UnityEngine.Random.Range(0.35f, actor.Def.Height * 0.85f), 0.8f, 0.62f);
+                    if (UnityEngine.Random.value < 0.14f) fx.Smoke(actor.Head);
+                    if (UnityEngine.Random.value < 0.08f) fx.Spark(actor.Chest);
+                }
+            };
             Herd.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
             Session.Wild.Startled += beast =>
             {

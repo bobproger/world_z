@@ -82,7 +82,7 @@ namespace Kotd.Core
         public override Vec2 Face => _enemy.Position;
         public override VillagerAct Act => VillagerAct.Shoot;
         public override float Beat => Pace;
-        public override bool Strike() { S.Loose(V.Position, V.Elevation, _enemy, Damage); return true; }
+        public override bool Strike() { S.Loose(V.Position, V.Elevation, _enemy, Damage, V); return true; }
         public override string Going => "Стреляет из лука";
         public override string Doing => "Стреляет из лука";
     }
@@ -211,7 +211,7 @@ namespace Kotd.Core
             if (!_struck && _beat >= Volley.Pace * 0.5f)
             {
                 _struck = intent.Contact = true;
-                if (_mark2.Alive) s.Loose(seat, a.Deck, _mark2, Volley.Damage + 3f * (b.Level - 1));
+                if (_mark2.Alive) s.Loose(seat, a.Deck, _mark2, Volley.Damage + 3f * (b.Level - 1), _v);
             }
             if (_beat < Volley.Pace) return intent;
             _beat = 0f;

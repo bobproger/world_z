@@ -527,7 +527,7 @@ namespace Kotd.Core
                     float damage = Num.Clamp(r.Cm(), 0f, 200f);
                     var from = r.Place();
                     if (g.Station != null) break;
-                    if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from), from);
+                    if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from, g.Who), from);
                     break;
                 }
                 case Deed.Hunted:

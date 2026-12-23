@@ -336,7 +336,22 @@ namespace Kotd.Core
                 float score = MathF.Min(18f, Peril(p)) - Vec2.Distance(v.Position, p) * 0.35f;
                 if (score > most) { most = score; best = p; }
             }
+            // Загнали в угол: мертвец вплотную, и везде рядом другие. Отбивается, пока есть силы.
+            var near = Closest(v.Position, 1.9f);
+            if (near != null && v.Health > v.MaxHealth * 0.3f && Peril(best) < 3.2f) return new Fight(_s, v, near);
             return new Flee(_s, v, best);
+        }
+
+        /// <summary>Ближайший мертвец не дальше range или null.</summary>
+        internal Enemy Closest(Vec2 p, float range)
+        {
+            Enemy best = null;
+            foreach (var e in _s.Enemies)
+            {
+                float d = e.Alive ? Vec2.Distance(e.Position, p) : float.MaxValue;
+                if (d < range) { range = d; best = e; }
+            }
+            return best;
         }
 
         /// <summary>Сколько метров отсюда до ближайшего мертвеца.</summary>
@@ -623,16 +638,23 @@ namespace Kotd.Core
             return hut;
         }
 
-        Errand Guard(Villager v, bool night)
+        /// <summary>Ближайший мертвец в пределах поселения, до которого стражник может дойти.</summary>
+        Enemy Intruder(Villager v)
         {
             Enemy enemy = null;
             float best = float.MaxValue;
             foreach (var e in _s.Enemies)
             {
-                if (!e.Alive || Vec2.Distance(e.Position, _s.Heart.Position) > Fight.Leash) continue;
+                if (!e.Alive || Vec2.Distance(e.Position, _s.Heart.Position) > Fight.Leash || v.Brain.Refuses(e)) continue;
                 float d = Vec2.Distance(e.Position, v.Position);
                 if (d < best) { best = d; enemy = e; }
             }
+            return enemy;
+        }
+
+        Errand Guard(Villager v, bool night)
+        {
+            var enemy = Intruder(v);
             if (enemy != null) return new Fight(_s, v, enemy);
             if (!v.Carried.IsEmpty && Bring(v) is Errand bring) return bring;
             // Обход: каждый раз следующая точка круга, ночью ближе к сердцу.

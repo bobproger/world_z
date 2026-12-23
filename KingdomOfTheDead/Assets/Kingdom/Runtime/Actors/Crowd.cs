@@ -21,6 +21,8 @@ namespace Kotd.Game
         /// <summary>Мертвец рычит, замахнувшись, хрипит, умирая, или рухнул на землю.</summary>
         public Action<ZombieActor, string> Cry;
         public Action<ZombieActor, UnityEngine.Vector3> Stepped;
+        /// <summary>Мертвец горит: вызывается каждый кадр, пока пламя на нём.</summary>
+        public Action<ZombieActor, float> Blazing;
         /// <summary>Удар дошёл до постройки или двери.</summary>
         public event Action<ZombieActor, Building> BuildingStruck;
 
@@ -76,6 +78,7 @@ namespace Kotd.Game
                     if (report.Landed && kind == TargetKind.Hero) HeroStruck?.Invoke(actor, report);
                     else if (report.Landed && building != null && kind != TargetKind.Villager) BuildingStruck?.Invoke(actor, building);
                 }
+                if (e.Burning > 0f) Blazing?.Invoke(actor, dt);
                 if (!gone) continue;
                 _active.Remove(e);
                 _session.Forget(e);

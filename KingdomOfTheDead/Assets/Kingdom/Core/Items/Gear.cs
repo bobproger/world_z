@@ -61,7 +61,7 @@ namespace Kotd.Core
         public float Ward { get { Gear.Armor(Bag, out float share); return Hero.Stone > 0f ? 1f - (1f - share) * 0.6f : share; } }
 
         /// <summary>Удар героя этого телефона своим оружием.</summary>
-        public HitReport HeroStrike(Enemy enemy, float damage, Vec2 from) => StrikeEnemy(enemy, damage * Might, from);
+        public HitReport HeroStrike(Enemy enemy, float damage, Vec2 from) => StrikeEnemy(enemy, damage * Might, from, Hero);
 
         bool Consume(Provision p, out string problem)
         {
