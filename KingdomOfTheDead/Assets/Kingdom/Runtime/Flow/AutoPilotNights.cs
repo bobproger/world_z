@@ -76,13 +76,13 @@ namespace Kotd.Game
             int kills = S.Kills, deaths = 0, most = 0, walls = 0;
             bool alive = true, reloaded = false;
             string problems = "";
-            float heart = S.Heart.Health, start = Time.time;
+            float heart = S.Heart.Health, start = _clock;
             foreach (var b in S.Buildings) if (b.Def.IsWall) walls++;
             S.Cycle.SkipTo(1f);
             yield return WaitUntil(() => S.Cycle.Phase == DayPhase.Night, 5f);
             int total = S.Wave.Total;
             float limit = 900f;
-            while (S.Cycle.Phase == DayPhase.Night && S.Status == SessionStatus.Playing && Time.time - start < limit)
+            while (S.Cycle.Phase == DayPhase.Night && S.Status == SessionStatus.Playing && _clock - start < limit)
             {
                 Fight();
                 int here = 0;
@@ -116,7 +116,7 @@ namespace Kotd.Game
             }
             int left = 0;
             foreach (var b in S.Buildings) if (b.Def.IsWall) left++;
-            Check($"Ночь {night}: пали все", over && S.Kills - kills == total, $"врагов {total}, разом до {most}, {Time.time - start:0} с, построено {built}, стен {walls}→{left}, сердце {heart:0}→{S.Heart?.Health ?? 0f:0}, герой падал {deaths}");
+            Check($"Ночь {night}: пали все", over && S.Kills - kills == total, $"врагов {total}, разом до {most}, {_clock - start:0} с, построено {built}, стен {walls}→{left}, сердце {heart:0}→{S.Heart?.Health ?? 0f:0}, герой падал {deaths}");
             Check($"Ночь {night}: никто не застрял", longest < 30f, $"дольше всего без дела {longest:0} с {where}");
             Check($"Ночь {night}: без телепортов и прохода сквозь стены", jump < 0.6f && problems.Length == 0, $"лишний скачок {jump:0.00} м{problems}");
             if (!over && S.Status == SessionStatus.Playing)
@@ -128,12 +128,12 @@ namespace Kotd.Game
         void Follow(Enemy e, ref string problems)
         {
             if (!_watched.TryGetValue(e.Id, out var w)) { _watched[e.Id] = w = new Watch { Last = e.Position, Mark = e.Position }; return; }
-            w.Life += Time.deltaTime;
-            w.Jump = Mathf.Max(w.Jump, Vec2.Distance(e.Position, w.Last) - e.Def.RunPace * 1.6f * Time.deltaTime);
+            w.Life += Frame;
+            w.Jump = Mathf.Max(w.Jump, Vec2.Distance(e.Position, w.Last) - e.Def.RunPace * 1.6f * Frame);
             w.Last = e.Position;
             bool busy = e.Brain.State != ZombieState.Approach || Vec2.Distance(e.Position, w.Mark) > 0.5f;
             if (busy) { w.Mark = e.Position; w.Idle = 0f; }
-            else if ((w.Idle += Time.deltaTime) > w.Longest)
+            else if ((w.Idle += Frame) > w.Longest)
             {
                 w.Longest = w.Idle;
                 w.Where = $"({e.Def.Name} {e.Position}, до сердца {(S.Heart != null ? Vec2.Distance(e.Position, S.Heart.Position) : 0f):0.0} м, до героя {Vec2.Distance(e.Position, H.Position):0.0} м, цель {e.Brain.Target})";

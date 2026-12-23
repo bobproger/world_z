@@ -92,6 +92,7 @@ namespace Kotd.Game
         /// <summary>Сценарий шагает до GameRoot: команда, отданная в этом кадре, в нём же и выполняется.</summary>
         void Update()
         {
+            _clock += Frame;
             _frames.Add(Time.unscaledDeltaTime);
             while (_steps.Count > 0)
             {
@@ -168,15 +169,19 @@ namespace Kotd.Game
 
         // ---------------------------------------------------------------- движение
 
-        static IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += Time.deltaTime) yield return null; }
+        static IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += Frame) yield return null; }
 
-        /// <summary>Ждёт условия не дольше limit секунд.</summary>
-        static IEnumerator Until(Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += Time.unscaledDeltaTime) yield return null; }
+        /// <summary>Кадр в счёте игры: длинный кадр она замедляет, а не прыгает через него. На медленном телефоне настоящих секунд уходит больше.</summary>
+        static float Frame => Mathf.Min(Time.timeScale > 0f ? Time.deltaTime : Time.unscaledDeltaTime, 0.05f);
+        float _clock;
+
+        /// <summary>Ждёт условия не дольше limit секунд игры.</summary>
+        static IEnumerator Until(Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += Frame) yield return null; }
 
         void Steer(float yaw, float tilt, bool sprint)
         {
             var camera = Game.World.Camera;
-            C.Look = new Vector2(Mathf.Clamp(Angles.Delta(camera.Yaw, yaw), -260f * Time.deltaTime, 260f * Time.deltaTime), Mathf.Clamp(13f - camera.Pitch, -1f, 1f));
+            C.Look = new Vector2(Mathf.Clamp(Angles.Delta(camera.Yaw, yaw), -260f * Frame, 260f * Frame), Mathf.Clamp(13f - camera.Pitch, -1f, 1f));
             float a = (yaw - camera.Yaw) * Mathf.Deg2Rad;
             C.Move = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * tilt;
             C.Sprint = sprint;
@@ -207,13 +212,13 @@ namespace Kotd.Game
             float stuck = 0f, side = 1f;
             var mark = H.Position;
             _arrived = false;
-            for (float t = 0f; t < limit; t += Time.deltaTime)
+            for (float t = 0f; t < limit; t += Frame)
             {
                 var at = H.Position;
                 if (Vec2.Distance(at, target) <= near) { _arrived = true; break; }
                 while (next < path.Count - 1 && Vec2.Distance(at, path[next]) < 2.4f) next++;
                 var to = (next < path.Count - 1 ? path[next] : target) - at;
-                stuck += Time.deltaTime;
+                stuck += Frame;
                 if (Vec2.Distance(at, mark) > 1.2f) { mark = at; stuck = 0f; }
                 if (stuck > 2.4f) { stuck = 0.7f; side = -side; }
                 Steer(to.Yaw + (stuck > 0.7f ? side * 75f : 0f), 1f, sprint && stuck < 0.7f);
@@ -222,7 +227,7 @@ namespace Kotd.Game
             Halt();
         }
 
-        IEnumerator Face(Vec2 target) { for (float t = 0f; t < 0.5f; t += Time.deltaTime) { Steer((target - H.Position).Yaw, 0.16f, false); yield return null; } Halt(); }
+        IEnumerator Face(Vec2 target) { for (float t = 0f; t < 0.5f; t += Frame) { Steer((target - H.Position).Yaw, 0.16f, false); yield return null; } Halt(); }
 
         // ---------------------------------------------------------------- сценарий
 
@@ -277,9 +282,9 @@ namespace Kotd.Game
             ExecuteEvents.Execute(stick.gameObject, push, ExecuteEvents.dragHandler);
             float yaw = Game.World.Camera.Yaw;
             var swipe = Finger(new Vector2(Screen.width * 0.6f, Screen.height * 0.6f), 3);
-            for (float t = 0f; t < 0.8f; t += Time.deltaTime)
+            for (float t = 0f; t < 0.8f; t += Frame)
             {
-                swipe.delta = new Vector2(Screen.height * 0.25f * Time.deltaTime, 0f);
+                swipe.delta = new Vector2(Screen.height * 0.25f * Frame, 0f);
                 ExecuteEvents.Execute(Game.Hud.Root.GetComponentInChildren<LookPad>().gameObject, swipe, ExecuteEvents.dragHandler);
                 yield return null;
             }
@@ -309,7 +314,7 @@ namespace Kotd.Game
             float floor = H.Elevation, top = floor, time = 0f;
             C.Jump = true;
             yield return null;
-            for (; time < 3f && Game.Play.Hero.Busy; time += Time.deltaTime) { top = Mathf.Max(top, H.Elevation); yield return null; }
+            for (; time < 3f && Game.Play.Hero.Busy; time += Frame) { top = Mathf.Max(top, H.Elevation); yield return null; }
             Check("Прыжок около 1,5 с", time > 1f && time < 2f && top - floor > 0.25f, $"{time:0.00} с, высота {top - floor:0.00} м");
 
             var from = H.Position;
@@ -328,9 +333,9 @@ namespace Kotd.Game
         IEnumerator Gather(ItemId item, int need, bool trees)
         {
             var found = new List<VhmpRecord>();
-            float begin = Time.time;
+            float begin = _clock;
             int felled = 0;
-            while (S.Bag.Count(item) < need && Time.time - begin < 300f)
+            while (S.Bag.Count(item) < need && _clock - begin < 300f)
             {
                 found.Clear();
                 if (trees) Map.Nearby(H.Position, 60f, found, null); else Map.Nearby(H.Position, 160f, null, found);
@@ -356,7 +361,7 @@ namespace Kotd.Game
                 }
                 yield return Until(() => !Game.Play.Hero.Busy, 3f);
             }
-            Check(trees ? "Добыта древесина" : "Добыт камень", S.Bag.Count(item) >= need, $"{S.Bag.Count(item)} из {need} за {Time.time - begin:0} с");
+            Check(trees ? "Добыта древесина" : "Добыт камень", S.Bag.Count(item) >= need, $"{S.Bag.Count(item)} из {need} за {_clock - begin:0} с");
         }
 
         /// <summary>Контрольный маршрут из задания: лес → брод → Старый Брод, дом и лут внутри.</summary>
@@ -411,7 +416,7 @@ namespace Kotd.Game
         IEnumerator Walk(Vec2 target, float near, float limit)
         {
             _arrived = false;
-            for (float t = 0f; t < limit && !_arrived; t += Time.deltaTime)
+            for (float t = 0f; t < limit && !_arrived; t += Frame)
             {
                 _arrived = Vec2.Distance(H.Position, target) <= near;
                 if (!_arrived) Steer((target - H.Position).Yaw, 0.5f, false);
@@ -482,9 +487,9 @@ namespace Kotd.Game
             float jump = 0f, far = Vec2.Distance(e.Position, H.Position);
             bool struck = false, blocked = false;
             Game.Play.HeroStruck += (power, shield) => { struck = true; blocked |= shield; };
-            for (float t = 0f; t < 200f && e.Alive && Vec2.Distance(e.Position, H.Position) > 4f; t += Time.deltaTime)
+            for (float t = 0f; t < 200f && e.Alive && Vec2.Distance(e.Position, H.Position) > 4f; t += Frame)
             {
-                jump = Mathf.Max(jump, Vec2.Distance(e.Position, last) - e.Def.RunPace * 1.6f * Time.deltaTime);
+                jump = Mathf.Max(jump, Vec2.Distance(e.Position, last) - e.Def.RunPace * 1.6f * Frame);
                 last = e.Position;
                 yield return null;
             }
@@ -493,11 +498,11 @@ namespace Kotd.Game
             float facing = Mathf.Abs(Angles.Delta(e.Yaw, (H.Position - e.Position).Yaw));
             Check("Зомби смотрит на цель", facing < 60f, $"{facing:0}°");
             C.Block = true;
-            for (float t = 0f; t < 25f && !struck; t += Time.deltaTime) { if (Vec2.Distance(e.Position, H.Position) < 6f) Game.World.Camera.Yaw = (e.Position - H.Position).Yaw; yield return null; }
+            for (float t = 0f; t < 25f && !struck; t += Frame) { if (Vec2.Distance(e.Position, H.Position) < 6f) Game.World.Camera.Yaw = (e.Position - H.Position).Yaw; yield return null; }
             C.Block = false;
             Check("Щит принял удар", struck && blocked);
             yield return Wait(0.4f);
-            for (float t = 0f; t < 60f && e.Alive && H.Alive; t += Time.deltaTime)
+            for (float t = 0f; t < 60f && e.Alive && H.Alive; t += Frame)
             {
                 var to = e.Position - H.Position;
                 if (to.Length > 1.7f) { C.AttackHeld = false; Steer(to.Yaw, 1f, false); } else { Halt(); C.AttackHeld = true; }
