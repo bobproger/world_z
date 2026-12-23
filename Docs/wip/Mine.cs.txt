@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>
+    /// Рудник: днём порода понемногу копится сама, с шахтёрами намного быстрее. Добытое лежит в вагонетке у входа и сразу
+    /// участвует в стройке; когда вагонетка полна, работа стоит, пока её не разгрузят.
+    /// </summary>
+    public static class Mine
+    {
+        static int Pick(int level, int one, int two, int three) => level <= 1 ? one : level == 2 ? two : three;
+
+        /// <summary>За столько секунд рудник без людей отбивает один кусок.</summary>
+        public static float SelfTime(int level) => Pick(level, 85, 62, 50);
+        /// <summary>Столько ударов киркой нужно шахтёру на один кусок.</summary>
+        public static int Blows(int level) => Pick(level, 16, 14, 12);
+        /// <summary>Скольким шахтёрам хватает места.</summary>
+        public static int Crew(int level) => level;
+
+        /// <summary>Сколько чего входит в вагонетку.</summary>
+        public static int Cap(ItemId item, int level)
+        {
+            switch (item)
+            {
+                case ItemId.Iron: return Pick(level, 12, 24, 48);
+                case ItemId.Stone: return Pick(level, 20, 40, 80);
+                case ItemId.Gold: return 20;
+                case ItemId.Crystal: return 4;
+                default: return 0;
+            }
+        }
+
+        public static int Room(Building mine, ItemId item) => System.Math.Max(0, Cap(item, mine.Level) - mine.Storage.Count(item));
+        /// <summary>Для железа места больше нет.</summary>
+        public static bool Full(Building mine) => Room(mine, ItemId.Iron) == 0;
+
+        /// <summary>Что в очередном куске. Зависит только от зерна мира, рудника и номера куска.</summary>
+        public static void Yield(int level, int seed, int mine, int piece, List<ItemStack> result)
+        {
+            result.Clear();
+            result.Add(new ItemStack(ItemId.Iron, level >= 3 ? 2 : 1));
+            result.Add(new ItemStack(ItemId.Stone, level >= 2 ? 2 : 1));
+            if (level < 3) return;
+            var rng = Rng.For(seed, "mine", mine * 100003 + piece);
+            if (rng.Chance(0.14f)) result.Add(new ItemStack(ItemId.Gold, 1));
+            if (rng.Chance(0.04f)) result.Add(new ItemStack(ItemId.Crystal, 1));
+        }
+    }
+}
