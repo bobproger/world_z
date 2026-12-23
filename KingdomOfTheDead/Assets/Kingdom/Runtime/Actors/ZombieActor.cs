@@ -100,18 +100,30 @@ namespace Kotd.Game
             _body.Tick(dt);
             if (!Enemy.Alive) return Die(dt);
 
+            if (s.Owner != null) { Follow(dt); return false; }
             var brain = Enemy.Brain;
             Enemy.Position = Transform.position.ToMap();
             Enemy.Elevation = Transform.position.y;
             Place(nav);
-            Plan(dt, s, nav);
+            bool alive = s.Hunt(Enemy, out var hero);
+            Plan(dt, s, nav, hero);
             intent = brain.Tick(dt, new ZombieSenses
             {
-                Self = Enemy.Position, Hero = s.HeroSpot(Enemy.Position), Yaw = Enemy.Yaw, HeroAlive = s.Hero.Alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
+                Self = Enemy.Position, Hero = hero, Yaw = Enemy.Yaw, HeroAlive = alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
             });
             Move(dt, s, nav, intent);
+            Enemy.Speed = _speed;
             Animate(dt);
             return false;
+        }
+
+        /// <summary>В мире друга мертвеца ведёт его телефон: здесь он идёт по присланным позам.</summary>
+        void Follow(float dt)
+        {
+            Transform.SetPositionAndRotation(Enemy.Position.ToWorld(Enemy.Elevation), Quaternion.Euler(0f, Enemy.Yaw, 0f));
+            _speed = Enemy.Speed;
+            Lift(dt);
+            Animate(dt);
         }
 
         /// <summary>Встаёт на NavMesh, как только он готов под ногами: агент вне сетки только сыпал бы ошибками.</summary>
@@ -126,7 +138,7 @@ namespace Kotd.Game
             _set = Vector3.one * 99999f;
         }
 
-        void Plan(float dt, GameSession s, NavWorld nav)
+        void Plan(float dt, GameSession s, NavWorld nav, Vec2 hero)
         {
             var desired = Enemy.Brain.Desired == TargetKind.None ? s.Heart != null ? TargetKind.Heart : TargetKind.Hero : Enemy.Brain.Desired;
             bool heart = desired == TargetKind.Heart && s.Heart != null;
@@ -138,10 +150,10 @@ namespace Kotd.Game
             _revision = nav.Revision;
             _plan = heart ? 1.6f : 0.35f;
             var self = Enemy.Position;
-            var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : s.HeroSpot(self);
+            var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : hero;
             // Цель у сердца — точка у его края с нашей стороны, а не центр внутри модели.
             var outward = (self - target).Normalized;
-            var goal = heart ? (target + outward * (Def.Radius + 0.12f)).ToWorld(s.Heart.Elevation) : target.ToWorld(prey != null ? prey.Elevation : s.Hero.Elevation);
+            var goal = heart ? (target + outward * (Def.Radius + 0.12f)).ToWorld(s.Heart.Elevation) : target.ToWorld(prey != null ? prey.Elevation : Enemy.Quarry != null ? Enemy.Quarry.Elevation : s.Hero.Elevation);
             if (!_agent.enabled)
             {
                 _complete = true;
@@ -150,7 +162,7 @@ namespace Kotd.Game
                 return;
             }
             _complete = nav.TryReach(Def, Transform.position, goal, 1.1f + Def.Radius, out _goal) && !Walled(s, _goal.ToMap(), target);
-            _barrier = _complete ? null : (heart || prey != null ? null : s.ShelterDoor(_map.Village)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
+            _barrier = _complete ? null : (heart || prey != null ? null : s.ShelterDoor(_map.Village, Enemy.Quarry)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
             if (_barrier == null) return;
             var edge = _barrier.Footprint.Closest(self);
             var near = edge + (self - edge).Normalized * (Def.Radius + 0.12f);
@@ -206,6 +218,11 @@ namespace Kotd.Game
             else if (intent.Turn) yaw = Angles.MoveTowards(yaw, intent.FaceYaw, 260f * dt);
             Enemy.Yaw = Mathf.Repeat(yaw, 360f);
             Transform.rotation = Quaternion.Euler(0f, Enemy.Yaw, 0f);
+            Lift(dt);
+        }
+
+        void Lift(float dt)
+        {
             // NavMesh приблизительный: ступни ставятся на настоящую поверхность под ними.
             float lift = Footing.Under(Transform.position, 1f, 1f, out float ground) ? Mathf.Clamp(ground - Transform.position.y, -0.4f, 0.4f) : 0f;
             _lift = Mathf.Lerp(_lift, lift, 1f - Mathf.Exp(-12f * dt));

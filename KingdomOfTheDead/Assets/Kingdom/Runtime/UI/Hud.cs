@@ -96,6 +96,7 @@ namespace Kotd.Game
             Button("Pause", "I_Pause", () => PausePressed?.Invoke(), 0.5f);
             Button("Bag", "I_Bag", () => BagPressed?.Invoke(), 0.56f);
             Button("Map", "I_Map", () => MapPressed?.Invoke(), 0.56f);
+            _micIcon = Button("Mic", "I_Mic", () => Voice?.Toggle(), 0.56f).transform.GetChild(0).GetComponent<Image>();
             Button("Steed", "I_Horse", () => _controls.CallSteed = true, 0.62f);
 
             var attack = Button("Attack", "I_Attack", () => _controls.Attack = true, 0.52f);
@@ -323,6 +324,7 @@ namespace Kotd.Game
                     case "Block": on &= !riding; break;
                     case "Dismount": on &= riding; break;
                     case "Steed": on &= s.Steed.Owned && !riding && s.Steed.Errand != SteedErrand.Come && Vec2.Distance(s.Steed.Position, h.Position) > 4f; break;
+                    case "Mic": on = Voice != null && s.Friends.Count > 0 && !building; break;
                     case "Demolish": on &= _play.Build.Pointed != null; break;
                     case "Plan": on &= s.Folk.CanPlan; break;
                     case "Vitals": case "Objective": case "Cycle": case "Toasts": case "Gains": case "Pause": on = true; break;
@@ -337,6 +339,7 @@ namespace Kotd.Game
             if (_slow <= 0f) { _slow = 0.15f; Texts(s, h); }
             Messages(dt);
             Bars(dt);
+            Names(s);
 
             _hurtPower = Mathf.Max(0f, _hurtPower - dt * 1.7f);
             float low = h.Alive ? Mathf.InverseLerp(38f, 6f, h.Health) * (0.34f + 0.1f * Mathf.Sin(Time.time * 4.5f)) : 0.5f;
@@ -435,6 +438,45 @@ namespace Kotd.Game
                 float k = 1f / _ui.Scale;
                 UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
                 b.Bar.Set(b.Actor.Enemy.Health / b.Actor.Enemy.Def.Health);
+            }
+        }
+
+        /// <summary>Микрофон и голоса: есть только в игре с другом.</summary>
+        public VoiceChat Voice;
+        Image _micIcon;
+        readonly List<Text> _names = new List<Text>();
+
+        /// <summary>Имя над головой друга, вдали — с расстоянием. Пока он говорит, имя светится.</summary>
+        void Names(GameSession s)
+        {
+            if (Voice != null)
+            {
+                string icon = Voice.Muted ? "I_MicOff" : "I_Mic";
+                var sprite = _ui.Sprite(icon);
+                if (_micIcon.sprite != sprite) _micIcon.sprite = sprite;
+                _micIcon.color = Voice.Muted ? UiKit.Red : Voice.Talking ? UiKit.Amber : UiKit.Ink;
+            }
+            var friends = _play.Friends;
+            while (_names.Count < friends.Count)
+            {
+                var t = _ui.Label(Root, "", 32, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.transform.SetAsFirstSibling();
+                _names.Add(t);
+            }
+            var camera = _play.World.Camera.Camera;
+            for (int i = 0; i < _names.Count; i++)
+            {
+                var f = i < friends.Count ? friends[i] : null;
+                var p = f != null && f.Friend.Here ? camera.WorldToScreenPoint(f.Head) : default;
+                bool on = p.z > 0.5f;
+                UiKit.Show(_names[i], on);
+                if (!on) continue;
+                float d = Vec2.Distance(f.Friend.Position, s.Hero.Position), k = 1f / _ui.Scale;
+                bool talks = Voice != null && Voice.Speaking(f.Friend.Number);
+                UiKit.Set(_names[i], f.Friend.Name + (f.Friend.Alive ? "" : " пал") + (d > 15f ? $", {d:0} м" : ""));
+                _names[i].color = talks ? UiKit.Amber : UiKit.Ink;
+                UiKit.Put(_names[i].rectTransform, new HudRect(p.x * k - 150f, p.y * k, 300f, 44f));
             }
         }
 

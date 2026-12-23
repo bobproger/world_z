@@ -120,7 +120,8 @@ namespace Kotd.Game
             var v = Villager;
             _body.Tick(dt);
             var intent = default(VillagerIntent);
-            if (_walker.Climbing) { Cross(dt); return intent; }
+            if (s.Owner != null && v.Stage != VillagerStage.Hidden) return Follow(dt);
+            if (_walker.Climbing) { Cross(dt); v.Shown = new Snap { Position = v.Position, Elevation = v.Elevation, Yaw = v.Yaw, Time = _walker.ClimbTime, Flags = _walker.Climbing ? Snap.Climbing | (_walker.Climb.Vault ? Snap.Vaulting : 0) : 0 }; return intent; }
             if (v.Stage != VillagerStage.Hidden)
             {
                 _walker.Take(out bool blocked, out bool arrived);
@@ -147,11 +148,56 @@ namespace Kotd.Game
                 _was = now;
                 v.Yaw = Mathf.Repeat(v.Yaw, 360f);
                 Transform.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
+                v.Shown = new Snap
+                {
+                    Position = v.Position, Elevation = Transform.position.y, Yaw = v.Yaw, Speed = _speed, Act = (int)intent.Act, Time = intent.Beat * intent.BeatTime, Extra = intent.BeatTime,
+                    Flags = (Moving ? Snap.Walking : 0) | (v.Brain.InDoorway ? Snap.Doorway : 0)
+                };
             }
             if (!_shown) return intent;
             Animate(dt, intent);
             Hold(intent);
             return intent;
+        }
+
+        /// <summary>В мире друга жителя ведёт его телефон: здесь видны присланные шаги, удары и прыжки через стену.</summary>
+        VillagerIntent Follow(float dt)
+        {
+            var v = Villager;
+            var s = v.Shown;
+            _walker.Follow(v.Position.ToWorld(v.Elevation));
+            Transform.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
+            _was = v.Position;
+            _speed = s.Speed;
+            Moving = s.Has(Snap.Walking);
+            Wants = Moving;
+            var intent = new VillagerIntent { Act = (VillagerAct)s.Act, BeatTime = s.Extra, Beat = s.Extra > 0.01f ? Mathf.Clamp01(s.Time / s.Extra) : 0f, Move = Moving };
+            intent.Contact = intent.Act == _act && _beat < 0.5f && intent.Beat >= 0.5f;
+            if (!_shown) { _act = intent.Act; _beat = intent.Beat; return intent; }
+            if (s.Has(Snap.Climbing))
+            {
+                _body.Pivot.localPosition = Vector3.zero;
+                Clamber(s.Has(Snap.Vaulting), s.Time);
+                _player.Tick(dt);
+                return default;
+            }
+            if (_pose == _climb || _pose == _vault) { _player.Stop(0.2f); _pose = null; }
+            _walker.Ground(dt);
+            _body.Pivot.localPosition = Vector3.up * _walker.Lift;
+            Animate(dt, intent);
+            Hold(intent);
+            return intent;
+        }
+
+        /// <summary>Поза на стене идёт по секундам подъёма.</summary>
+        void Clamber(bool vault, float time)
+        {
+            var clip = vault ? _vault : _climb;
+            if (_pose != clip) { _pose = clip; _player.Play(clip, 0.12f, 0f); }
+            _player.Time = Mathf.Min(time, clip.length - 0.01f);
+            _player.StopUpper(0.1f);
+            _player.Move(0, 1f, Time.time * 0.3f + Villager.Def.Id * 0.17f);
+            for (int i = 1; i < 4; i++) _player.Move(i, 0f, _phase);
         }
 
         /// <summary>Сидит на земле: встать — отдельное движение.</summary>
@@ -177,13 +223,8 @@ namespace Kotd.Game
             Wants = true;
             _act = VillagerAct.None;
             if (!_shown) return;
-            var clip = climb.Vault ? _vault : _climb;
-            if (_pose != clip) { _pose = clip; _player.Play(clip, 0.12f, 0f); }
-            _player.Time = Mathf.Min(time, clip.length - 0.01f);
-            _player.StopUpper(0.1f);
+            Clamber(climb.Vault, time);
             if (!_walker.Climbing) { _player.Stop(0.2f); _pose = null; }
-            _player.Move(0, 1f, Time.time * 0.3f + v.Def.Id * 0.17f);
-            for (int i = 1; i < 4; i++) _player.Move(i, 0f, _phase);
             _player.Tick(dt);
         }
 
@@ -290,7 +331,7 @@ namespace Kotd.Game
                 if (!kv.Value.enabled) continue;
                 var t = kv.Value.transform;
                 // Через стену лезут двумя руками: ноша и инструмент за спиной.
-                if (_walker.Climbing) t.SetPositionAndRotation(_back.position + _back.rotation * _strap * new Vector3(0f, kv.Key.StartsWith("Load_", System.StringComparison.Ordinal) ? 0f : -0.28f, -0.2f), _back.rotation * _strap * Quaternion.Euler(-82f, 0f, 0f) * _level[kv.Key]);
+                if (_walker.Climbing || Villager.Shown.Has(Snap.Climbing)) t.SetPositionAndRotation(_back.position + _back.rotation * _strap * new Vector3(0f, kv.Key.StartsWith("Load_", System.StringComparison.Ordinal) ? 0f : -0.28f, -0.2f), _back.rotation * _strap * Quaternion.Euler(-82f, 0f, 0f) * _level[kv.Key]);
                 else if (kv.Key == "Load_Wood" || kv.Key == "Load_Food")
                     t.SetPositionAndRotation((_left.position + _right.position) * 0.5f + Transform.forward * 0.03f + Vector3.up * 0.048f, Transform.rotation * _level[kv.Key]);
                 else if (kv.Key == "Load_Water" || kv.Key == "Tool_Bucket") t.rotation = Transform.rotation * _level[kv.Key];

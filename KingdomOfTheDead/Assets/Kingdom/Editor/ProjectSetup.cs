@@ -23,6 +23,8 @@ namespace Kotd.EditorTools
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.statusBarHidden = true;
             PlayerSettings.runInBackground = true;
+            // Игра с другом идёт через сервер комнат.
+            PlayerSettings.Android.forceInternetPermission = true;
             // Рендереры создаются в игре, и сборка не видит, какие каналы вершин им нужны: лишнего не вырезать.
             PlayerSettings.stripUnusedMeshComponents = false;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

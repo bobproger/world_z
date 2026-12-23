@@ -94,7 +94,8 @@ namespace Kotd.Core
                         }
 
             var steed = s.Steed;
-            Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), Vec2.Distance(steed.Position, hero), Steed.MountReach, -0.1f, lift: 0.8f);
+            // Под другом коня не займёшь.
+            if (steed.Rider == null) Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), Vec2.Distance(steed.Position, hero), Steed.MountReach, -0.1f, lift: 0.8f);
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 
@@ -168,18 +169,16 @@ namespace Kotd.Core
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
                 case InteractionKind.Water: s.DrawWater(); return true;
-                case InteractionKind.Lamp: Toggle(s.Opened, i.Prop.Id); return true;
+                case InteractionKind.Lamp: s.Toggle(i.Prop.Id); return true;
                 case InteractionKind.Survivor: if (!s.Folk.Call(i.Person, out string problem)) s.Say(problem); return true;
                 case InteractionKind.Plan: s.Cancel(i.Plan); return true;
                 case InteractionKind.Door:
                     if (i.Building != null) s.ToggleDoor(i.Building);
-                    else Toggle(s.Opened, i.House.Id);
+                    else s.Toggle(i.House.Id);
                     return true;
                 default: return false;
             }
         }
-
-        static void Toggle(HashSet<string> set, string id) { if (!set.Remove(id)) set.Add(id); }
 
         /// <summary>У руин и поваленных ворот двери нет.</summary>
         public static bool HasDoor(string model) => model != "CrofterRuin" && model != "TumbledGate";

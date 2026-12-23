@@ -180,6 +180,8 @@ namespace Kotd.Game
             _body.Tick(dt);
             if (Steed.Ridden != _saddled) Saddle(Steed.Ridden);
             if (_saddled) return;
+            if (Steed.Remote) { Follow(dt); return; }
+            if (_led) { _led = false; _was = Transform.position.ToMap(); _walker.Place(); _player.Stop(0.2f); _leap = -1f; }
             _walker.Take(out bool blocked, out bool arrived);
             var intent = Steed.Tick(dt, blocked, arrived);
             // Тело тяжёлое: пока оно не повернулось к новому курсу, конь почти не идёт.
@@ -208,6 +210,32 @@ namespace Kotd.Game
             Lean(dt, _walker.Lift);
             Animate(dt);
         }
+
+        /// <summary>Коня ведёт телефон друга: здесь он идёт по присланным позам, но упереться в него по-прежнему можно.</summary>
+        void Follow(float dt)
+        {
+            var s = Steed.Shown;
+            _led = true;
+            if (Steed.Rider != null && _capsule.enabled || Steed.Rider == null && !_capsule.enabled) _capsule.enabled = Steed.Rider == null;
+            _walker.Follow(s.Position.ToWorld(s.Elevation));
+            Transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
+            _was = s.Position;
+            _speed = s.Speed;
+            _wet = Footing.Wet(_map, s.Position, s.Elevation);
+            if (!_shown) return;
+            bool leap = s.Act == 1;
+            if (leap && _leap < 0f) { _act = null; _player.Play(_jump, 0.1f, 0f, s.Time); }
+            if (!leap && _leap >= 0f) { _phase[(int)SteedGait.Gallop] = 0f; _player.Stop(0.1f); }
+            _leap = leap ? s.Time : -1f;
+            _air = leap ? 1f : 0f;
+            if (leap) _player.Time = s.Time; else Idle(dt, Mathf.Abs(_speed) < 0.1f, false);
+            Lean(dt, 0f);
+            Animate(dt);
+        }
+        bool _led;
+
+        /// <summary>Поза для телефонов друзей.</summary>
+        public Snap Pose() => new Snap { Position = Steed.Position, Elevation = Transform.position.y, Yaw = Steed.Yaw, Speed = _speed, Act = _leap >= 0f ? 1 : 0, Time = Mathf.Max(0f, _leap) };
 
         // ---------------------------------------------------------------- под седлом
 
@@ -434,7 +462,7 @@ namespace Kotd.Game
         /// <summary>Вдали не рисуется и не считает анимацию, но ходить продолжает. Под седлом виден всегда.</summary>
         public void Detail(float distance, LodProfile profile)
         {
-            bool on = _saddled || distance < profile.BuildingFar * 0.7f;
+            bool on = _saddled || Steed.Rider != null || distance < profile.BuildingFar * 0.7f;
             if (on != _shown)
             {
                 _shown = on;

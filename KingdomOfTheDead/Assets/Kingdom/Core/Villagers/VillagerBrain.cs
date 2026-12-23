@@ -30,7 +30,7 @@ namespace Kotd.Core
         public string Reason { get; internal set; }
         public string Status
         {
-            get => Reason != null && _errand != null ? $"{Reason}, а пока {char.ToLowerInvariant(_status[0])}{_status.Substring(1)}" : _status;
+            get => _said ?? (Reason != null && _errand != null ? $"{Reason}, а пока {char.ToLowerInvariant(_status[0])}{_status.Substring(1)}" : _status);
             private set => _status = value;
         }
         /// <summary>Что делает руками прямо сейчас. None — идёт или стоит.</summary>
@@ -39,7 +39,10 @@ namespace Kotd.Core
         public float Still { get; private set; }
         Vec2 _mark;
         /// <summary>Идёт по прямой сквозь дверь.</summary>
-        public bool InDoorway => _walk.Count > 0;
+        public bool InDoorway => _walk.Count > 0 || _said != null && _v.Shown.Has(Snap.Doorway);
+        string _said;
+        /// <summary>Копия чужого жителя: чем он занят, говорит хозяин мира.</summary>
+        internal void Mirror(string status) => _said = status;
 
         public bool Refuses(object target) => target != null && _refused.ContainsKey(target);
         /// <summary>Причина, по которой дела нет: её видит игрок в списке жителей.</summary>

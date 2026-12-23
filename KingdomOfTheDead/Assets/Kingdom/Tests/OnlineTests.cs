@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    /// <summary>Двое в одном мире: хозяин и гость, каждый со своей копией партии, говорят только сообщениями.</summary>
+    public sealed class OnlineTests
+    {
+        /// <summary>Комната без сети: сообщения доходят с задержкой, как между двумя странами.</summary>
+        sealed class Wire
+        {
+            public float Now, Delay = 0.12f;
+            public readonly End Host, Guest;
+            public Wire() { Host = new End(this, 0); Guest = new End(this, 1); }
+
+            public sealed class End : ILink
+            {
+                readonly Wire _w; readonly Queue<(float t, Packet p)> _in = new Queue<(float, Packet)>();
+                public int Bytes, Count, Biggest;
+                public End(Wire w, int n) { _w = w; Number = n; }
+                public bool Open { get; set; } = true;
+                public int Number { get; }
+                public void Put(Packet p) => _in.Enqueue((_w.Now + _w.Delay, p));
+                public bool TryTake(out Packet p) { p = default; if (_in.Count == 0 || _in.Peek().t > _w.Now) return false; p = _in.Dequeue().p; return true; }
+                public void Send(byte[] m)
+                {
+                    Bytes += m.Length; Count++; Biggest = Math.Max(Biggest, m.Length);
+                    if (Number == 0) { var body = new byte[m.Length - 1]; Array.Copy(m, 1, body, 0, body.Length); _w.Guest.Put(new Packet(PacketKind.Data, 0, false, body)); }
+                    else { var body = new byte[m.Length + 1]; body[0] = 1; Array.Copy(m, 0, body, 1, m.Length); _w.Host.Put(new Packet(PacketKind.Data, 1, false, body)); }
+                }
+            }
+        }
+
+        sealed class Pair
+        {
+            public readonly HeadlessGame Game;
+            public readonly MapData There = TestMap.Fresh();
+            public readonly HostSide Host;
+            public readonly GuestSide Guest;
+            public GameSession H => Game.S;
+            public GameSession G => Guest.Session;
+            public readonly Wire Wire;
+            readonly ILink _host, _guest;
+
+            public Pair(ILink host = null, ILink guest = null)
+            {
+                Game = new HeadlessGame(TestMap.Fresh(), 11, new GameConfig { DayLength = 600f }) { Bot = null };
+                H.Folk.Enter(Game.Map);
+                var camp = Game.Map.Camps[0].Position;
+                Game.Heart(camp);
+                H.Hero.Position = camp + new Vec2(4f, 0f);
+                if (host == null) { Wire = new Wire(); host = Wire.Host; guest = Wire.Guest; }
+                _host = host; _guest = guest;
+                Host = new HostSide(host, Game.Map, Game.Map, "Хозяин");
+                Host.Bind(H);
+                Guest = new GuestSide(guest, new GameConfig(), There, "device-0001", "Гость");
+                Wire?.Guest.Put(new Packet(PacketKind.Hello, 1, true));
+            }
+
+            static Snap Pose(GameSession s) => new Snap { Position = s.Hero.Position, Elevation = s.Hero.Elevation, Yaw = s.Hero.Yaw, Flags = s.Hero.Alive ? Snap.Alive : 0 };
+
+            public void Run(float seconds, bool still = false)
+            {
+                const float dt = 1f / 30f;
+                for (float t = 0; t < seconds; t += dt)
+                {
+                    if (Wire != null) Wire.Now += dt; else Thread.Sleep(10);
+                    Host.Receive(dt);
+                    if (!still) Game.Step(dt);
+                    Host.Send(dt, Pose(H));
+                    Guest.Receive(dt);
+                    if (G == null || !Guest.Ready) continue;
+                    G.Tick(dt);
+                    Guest.Send(dt, Pose(G), default);
+                }
+            }
+
+            public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
+        }
+
+        static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
+
+        [Test] public void GuestSeesTheWorldAndTheHost()
+        {
+            var p = new Pair();
+            p.Enter();
+            Assert.AreEqual(p.H.Buildings.Count, p.G.Buildings.Count);
+            Assert.IsNotNull(p.G.Heart);
+            Assert.AreEqual(p.H.Seed, p.G.Seed);
+            Assert.AreEqual(600f, p.G.Config.DayLength);
+            Assert.That(p.G.Cycle.PhaseTime, Is.EqualTo(p.H.Cycle.PhaseTime).Within(1.2f));
+            Assert.That(Vec2.Distance(p.G.Hero.Position, p.H.Hero.Position), Is.LessThan(6f), "гость появляется рядом");
+            Assert.That(Vec2.Distance(p.G.Friends[0].Position, p.H.Hero.Position), Is.LessThan(0.05f));
+            for (int i = 0; i < 30; i++) { p.H.Hero.Position += new Vec2(0.1f, 0f); p.G.Hero.Position += new Vec2(0f, 0.1f); p.Run(0.034f); }
+            p.Run(1f);
+            Assert.That(Vec2.Distance(p.G.Friends[0].Position, p.H.Hero.Position), Is.LessThan(0.05f));
+            Assert.That(Vec2.Distance(p.H.Friends[0].Position, p.G.Hero.Position), Is.LessThan(0.05f));
+        }
+
+        [Test] public void GuestChopsAndBuildsInTheSameWorld()
+        {
+            var p = new Pair();
+            p.Enter();
+            var trees = new List<VhmpRecord>();
+            p.There.Nearby(p.G.Hero.Position, 60f, trees, null);
+            var tree = trees[0];
+            int hits = 0;
+            while (!p.G.Strike(tree, false, p.There.NameOf(tree)).Finished) { hits++; p.Run(0.1f); }
+            int wood = p.G.Bag.Count(ItemId.Wood);
+            Assert.That(wood, Is.GreaterThan(0), "дерево дал тому, кто рубил");
+            p.Run(1f);
+            Assert.AreEqual(HarvestState.Felled, p.H.Harvest.StateOf(tree.Id), "у хозяина упало то же дерево");
+            Assert.AreEqual(0, p.H.Bag.Count(ItemId.Wood), "хозяину чужое дерево не досталось");
+
+            // Хозяин рубит — гость видит каждый удар.
+            var other = trees[1];
+            int seen = 0;
+            p.G.WorkSeen += (r, rock, res, from) => seen++;
+            int struck = 0;
+            for (; struck < 3; struck++) { p.H.Strike(other, false, p.Game.Map.NameOf(other)); p.Run(0.3f); }
+            p.Run(0.8f);
+            Assert.AreEqual(struck, seen);
+            Assert.That(p.G.Harvest.DamageOf(other.Id), Is.EqualTo(p.H.Harvest.DamageOf(other.Id)).Within(0.02f));
+
+            // Гость строит из своей сумки.
+            p.G.Bag.Add(ItemId.Wood, 30);
+            var def = BuildingDef.Get(BuildingType.Chest);
+            Vec2 at = default;
+            for (int i = 0; i < 40; i++) { at = p.G.Heart.Position + Vec2.FromYaw(i * 27f) * (5f + i * 0.2f); if (p.G.CheckPlacement(def, at, 20f, p.There).Ok) break; }
+            int had = p.G.Bag.Count(ItemId.Wood);
+            Assert.IsNotNull(p.G.Build(def, at, 20f, p.There, out var result), result.Message);
+            p.Run(1.2f);
+            Assert.AreEqual(2, p.H.Buildings.Count);
+            Assert.AreEqual(2, p.G.Buildings.Count);
+            Assert.That(p.G.Bag.Count(ItemId.Wood), Is.LessThan(had));
+            var chest = p.H.Buildings.Find(b => b.Def.Type == BuildingType.Chest);
+
+            // Общий сундук: оба кладут и берут, ничего не теряется и не двоится.
+            var mine = Same(p.G, chest);
+            p.H.Bag.Add(ItemId.Stone, 7); chest.Storage.Add(ItemId.Stone, 7); p.H.Bag.Remove(ItemId.Stone, 7);
+            mine.Storage.Add(ItemId.Wood, 5); p.G.Bag.Remove(ItemId.Wood, 5);
+            p.Run(1.5f);
+            Assert.AreEqual(5, chest.Storage.Count(ItemId.Wood));
+            Assert.AreEqual(7, mine.Storage.Count(ItemId.Stone));
+            // Последнее взяли оба сразу: достанется одному.
+            chest.Storage.Remove(ItemId.Stone, 7); p.H.Bag.Add(ItemId.Stone, 7);
+            mine.Storage.Remove(ItemId.Stone, 7); p.G.Bag.Add(ItemId.Stone, 7);
+            p.Run(1.5f);
+            Assert.AreEqual(7, p.H.Bag.Count(ItemId.Stone) + p.G.Bag.Count(ItemId.Stone) + chest.Storage.Count(ItemId.Stone));
+
+            // Чинит, открывает, бросает, поднимает, сносит.
+            p.H.Heart.Health -= 300f;
+            p.Run(1f);
+            p.G.Bag.Add(ItemId.Wood, 20); p.G.Bag.Add(ItemId.Stone, 20);
+            Assert.IsTrue(p.G.Repair(p.G.Heart, out _));
+            p.Run(1f);
+            Assert.That(p.H.Heart.Health, Is.GreaterThan(1100f));
+            Assert.That(p.G.Heart.Health, Is.EqualTo(p.H.Heart.Health).Within(0.1f));
+            p.G.DropSlot(0);
+            p.Run(1f);
+            Assert.AreEqual(1, p.H.Piles.Count);
+            Assert.AreEqual(1, p.G.Piles.Count);
+            Assert.IsTrue(p.G.PickUp(p.G.Piles[0]));
+            p.Run(1f);
+            Assert.AreEqual(0, p.H.Piles.Count);
+            chest.Storage.Restore(new ItemStack[0]);
+            p.Run(1f);
+            Assert.IsTrue(p.G.Demolish(mine, out string problem), problem);
+            p.Run(1.2f);
+            Assert.AreEqual(1, p.H.Buildings.Count);
+            Assert.AreEqual(1, p.G.Buildings.Count);
+        }
+
+        [Test] public void DeadAttackBothAndBothCanKill()
+        {
+            var p = new Pair();
+            p.Enter();
+            p.H.Hero.Position = p.H.Heart.Position + new Vec2(4f, 0f);
+            p.G.Hero.Position = p.G.Heart.Position + new Vec2(-4f, 0f);
+            p.H.Cycle.SkipTo(0.5f);
+            p.Run(2f);
+            Assert.AreEqual(DayPhase.Night, p.G.Cycle.Phase, "ночь у обоих");
+            int blows = 0, seen = 0;
+            p.G.BlowTaken += (e, r) => blows++;
+            p.G.EnemySpawned += e => seen++;
+            for (int i = 0; i < 400 && blows == 0; i++) { p.Run(0.5f); p.H.Hero.Health = 100f; p.H.Heart.Health = 1200f; }
+            Assert.That(blows, Is.GreaterThan(0), "мертвецы бьют и гостя");
+            Assert.That(p.G.Hero.Health, Is.LessThan(100f));
+            Assert.That(seen, Is.GreaterThan(0));
+            foreach (var e in p.G.Enemies) { var o = p.H.Enemies.Find(x => x.Id == e.Id); if (o != null && e.Alive) Assert.That(Vec2.Distance(e.Position, o.Position), Is.LessThan(1.5f)); }
+            for (int i = 0; i < 600 && p.H.Cycle.IsNight && p.H.Cycle.Phase == DayPhase.Night; i++)
+            {
+                foreach (var e in p.G.Enemies.ToArray()) if (e.Alive) p.G.StrikeEnemy(e, 60f, p.G.Hero.Position);
+                p.G.Hero.Health = p.H.Hero.Health = 100f;
+                p.Run(0.5f);
+            }
+            Assert.AreEqual(5, p.H.Kills, "всех убил гость");
+            p.Run(7f);
+            Assert.AreEqual(p.H.Cycle.Phase, p.G.Cycle.Phase);
+            Assert.AreEqual(5, p.G.Kills);
+        }
+
+        [Test] public void GuestComesBackWithTheSameBagAndHostSaveKeepsIt()
+        {
+            var p = new Pair();
+            p.Enter();
+            p.G.Bag.Add(ItemId.Iron, 9);
+            p.Run(4f);
+            var loaded = SaveCodec.Decode(SaveCodec.Encode(p.H), p.H.Config, p.Game.Map.Grid);
+            Assert.AreEqual(1, loaded.Guests.Count);
+            // Хозяин загрузил партию: гость переходит в неё с той же сумкой.
+            GameSession entered = null;
+            p.Guest.Entered += s => entered = s;
+            loaded.Folk.Enter(p.Game.Map);
+            p.Game.S = loaded;
+            p.Host.Bind(loaded);
+            p.Run(2f);
+            Assert.AreSame(entered, p.G);
+            Assert.AreEqual(9, p.G.Bag.Count(ItemId.Iron));
+            // Обрыв: мир тот же, гость догоняет его на месте.
+            entered = null;
+            p.Wire.Host.Put(new Packet(PacketKind.Left, 1));
+            p.Wire.Guest.Put(new Packet(PacketKind.Lost));
+            p.Run(1f);
+            Assert.IsFalse(p.Guest.Ready);
+            Assert.AreEqual(0, p.H.Friends.Count);
+            p.H.Opened.Add("дом");
+            p.Wire.Guest.Put(new Packet(PacketKind.Hello, 1, true));
+            p.Run(2f);
+            Assert.IsTrue(p.Guest.Ready);
+            Assert.IsNull(entered);
+            Assert.IsTrue(p.G.Opened.Contains("дом"));
+        }
+
+        [Test] public void HorseCarriesOnlyOne()
+        {
+            var p = new Pair();
+            p.Enter();
+            Assert.IsTrue(p.G.Steed.Mount());
+            p.Run(0.6f);
+            Assert.AreSame(p.H.Friends[0], p.H.Steed.Rider);
+            Assert.IsFalse(p.H.Steed.Mount(), "на занятого не сесть");
+            p.G.Steed.Dismount();
+            p.Run(0.6f);
+            Assert.IsNull(p.H.Steed.Rider);
+            Assert.IsTrue(p.H.Steed.Mount());
+            p.Run(0.6f);
+            Assert.AreSame(p.G.Friends[0], p.G.Steed.Rider);
+            Assert.IsFalse(p.G.Steed.Mount());
+        }
+
+        [Test] public void TrafficFitsAPhone()
+        {
+            var p = new Pair();
+            p.Enter();
+            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f);
+            p.Run(40f);
+            Assert.That(p.H.Enemies.Count, Is.GreaterThan(20));
+            int bytes = p.Wire.Host.Bytes, count = p.Wire.Host.Count;
+            for (int i = 0; i < 10; i++) { p.H.Heart.Health = 1200f; p.H.Hero.Health = p.G.Hero.Health = 100f; p.Run(1f); }
+            float rate = (p.Wire.Host.Bytes - bytes) / 10240f, messages = (p.Wire.Host.Count - count) / 10f;
+            TestContext.WriteLine($"{rate:0.0} КБ/с, {messages:0} сообщений/с, самое большое {p.Wire.Host.Biggest} Б");
+            Assert.That(rate, Is.LessThan(24f));
+            Assert.That(messages, Is.LessThan(40f));
+        }
+
+        /// <summary>Тот же сервер, что в Cloudflare, запущенный рядом. Без него тест пропускается: KOTD_ROOM=ws://127.0.0.1:8787.</summary>
+        [Test] public void RealRoomCarriesTheGame()
+        {
+            string server = Environment.GetEnvironmentVariable("KOTD_ROOM");
+            if (string.IsNullOrEmpty(server)) Assert.Ignore("сервер не запущен");
+            using (var host = RoomLink.Host(server, "Хозяин"))
+            {
+                for (int i = 0; i < 100 && !host.Open; i++) Thread.Sleep(100);
+                Assert.IsTrue(host.Open, host.Problem);
+                Assert.AreEqual(8, host.Id.Length);
+                using (var guest = RoomLink.Join(server, "Гость", host.Id))
+                {
+                    var p = new Pair(host, guest);
+                    p.Enter();
+                    p.G.Bag.Add(ItemId.Wood, 5);
+                    p.G.DropSlot(0);
+                    p.Run(3f);
+                    Assert.AreEqual(1, p.H.Piles.Count);
+                    Assert.AreEqual(1, p.G.Piles.Count);
+                }
+            }
+            using (var stray = RoomLink.Join(server, "Чужой", "00000001"))
+            {
+                for (int i = 0; i < 100 && stray.State != LinkState.Refused; i++) Thread.Sleep(100);
+                Assert.AreEqual(LinkState.Refused, stray.State);
+                StringAssert.Contains("ID", stray.Problem);
+            }
+        }
+    }
+}

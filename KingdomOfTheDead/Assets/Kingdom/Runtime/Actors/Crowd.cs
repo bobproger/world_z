@@ -62,7 +62,7 @@ namespace Kotd.Game
             {
                 if (!_active.TryGetValue(e, out var actor)) continue;
                 bool gone = actor.Tick(dt, _session, _nav, out var intent);
-                if (intent.Contact)
+                if (intent.Contact && _session.Owner == null)
                 {
                     var kind = e.Brain.Target;
                     var building = e.Brain.TargetBuilding;

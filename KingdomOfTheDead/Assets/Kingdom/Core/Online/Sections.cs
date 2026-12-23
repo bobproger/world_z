@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>
+    /// Общий мир, разложенный на записи по номерам. Хозяин несколько раз в секунду сверяет их с тем, что уже отправил, и шлёт только изменения,
+    /// поэтому любое действие доходит до гостей само, кто бы его ни совершил. Гость применяет запись целиком: повтор ничего не портит.
+    /// </summary>
+    public sealed class WorldSections
+    {
+        abstract class Section
+        {
+            public abstract void Reset();
+            public abstract bool Scan(GameSession s, WireWriter w);
+            public abstract void Full(WireWriter w);
+            public abstract void Read(GameSession s, WireReader r, bool all);
+        }
+
+        abstract class Section<K, V> : Section
+        {
+            readonly Dictionary<K, byte[]> _sent = new Dictionary<K, byte[]>();
+            readonly HashSet<K> _seen = new HashSet<K>();
+            readonly List<K> _gone = new List<K>();
+            readonly WireWriter _entry = new WireWriter(), _body = new WireWriter();
+
+            protected abstract IEnumerable<V> All(GameSession s);
+            protected abstract K Key(V v);
+            protected abstract void PutKey(WireWriter w, K key);
+            protected abstract K TakeKey(WireReader r);
+            protected abstract void Put(WireWriter w, V v);
+            protected abstract void Take(GameSession s, K key, WireReader r);
+            protected abstract void Drop(GameSession s, K key);
+
+            public override void Reset() => _sent.Clear();
+
+            public override bool Scan(GameSession s, WireWriter w)
+            {
+                _seen.Clear();
+                _body.Clear();
+                int n = 0;
+                foreach (var v in All(s))
+                {
+                    var key = Key(v);
+                    _seen.Add(key);
+                    _entry.Clear();
+                    Put(_entry, v);
+                    if (_sent.TryGetValue(key, out var was) && _entry.Same(was)) continue;
+                    PutKey(_body, key);
+                    _body.Bytes(_sent[key] = _entry.ToArray());
+                    n++;
+                }
+                _gone.Clear();
+                foreach (var key in _sent.Keys) if (!_seen.Contains(key)) _gone.Add(key);
+                w.UInt((uint)n);
+                w.Append(_body);
+                w.UInt((uint)_gone.Count);
+                foreach (var key in _gone) { _sent.Remove(key); PutKey(w, key); }
+                return n + _gone.Count > 0;
+            }
+
+            public override void Full(WireWriter w)
+            {
+                w.UInt((uint)_sent.Count);
+                foreach (var kv in _sent) { PutKey(w, kv.Key); w.Bytes(kv.Value); }
+                w.UInt(0);
+            }
+
+            public override void Read(GameSession s, WireReader r, bool all)
+            {
+                _seen.Clear();
+                for (int n = r.Count(200000); n > 0; n--) { var key = TakeKey(r); _seen.Add(key); Take(s, key, r.Part()); }
+                for (int n = r.Count(200000); n > 0; n--) Drop(s, TakeKey(r));
+                if (!all) return;
+                _gone.Clear();
+                foreach (var v in All(s)) if (!_seen.Contains(Key(v))) _gone.Add(Key(v));
+                foreach (var key in _gone) Drop(s, key);
+            }
+        }
+
+        abstract class ById<V> : Section<int, V>
+        {
+            protected override void PutKey(WireWriter w, int key) => w.UInt((uint)key);
+            protected override int TakeKey(WireReader r) => (int)r.UInt();
+        }
+
+        abstract class ByName<V> : Section<string, V>
+        {
+            protected override void PutKey(WireWriter w, string key) => w.Text(key);
+            protected override string TakeKey(WireReader r) => r.Text();
+        }
+
+        static Building Find(GameSession s, int id) { foreach (var b in s.Buildings) if (b.Id == id) return b; return null; }
+
+        static BuildingDef ReadDef(WireReader r)
+        {
+            var type = (BuildingType)r.Byte();
+            return BuildingDef.Exists(type) ? BuildingDef.Get(type) : throw new FormatException("Неизвестная постройка " + (int)type);
+        }
+
+        sealed class BuildingSection : ById<Building>
+        {
+            protected override IEnumerable<Building> All(GameSession s) => s.Buildings;
+            protected override int Key(Building b) => b.Id;
+            protected override void Put(WireWriter w, Building b)
+            {
+                w.Byte((int)b.Def.Type);
+                w.Place(b.Position);
+                w.Cm(b.Elevation);
+                w.Angle(b.Yaw);
+                w.Cm(b.Health);
+                w.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0) | (b.Storage != null ? 4 : 0));
+                if (b.Storage != null) w.Stacks(b.Storage.Snapshot());
+            }
+
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var def = ReadDef(r);
+                var at = r.Place();
+                float y = r.Cm(), yaw = r.Angle(), health = r.Cm();
+                int door = r.Byte();
+                var items = (door & 4) != 0 ? r.Stacks() : null;
+                bool open = (door & 1) != 0, back = (door & 2) != 0;
+                var b = Find(s, id);
+                bool fresh = b == null;
+                if (fresh) b = new Building(id, def, at, y, yaw);
+                float was = b.Health;
+                b.Health = Num.Clamp(health, 0.01f, b.Def.MaxHealth);
+                if (items != null && b.Storage != null) b.Storage.Restore(items);
+                if (fresh) { b.DoorOpen = open; b.DoorBack = back; s.RestoreBuilding(b); return; }
+                if (b.DoorOpen != open) { b.DoorOpen = open; b.DoorBack = back; s.MirrorDoors(); }
+                if (MathF.Abs(was - b.Health) > 0.5f) s.MirrorHurt(b);
+            }
+
+            protected override void Drop(GameSession s, int id) { var b = Find(s, id); if (b != null) s.MirrorRemove(b); }
+        }
+
+        sealed class PlanSection : ById<Plan>
+        {
+            protected override IEnumerable<Plan> All(GameSession s) => s.Folk.Plans;
+            protected override int Key(Plan p) => p.Site.Id;
+            protected override void Put(WireWriter w, Plan p)
+            {
+                w.Byte((int)p.Site.Def.Type);
+                w.Place(p.Site.Position);
+                w.Cm(p.Site.Elevation);
+                w.Angle(p.Site.Yaw);
+                w.Bool(p.Paid);
+                w.Byte((int)(Num.Clamp01(p.Progress) * 100f));
+            }
+
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var def = ReadDef(r);
+                var at = r.Place();
+                float y = r.Cm(), yaw = r.Angle();
+                Plan plan = null;
+                foreach (var p in s.Folk.Plans) if (p.Site.Id == id) plan = p;
+                if (plan == null) s.RestorePlan(plan = new Plan(new Building(id, def, at, y, yaw)));
+                plan.Paid = r.Bool();
+                plan.Progress = r.Byte() * 0.01f;
+            }
+
+            protected override void Drop(GameSession s, int id) { foreach (var p in s.Folk.Plans) if (p.Site.Id == id) { s.Folk.RemovePlan(p); return; } }
+        }
+
+        sealed class PileSection : ById<Pile>
+        {
+            protected override IEnumerable<Pile> All(GameSession s) => s.Piles;
+            protected override int Key(Pile p) => p.Id;
+            protected override void Put(WireWriter w, Pile p) { w.Place(p.Position); w.Cm(p.Elevation); w.Stacks(p.Items); }
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var at = r.Place();
+                float y = r.Cm();
+                var items = r.Stacks();
+                Pile pile = null;
+                foreach (var p in s.Piles) if (p.Id == id) pile = p;
+                bool fresh = pile == null;
+                if (fresh) pile = new Pile(id, at, y); else pile.Items.Clear();
+                foreach (var i in items) if (!i.IsEmpty) pile.Add(i);
+                if (fresh) s.MirrorPile(pile, true);
+            }
+            protected override void Drop(GameSession s, int id) { foreach (var p in s.Piles) if (p.Id == id) { s.MirrorPile(p, false); return; } }
+        }
+
+        sealed class HarvestSection : Section<ulong, (EntityId id, HarvestState state, float damage, float age, float yaw)>
+        {
+            protected override IEnumerable<(EntityId id, HarvestState state, float damage, float age, float yaw)> All(GameSession s) => s.Harvest.Entries();
+            protected override ulong Key((EntityId id, HarvestState state, float damage, float age, float yaw) e) => e.id.Key;
+            protected override void PutKey(WireWriter w, ulong key) => w.UInt(key);
+            protected override ulong TakeKey(WireReader r) => r.UInt();
+            protected override void Put(WireWriter w, (EntityId id, HarvestState state, float damage, float age, float yaw) e) { w.Byte((int)e.state); w.Cm(e.damage); w.Angle(e.yaw); }
+            protected override void Take(GameSession s, ulong key, WireReader r)
+            {
+                var id = new EntityId((byte)(key >> 32), (uint)key);
+                var state = (HarvestState)Num.Clamp(r.Byte(), 0, 2);
+                float damage = r.Cm(), yaw = r.Angle();
+                var was = s.Harvest.StateOf(id);
+                // Свой удар виден раньше, чем о нём узнал хозяин: назад дерево не срастается.
+                if (state < was || state == was && damage <= s.Harvest.DamageOf(id)) return;
+                s.Harvest.Restore(id, state, damage, 0f, yaw);
+                if (state != was) s.MirrorHarvest(id, state);
+            }
+            protected override void Drop(GameSession s, ulong key) { }
+        }
+
+        sealed class LootSection : ByName<KeyValuePair<string, List<ItemStack>>>
+        {
+            protected override IEnumerable<KeyValuePair<string, List<ItemStack>>> All(GameSession s) => s.Loot.Entries;
+            protected override string Key(KeyValuePair<string, List<ItemStack>> e) => e.Key;
+            protected override void Put(WireWriter w, KeyValuePair<string, List<ItemStack>> e) => w.Stacks(e.Value);
+            protected override void Take(GameSession s, string id, WireReader r)
+            {
+                var left = r.Stacks();
+                bool same = s.Loot.IsOpened(id) && s.Loot.Left(id).Count == left.Count;
+                s.Loot.Restore(id, left);
+                if (!same) s.OnPropChanged(id);
+            }
+            protected override void Drop(GameSession s, string id) { }
+        }
+
+        sealed class OpenSection : ByName<string>
+        {
+            protected override IEnumerable<string> All(GameSession s) => s.Opened;
+            protected override string Key(string id) => id;
+            protected override void Put(WireWriter w, string id) { }
+            protected override void Take(GameSession s, string id, WireReader r) => s.Opened.Add(id);
+            protected override void Drop(GameSession s, string id) => s.Opened.Remove(id);
+        }
+
+        sealed class FolkSection : ById<Villager>
+        {
+            protected override IEnumerable<Villager> All(GameSession s) { foreach (var v in s.Folk.People) if (v.Stage != VillagerStage.Hidden) yield return v; }
+            protected override int Key(Villager v) => v.Def.Id;
+            protected override void Put(WireWriter w, Villager v)
+            {
+                w.Byte((int)v.Stage);
+                w.Byte((int)v.Job);
+                w.Int((int)MathF.Ceiling(v.Health));
+                w.Stack(v.Carried);
+                w.Bool(v.Hungry);
+                w.UInt((uint)(v.Inside?.Id ?? 0));
+                w.Text(v.Status);
+            }
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var v = s.Folk.Get(id) ?? throw new FormatException("Неизвестный житель " + id);
+                v.Stage = (VillagerStage)Num.Clamp(r.Byte(), 1, 2);
+                v.Job = (Job)Num.Clamp(r.Byte(), 0, 5);
+                float was = v.Health;
+                v.Health = Num.Clamp(r.Int(), 0f, v.MaxHealth);
+                v.Carried = r.Stack();
+                v.Hungry = r.Bool();
+                int hut = (int)r.UInt();
+                v.Inside = hut > 0 ? Find(s, hut) : null;
+                v.Brain.Mirror(r.Text());
+                if (v.Health < was - 1.5f) s.Folk.MirrorHurt(v);
+            }
+            protected override void Drop(GameSession s, int id) { }
+        }
+
+        /// <summary>День, волна, конь: одна запись на весь мир.</summary>
+        sealed class WorldSection : ById<GameSession>
+        {
+            protected override IEnumerable<GameSession> All(GameSession s) { yield return s; }
+            protected override int Key(GameSession s) => 1;
+            protected override void Put(WireWriter w, GameSession s)
+            {
+                w.Byte((int)s.Status);
+                w.UInt((uint)s.Kills);
+                w.UInt((uint)s.Cycle.Day);
+                w.Byte((int)s.Cycle.Phase);
+                w.Bool(s.Wave.Active);
+                w.UInt((uint)s.Wave.Night);
+                w.UInt((uint)s.Wave.Spawned);
+                w.UInt((uint)s.Wave.Killed);
+                w.Bool(s.Steed.Owned);
+                w.Byte((int)s.Steed.Errand);
+            }
+            protected override void Take(GameSession s, int key, WireReader r)
+            {
+                var status = (SessionStatus)Num.Clamp(r.Byte(), 0, 2);
+                int kills = (int)r.UInt(), day = (int)r.UInt();
+                var phase = (DayPhase)Num.Clamp(r.Byte(), 0, 3);
+                if (day != s.Cycle.Day || phase != s.Cycle.Phase) s.Cycle.Restore(phase, day, 0f);
+                bool active = r.Bool();
+                int night = (int)r.UInt(), spawned = (int)r.UInt(), killed = (int)r.UInt();
+                if (active) s.Wave.Restore(night, s.Seed, spawned, killed); else if (s.Wave.Active) s.Wave.End();
+                bool owned = r.Bool();
+                s.Steed.Mirror(owned, (SteedErrand)Num.Clamp(r.Byte(), 0, 3));
+                s.MirrorCore(status, kills);
+            }
+            protected override void Drop(GameSession s, int key) { }
+        }
+
+        readonly Section[] _all = { new BuildingSection(), new PlanSection(), new PileSection(), new HarvestSection(), new LootSection(), new OpenSection(), new FolkSection(), new WorldSection() };
+
+        public void Reset() { foreach (var x in _all) x.Reset(); }
+        /// <summary>Дописывает изменения с прошлого раза. false — всё по-прежнему.</summary>
+        public bool Scan(GameSession s, WireWriter w) { bool any = false; foreach (var x in _all) any |= x.Scan(s, w); return any; }
+        /// <summary>Весь мир, каким он был при последней сверке.</summary>
+        public void Full(WireWriter w) { foreach (var x in _all) x.Full(w); }
+        public void Read(GameSession s, WireReader r, bool all) { foreach (var x in _all) x.Read(s, r, all); }
+    }
+}

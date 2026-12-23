@@ -74,7 +74,7 @@ namespace Kotd.Core
         {
             var r = S.Harvest.HitTree(_tree.Id, _species.Trunk * _tree.Scale, Damage);
             _wood += r.Yield.Count;
-            Folk.OnTreeStruck(V, _tree, r);
+            Folk.OnTreeStruck(V, _tree, r, Damage);
             if (!r.Finished) return false;
             S.Drop(new ItemStack(ItemId.Wood, _wood), V.Position, V.Elevation);
             return true;

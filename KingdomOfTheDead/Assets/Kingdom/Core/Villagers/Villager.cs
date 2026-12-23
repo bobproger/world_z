@@ -51,6 +51,8 @@ namespace Kotd.Core
         /// <summary>Лезет через стену и спрыгнет здесь. Сохраняется это место, а не то, где он висит.</summary>
         public Vec2? Landing;
         public Vec2 Foothold => Landing ?? Position;
+        /// <summary>Поза на экране: у хозяина мира её пишет тело, у гостя она приходит от хозяина.</summary>
+        public Snap Shown;
 
         public Villager(VillagerDef def)
         {

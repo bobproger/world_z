@@ -1,0 +1,407 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>
+    /// Гость в мире друга. Здесь живёт копия мира: свой герой ходит и бьёт сразу, его дела уходят хозяину, а всё остальное показывается
+    /// таким, каким его прислал хозяин.
+    /// </summary>
+    public sealed class GuestSide : IWorldOwner
+    {
+        sealed class Body { public Enemy Enemy; public readonly Track Track = new Track(); public float Health; }
+
+        readonly ILink _link;
+        readonly GameConfig _config;
+        readonly MapData _map;
+        readonly string _device, _name;
+        readonly WorldSections _sections = new WorldSections();
+        readonly Dictionary<int, Body> _bodies = new Dictionary<int, Body>();
+        readonly Dictionary<int, Track> _folk = new Dictionary<int, Track>();
+        readonly Track _horse = new Track();
+        readonly Queue<(float t, WireReader body, bool world)> _news = new Queue<(float, WireReader, bool)>();
+        readonly Dictionary<int, int[]> _stock = new Dictionary<int, int[]>();
+        readonly WireWriter _deeds = new WireWriter();
+        readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
+        readonly List<int> _gone = new List<int>();
+        readonly HashSet<int> _heard = new HashSet<int>();
+        RemoteClock _clock = new RemoteClock();
+        uint _epoch;
+        float _now = 1f, _pose, _flush, _own, _knock;
+        string _saved;
+        bool _hostOn, _welcome;
+
+        public GameSession Session { get; private set; }
+        /// <summary>Хозяин на связи и прислал мир: можно играть.</summary>
+        public bool Ready => _link.Open && _hostOn && _welcome;
+        /// <summary>Мир молчит: хозяин свернул игру.</summary>
+        public bool Silent => Ready && _now - _heardAt > 2.5f;
+        float _heardAt;
+        public bool HostHere => _hostOn;
+        /// <summary>Почему хозяин не пустил.</summary>
+        public string Refused { get; private set; }
+        public string HostName { get; private set; } = "Друг";
+        /// <summary>Мир готов: новый или другой, чем был.</summary>
+        public event Action<GameSession> Entered;
+        /// <summary>Заговорил кто-то из игроков: номер и сжатая речь.</summary>
+        public event Action<int, byte[]> Heard;
+        public void Speak(byte[] speech) { if (!Ready) return; var w = new WireWriter(Msg.Voice); w.Bytes(speech); _link.Send(w.ToArray()); }
+
+        public GuestSide(ILink link, GameConfig config, MapData map, string device, string name) { _link = link; _config = config; _map = map; _device = device; _name = name; }
+
+        // ---------------------------------------------------------------- кадр
+
+        /// <summary>До шага игры: что прислал хозяин.</summary>
+        public void Receive(float dt)
+        {
+            _now += dt;
+            if (Ready) Stock();
+            while (_link.TryTake(out var p))
+                try { Take(p); }
+                catch (FormatException) { }
+            // Хозяин мог ещё не вернуться в игру из мессенджера: стучимся, пока не ответит.
+            if (_link.Open && _hostOn && !_welcome && Refused == null && (_knock -= dt) <= 0f) Knock();
+            if (Session == null || !Ready) return;
+            float t = _clock.At(_now, dt);
+            foreach (var f in Session.Friends) if (f.Track.Any) f.Shown = f.Track.At(t);
+            Bodies(t, dt);
+            foreach (var v in Session.Folk.People)
+            {
+                if (!_folk.TryGetValue(v.Def.Id, out var track) || !track.Any) continue;
+                v.Shown = track.At(t);
+                v.Position = v.Shown.Position;
+                v.Elevation = v.Shown.Elevation;
+                v.Yaw = v.Shown.Yaw;
+            }
+            if (!Session.Steed.Ridden && _horse.Any)
+            {
+                var steed = Session.Steed;
+                steed.Shown = _horse.At(t);
+                steed.Position = steed.Shown.Position;
+                steed.Elevation = steed.Shown.Elevation;
+                steed.Yaw = steed.Shown.Yaw;
+                steed.Speed = steed.Shown.Speed;
+            }
+            while (_news.Count > 0 && _news.Peek().t <= t)
+                try { var n = _news.Dequeue(); if (n.world) { _sections.Read(Session, n.body, false); Remember(); } else while (!n.body.End) Hear((News)n.body.Byte(), n.body); }
+                catch (FormatException) { }
+        }
+
+        void Bodies(float t, float dt)
+        {
+            foreach (var b in _bodies.Values)
+            {
+                var e = b.Enemy;
+                if (!e.Alive) continue;
+                var s = e.Shown = b.Track.At(t);
+                e.Position = s.Position;
+                e.Elevation = s.Elevation;
+                e.Yaw = s.Yaw;
+                e.Speed = s.Speed;
+                e.Struck -= dt;
+                e.Health = e.Struck > 0f ? MathF.Min(e.Health, MathF.Max(0.05f, s.Extra)) : MathF.Max(0.05f, s.Extra);
+                // Ранил кто-то другой: свой удар уже показан.
+                if (s.Extra < b.Health - 0.5f && e.Struck <= 0f) Session.OnWoundSeen(e, new HitReport(true, b.Health - s.Extra, false, false), e.Position + Vec2.FromYaw(e.Yaw));
+                b.Health = s.Extra;
+                if (s.Act == (int)ZombieState.Dead) Session.MirrorDeath(e);
+                else e.Brain.Mirror((ZombieState)s.Act, s.Part - 1, s.Time);
+            }
+        }
+
+        /// <summary>После шага игры: своя поза и дела. horse — поза коня, если герой в седле.</summary>
+        public void Send(float dt, Snap hero, Snap horse)
+        {
+            if (Session == null || !Ready) return;
+            _flush -= dt;
+            _pose -= dt;
+            _own -= dt;
+            if (_flush <= 0f) { _flush = 1f / 15f; Stock(); Flush(); }
+            if (_pose <= 0f)
+            {
+                _pose = MathF.Max(0f, _pose + Online.FrameEvery);
+                var w = new WireWriter(Msg.Pose);
+                Online.Time(w, _now);
+                hero.Write(w);
+                w.Bool(Session.Steed.Ridden);
+                if (Session.Steed.Ridden) horse.Write(w);
+                _link.Send(w.ToArray());
+            }
+            if (_own <= 0f) { _own = 3f; SendOwn(); }
+        }
+
+        void Flush()
+        {
+            if (_deeds.Length == 0) return;
+            var w = new WireWriter(Msg.Deeds);
+            w.Append(_deeds);
+            _deeds.Clear();
+            _link.Send(w.ToArray());
+        }
+
+        /// <summary>Уходя, гость оставляет хозяину свою сумку: с ней он вернётся.</summary>
+        public void Goodbye() { if (Session == null || !Ready) return; Stock(); Flush(); SendOwn(); }
+
+        // ---------------------------------------------------------------- своё: сумка и здоровье
+
+        void SendOwn()
+        {
+            var own = new WireWriter(1);
+            var h = Session.Hero;
+            own.Cm(h.Health);
+            own.Cm(h.Stamina);
+            own.Byte((int)h.Tool);
+            own.Place(h.Position);
+            own.Cm(h.Elevation);
+            own.Angle(h.Yaw);
+            own.Stacks(Session.Bag.Snapshot());
+            string text = Convert.ToBase64String(own.ToArray());
+            if (text == _saved) return;
+            _saved = text;
+            var w = new WireWriter(Msg.Own);
+            w.Bytes(own.ToArray());
+            _link.Send(w.ToArray());
+        }
+
+        static void ReadOwn(GameSession s, WireReader r)
+        {
+            if (r.Byte() != 1) return;
+            var h = s.Hero;
+            h.Health = Num.Clamp(r.Cm(), 0f, HeroState.MaxHealth);
+            h.Stamina = Num.Clamp(r.Cm(), 0f, HeroState.MaxStamina);
+            var tool = (ItemId)r.Byte();
+            h.Position = r.Place();
+            h.Elevation = r.Cm();
+            h.Yaw = r.Angle();
+            s.Bag.Restore(r.Stacks());
+            h.Tool = tool != ItemId.None && s.Bag.Count(tool) > 0 ? tool : ItemId.None;
+            if (!h.Alive) h.Revive(s.Config.RespawnHealth);
+        }
+
+        /// <summary>Что изменилось в сундуках от рук гостя: в запас уходит разница, а не содержимое, поэтому двое не мешают друг другу.</summary>
+        void Stock()
+        {
+            if (Session == null) return;
+            foreach (var b in Session.Buildings)
+            {
+                if (b.Storage == null || !_stock.TryGetValue(b.Id, out var known)) continue;
+                for (int i = 0; i < Items.All.Length; i++)
+                {
+                    int now = b.Storage.Count(Items.All[i]), delta = now - known[i];
+                    if (delta == 0) continue;
+                    known[i] = now;
+                    _deeds.Byte((int)Deed.Stock);
+                    _deeds.UInt((uint)b.Id);
+                    _deeds.UInt((uint)Items.All[i]);
+                    _deeds.Int(delta);
+                }
+            }
+        }
+
+        void Remember()
+        {
+            _stock.Clear();
+            foreach (var b in Session.Buildings)
+            {
+                if (b.Storage == null) continue;
+                var known = new int[Items.All.Length];
+                for (int i = 0; i < known.Length; i++) known[i] = b.Storage.Count(Items.All[i]);
+                _stock[b.Id] = known;
+            }
+        }
+
+        // ---------------------------------------------------------------- сообщения
+
+        void Knock()
+        {
+            _knock = 3f;
+            var w = new WireWriter(Msg.Hello, Online.Version);
+            w.Text(_device);
+            w.Text(_name);
+            _link.Send(w.ToArray());
+        }
+
+        void Take(in Packet p)
+        {
+            switch (p.Kind)
+            {
+                case PacketKind.Hello: _welcome = false; _hostOn = p.HostOn; _knock = 0f; return;
+                case PacketKind.Host: _hostOn = p.HostOn; _welcome = false; _knock = 0f; return;
+                case PacketKind.Lost: _welcome = false; return;
+                case PacketKind.Data: break;
+                default: return;
+            }
+            var r = new WireReader(p.Data);
+            switch (r.Byte())
+            {
+                case Msg.Refuse: Refused = r.Text(); break;
+                case Msg.Welcome: Welcome(r); break;
+                case Msg.World: World(r); break;
+                case Msg.Voice: int who = r.Byte(); Heard?.Invoke(who, r.Bytes()); break;
+                case Msg.Frame: if (Session != null && _welcome) Frame(r); break;
+                case Msg.News: if (Session != null && _welcome) { float t = Online.Time(r); _news.Enqueue((t, r, false)); } break;
+            }
+        }
+
+        GameSession _coming;
+        void Welcome(WireReader r)
+        {
+            uint epoch = (uint)r.UInt();
+            int seed = r.Int();
+            _config.DayLength = MathF.Max(1f, r.Cm());
+            HostName = Companion.CleanName(r.Text(), "Друг");
+            var own = r.Bytes();
+            var place = r.Place();
+            float y = r.Cm(), yaw = r.Angle();
+            _clock = new RemoteClock();
+            _news.Clear();
+            _deeds.Clear();
+            _folk.Clear();
+            _horse.Clear();
+            _coming = null;
+            if (Session != null && epoch == _epoch) { foreach (var b in _bodies.Values) b.Track.Clear(); foreach (var f in Session.Friends) f.Track.Clear(); return; }
+            _epoch = epoch;
+            _saved = null;
+            _bodies.Clear();
+            var s = _coming = new GameSession(_config, seed, _map.Grid) { StartPosition = _map.Start.Position, Owner = this };
+            s.Folk.Enter(_map);
+            s.Hero.Position = place;
+            s.Hero.Elevation = y;
+            s.Hero.Yaw = yaw;
+            if (own.Length > 0) ReadOwn(s, new WireReader(own));
+        }
+
+        void World(WireReader r)
+        {
+            bool all = r.Bool();
+            float t = Online.Time(r);
+            var s = _coming ?? Session;
+            if (s == null || !all && !_welcome) return;
+            if (!all) { _news.Enqueue((t, r, true)); return; }
+            _sections.Read(s, r, true);
+            bool entered = _coming != null;
+            _coming = null;
+            Session = s;
+            Remember();
+            _welcome = true;
+            _heardAt = _now;
+            if (entered) Entered?.Invoke(s);
+        }
+
+        void Frame(WireReader r)
+        {
+            float t = Online.Time(r);
+            _clock.Hear(t, _now);
+            _heardAt = _now;
+            float phase = r.Cm();
+            var c = Session.Cycle;
+            if (MathF.Abs(c.PhaseTime - phase) > 1f) c.Restore(c.Phase, c.Day, phase);
+
+            for (int n = r.Count(16); n > 0; n--)
+            {
+                int number = r.Byte();
+                var snap = Snap.Read(r, t);
+                if (number == _link.Number) continue;
+                Companion f = null;
+                foreach (var x in Session.Friends) if (x.Number == number) f = x;
+                if (f == null) Session.Friends.Add(f = new Companion(number, number == 0 ? HostName : "Друг " + number, ""));
+                f.Track.Push(snap);
+            }
+
+            _heard.Clear();
+            for (int n = r.Count(2000); n > 0; n--)
+            {
+                int id = (int)r.UInt();
+                var type = (ZombieType)Num.Clamp(r.Byte(), 1, ZombieDef.All.Length);
+                var snap = Snap.Read(r, t);
+                _heard.Add(id);
+                if (!_bodies.TryGetValue(id, out var b))
+                {
+                    if (snap.Act == (int)ZombieState.Dead) continue;
+                    _bodies[id] = b = new Body { Enemy = Session.RestoreEnemy(type, snap.Position, snap.Elevation, snap.Yaw, MathF.Max(0.05f, snap.Extra), id), Health = snap.Extra };
+                }
+                b.Track.Push(snap);
+            }
+            _gone.Clear();
+            foreach (var kv in _bodies) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
+            foreach (int id in _gone) { Session.MirrorDeath(_bodies[id].Enemy); _bodies.Remove(id); }
+
+            for (int n = r.Count(200); n > 0; n--)
+            {
+                int id = (int)r.UInt();
+                if (!_folk.TryGetValue(id, out var track)) _folk[id] = track = new Track();
+                track.Push(Snap.Read(r, t));
+            }
+            int rider = r.Byte();
+            _horse.Push(Snap.Read(r, t));
+            Companion who = null;
+            if (rider > 0 && rider - 1 != _link.Number) foreach (var x in Session.Friends) if (x.Number == rider - 1) who = x;
+            Session.Steed.Rider = Session.Steed.Ridden ? null : who;
+        }
+
+        Building Site(int id) { foreach (var b in Session.Buildings) if (b.Id == id) return b; return null; }
+
+        void Hear(News kind, WireReader r)
+        {
+            var s = Session;
+            switch (kind)
+            {
+                case News.Worked:
+                {
+                    ulong key = r.UInt();
+                    var at = r.Place();
+                    bool rock = r.Bool();
+                    float damage = r.Cm();
+                    var from = r.Place();
+                    if (HostSide.Find(_map, key, at, rock, _trees, _rocks, out var record, out float size)) s.WorkSeenAt(record, rock, size, damage, from);
+                    break;
+                }
+                case News.Shot:
+                {
+                    var tower = Site((int)r.UInt());
+                    int id = (int)r.UInt();
+                    if (tower != null && _bodies.TryGetValue(id, out var b)) s.OnTowerShot(tower, b.Enemy);
+                    break;
+                }
+                case News.Battered:
+                {
+                    int id = (int)r.UInt();
+                    var site = Site((int)r.UInt());
+                    if (site != null && _bodies.TryGetValue(id, out var b)) s.OnBattered(b.Enemy, site);
+                    break;
+                }
+                case News.Blow:
+                {
+                    int id = (int)r.UInt(), attack = r.Byte();
+                    if (_bodies.TryGetValue(id, out var b)) s.TakeBlow(b.Enemy, attack);
+                    break;
+                }
+                case News.Say: s.Say(r.Text()); break;
+                case News.Give: { var item = r.Stack(); if (!item.IsEmpty) s.Gain(item); break; }
+                case News.Owe: { var item = r.Stack(); int n = Math.Min(item.Count, s.Bag.Count(item.Item)); if (n > 0) s.Bag.Remove(item.Item, n); break; }
+                case News.Unseat: if (s.Steed.Ridden) s.Steed.Dismount(); break;
+                default: throw new FormatException("Неизвестная новость");
+            }
+        }
+
+        // ---------------------------------------------------------------- дела гостя
+
+        void Do(Deed d) => _deeds.Byte((int)d);
+        public void Struck(Enemy e, float damage, Vec2 from) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Build(BuildingDef def, Vec2 p, float yaw) { Stock(); Do(Deed.Build); Site(def, p, yaw); }
+        public void Mark(BuildingDef def, Vec2 p, float yaw) { Do(Deed.Mark); Site(def, p, yaw); }
+        void Site(BuildingDef def, Vec2 p, float yaw) { _deeds.Byte((int)def.Type); _deeds.Place(p); _deeds.Angle(yaw); }
+        public void Cancel(Plan plan) { Do(Deed.Cancel); _deeds.UInt((uint)plan.Site.Id); }
+        public void Repaired(Building b, float add) { Do(Deed.Repaired); _deeds.UInt((uint)b.Id); _deeds.Cm(add); }
+        public void Demolish(Building b) { Do(Deed.Demolish); _deeds.UInt((uint)b.Id); }
+        public void Door(Building b) { Do(Deed.Door); _deeds.UInt((uint)b.Id); _deeds.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0)); }
+        public void Toggled(string id, bool on) { Do(Deed.Toggled); _deeds.Text(id); _deeds.Bool(on); }
+        public void Looted(string id, List<ItemStack> left) { Do(Deed.Looted); _deeds.Text(id); _deeds.Stacks(left); }
+        public void TookFromPile(Pile pile, ItemId item, int count) { Do(Deed.Pile); _deeds.UInt((uint)pile.Id); _deeds.Stack(new ItemStack(item, count)); }
+        public void Dropped(ItemStack s, Vec2 p, float elevation) { Do(Deed.Dropped); _deeds.Stack(s); _deeds.Place(p); _deeds.Cm(elevation); }
+        public void Call(Villager v) { Do(Deed.Call); _deeds.UInt((uint)v.Def.Id); }
+        public void Assign(Villager v, Job job) { Do(Deed.Assign); _deeds.UInt((uint)v.Def.Id); _deeds.Byte((int)job); }
+        public void Mounted(bool on) { Do(Deed.Mounted); _deeds.Bool(on); }
+        public void CallSteed() => Do(Deed.CallSteed);
+    }
+}

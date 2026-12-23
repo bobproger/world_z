@@ -7,8 +7,9 @@ namespace Kotd.Core
 
     public sealed class GameConfig
     {
-        /// <summary>День около 20 минут (ТЗ), меняется в настройках проекта.</summary>
-        public float DayLength = 1200f;
+        /// <summary>День 10 минут, меняется в настройках проекта. В версиях до 0.4 он длился 20.</summary>
+        public float DayLength = 600f;
+        public const float FormerDayLength = 1200f;
         public float DuskWarning = 120f, AftermathLength = 5f, DawnLength = 20f;
         public float RespawnDelay = 8f, RespawnHealth = 0.5f;
         public float TowerRange = 18f, TowerDamage = 13f, TowerInterval = 2.4f;
@@ -61,6 +62,9 @@ namespace Kotd.Core
                 case DayPhase.Dawn: if (PhaseTime >= _config.DawnLength) { Day++; Enter(DayPhase.Day); } break;
             }
         }
+
+        /// <summary>Копия чужого мира: время идёт само, а фазу меняет хозяин.</summary>
+        public void Glide(float dt) => PhaseTime = Phase == DayPhase.Day ? MathF.Min(_config.DayLength, PhaseTime + dt) : PhaseTime + dt;
 
         /// <summary>Только для проверок и автопрогона: приближает закат. В обычной игре время не ускоряется.</summary>
         public void SkipTo(float timeToNight) { if (Phase == DayPhase.Day && TimeToNight > timeToNight) PhaseTime = _config.DayLength - timeToNight; }

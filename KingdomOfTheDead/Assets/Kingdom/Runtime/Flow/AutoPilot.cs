@@ -46,7 +46,7 @@ namespace Kotd.Game
                 PlayerPrefs.DeleteKey(Flag);
                 if (asked) return true;
 #endif
-                return Has("-kotdAutopilot") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed");
+                return Has("-kotdAutopilot") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed") || Has("-kotdHost") || Has("-kotdJoin");
             }
         }
 
@@ -78,7 +78,7 @@ namespace Kotd.Game
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
             if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed")) RunFast();
-            _steps.Push(Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
+            _steps.Push(Has("-kotdHost") ? HostStory() : Has("-kotdJoin") ? JoinStory() : Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;

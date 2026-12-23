@@ -154,6 +154,9 @@ namespace Kotd.Core
             return true;
         }
 
+        /// <summary>Копия чужого мертвеца: состояние прислал хозяин мира, своих решений нет.</summary>
+        internal void Mirror(ZombieState state, int attack, float time) { if (State == ZombieState.Dead) return; State = state; AttackIndex = attack; StateTime = time; }
+
         public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = null; Prey = null; }
         void Enter(ZombieState state) { State = state; StateTime = 0f; }
     }

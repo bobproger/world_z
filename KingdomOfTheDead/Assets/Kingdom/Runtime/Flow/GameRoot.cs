@@ -20,7 +20,7 @@ namespace Kotd.Game
         public Light Sun;
         [Header("Правила")]
         [Tooltip("Длина дня в минутах. Ночь длится, пока жив последний мертвец.")]
-        public float DayMinutes = 20f;
+        public float DayMinutes = 10f;
 
         readonly GameConfig _config = new GameConfig();
         readonly List<Modal> _open = new List<Modal>();
@@ -39,6 +39,8 @@ namespace Kotd.Game
         MapScreen _map;
         HeartScreen _heart;
         FolkScreen _folk;
+        OnlineScreen _online;
+        WaitScreen _wait;
         Stage _stage = Stage.Loading;
         Vec2 _view;
         float _autosave, _ending;
@@ -48,6 +50,13 @@ namespace Kotd.Game
         public Play Play { get; private set; }
         public Hud Hud { get; private set; }
         public World World => _world;
+        /// <summary>Комната, пока открыта, и моя сторона в ней: хозяин или гость.</summary>
+        public RoomLink Room { get; private set; }
+        public VoiceChat Voice { get; private set; }
+        HostSide _host;
+        GuestSide _guest;
+        float _stuck;
+        string _refused;
         public bool InMenu => _stage == Stage.Menu;
         public bool InGame => _stage == Stage.Playing;
         public Modal Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
@@ -73,6 +82,7 @@ namespace Kotd.Game
         {
             Application.logMessageReceived -= OnLog;
             Time.timeScale = 1f;
+            Room?.Dispose();
             Play?.Release();
         }
 
@@ -93,8 +103,8 @@ namespace Kotd.Game
             yield return null;
 
             Hud = new Hud(_ui, Controls, _settings) { PausePressed = () => Open(_pause), BagPressed = OpenBag, MapPressed = OpenMap };
-            _menu = new MenuScreen(_ui, Continue, AskNew, () => Open(_options), () => Open(_credits));
-            _pause = new PauseScreen(_ui, () => Close(_pause), SaveNow, () => Open(_options), LeaveToMenu);
+            _menu = new MenuScreen(_ui, Continue, AskNew, () => Open(_online), () => Open(_options), () => Open(_credits));
+            _pause = new PauseScreen(_ui, () => Close(_pause), SaveNow, () => Open(_online), () => Open(_options), LeaveToMenu);
             _options = new SettingsScreen(_ui, _settings, () => _settings.Apply(Content, _world));
             _credits = new CreditsScreen(_ui, Application.version);
             _result = new ResultScreen(_ui, AfterResult, () => StartNew(NewSeed()), LeaveToMenu);
@@ -103,7 +113,9 @@ namespace Kotd.Game
             _map = new MapScreen(_ui);
             _heart = new HeartScreen(_ui, () => OpenFolk(null));
             _folk = new FolkScreen(_ui);
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk }) { var modal = m; m.Closed = () => Close(modal); }
+            _wait = new WaitScreen(_ui, LeaveToMenu);
+            _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -167,6 +179,8 @@ namespace Kotd.Game
             Play = new Play(_world, session);
             Play.ScreenWanted += OpenFor;
             session.StatusChanged += OnStatus;
+            _pause.Guest = _guest != null;
+            _host?.Bind(session);
             Hud.Bind(Play);
             yield return _world.Fill(session.Hero.Position, _loading.Set);
             _autosave = _ending = 0f;
@@ -175,14 +189,18 @@ namespace Kotd.Game
             Hud.Layout();
             _loading.Show(false);
             _stage = Stage.Playing;
+            _stuck = 0f;
             if (fresh) SaveNow();
         }
 
-        void LeaveToMenu()
+        public void LeaveToMenu()
         {
+            bool guest = _guest != null;
+            _host?.Bind(null);
+            CloseRoom();
             if (Play == null) { ShowMenu(); return; }
             string problem = null;
-            if (Play.Session.Status != SessionStatus.Defeat) _saves.Save(Play.Session, out problem);
+            if (!guest && Play.Session.Status != SessionStatus.Defeat) _saves.Save(Play.Session, out problem);
             _view = Play.Session.Hero.Position;
             _world.Camera.Snap(_world.Camera.Yaw);
             Hud.Bind(null);
@@ -194,6 +212,7 @@ namespace Kotd.Game
         public string SaveNow()
         {
             if (Play == null || Play.Session.Status == SessionStatus.Defeat) return "";
+            if (_guest != null) return "Мир сохраняет друг";
             _autosave = 0f;
             return _saves.Save(Play.Session, out string problem) ? "Сохранено в " + DateTime.Now.ToString("HH:mm") : "Не удалось сохранить: " + problem;
         }
@@ -203,13 +222,13 @@ namespace Kotd.Game
             if (status == SessionStatus.Playing) return;
             _ending = status == SessionStatus.Defeat ? 3.5f : 2.5f;
             // Проигранная ночь не остаётся в сохранении: продолжить можно с вечера перед ней.
-            if (status == SessionStatus.Defeat) _saves.ReturnToEvening();
+            if (status == SessionStatus.Defeat && _guest == null) _saves.ReturnToEvening();
         }
 
         void AfterResult()
         {
             if (Play.Session.Status != SessionStatus.Victory) { Continue(); return; }
-            Play.Session.ContinueAfterVictory();
+            if (_guest == null) Play.Session.ContinueAfterVictory();
             Close(_result);
         }
 
@@ -221,7 +240,7 @@ namespace Kotd.Game
             if (Play != null && Play.Build.Active) Play.Build.Close();
             _open.Add(modal);
             modal.Show(true);
-            Time.timeScale = 0f;
+            Clock();
         }
 
         void Close(Modal modal)
@@ -229,10 +248,113 @@ namespace Kotd.Game
             modal.Show(false);
             _open.Remove(modal);
             if (Top != null) Top.Refresh();
-            else Time.timeScale = 1f;
+            Clock();
         }
 
+        /// <summary>Общий мир идёт и тогда, когда открыта сумка: остановить его для друга нельзя.</summary>
+        bool Together => _guest != null || _host != null && _host.Count > 0;
+        void Clock() => Time.timeScale = Top != null && !Together ? 0f : 1f;
+
         void CloseAll() { while (Top != null) Close(Top); }
+
+        // ---------------------------------------------------------------- вместе с другом
+
+        const string Device = "online.device", OwnId = "online.room", OwnKey = "online.key";
+        /// <summary>Другой адрес сервера — только для проверки на своём компьютере.</summary>
+        public string Server = RoomLink.Server;
+
+        static string DeviceId()
+        {
+            string id = PlayerPrefs.GetString(Device, "");
+            if (id.Length < 8) { id = Guid.NewGuid().ToString("N"); PlayerPrefs.SetString(Device, id); PlayerPrefs.Save(); }
+            return id;
+        }
+
+        /// <summary>Комната хозяина: прежний ID, если он уже был.</summary>
+        public void CreateRoom()
+        {
+            CloseRoom();
+            Room = RoomLink.Host(Server, "Друг", PlayerPrefs.GetString(OwnId, ""), PlayerPrefs.GetString(OwnKey, ""));
+            _host = new HostSide(Room, _world.Map, _world.Map, "Друг");
+            _host.Notice += Hud.Say;
+            _host.Heard += OnVoice;
+            Speaker(p => _host?.Speak(p));
+            if (Play != null) _host.Bind(Play.Session);
+        }
+
+        public void JoinRoom(string id)
+        {
+            CloseRoom();
+            Room = RoomLink.Join(Server, "Друг", id);
+            _guest = new GuestSide(Room, new GameConfig(), _world.Map, DeviceId(), "Друг");
+            _guest.Entered += s => StartCoroutine(Enter(s, false));
+            _guest.Heard += OnVoice;
+            Speaker(p => _guest?.Speak(p));
+        }
+
+        void OnVoice(int who, byte[] speech) { try { Voice?.Heard(who, speech); } catch (FormatException) { } }
+
+        void Speaker(Action<byte[]> spoken)
+        {
+            Voice = new GameObject("Голос").AddComponent<VoiceChat>();
+            Voice.transform.SetParent(transform, false);
+            Voice.Spoken = spoken;
+            Hud.Voice = Voice;
+            // Телефон спросит про микрофон здесь, а не посреди боя.
+            if (!Voice.Muted) Voice.Ask();
+        }
+
+        public void CloseRoom()
+        {
+            _refused = null;
+            _stuck = 0f;
+            if (Room == null) return;
+            _guest?.Goodbye();
+            _host?.Bind(null);
+            Room.Dispose();
+            Room = null;
+            _host = null;
+            _guest = null;
+            Hud.Voice = null;
+            if (Voice != null) Destroy(Voice.gameObject);
+            Voice = null;
+        }
+
+        string RoomState()
+        {
+            if (Room.State == LinkState.Refused) return Room.Problem;
+            if (_guest?.Refused != null) return _guest.Refused;
+            if (Room.State != LinkState.Open) return Room.Problem ?? "Подключаюсь к серверу…";
+            if (_host != null) return _host.Count > 0 ? "Друг в игре" : _stage == Stage.Playing ? "Комната открыта: друг может входить" : "Отправь ID другу и заходи в мир";
+            return !_guest.HostHere ? "Друга сейчас нет в комнате. Жду его…" : "Комната найдена. Жду, пока друг зайдёт в мир…";
+        }
+
+        /// <summary>До шага игры. Время здесь настоящее: оно идёт и на паузе.</summary>
+        void Hear(float dt)
+        {
+            if (Room == null) return;
+            _host?.Receive(dt);
+            _guest?.Receive(dt);
+            if (_host != null && Room.Open && Room.Id != null && Room.Id != PlayerPrefs.GetString(OwnId, "")) { PlayerPrefs.SetString(OwnId, Room.Id); PlayerPrefs.SetString(OwnKey, Room.Key); PlayerPrefs.Save(); }
+            Voice.Tick(dt, _stage == Stage.Playing && Together);
+        }
+
+        /// <summary>Мир друга молчит: стоим на месте, пока он не вернётся.</summary>
+        bool Stuck(float dt)
+        {
+            if (_guest == null) return false;
+            bool quiet = !_guest.Ready || _guest.Silent;
+            _stuck = quiet ? _stuck + dt : 0f;
+            if (_stuck > 0.6f)
+            {
+                _wait.Set(_guest.Ready ? "Друг свернул игру. Жду, когда он вернётся…" : !Room.Open && Room.State != LinkState.Refused ? "Связь пропала. Возвращаюсь…" : RoomState());
+                if (!_open.Contains(_wait)) Open(_wait);
+            }
+            else if (!quiet && _open.Contains(_wait)) Close(_wait);
+            return quiet;
+        }
+
+        // ---------------------------------------------------------------- экраны игры
 
         void OpenBag() { _bag.OpenBag(Play); Open(_bag); }
         void OpenMap() { _map.Open(Play); Open(_map); }
@@ -266,25 +388,32 @@ namespace Kotd.Game
             if (_ui == null || Hud == null) return;
             if (_ui.FitSafeArea()) Hud.Layout();
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
+            float real = Mathf.Min(Time.unscaledDeltaTime, 0.5f);
+            Hear(real);
+            if (_online.Visible) _online.Set(_host != null ? Room.Id ?? "" : null, _host != null ? RoomState() : "", _guest != null ? RoomState() : "");
             if (_stage != Stage.Playing) return;
-            if (Top != null) { Controls.Clear(); return; }
+            Clock();
+            if (Stuck(real)) { Controls.Clear(); return; }
+            if (Top != null) { Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             DesktopInput.Read(Controls, _settings.Sensitivity);
             Play.Tick(dt, Controls);
+            _host?.Send(real, Play.Hero.Pose());
+            _guest?.Send(real, Play.Hero.Pose(), Play.Steed.Pose());
             Hud.Tick(dt);
             Keep(dt);
             if (_ending <= 0f) return;
             _ending -= dt;
             if (_ending > 0f) return;
-            _result.Set(Play.Session, _saves.Exists);
+            _result.Set(Play.Session, _saves.Exists, _guest != null);
             Open(_result);
         }
 
         void Keep(float dt)
         {
             var s = Play.Session;
-            if (s.Status == SessionStatus.Defeat) return;
+            if (s.Status == SessionStatus.Defeat || _guest != null) return;
             if (s.Cycle.IsDusk && _eveningDay != s.Cycle.Day && s.Hero.Alive) { _eveningDay = s.Cycle.Day; _saves.SaveEvening(s); }
             _autosave += dt;
             if (_autosave < _config.AutosaveInterval) return;

@@ -11,6 +11,7 @@ namespace Kotd.Game
         const float Width = 1080f, Height = 810f;
         readonly RawImage _land, _fog;
         readonly RectTransform _marks;
+        readonly System.Collections.Generic.List<UnityEngine.UI.Image> _friends = new System.Collections.Generic.List<UnityEngine.UI.Image>();
         readonly List<RectTransform> _pins = new List<RectTransform>();
         readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
         readonly Image _hero, _heart, _steed;
@@ -110,6 +111,13 @@ namespace Kotd.Game
             _fogTexture.Apply(false);
             Place(_hero.rectTransform, s.Hero.Position, 46f);
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
+            while (_friends.Count < s.Friends.Count) _friends.Add(Ui.Picture(_marks, "I_Folk", new Color32(120, 215, 255, 255)));
+            for (int i = 0; i < _friends.Count; i++)
+            {
+                bool here = i < s.Friends.Count && s.Friends[i].Here;
+                UiKit.Show(_friends[i], here);
+                if (here) Place(_friends[i].rectTransform, s.Friends[i].Position, 44f);
+            }
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
             // Своего коня видно всегда, чужого — только там, где герой уже был. Под седлом его метка легла бы под героя.

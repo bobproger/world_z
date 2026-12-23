@@ -3,22 +3,22 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    /// <summary>Состав десяти ночей. Первая ночь — ровно один обычный мертвец (ТЗ).</summary>
+    /// <summary>Состав десяти ночей. По просьбе владельца игры мертвецов впятеро больше, чем было в ТЗ: в первую ночь приходят пятеро.</summary>
     public static class WaveTable
     {
         // Обычный, бегун, латник, мутант, рыцарь, король
         static readonly int[][] Nights =
         {
-            new[] { 1, 0, 0, 0, 0, 0 },
-            new[] { 3, 0, 0, 0, 0, 0 },
-            new[] { 4, 1, 0, 0, 0, 0 },
-            new[] { 5, 2, 0, 0, 0, 0 },
-            new[] { 5, 2, 1, 0, 0, 0 },
-            new[] { 6, 3, 2, 0, 0, 0 },
-            new[] { 6, 3, 2, 1, 0, 0 },
-            new[] { 7, 4, 3, 1, 1, 0 },
-            new[] { 8, 4, 3, 2, 2, 0 },
-            new[] { 8, 5, 4, 2, 2, 1 }
+            new[] { 5, 0, 0, 0, 0, 0 },
+            new[] { 15, 0, 0, 0, 0, 0 },
+            new[] { 20, 5, 0, 0, 0, 0 },
+            new[] { 25, 10, 0, 0, 0, 0 },
+            new[] { 25, 10, 5, 0, 0, 0 },
+            new[] { 30, 15, 10, 0, 0, 0 },
+            new[] { 30, 15, 10, 5, 0, 0 },
+            new[] { 35, 20, 15, 5, 5, 0 },
+            new[] { 40, 20, 15, 10, 10, 0 },
+            new[] { 40, 25, 20, 10, 10, 5 }
         };
 
         public const int Goal = 10;
@@ -39,7 +39,7 @@ namespace Kotd.Core
             return list;
         }
 
-        public static float SpawnInterval(int night) => Num.Clamp(7f - night * 0.4f, 2.5f, 7f);
+        public static float SpawnInterval(int night) => Num.Clamp(2.6f - night * 0.17f, 0.8f, 2.6f);
     }
 
     /// <summary>Выпускает волну порциями и точно знает, когда упал последний зомби.</summary>
@@ -51,7 +51,8 @@ namespace Kotd.Core
         public int Total { get; private set; }
         public int Spawned { get; private set; }
         public int Killed { get; private set; }
-        public int MaxAlive = 14;
+        /// <summary>Столько мертвецов на острове сразу: остальные выходят, когда падают первые. Больше не тянут слабые телефоны.</summary>
+        public int MaxAlive = 30;
         public int Alive => Spawned - Killed;
         public int Remaining => Total - Killed;
         public bool Active { get; private set; }
@@ -98,7 +99,7 @@ namespace Kotd.Core
         /// Точка появления вокруг центра обороны: суша с пешим маршрутом, не на глазах у героя и не внутри построек.
         /// retry — сколько раз подряд место не нашлось: каждая попытка берёт новые точки и кольцо шире, поэтому ночь не зависает.
         /// </summary>
-        public static bool TryPick(int seed, int night, int index, int retry, Vec2 center, Vec2 hero, PlanningGrid grid, IReadOnlyList<Building> buildings, out Vec2 position)
+        public static bool TryPick(int seed, int night, int index, int retry, Vec2 center, Vec2 hero, PlanningGrid grid, IReadOnlyList<Building> buildings, out Vec2 position, IReadOnlyList<Companion> friends = null)
         {
             var rng = Rng.For(seed, "spawn", night * 100000 + index * 100 + retry % 100);
             float widen = Math.Min(retry, 12) * 6f;
@@ -109,6 +110,7 @@ namespace Kotd.Core
                 if (!PlanningGrid.InBounds(position) || !grid.IsRoute(position) || grid.NearWater(position) || grid.SlopeDegrees(position) > 32f) continue;
                 if (Vec2.Distance(position, hero) < HeroClearance) continue;
                 bool blocked = false;
+                if (friends != null) foreach (var f in friends) if (f.Alive && Vec2.Distance(position, f.Position) < HeroClearance) { blocked = true; break; }
                 foreach (var b in buildings) if (b.IsAlive && b.Footprint.Distance(position) < 3f) { blocked = true; break; }
                 if (!blocked) return true;
             }

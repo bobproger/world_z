@@ -90,7 +90,7 @@ namespace Kotd.Game
 
         void Land()
         {
-            var r = _work.Rock ? _s.HitRock(_work.Record.Id, _map.NameOf(_work.Record), _work.Record.Scale) : _s.HitTree(_work.Record.Id, _map.NameOf(_work.Record), _work.Record.Scale);
+            var r = _s.Strike(_work.Record, _work.Rock, _map.NameOf(_work.Record));
             _turn++;
             if (r.Hit) Chopped?.Invoke(_work.Record, _work.Rock, r);
             if (!r.Hit || r.Finished)

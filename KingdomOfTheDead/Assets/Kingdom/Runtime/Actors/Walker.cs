@@ -75,6 +75,9 @@ namespace Kotd.Game
             _stuck = _direct = Lift = 0f;
         }
 
+        /// <summary>Тело ведёт другой телефон: своя навигация молчит.</summary>
+        public void Follow(Vector3 at) { if (_agent.enabled) _agent.enabled = false; _body.position = at; }
+
         /// <summary>Чем кончился прошлый шаг: до цели не дойти или ближе уже не подойти. Забирается один раз.</summary>
         public void Take(out bool blocked, out bool arrived)
         {

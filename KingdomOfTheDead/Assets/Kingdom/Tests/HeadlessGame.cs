@@ -110,7 +110,8 @@ namespace Kotd.Tests
             if (!_walks.TryGetValue(e.Id, out var w)) _walks[e.Id] = w = new Walk();
             var desired = e.Brain.Desired == TargetKind.None ? (S.Heart != null ? TargetKind.Heart : TargetKind.Hero) : e.Brain.Desired;
             bool heart = desired == TargetKind.Heart && S.Heart != null;
-            var goal = heart ? S.Heart.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : S.Hero.Position;
+            bool alive = S.Hunt(e, out var spot);
+            var goal = heart ? S.Heart.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : spot;
             w.Age += dt;
             if (w.Age > (heart ? 2f : 0.4f) || w.For != desired)
             {
@@ -122,7 +123,7 @@ namespace Kotd.Tests
             }
             var senses = new ZombieSenses
             {
-                Self = e.Position, Hero = S.HeroSpot(e.Position), Yaw = e.Yaw, HeroAlive = S.Hero.Alive, Heart = S.Heart, PathComplete = w.Complete,
+                Self = e.Position, Hero = spot, Yaw = e.Yaw, HeroAlive = alive, Heart = S.Heart, PathComplete = w.Complete,
                 Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position)
             };
             var intent = e.Brain.Tick(dt, senses);

@@ -4,7 +4,8 @@ import { DurableObject } from "cloudflare:workers";
  * Комнаты для игры с друзьями. Сервер ничего не знает о правилах игры: он только передаёт сообщения между телефонами.
  * Мир живёт на телефоне того, кто создал комнату (хозяин), гости подключаются по её ID.
  *
- * POST /rooms                      → { id, key }: ID отдают другу, key остаётся у хозяина и нужен, чтобы вернуться хозяином после обрыва
+ * GET  /rooms/new?role=host        → WebSocket хозяина новой комнаты: в hello приходят id и key. ID отдают другу, key остаётся у хозяина,
+ *                                    с ним он возвращается после обрыва
  * GET  /rooms/{id}?role=host&key=… → WebSocket хозяина
  * GET  /rooms/{id}?role=guest&name=… → WebSocket гостя
  *
@@ -15,7 +16,8 @@ const PROTOCOL = 1;
 const MAX_GUESTS = 3;
 const MAX_BYTES = 900 * 1024;
 const MAX_PER_SECOND = 80;
-const EMPTY_LIFETIME = 2 * 60 * 60 * 1000;
+/** Пустой мир помнится месяц: друг может зайти по прежнему ID. */
+const EMPTY_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -23,11 +25,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return json({ game: "kingdom-online", protocol: PROTOCOL });
-    if (url.pathname === "/rooms" && request.method === "POST") {
+    if (url.pathname === "/rooms/new") {
+      if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket expected" }, 426);
       for (let i = 0; i < 6; i++) {
-        const id = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000));
-        const key = await env.ROOM.get(env.ROOM.idFromName(id)).open();
-        if (key) return json({ id, key });
+        const id = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000)), room = env.ROOM.get(env.ROOM.idFromName(id));
+        const key = await room.open();
+        if (!key) continue;
+        url.pathname = "/rooms/" + id;
+        url.searchParams.set("key", key);
+        url.searchParams.set("id", id);
+        return room.fetch(new Request(url, request));
       }
       return json({ error: "busy" }, 503);
     }
@@ -71,7 +78,7 @@ export class Room extends DurableObject {
       for (const old of this.ctx.getWebSockets("host")) old.close(4000, "replaced");
       this.ctx.acceptWebSocket(server, ["host"]);
       server.serializeAttachment({ host: true, name });
-      server.send(JSON.stringify({ t: "hello", n: 0, host: true }));
+      server.send(JSON.stringify(q.get("id") ? { t: "hello", n: 0, host: true, id: q.get("id"), key } : { t: "hello", n: 0, host: true }));
       for (const g of this.guests()) { const a = g.deserializeAttachment(); server.send(JSON.stringify({ t: "peer", n: a.n, name: a.name })); g.send(JSON.stringify({ t: "host", on: true })); }
     } else {
       const guests = this.guests(), taken = new Set(guests.map(g => g.deserializeAttachment().n));
@@ -121,7 +128,7 @@ export class Room extends DurableObject {
   }
   webSocketError(ws) { return this.webSocketClose(ws, 1011); }
 
-  /** Пустая комната через два часа забывается, её ID освобождается. */
+  /** Пустая комната через месяц забывается, её ID освобождается. */
   async alarm() {
     if (this.host() || this.guests().length > 0) return;
     await this.ctx.storage.deleteAll();

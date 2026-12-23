@@ -1,0 +1,174 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Двое на настоящих сборках: ключ -kotdHost файл создаёт комнату и пишет в файл её ID, ключ -kotdJoin файл читает его и входит.
+    /// Каждая сторона проверяет, что видит чужие шаги, дерево, постройку, мертвецов и голос. Ключ -kotdServer — адрес сервера рядом.
+    /// </summary>
+    public sealed partial class AutoPilot
+    {
+        static string Value(string key)
+        {
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, key);
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+        }
+
+        FriendActor Mate => Game.Play.Friends.Count > 0 ? Game.Play.Friends[0] : null;
+        static void Tell(string word) => File.WriteAllText((Value("-kotdHost") ?? Value("-kotdJoin")) + "." + word, "1");
+        static bool Told(string word) => File.Exists((Value("-kotdHost") ?? Value("-kotdJoin")) + "." + word);
+
+        /// <summary>Гул вместо микрофона: на машине без звука проверяется весь путь речи.</summary>
+        void Hum()
+        {
+            var e = new VoiceEncoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            for (int k = 0; k < 40; k++)
+            {
+                for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.3f * Mathf.Sin((k * pcm.Length + i) * 0.12f);
+                var p = e.Encode(pcm, false);
+                if (p != null) Game.Voice.Spoken(p);
+            }
+        }
+
+        IEnumerator HostStory()
+        {
+            string file = Value("-kotdHost");
+            Game.Server = Value("-kotdServer") ?? Game.Server;
+            yield return Until(() => Game.InMenu, 240f);
+            Game.CreateRoom();
+            yield return Until(() => Game.Room.Open, 20f);
+            Check("Комната создана", Game.Room.Open && Game.Room.Id?.Length == 8, Game.Room.Problem ?? "ID из 8 цифр");
+            yield return Wait(0.3f);
+            yield return Shot("room");
+            Game.StartNew(7);
+            yield return Until(() => Game.InGame, 120f);
+            var camp = Map.Camps[0].Position;
+            Stand(camp + new Vec2(3f, 0f));
+            S.Bag.Add(ItemId.Wood, 60); S.Bag.Add(ItemId.Stone, 60); S.Bag.Add(ItemId.Crystal, 1);
+            S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var placed);
+            Check("Сердце стоит", S.Heart != null, placed.Message ?? "");
+            File.WriteAllText(file, Game.Room.Id);
+            yield return Until(() => Mate != null && Mate.Friend.Here, 240f);
+            Check("Друг вошёл по ID", Mate != null);
+            if (Mate == null) yield break;
+            yield return Face(Mate.Friend.Position);
+            yield return Wait(1f);
+            yield return Shot("friend");
+
+            // Друг ходит, рубит и строит: всё это видно здесь.
+            bool walked = false, chopped = false;
+            int seen = 0;
+            S.WorkSeen += (r, rock, res, from) => seen++;
+            _always = () => { if (Mate == null) return; walked |= Mate.Doing == "шаг" && Mate.Friend.Shown.Speed > 1f; chopped |= Mate.Doing.StartsWith("клип", StringComparison.Ordinal); };
+            yield return Until(() => Told("built"), 240f);
+            yield return Wait(1.5f);
+            _always = null;
+            Check("Видно, как друг идёт", walked);
+            Check("Видно, как друг рубит", chopped && seen > 0, $"ударов {seen}");
+            Check("Постройка друга стоит и здесь", S.Buildings.Exists(b => b.Def.Type == BuildingType.Chest));
+            yield return Shot("chest");
+            Hum();
+            yield return Until(() => Game.Voice.Speaking(1), 30f);
+            Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
+
+            // Ночь на двоих.
+            H.Position = camp + new Vec2(3f, 0f);
+            Stand(H.Position);
+            S.Cycle.SkipTo(1f);
+            yield return Until(() => S.Cycle.Phase == DayPhase.Night && S.Enemies.Count > 0, 60f);
+            Tell("night");
+            bool chased = false, hurt = false;
+            S.WoundSeen += (e, r, f) => hurt = true;
+            _always = () => { H.Health = 100f; S.Heart.Health = S.Heart.Def.MaxHealth; foreach (var e in S.Enemies) chased |= e.Quarry != null; };
+            yield return Until(() => Told("fought"), 300f);
+            yield return Shot("night");
+            _always = null;
+            Check("Мертвецы идут и на друга", chased);
+            Check("Удары друга ранят мертвецов", hurt || S.Kills > 0, $"убито {S.Kills}");
+            Speed("двое, ночь");
+            Tell("done");
+            yield return Until(() => Mate == null, 60f);
+            Check("Друг вышел, и его герой исчез", Mate == null);
+            Check("Сумка друга осталась у хозяина", S.Guests.Count == 1);
+        }
+
+        IEnumerator JoinStory()
+        {
+            string file = Value("-kotdJoin");
+            Game.Server = Value("-kotdServer") ?? Game.Server;
+            yield return Until(() => Game.InMenu, 240f);
+            yield return Until(() => File.Exists(file), 300f);
+            yield return Wait(0.5f);
+            Game.JoinRoom(File.ReadAllText(file).Trim());
+            yield return Until(() => Game.InGame, 240f);
+            Check("Вошёл в мир друга", Game.InGame && S.Owner != null, Game.Room.Problem ?? "");
+            if (!Game.InGame) yield break;
+            yield return Until(() => Mate != null && Mate.Friend.Here, 20f);
+            Check("Видно друга", Mate != null && Mate.Friend.Here, Mate != null ? $"до него {Vec2.Distance(Mate.Friend.Position, H.Position):0.0} м" : "");
+            Check("Сердце друга на месте", S.Heart != null);
+            yield return Face(Mate.Friend.Position);
+            yield return Shot("friend");
+
+            yield return Go(S.Heart.Position + (H.Position - S.Heart.Position).Normalized * 9f, 0.6f, 20f);
+            int wood = S.Bag.Count(ItemId.Wood);
+            yield return Gather(ItemId.Wood, 1, true);
+            Check("Дерево досталось мне", S.Bag.Count(ItemId.Wood) > wood, $"дерева {S.Bag.Count(ItemId.Wood)}");
+            S.Bag.Add(ItemId.Wood, 30);
+            var def = BuildingDef.Get(BuildingType.Chest);
+            Building chest = null;
+            for (int i = 0; i < 60 && chest == null; i++)
+            {
+                var at = S.Heart.Position + Vec2.FromYaw(i * 40f) * (4f + i * 0.15f);
+                if (!S.CheckPlacement(def, at, 0f, Map).Ok) continue;
+                S.Build(def, at, 0f, Map, out _);
+                yield return Until(() => S.Buildings.Exists(b => b.Def.Type == BuildingType.Chest), 6f);
+                chest = S.Buildings.Find(b => b.Def.Type == BuildingType.Chest);
+            }
+            Check("Мой сундук построен у друга и вернулся сюда", chest != null);
+            Tell("built");
+            Hum();
+            yield return Until(() => Game.Voice.Speaking(0), 60f);
+            Check("Голос друга слышен", Game.Voice.Speaking(0), $"поток звука забрал {Game.Voice.Played} отсчётов");
+
+            yield return Until(() => Told("night"), 120f);
+            yield return Until(() => S.Enemies.Count > 0, 20f);
+            Check("Ночь и мертвецы видны", S.Cycle.IsNight && S.Enemies.Count > 0, $"врагов {S.Enemies.Count}");
+            int blows = 0;
+            bool moved = false;
+            S.BlowTaken += (e, r) => blows++;
+            _always = () => { H.Health = 100f; foreach (var e in S.Enemies) moved |= e.Alive && e.Speed > 0.3f; };
+            // Встречает ближайшего и бьёт.
+            for (float t = 0f; t < 150f && (S.Kills < 1 || blows < 1); t += Frame)
+            {
+                Enemy near = null;
+                foreach (var e in S.Enemies) if (e.Alive && (near == null || Vec2.SqrDistance(e.Position, H.Position) < Vec2.SqrDistance(near.Position, H.Position))) near = e;
+                if (near == null) { yield return null; continue; }
+                float d = Vec2.Distance(near.Position, H.Position);
+                Steer((near.Position - H.Position).Yaw, d > 1.7f ? 1f : 0.16f, d > 12f);
+                if (d < 2.3f && blows > 0) C.Attack = true;
+                if (d < 4f && _shots < 2) yield return Shot("fight");
+                yield return null;
+            }
+            Halt();
+            Check("Мертвецы идут", moved);
+            Check("Мертвец бьёт меня", blows > 0, $"ударов {blows}");
+            Check("Мертвец пал от моего меча", S.Kills > 0, $"убито {S.Kills}");
+            yield return Shot("night");
+            Speed("двое, гость");
+            Tell("fought");
+            yield return Until(() => Told("done"), 60f);
+            _always = null;
+            Game.LeaveToMenu();
+            yield return Wait(0.5f);
+            Check("Вышел в меню", Game.InMenu && Game.Room == null);
+            yield return Wait(2f);
+        }
+    }
+}

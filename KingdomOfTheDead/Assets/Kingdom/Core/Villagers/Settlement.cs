@@ -94,10 +94,11 @@ namespace Kotd.Core
             if (_s.Heart == null) { problem = "Сначала поставь сердце поселения"; return false; }
             if (_s.Cycle.Phase != DayPhase.Day) { problem = "Ночью не пойдёт: приходи днём"; return false; }
             if (Count >= Beds) { problem = "Негде поселить: построй хижину"; return false; }
+            if (_s.Owner != null) { _s.Owner.Call(v); return true; }
             v.Stage = VillagerStage.Travelling;
             v.Brain.Leave(v.Hideout);
             _s.Opened.Add(v.Def.House);
-            _s.Say(v.Def.Woman ? $"{v.Name} пошла к твоему сердцу" : $"{v.Name} пошёл к твоему сердцу");
+            _s.Tell(v.Def.Woman ? $"{v.Name} пошла к твоему сердцу" : $"{v.Name} пошёл к твоему сердцу");
             Called?.Invoke(v);
             return true;
         }
@@ -106,13 +107,14 @@ namespace Kotd.Core
         {
             v.Stage = VillagerStage.Settled;
             v.Brain.Reconsider();
-            _s.Say(v.Def.Woman ? $"{v.Name} пришла и возьмётся за дело сама" : $"{v.Name} пришёл и возьмётся за дело сам");
+            _s.Tell(v.Def.Woman ? $"{v.Name} пришла и возьмётся за дело сама" : $"{v.Name} пришёл и возьмётся за дело сам");
             Arrived?.Invoke(v);
         }
 
         public void Assign(Villager v, Job job)
         {
             if (v.Stage == VillagerStage.Hidden || v.Job == job) return;
+            _s.Owner?.Assign(v, job);
             float share = v.Health / v.MaxHealth;
             v.Job = job;
             v.Health = share * v.MaxHealth;
@@ -129,7 +131,7 @@ namespace Kotd.Core
             if (v.Health > 0.01f) return dealt;
             v.Health = 0f;
             if (!v.Carried.IsEmpty) { _s.Drop(v.Carried, v.Position, v.Elevation); v.Carried = default; }
-            _s.Say(v.Def.Woman ? $"{v.Name} ранена" : $"{v.Name} ранен");
+            _s.Tell(v.Def.Woman ? $"{v.Name} ранена" : $"{v.Name} ранен");
             Fell?.Invoke(v);
             return dealt;
         }
@@ -156,7 +158,7 @@ namespace Kotd.Core
                 v.Hungry = !ate || !drank;
             }
             if (food + water == 0) return;
-            _s.Say(food == 0 ? $"Жителям не хватило воды: {water}" : water == 0 ? $"Жителям не хватило еды: {food}" : $"Жителям не хватило еды: {food} и воды: {water}");
+            _s.Tell(food == 0 ? $"Жителям не хватило воды: {water}" : water == 0 ? $"Жителям не хватило еды: {food}" : $"Жителям не хватило еды: {food} и воды: {water}");
         }
 
         /// <summary>Одна порция из запасов: сначала хранилища, потом куча у сердца, и только потом сумка героя.</summary>
@@ -574,7 +576,8 @@ namespace Kotd.Core
             return false;
         }
 
-        internal void OnTreeStruck(Villager v, VhmpRecord tree, HarvestResult r) => TreeStruck?.Invoke(v, tree, r);
+        internal void OnTreeStruck(Villager v, VhmpRecord tree, HarvestResult r, float damage) { TreeStruck?.Invoke(v, tree, r); _s.OnWorked(tree, false, damage, v.Position); }
+        internal void MirrorHurt(Villager v) => Hurt?.Invoke(v);
         internal void OnGuardStruck(Villager v, Enemy e, HitReport r) => GuardStruck?.Invoke(v, e, r);
 
         // ---------------------------------------------------------------- планы построек

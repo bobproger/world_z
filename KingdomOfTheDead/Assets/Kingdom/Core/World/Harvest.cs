@@ -70,6 +70,7 @@ namespace Kotd.Core
         }
 
         public HarvestState StateOf(EntityId id) => _entries.TryGetValue(id.Key, out var e) ? e.State : HarvestState.Intact;
+        public float DamageOf(EntityId id) => _entries.TryGetValue(id.Key, out var e) ? e.Damage : 0f;
         public bool HasChanges(EntityId id) => _entries.ContainsKey(id.Key);
         /// <summary>Доля уже сделанной работы: с неё продолжается начатая зарубка.</summary>
         public float WorkDone(EntityId id, bool rock, float radius)

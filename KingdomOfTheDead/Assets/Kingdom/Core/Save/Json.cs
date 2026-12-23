@@ -180,6 +180,14 @@ namespace Kotd.Core
             }
         }
 
+        public IEnumerable<KeyValuePair<string, JsonNode>> Pairs
+        {
+            get
+            {
+                if (!(_value is Dictionary<string, object> m)) throw Wrong("объект");
+                foreach (var kv in m) yield return new KeyValuePair<string, JsonNode>(kv.Key, new JsonNode(kv.Value, _path + "." + kv.Key));
+            }
+        }
         public string Str => _value as string ?? throw Wrong("строка");
         public double Double => _value is double d ? d : throw Wrong("число");
         public float Float => (float)Double;

@@ -69,6 +69,16 @@ namespace Kotd.Core
         public bool Ridden { get; private set; }
         public SteedErrand Errand { get; private set; }
 
+        /// <summary>Друг, который сейчас в седле.</summary>
+        public Companion Rider;
+        /// <summary>Поза, присланная с телефона, который ведёт коня. У хозяина её пишет тело.</summary>
+        public Snap Shown;
+        /// <summary>Коня ведёт другой телефон: здесь он только показывается.</summary>
+        public bool Remote => !Ridden && (Rider != null || _s.Owner != null);
+        /// <summary>Кто звал: друг или, если null, герой этого телефона.</summary>
+        Companion _caller;
+        Vec2 Master => _caller != null ? _caller.Position : _s.Hero.Position;
+
         /// <summary>Сбил мертвеца грудью: для вспышки и тряски.</summary>
         public event Action<Enemy, HitReport> Trampled;
 
@@ -89,7 +99,7 @@ namespace Kotd.Core
         {
             get
             {
-                if (Ridden) return "Под седлом";
+                if (Ridden || Rider != null) return "Под седлом";
                 switch (Errand)
                 {
                     case SteedErrand.Come: return "Идёт на зов";
@@ -104,13 +114,14 @@ namespace Kotd.Core
 
         public bool Mount()
         {
-            if (Ridden || !_s.Hero.Alive) return false;
+            if (Ridden || Rider != null || !_s.Hero.Alive) return false;
             if (!Owned) { Owned = true; _s.Say("Конь теперь твой"); }
             Ridden = true;
             Speed = 0f;
             _s.Hero.Tool = ItemId.None;
             _s.Hero.Blocking = false;
             Graze();
+            _s.Owner?.Mounted(true);
             return true;
         }
 
@@ -120,16 +131,50 @@ namespace Kotd.Core
             Ridden = false;
             Speed = 0f;
             Graze();
+            _s.Owner?.Mounted(false);
         }
 
-        public bool Call(out string problem)
+        /// <summary>Друг сел в седло. false — оно занято.</summary>
+        internal bool Lend(Companion rider)
+        {
+            if (Ridden || Rider != null) return false;
+            Rider = rider;
+            Owned = true;
+            Speed = 0f;
+            Graze();
+            return true;
+        }
+
+        /// <summary>Друг слез или вышел из игры: конь стоит там, где он его оставил.</summary>
+        internal void Return()
+        {
+            if (Rider == null) return;
+            Rider = null;
+            Speed = 0f;
+            Graze();
+        }
+
+        internal void Mirror(bool owned, SteedErrand errand) { Owned = owned; if (!Ridden) Errand = errand; }
+
+        /// <summary>Друг позвал коня к себе.</summary>
+        internal bool CallTo(Companion who, out string problem)
+        {
+            _caller = who;
+            return Answer(out problem);
+        }
+
+        public bool Call(out string problem) { _caller = null; return Answer(out problem); }
+
+        bool Answer(out string problem)
         {
             problem = null;
+            if (Rider != null) { problem = "На коне сейчас друг"; return false; }
             if (!Owned || Ridden) { problem = "Коня пока нет"; return false; }
-            float far = Vec2.Distance(Position, _s.Hero.Position);
+            float far = Vec2.Distance(Position, Master);
             if (Stable == null && far > Hearing) { problem = $"Конь не слышит: до него {far:0} м. Из конюшни он придёт отовсюду"; return false; }
+            if (_s.Owner != null) { _s.Owner.CallSteed(); return true; }
             Errand = SteedErrand.Come;
-            _goal = _s.Hero.Position;
+            _goal = Master;
             _wait = 2f;
             _strolling = false;
             _s.Say("Конь услышал тебя");
@@ -156,7 +201,7 @@ namespace Kotd.Core
         public SteedIntent Tick(float dt, bool blocked, bool arrived)
         {
             var intent = default(SteedIntent);
-            if (Ridden) return intent;
+            if (Ridden || Rider != null) return intent;
             _refused -= dt;
             _wait -= dt;
             var stable = Stable;
@@ -197,9 +242,9 @@ namespace Kotd.Core
 
         SteedIntent Come(float dt, SteedIntent intent, bool blocked, bool arrived)
         {
-            var hero = _s.Hero.Position;
+            var hero = Master;
             float far = Vec2.Distance(Position, hero);
-            if (far < ComeClose || !_s.Hero.Alive) { Graze(); return Stand(dt, intent); }
+            if (far < ComeClose || (_caller != null ? !_caller.Alive : !_s.Hero.Alive)) { Graze(); return Stand(dt, intent); }
             if (blocked) { _s.Say("Конь не может к тебе пройти"); Graze(); return Stand(dt, intent); }
             // Хозяин ходит, а дорога считается не каждый шаг: точка обновляется, когда он ушёл далеко или когда конь до неё добежал.
             float moved = Vec2.Distance(_goal, hero);
@@ -233,7 +278,7 @@ namespace Kotd.Core
         SteedIntent Pasturing(float dt, SteedIntent intent, Building stable, bool blocked, bool arrived)
         {
             var c = _s.Cycle;
-            float hero = Vec2.Distance(Position, _s.Hero.Position);
+            float hero = _s.NearestHero(Position, out var near, out _) ? Vec2.Distance(Position, near) : 99f;
             bool evening = c.Phase != DayPhase.Day || c.TimeToNight < 70f;
             // Вечером уходит домой сам, если хозяин его оставил: или далеко, или уже дома.
             if (Owned && stable != null && evening && _refused <= 0f && (hero > 25f || _s.Heart != null && Vec2.Distance(_s.Hero.Position, _s.Heart.Position) < 30f)) { GoHome(); return Stand(dt, intent); }

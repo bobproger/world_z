@@ -25,7 +25,7 @@ namespace Kotd.Game
         readonly ClipPlayer _player;
         readonly HeroAttackRun _run = new HeroAttackRun();
         readonly float[] _gait = new float[4];
-        readonly Renderer _sword, _axe, _pickaxe, _stoneAxe, _stonePickaxe, _shieldHand, _shieldBack;
+        readonly HeroLook _look;
         readonly float _rideLength;
         readonly AnimationClip _hop, _leapLeft, _leapRight, _pick, _use, _guard;
         readonly AnimationClip[] _attacks, _shield;
@@ -65,13 +65,7 @@ namespace Kotd.Game
             _controller.minMoveDistance = 0f;
 
             _visual = new CharacterBody(entry, Transform);
-            _sword = _visual.Find("Hero_Sword");
-            _axe = _visual.Find("Hero_Axe");
-            _pickaxe = _visual.Find("Hero_Pickaxe");
-            _stoneAxe = _visual.Find("Hero_StoneAxe");
-            _stonePickaxe = _visual.Find("Hero_StonePickaxe");
-            _shieldHand = _visual.Find("Hero_Shield");
-            _shieldBack = _visual.Find("Hero_ShieldBack");
+            _look = new HeroLook(entry, _visual);
             _hop = entry.Clip("Jump_Up");
             _leapLeft = entry.Clip("Leap_Left");
             _leapRight = entry.Clip("Leap_Right");
@@ -86,14 +80,9 @@ namespace Kotd.Game
             _mountLeft = entry.Clip("Mount_Left"); _mountRight = entry.Clip("Mount_Right");
             _slashLeft = entry.Clip("Ride_Slash_Left"); _slashRight = entry.Clip("Ride_Slash_Right");
             _palm = _visual.Bone("Left_MiddleProximal");
-            var actions = new List<AnimationClip>(_attacks) { _hop, _leapLeft, _leapRight, _pick, _use, _mountLeft, _mountRight };
-            actions.AddRange(_shield);
-            actions.AddRange(_strokes);
             _spine = _visual.Bone("Spine");
-            var ride = entry.Clip("Ride");
-            _rideLength = ride.length;
-            _player = new ClipPlayer(_visual.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint"), ride, entry.Clip("Ride_Walk"), entry.Clip("Ride_Gallop") },
-                actions.ToArray(), new[] { _guard, _slashLeft, _slashRight }, ClipPlayer.UpperBody(_visual.Animator.transform, _spine));
+            _rideLength = entry.Clip("Ride").length;
+            _player = _look.Player;
             Place();
         }
 
@@ -478,20 +467,21 @@ namespace Kotd.Game
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
 
-        void Tools()
-        {
-            var tool = _s.Hero.Tool;
-            Set(_sword, _s.Hero.ActiveTool == Tool.Sword);
-            Set(_axe, tool == ItemId.Axe);
-            Set(_pickaxe, tool == ItemId.Pickaxe);
-            Set(_stoneAxe, tool == ItemId.StoneAxe);
-            Set(_stonePickaxe, tool == ItemId.StonePickaxe);
-            // Топор и кирку держат двумя руками, щит в это время за спиной.
-            bool both = _s.Hero.ActiveTool != Tool.Sword;
-            Set(_shieldHand, !both);
-            Set(_shieldBack, both);
-        }
+        void Tools() => _look.Hold(_s.Hero.Tool);
 
-        static void Set(Renderer r, bool on) { if (r != null && r.enabled != on) r.enabled = on; }
+        /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
+        public Snap Pose()
+        {
+            var h = _s.Hero;
+            bool ride = Riding, seat = _mode == Mode.Saddle && !ride;
+            // На пути в седло тело ведёт посадка, а не ноги.
+            var at = seat ? _visual.Pivot.position : Transform.position;
+            return new Snap
+            {
+                Position = at.ToMap(), Elevation = at.y, Yaw = ride ? _s.Steed.Yaw : h.Alive ? _visual.Pivot.eulerAngles.y : h.Yaw, Speed = _shownSpeed,
+                Act = h.Alive ? _player.Action : 0, Time = _player.Time, Part = _player.Upper, Extra = _player.UpperTime,
+                Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (int)h.Tool << Snap.ToolShift
+            };
+        }
     }
 }

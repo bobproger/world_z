@@ -37,6 +37,7 @@ namespace Kotd.Core
 
         public IEnumerable<KeyValuePair<string, List<ItemStack>>> Entries => _opened;
         public void Restore(string id, List<ItemStack> left) => _opened[id] = left;
+        public List<ItemStack> Left(string id) => _opened.TryGetValue(id, out var left) ? left : new List<ItemStack>();
     }
 
     /// <summary>Разведанная карта: клетки 64 м.</summary>

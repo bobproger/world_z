@@ -53,13 +53,15 @@ namespace Kotd.Core
                     ["id"] = p.Site.Id, ["type"] = (int)p.Site.Def.Type, ["x"] = p.Site.Position.X, ["z"] = p.Site.Position.Z, ["y"] = p.Site.Elevation, ["yaw"] = p.Site.Yaw,
                     ["paid"] = p.Paid, ["done"] = p.Progress
                 });
+            var guests = new Map();
+            foreach (var kv in s.Guests) guests[kv.Key] = kv.Value;
             var h = s.Hero;
             var steed = s.Steed;
             return Json.Write(new Map
             {
                 ["version"] = Version, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
                 ["nextBuilding"] = s.NextBuilding, ["nextEnemy"] = s.NextEnemy, ["nextPile"] = s.NextPile,
-                ["day"] = new Map { ["n"] = s.Cycle.Day, ["phase"] = (int)s.Cycle.Phase, ["t"] = s.Cycle.PhaseTime },
+                ["day"] = new Map { ["n"] = s.Cycle.Day, ["phase"] = (int)s.Cycle.Phase, ["t"] = s.Cycle.PhaseTime, ["len"] = s.Config.DayLength },
                 ["wave"] = new Map { ["active"] = s.Wave.Active, ["night"] = s.Wave.Night, ["spawned"] = s.Wave.Spawned, ["killed"] = s.Wave.Killed },
                 ["hero"] = new Map
                 {
@@ -71,7 +73,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode()
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guests"] = guests
             });
         }
 
@@ -130,6 +132,7 @@ namespace Kotd.Core
             }
             foreach (var n in root["opened"].Items) s.Opened.Add(n.Str);
             s.Explored.Decode(root["map"].Str);
+            if (root["guests"].Exists) foreach (var kv in root["guests"].Pairs) s.Guests[kv.Key] = kv.Value.Str;
 
             var hero = root["hero"];
             s.Hero.Position = new Vec2(hero["x"].Float, hero["z"].Float);
@@ -148,7 +151,10 @@ namespace Kotd.Core
                 s.Steed.Restore(new Vec2(steed["x"].Float, steed["z"].Float), steed["y"].Float, steed["yaw"].Float, steed["owned"].Bool, steed["ridden"].Bool && s.Hero.Alive, (SteedErrand)Num.Clamp(steed["errand"].Int, 0, 3));
 
             var day = root["day"];
-            s.Cycle.Restore((DayPhase)Num.Clamp(day["phase"].Int, 0, 3), day["n"].Int, day["t"].Float);
+            var phase = (DayPhase)Num.Clamp(day["phase"].Int, 0, 3);
+            // День мог стать короче или длиннее: партия продолжается в той же его части.
+            float scale = phase == DayPhase.Day ? config.DayLength / MathF.Max(1f, day["len"].FloatOr(GameConfig.FormerDayLength)) : 1f;
+            s.Cycle.Restore(phase, day["n"].Int, day["t"].Float * scale);
             var wave = root["wave"];
             if (wave["active"].Bool) s.Wave.Restore(wave["night"].Int, s.Seed, wave["spawned"].Int, wave["killed"].Int);
             int alive = 0;

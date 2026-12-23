@@ -14,6 +14,14 @@ namespace Kotd.Core
         public Vec2 Position;
         public float Elevation, Yaw;
         public ZombieBrain Brain;
+        /// <summary>Скорость тела на экране, м/с.</summary>
+        public float Speed;
+        /// <summary>За кем он идёт, если ближайший герой — друг. null — герой этого телефона.</summary>
+        public Companion Quarry;
+        /// <summary>Поза, присланная хозяином мира.</summary>
+        public Snap Shown;
+        /// <summary>Сколько ещё верить своему удару, а не присланному здоровью, с.</summary>
+        internal float Struck;
         public bool Alive => Health > 0f;
     }
 
@@ -48,7 +56,7 @@ namespace Kotd.Core
     /// Вся партия без движка: время, волны, герой, постройки, добыча, лут, победа и поражение.
     /// Unity-слой только показывает это состояние и передаёт сюда действия, поэтому правила проверяются тестами.
     /// </summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         public readonly GameConfig Config;
         public readonly int Seed;
@@ -123,10 +131,11 @@ namespace Kotd.Core
         public void Tick(float dt)
         {
             if (Status == SessionStatus.Defeat || dt <= 0f) return;
+            if (Owner != null) { GuestTick(dt); return; }
             PlayTime += dt;
             Hero.Tick(dt);
             Cycle.Tick(dt, Wave.Cleared);
-            Explored.Reveal(Hero.Position);
+            Reveal();
             SpawnTick(dt);
             TowerTick(dt);
             HutTick(dt);
@@ -155,14 +164,14 @@ namespace Kotd.Core
             {
                 case DayPhase.Night:
                     Wave.Begin(Cycle.Day, Seed);
-                    Say(Cycle.Day == 1 ? "Ночь. К тебе идёт мертвец" : $"Ночь {Cycle.Day}. Врагов: {Wave.Total}");
+                    Tell($"Ночь {Cycle.Day}. Врагов: {Wave.Total}");
                     break;
                 case DayPhase.Aftermath:
                     Wave.End();
-                    Say("Последний мертвец пал");
+                    Tell("Последний мертвец пал");
                     break;
                 case DayPhase.Dawn:
-                    Say("Рассвет");
+                    Tell("Рассвет");
                     // Ровно на цели: после победы можно играть дальше, и она не повторяется каждое утро.
                     if (Cycle.Day == WaveTable.Goal && Status == SessionStatus.Playing) SetStatus(SessionStatus.Victory);
                     break;
@@ -177,7 +186,7 @@ namespace Kotd.Core
         {
             if (Cycle.Phase != DayPhase.Night || !Wave.TryNext(dt, out var type)) return;
             var center = Heart != null ? Heart.Position : Hero.Position;
-            if (!SpawnPlanner.TryPick(Seed, Wave.Night, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p)) { _spawnRetry++; Wave.Postpone(); return; }
+            if (!SpawnPlanner.TryPick(Seed, Wave.Night, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p, Friends)) { _spawnRetry++; Wave.Postpone(); return; }
             _spawnRetry = 0;
             AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health, _nextEnemy++);
         }
@@ -198,14 +207,17 @@ namespace Kotd.Core
         void RespawnTick(float dt)
         {
             if (Hero.Alive) return;
-            if (Heart == null) { SetStatus(SessionStatus.Defeat); return; }
+            var friend = Heart == null ? AliveFriend : null;
+            // Без сердца встать можно только рядом с живым другом. Проиграна ли партия, решает хозяин мира.
+            if (Heart == null && friend == null) { if (Owner == null) SetStatus(SessionStatus.Defeat); return; }
             Hero.RespawnTimer -= dt;
             if (Hero.RespawnTimer > 0f) return;
             // Встаёт у сердца с той стороны, где дальше до ближайшего врага.
-            Vec2 best = Heart.Position; float bestScore = -1f;
+            var home = friend != null ? friend.Position : Heart.Position;
+            Vec2 best = home; float bestScore = -1f;
             for (int i = 0; i < 12; i++)
             {
-                var p = Heart.Position + Vec2.FromYaw(i * 30f) * 3.2f;
+                var p = home + Vec2.FromYaw(i * 30f) * (friend != null ? 1.6f : 3.2f);
                 if (Grid.NearWater(p)) continue;
                 bool inside = false;
                 foreach (var b in Buildings) if (b.IsAlive && b.Def.Blocks && b.Footprint.Distance(p) < 0.6f) { inside = true; break; }
@@ -230,6 +242,7 @@ namespace Kotd.Core
             float side = MathF.Abs(Angles.Delta(enemy.Yaw, (from - enemy.Position).Yaw));
             float armor = side < 80f ? enemy.Def.Armor : enemy.Def.Armor * 0.35f;
             float dealt = MathF.Min(enemy.Health, damage * (1f - armor));
+            if (Owner != null) return GuestStrike(enemy, dealt, damage, from);
             enemy.Health -= dealt;
             if (enemy.Health <= 0.01f)
             {
@@ -255,9 +268,7 @@ namespace Kotd.Core
         /// <summary>Куда бить героя: в седле его закрывает тело коня, и мертвец достаёт до ближайшей к нему точки этого тела.</summary>
         public Vec2 HeroSpot(Vec2 from)
         {
-            if (!Steed.Ridden) return Hero.Position;
-            var forward = Vec2.FromYaw(Steed.Yaw);
-            return Steed.Position + forward * Num.Clamp(Vec2.Dot(from - Steed.Position, forward), -0.6f, 0.65f);
+            return Steed.Ridden ? RiderSpot(Steed.Position, Steed.Yaw, from) : Hero.Position;
         }
 
         /// <summary>Контактная фаза удара зомби: промах, блок щитом, урон герою или постройке.</summary>
@@ -267,28 +278,9 @@ namespace Kotd.Core
             var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
             if (enemy.Brain.Target == TargetKind.Hero)
             {
-                if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, HeroSpot(enemy.Position), HeroState.Radius, attack.Reach + 0.15f, 55f)) return default;
-                var side = Shield.SideOf(Hero.Yaw, Hero.Position, enemy.Position);
-                float damage = attack.Damage;
-                bool blocked = false;
-                if (Hero.Blocking && side != ShieldSide.Back)
-                {
-                    float need = damage * 0.9f;
-                    blocked = Hero.TrySpend(need);
-                    // Сил не хватило: щит гасит только часть удара.
-                    damage *= 1f - (blocked ? Shield.Absorb(side) : Shield.Absorb(side) * 0.4f);
-                    if (!blocked) Hero.Drain(1000f, 1f);
-                }
-                float dealt = Hero.Hurt(damage);
-                if (dealt <= 0f && !blocked) return default;
-                if (!Hero.Alive)
-                {
-                    Hero.Blocking = false;
-                    Hero.RespawnTimer = Config.RespawnDelay;
-                    if (Steed.Ridden) Steed.Dismount();
-                    HeroDied?.Invoke();
-                }
-                return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
+                if (enemy.Quarry == null) return Suffer(enemy, attack, 0.15f);
+                BlowAtFriend?.Invoke(enemy, enemy.Quarry, enemy.Brain.AttackIndex);
+                return default;
             }
             if (enemy.Brain.Target == TargetKind.Villager)
             {
@@ -300,7 +292,35 @@ namespace Kotd.Core
             var building = enemy.Brain.TargetBuilding;
             if (building == null || !building.IsAlive || building.Footprint.Distance(enemy.Position) > attack.Reach + 0.35f) return default;
             float hit = DamageBuilding(building, attack.Damage * enemy.Def.BuildingDamage);
+            Battered?.Invoke(enemy, building);
             return new HitReport(true, hit, !building.IsAlive, false);
+        }
+
+        /// <summary>Удар по герою этого телефона: достал ли, закрылся ли щитом.</summary>
+        HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack)
+        {
+            if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, HeroSpot(enemy.Position), HeroState.Radius, attack.Reach + slack, 55f)) return default;
+            var side = Shield.SideOf(Hero.Yaw, Hero.Position, enemy.Position);
+            float damage = attack.Damage;
+            bool blocked = false;
+            if (Hero.Blocking && side != ShieldSide.Back)
+            {
+                float need = damage * 0.9f;
+                blocked = Hero.TrySpend(need);
+                // Сил не хватило: щит гасит только часть удара.
+                damage *= 1f - (blocked ? Shield.Absorb(side) : Shield.Absorb(side) * 0.4f);
+                if (!blocked) Hero.Drain(1000f, 1f);
+            }
+            float dealt = Hero.Hurt(damage);
+            if (dealt <= 0f && !blocked) return default;
+            if (!Hero.Alive)
+            {
+                Hero.Blocking = false;
+                Hero.RespawnTimer = Config.RespawnDelay;
+                if (Steed.Ridden) Steed.Dismount();
+                HeroDied?.Invoke();
+            }
+            return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
         }
 
         public float DamageBuilding(Building b, float amount)
@@ -312,7 +332,7 @@ namespace Kotd.Core
             if (b.HouseId != null)
             {
                 Opened.Add(b.HouseId);
-                Say("Дверь выбита");
+                Tell("Дверь выбита");
                 return dealt;
             }
             Remove(b);
@@ -325,10 +345,10 @@ namespace Kotd.Core
             if (b == Heart)
             {
                 Heart = null;
-                Say("Сердце поселения разрушено");
+                Tell("Сердце поселения разрушено");
                 SetStatus(SessionStatus.Defeat);
             }
-            else Say(b.Def.Name + ": разрушено");
+            else Tell(b.Def.Name + ": разрушено");
             return dealt;
         }
 
@@ -336,12 +356,13 @@ namespace Kotd.Core
         /// Закрытая дверь дома, в котором укрылся герой: преграда для тех, кто пришёл за ним. Дом даёт передышку, а не вечное убежище,
         /// иначе ночь, которая длится до последнего мертвеца, не закончилась бы никогда. Выбитую и закрытую снова дверь выбивают вдвое быстрее.
         /// </summary>
-        public Building ShelterDoor(IReadOnlyList<SettlementBuilding> village)
+        public Building ShelterDoor(IReadOnlyList<SettlementBuilding> village, Companion who = null)
         {
-            if (!Hero.Alive) return null;
+            if (who == null ? !Hero.Alive : !who.Alive) return null;
+            var hero = who != null ? who.Position : Hero.Position;
             foreach (var h in village)
             {
-                if (!Interactor.HasDoor(h.Model) || Opened.Contains(h.Id) || !h.Footprint.Contains(Hero.Position)) continue;
+                if (!Interactor.HasDoor(h.Model) || Opened.Contains(h.Id) || !h.Footprint.Contains(hero)) continue;
                 bool known = _houseDoors.TryGetValue(h.Id, out var door);
                 if (known && door.IsAlive) return door;
                 var def = BuildingDef.HouseDoor;
@@ -442,7 +463,7 @@ namespace Kotd.Core
         bool Occupied(BuildingDef def, Vec2 position, float yaw)
         {
             var foot = new Obb(position, def.Width, def.Depth, yaw);
-            if (def.Blocks && foot.Distance(Hero.Position) < HeroState.Radius) return true;
+            if (def.Blocks && (foot.Distance(Hero.Position) < HeroState.Radius || FriendWithin(foot))) return true;
             foreach (var e in Enemies) if (e.Alive && foot.Distance(e.Position) < e.Def.Radius) return true;
             if (def.Blocks) foreach (var v in Folk.People) if (v.Settled && v.Inside == null && foot.Distance(v.Position) < Villager.Radius) return true;
             return false;
@@ -458,6 +479,7 @@ namespace Kotd.Core
             result = Status == SessionStatus.Defeat || !Folk.CanPlan ? new PlacementResult(PlacementError.Locked, 0f) : CheckPlan(def, position, yaw, world);
             if (!result.Ok) return null;
             if (Folk.Plans.Count >= Settlement.MaxPlans) { Say("Планов слишком много: строители не успевают"); return null; }
+            if (Owner != null) { Owner.Mark(def, position, yaw); return null; }
             var plan = new Plan(new Building(_nextBuilding++, def, position, result.Elevation, yaw));
             Folk.AddPlan(plan);
             return plan;
@@ -467,6 +489,7 @@ namespace Kotd.Core
         public void Cancel(Plan plan)
         {
             if (!Folk.RemovePlan(plan)) return;
+            if (Owner != null) { Owner.Cancel(plan); return; }
             if (plan.Paid) foreach (var p in plan.Site.Def.Cost.Parts) Gain(p);
         }
 
@@ -489,6 +512,8 @@ namespace Kotd.Core
             result = Status == SessionStatus.Defeat ? new PlacementResult(PlacementError.Locked, 0f) : CheckPlacement(def, position, yaw, world);
             if (result.Error == PlacementError.Creature) Folk.MakeWay(new Obb(position, def.Width, def.Depth, yaw));
             if (!result.Ok || !Resources().Spend(def.Cost)) return null;
+            // Гость платит сам, а постройка появится, когда её поставит хозяин.
+            if (Owner != null) { Owner.Build(def, position, yaw); return new Building(0, def, position, result.Elevation, yaw); }
             var b = new Building(_nextBuilding++, def, position, result.Elevation, yaw);
             Add(b);
             Built(b);
@@ -497,7 +522,7 @@ namespace Kotd.Core
 
         void Built(Building b)
         {
-            Say(b.Def.Name + ": построено");
+            Tell(b.Def.Name + ": построено");
             if (b.Def.Type == BuildingType.Stable) Steed.OnStableBuilt();
         }
 
@@ -528,6 +553,7 @@ namespace Kotd.Core
             var pool = Resources();
             if (!pool.Spend(cost)) { problem = "Не хватает: " + pool.Missing(cost); return false; }
             b.Health += add;
+            Owner?.Repaired(b, add);
             BuildingHurt?.Invoke(b);
             return true;
         }
@@ -538,6 +564,7 @@ namespace Kotd.Core
             problem = null;
             if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
             if (b.Storage != null && !b.Storage.IsEmpty) { problem = "Сначала забери вещи"; return false; }
+            if (Owner != null) { Owner.Demolish(b); return true; }
             var refund = b.Def.Cost.Scaled(0.5f * b.Health / b.Def.MaxHealth, false);
             Remove(b);
             foreach (var p in refund.Parts) Gain(p);
@@ -551,6 +578,7 @@ namespace Kotd.Core
             // Створка всегда идёт от того, кто открывает: иначе она упёрлась бы во всадника.
             if (b.DoorOpen) b.DoorBack = b.SideOf(Hero.Position) > 0;
             BuildingsVersion++;
+            Owner?.Door(b);
         }
 
         void HarvestFarms()
@@ -583,6 +611,16 @@ namespace Kotd.Core
             return bandage && (Hero.Health < 60f || !food) ? ItemId.Bandage : food ? ItemId.Food : ItemId.None;
         }
 
+        /// <summary>Удар героя по дереву или камню: добыча ему, а увидят его все.</summary>
+        public HarvestResult Strike(in VhmpRecord r, bool rock, string name)
+        {
+            float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
+            var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
+            if (!result.Hit) return result;
+            if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position); else OnWorked(r, rock, damage, Hero.Position);
+            return result;
+        }
+
         public HarvestResult HitTree(EntityId id, string species, float scale)
         {
             var r = Harvest.HitTree(id, Species.Get(species).Trunk * scale, HarvestLedger.DamageTo(false, Hero.Tool));
@@ -604,6 +642,7 @@ namespace Kotd.Core
         {
             var taken = Loot.Take(id, table, Bag, out bool leftover);
             foreach (var t in taken) ItemGained?.Invoke(t);
+            Owner?.Looted(id, Loot.Left(id));
             if (leftover) Say("Сумка полна");
             else if (taken.Count == 0) Say("Пусто");
             return taken;
@@ -617,8 +656,9 @@ namespace Kotd.Core
             return true;
         }
 
-        void Gain(ItemStack s)
+        internal void Gain(ItemStack s)
         {
+            if (Receiver != null) { Receiver(s); return; }
             int left = Bag.Add(s.Item, s.Count);
             // То, что не влезло в сумку, уходит в хранилища поселения.
             foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null) left = b.Storage.Add(s.Item, left);
@@ -637,6 +677,7 @@ namespace Kotd.Core
                 if (s.Item != item) continue;
                 int took = Math.Min(count, s.Count);
                 if (took <= 0) return 0;
+                Owner?.TookFromPile(pile, item, took);
                 if (took == s.Count) pile.Items.RemoveAt(i);
                 else pile.Items[i] = new ItemStack(item, s.Count - took);
                 if (pile.Items.Count == 0) { Piles.Remove(pile); PileRemoved?.Invoke(pile); }
@@ -648,6 +689,7 @@ namespace Kotd.Core
         /// <summary>Кладёт вещи на землю: в кучку рядом, если она есть, иначе в новую.</summary>
         internal void Drop(ItemStack s, Vec2 position, float elevation)
         {
+            if (Owner != null) { Owner.Dropped(s, position, elevation); return; }
             foreach (var p in Piles)
             {
                 if (Vec2.Distance(p.Position, position) > 1.6f) continue;
@@ -680,6 +722,7 @@ namespace Kotd.Core
                 int left = Bag.Add(s.Item, s.Count);
                 if (left == s.Count) continue;
                 any = true;
+                Owner?.TookFromPile(pile, s.Item, s.Count - left);
                 ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
                 if (left == 0) pile.Items.RemoveAt(i);
                 else pile.Items[i] = new ItemStack(s.Item, left);

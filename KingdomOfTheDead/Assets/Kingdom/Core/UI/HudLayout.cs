@@ -57,6 +57,7 @@ namespace Kotd.Core
             new HudSlot("Bag", HudCorner.TopRight, 226, 84, 120, 120, HudMode.Play),
             new HudSlot("Map", HudCorner.TopRight, 362, 84, 120, 120, HudMode.Play),
             new HudSlot("Steed", HudCorner.TopRight, 90, 220, 120, 120, HudMode.Play),
+            new HudSlot("Mic", HudCorner.TopRight, 226, 220, 120, 120, HudMode.Play),
 
             new HudSlot("Attack", HudCorner.BottomRight, 200, 200, 236, 236, HudMode.Play),
             new HudSlot("Block", HudCorner.BottomRight, 418, 150, 168, 168, HudMode.Play),

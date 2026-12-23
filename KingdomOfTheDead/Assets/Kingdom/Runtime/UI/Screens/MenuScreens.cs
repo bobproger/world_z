@@ -14,7 +14,7 @@ namespace Kotd.Game
         readonly UiKit _ui;
         readonly RectTransform _body;
 
-        public MenuScreen(UiKit ui, Action resume, Action fresh, Action settings, Action credits)
+        public MenuScreen(UiKit ui, Action resume, Action fresh, Action online, Action settings, Action credits)
         {
             _ui = ui;
             _root = UiKit.Rect(ui.Canvas, "Главное меню");
@@ -34,10 +34,11 @@ namespace Kotd.Game
             UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 54f);
             _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 322f, 520f, 106f);
             _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 434f, 620f, 44f);
-            UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 486f, 520f, 106f);
-            UiKit.Top(ui.TextButton(body, "Настройки", settings, "I_Settings", 42), 0f, 606f, 520f, 106f);
-            UiKit.Top(ui.TextButton(body, "Об игре", credits, "I_Pin", 42), 0f, 726f, 520f, 106f);
-            _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 842f, 620f, 80f);
+            UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 484f, 520f, 104f);
+            UiKit.Top(ui.TextButton(body, "Играть онлайн", online, "I_Folk", 42), 0f, 600f, 520f, 104f);
+            UiKit.Top(ui.TextButton(body, "Настройки", settings, "I_Settings", 34), 0f, 716f, 254f, 100f);
+            UiKit.Top(ui.TextButton(body, "Об игре", credits, null, 34), 266f, 716f, 254f, 100f);
+            _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 828f, 620f, 80f);
             UiKit.Show(_root, false);
         }
 
@@ -56,17 +57,21 @@ namespace Kotd.Game
     public sealed class PauseScreen : Modal
     {
         readonly Text _saved;
+        readonly Button _online;
+        /// <summary>В мире друга: сохраняет он, и звать некого.</summary>
+        public bool Guest;
 
-        public PauseScreen(UiKit ui, Action resume, Func<string> save, Action settings, Action menu) : base(ui, "Пауза", 700f, 720f)
+        public PauseScreen(UiKit ui, Action resume, Func<string> save, Action online, Action settings, Action menu) : base(ui, "Пауза", 700f, 830f)
         {
             UiKit.Top(ui.TextButton(Panel, "Продолжить", resume, "I_Arrow"), 60f, 126f, 580f, 100f);
             UiKit.Top(ui.TextButton(Panel, "Сохранить", () => _saved.text = save(), "I_Save"), 60f, 242f, 580f, 100f);
-            UiKit.Top(ui.TextButton(Panel, "Настройки", settings, "I_Settings"), 60f, 358f, 580f, 100f);
-            UiKit.Top(ui.TextButton(Panel, "Главное меню", menu, "I_Door"), 60f, 474f, 580f, 100f);
-            _saved = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.MiddleCenter, UiKit.Dim), 60f, 594f, 580f, 90f);
+            _online = UiKit.Top(ui.TextButton(Panel, "Позвать друга", online, "I_Folk"), 60f, 358f, 580f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Настройки", settings, "I_Settings"), 60f, 474f, 580f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Главное меню", menu, "I_Door"), 60f, 590f, 580f, 100f);
+            _saved = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.MiddleCenter, UiKit.Dim), 60f, 708f, 580f, 90f);
         }
 
-        public override void Refresh() => _saved.text = "Игра сохраняется сама каждую минуту";
+        public override void Refresh() { _online.interactable = !Guest; _saved.text = Guest ? "Мир хранится у друга, твоя сумка тоже" : "Игра сохраняется сама каждую минуту"; }
     }
 
     public sealed class SettingsScreen : Modal
@@ -130,7 +135,7 @@ namespace Kotd.Game
         }
 
         static string Text(string version) =>
-            $"KINGDOM OF THE DEAD, версия {version}. Офлайн-игра.\n\n" +
+            $"KINGDOM OF THE DEAD, версия {version}. Можно играть одному без сети или с другом по ID комнаты.\n\n" +
             "<b>Мир, герой и враги</b>\nРыцарь, мертвецы, остров Вейрхольм, дома и предметы изготовлены для этой игры.\n\n" +
             "<b>Движения</b>\n" +
             "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022): ходьба и бег мертвецов. Лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Источник: https://www.ianxmason.com/100style/. Циклы обрезаны, перенесены на модели игры и обработаны.\n" +
@@ -141,7 +146,7 @@ namespace Kotd.Game
             "<b>Управление</b>\n" +
             "Левый палец — движение; потяни дальше края, чтобы бежать изо всех сил. Правый палец — камера. " +
             "Меч рубит и врагов, и деревья, и камни: удерживай кнопку для серии ударов. Щит держит удар, пока хватает сил. " +
-            "Рывок в сторону спасает от удара. Молот открывает стройку: камера выбирает место, галочка подтверждает.\n\n" +
+            "Молот открывает стройку: камера выбирает место, галочка подтверждает.\n\n" +
             "<b>Цель</b>\nНайди место, поставь сердце поселения и продержись десять ночей. Сердце разрушено — поражение.";
     }
 
@@ -161,7 +166,7 @@ namespace Kotd.Game
             _menu = ui.TextButton(Panel, "Главное меню", menu);
         }
 
-        public void Set(GameSession s, bool canRetry)
+        public void Set(GameSession s, bool canRetry, bool guest)
         {
             bool win = s.Status == SessionStatus.Victory;
             Title.text = win ? "Десять ночей позади" : "Королевство пало";
@@ -172,7 +177,10 @@ namespace Kotd.Game
             _text.text = $"{reason}\n\nПережито ночей: {nights}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
             _firstText.text = win ? "Играть дальше" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
-            UiKit.Show(_second, !win);
+            // Чужой мир возвращает к вечеру его хозяин.
+            if (guest && !win) _text.text += "\n\nПодожди: друг может вернуться к вечеру.";
+            UiKit.Show(_first, win || !guest);
+            UiKit.Show(_second, !win && !guest);
             UiKit.Top(_menu, 170f, win ? 496f : 608f, 600f, 98f);
         }
     }
