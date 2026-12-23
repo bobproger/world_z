@@ -29,6 +29,8 @@ ICONS = {
     'Item_Cloth': (f'{P}/Bedroll_01.fbx', 30, 0, None),
     'Item_Axe': (f'{B}/KD_Axe.fbx', 0, -40, None),
     'Item_Pickaxe': (f'{B}/KD_Pickaxe.fbx', 0, -40, None),
+    'Item_StoneAxe': (f'{B}/KD_StoneAxe.fbx', 0, -40, None),
+    'Item_StonePickaxe': (f'{B}/KD_StonePickaxe.fbx', 0, -40, None),
     'Item_Crystal': (f'{B}/KD_Heart.fbx', 30, 0, 'KD_Heart_Crystal'),
     'Build_Heart': (f'{B}/KD_Heart.fbx', 25, 0, None),
     'Build_Foundation': (f'{B}/KD_Foundation.fbx', 35, 0, None),

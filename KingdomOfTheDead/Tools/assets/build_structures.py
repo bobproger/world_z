@@ -1,6 +1,6 @@
 """Недостающие в комплекте модели построек. Метры, перёд = -Y, опора в центре низа, UV в атласе Veyrholm_BuiltHeritage (4x4).
 
-KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe.
+KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe, KD_StoneAxe, KD_StonePickaxe.
 Запуск: python build_structures.py <выходная папка> [папка для контрольных рендеров] [атлас.png] [имена через запятую]
 """
 import math, os, random, sys
@@ -330,8 +330,41 @@ def tool(kind):
     return [b]
 
 
+def stone_tool(kind):
+    """Первые инструменты: колотый камень, привязанный к суковатой палке. Лезвие там же, где у железных, — удар у них общий."""
+    b = Part(f'KD_Stone{kind}_Body')
+    b.beam((0.004, 0, -0.18), (-0.006, 0, 0.24), 0.046, WOOD, 0.052)
+    b.beam((-0.006, 0, 0.23), (0.002, 0, 0.66), 0.041, WOOD, 0.047)
+    b.beam((0, 0, -0.10), (0, 0, 0.01), 0.056, STRAW, 0.062)
+    if kind == 'Axe':
+        pts = [(-0.095, 0.535), (-0.03, 0.488), (0.085, 0.452), (0.19, 0.418), (0.236, 0.55), (0.182, 0.664), (0.07, 0.642), (-0.05, 0.628)]
+        half = [0.026, 0.04, 0.043, 0.010, 0.004, 0.010, 0.040, 0.034]
+        front, back = [(x, -h, z) for (x, z), h in zip(pts, half)], [(x, h, z) for (x, z), h in zip(pts, half)]
+        for side, sign in ((front, 1), (back, -1)):
+            hub = (0.055, -0.052 * sign, 0.553)
+            for i in range(len(side)):
+                a, c = side[i], side[(i + 1) % len(side)]
+                b.face([hub, a, c] if sign > 0 else [hub, c, a], SLATE_L if i in (3, 4) else STONE)
+        for i in range(len(pts)):
+            n = (i + 1) % len(pts)
+            b.face([front[n], front[i], back[i], back[n]], SLATE_L)
+    else:
+        for s in (-1, 1):
+            b.beam((0, 0, 0.575), (s * 0.175, 0, 0.552), 0.066, STONE, 0.078)
+            b.beam((s * 0.16, 0, 0.556), (s * 0.262, 0, 0.508), 0.048, STONE, 0.056)
+            b.beam((s * 0.25, 0, 0.516), (s * 0.333, 0, 0.468), 0.026, SLATE_L, 0.034)
+    # верёвка крест-накрест
+    for z, w in ((0.498, 0.026), (0.632, 0.024)):
+        b.box((0.066, 0.072, w), (0, 0, z), STRAW)
+    for s in (-1, 1):
+        for y in (-0.052, 0.052):
+            b.beam((-0.036 * s, y, 0.492), (0.036 * s, y, 0.64), 0.012, STRAW, 0.022)
+    return [b]
+
+
 MODELS = {'KD_Heart': heart, 'KD_Foundation': foundation, 'KD_Palisade': palisade, 'KD_Palisade_Gate': gate, 'KD_Watchtower': tower,
-          'KD_Farm': farm, 'KD_Stable': stable, 'KD_Porch': porch, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe')}
+          'KD_Farm': farm, 'KD_Stable': stable, 'KD_Porch': porch, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe'),
+          'KD_StoneAxe': lambda: stone_tool('Axe'), 'KD_StonePickaxe': lambda: stone_tool('Pickaxe')}
 
 for name, make in MODELS.items():
     if ONLY and name not in ONLY:

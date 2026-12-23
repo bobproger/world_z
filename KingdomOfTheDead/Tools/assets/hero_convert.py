@@ -1,9 +1,10 @@
 """Герой: UserHero_Compatibility.glb + Sword.glb + Shield.glb -> Hero_Knight.fbx (67 костей, исходный скелет, масштаб 0.976 м).
 
-Меч и щит привязаны к костям Right_Hand / Left_Hand по сокетам из архивов анимаций.
+Меч и щит привязаны к костям Right_Hand / Left_Hand по сокетам из архивов анимаций. Второй щит, Hero_ShieldBack, — та же сетка за спиной:
+он виден, пока в руках топор или кирка.
 Запуск: blender -b --python hero_convert.py -- <repo> <распакованные архивы> <выходная папка>  (или python с модулем bpy 4.5).
 """
-import json, os, sys
+import json, math, os, sys
 import bpy
 from mathutils import Matrix, Vector
 
@@ -47,6 +48,28 @@ shield.data.materials[0] = sword.data.materials[0]
 bpy.context.view_layer.update()
 
 
+def on_back():
+    """Щит за спиной: лицом назад, чуть наискось, внутренней стороной к плащу."""
+    bone = rig.data.bones['UpperChest']
+    # Герой в исходнике смотрит вдоль +X, левая рука — +Y. Плащ — самая дальняя точка спины на высоте лопаток.
+    skin = [rig.matrix_world.inverted() @ body.matrix_world @ v.co for v in body.data.vertices]
+    middle = bone.head_local.z - 0.045
+    rear = min(p.x for p in skin if abs(p.y) < 0.1 and abs(p.z - middle) < 0.13)
+    k = shield.matrix_world.to_scale()[0] / rig.matrix_world.to_scale()[0]
+    inner = max(v.co.y for v in shield.data.vertices) * k
+    turn = Matrix(((0, 1, 0), (-1, 0, 0), (0, 0, 1))).to_4x4()
+    at = Matrix.Translation((rear - inner * 0.6, 0.0, middle)) @ Matrix.Rotation(math.radians(-6), 4, 'Y') @ Matrix.Rotation(math.radians(16), 4, 'X') @ turn @ Matrix.Scale(k, 4)
+    obj = bpy.data.objects.new('Hero_ShieldBack', shield.data)
+    scene.collection.objects.link(obj)
+    obj.parent, obj.parent_type, obj.parent_bone = rig, 'BONE', 'UpperChest'
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    obj.matrix_basis = (bone.matrix_local @ Matrix.Translation((0, bone.length, 0))).inverted() @ at
+
+
+on_back()
+bpy.context.view_layer.update()
+
+
 def tool(fbx, name):
     """Топор и кирка ложатся в ту же ладонь: ось рукояти — по мечу, лезвие — в сторону пальцев."""
     pts = [sword.matrix_basis @ v.co for v in sword.data.vertices]
@@ -76,8 +99,8 @@ def tool(fbx, name):
 
 
 models = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Kingdom', 'Buildings', 'FBX')
-tool(f'{models}/KD_Axe.fbx', 'Hero_Axe')
-tool(f'{models}/KD_Pickaxe.fbx', 'Hero_Pickaxe')
+for kind in ('Axe', 'Pickaxe', 'StoneAxe', 'StonePickaxe'):
+    tool(f'{models}/KD_{kind}.fbx', f'Hero_{kind}')
 bpy.context.view_layer.update()
 
 for image in bpy.data.images:

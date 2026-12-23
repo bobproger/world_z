@@ -8,7 +8,8 @@
 3. Герой: Hero_Knight.fbx и клипы «на месте» (hero_convert.py, hero_inplace.py; нужен Blender 4.5 / модуль bpy).
 4. Зомби: актуальные FBX V2 и текстуры.
 5. Текстуры ORM/MetalRough -> MetallicSmoothness для URP Lit.
-6. Конь из комплекта без изменений; к нему сбруя и движения всадника (build_rider.py), жители с рабочими движениями (build_villagers.py).
+6. Конь из комплекта без изменений; к нему сбруя и движения всадника (build_rider.py), жители с рабочими движениями (build_villagers.py),
+   прыжки и рабочие удары героя (build_hero_moves.py).
 7. Недостающие в комплекте постройки, снимки моделей для иконок, атлас интерфейса и значок приложения.
 8. .meta с постоянными GUID (md5 пути) там, где комплект их не содержит.
 """
@@ -181,7 +182,7 @@ def main():
             tex = [f for r, _, fs in os.walk(src) for f in fs if f.lower().endswith('basecolor.png')][0]
             copy(find(src, tex), f'{Z}/{kind}/Zombie_{kind}_BaseColor.png')
     # Жители раньше всадника: сбруя красится их палитрой.
-    folk, ride = f'{a.work}/villagers', f'{a.work}/rider'
+    folk, ride, moves = f'{a.work}/villagers', f'{a.work}/rider', f'{a.work}/moves'
     V, R = f'{ASSETS}/Kingdom/Characters/Villagers', f'{ASSETS}/Kingdom/Characters/Horse'
     if not a.skip_blender:
         subprocess.check_call([sys.executable, '-I', f'{HERE}/build_villagers.py', REPO, x, folk, 'model,clips'])
@@ -196,6 +197,9 @@ def main():
     copy(f'{x}/Mounts__Horse_Unity_MetallicSmoothness/Horse_MetallicSmoothness.png', f'{R}/Textures/Horse_MetallicSmoothness.png')
     copy(f'{ride}/Horse_Tack.fbx', f'{R}/Horse_Tack.fbx')
     copy(f'{ride}/Hero_Ride.fbx', f'{H}/Animations/Hero_Ride.fbx')
+    if not a.skip_blender:
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_hero_moves.py', REPO, x, moves, 'clips'])
+    copy(f'{moves}/Hero_Moves.fbx', f'{H}/Animations/Hero_Moves.fbx')
 
     if not a.skip_blender:
         # Иконки снимаются с уже собранных моделей, поэтому идут последними.
