@@ -19,21 +19,6 @@ EDGE = {'sword': (0.52, 0.03), 'axe': (0.55, 0.235), 'pick': (0.484, 0.337)}
 HIP = 0.918
 
 
-def M(f, l, u):
-    """Метры игры → единицы скелета."""
-    return tuple(v * METRE for v in (f, l, u))
-
-
-def foot(side, f, l, u=0.039):
-    """Смещение стопы, при котором носок оказывается в точке (f, l, u), м."""
-    v = joint[side + '_Toes'] - ORIGIN
-    return tuple(a * METRE - b for a, b in zip((f, l, u), (v.dot(AHEAD), v.dot(LEFT), v.dot(UP))))
-
-
-def feet(rf, lf, ry=0, ly=0, rh=0, lh=0):
-    return dict(rf=foot('Right', *rf), lf=foot('Left', *lf), ry=(ry,), ly=(ly,), rh=(rh,), lh=(lh,))
-
-
 def strike(tool, at, along, edge):
     """Правая ладонь, при которой режущая точка инструмента стоит в at (м), рукоять смотрит в along, лезвие — в edge."""
     z, x = EDGE[tool]

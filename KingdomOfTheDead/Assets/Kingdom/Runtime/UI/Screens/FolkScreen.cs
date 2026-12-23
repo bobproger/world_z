@@ -87,8 +87,8 @@ namespace Kotd.Game
         void Fill(Row row, Villager v)
         {
             row.Who = v;
-            row.Name.text = v.Wounded ? $"{v.Name}  <size=28>{(v.Def.Woman ? "ранена" : "ранен")}</size>" : v.Name;
-            row.Status.text = v.Job == Job.None ? v.Status : $"{Jobs.Name(v.Job)}. {v.Status}";
+            row.Name.text = $"{v.Name}  <size=28>{(v.Wounded ? v.Def.Woman ? "ранена" : "ранен" : Jobs.Name(v.Job).ToLowerInvariant())}</size>";
+            row.Status.text = v.Status;
             row.Status.color = v.Wounded ? UiKit.Red : v.Hungry ? UiKit.Amber : UiKit.Dim;
             // По этим именам автопрогон находит кнопку, как палец — значок.
             for (int i = 0; i < Choice.Length; i++) row.Cells[i].name = v.Name + " " + Choice[i];

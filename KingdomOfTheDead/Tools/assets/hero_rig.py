@@ -437,8 +437,24 @@ def fingers(side, fist, delta, place, put):
         put(name, delta[hand_] @ turn(axis, angle))
 
 
-def bake(name, length, keys, grab=0.0, place=None):
-    """keys: [(секунда, {канал: значение}, удар?)] → действие с ключами на каждом кадре. place переставляет всего человека целиком."""
+def M(f, l, u):
+    """Метры игры → единицы скелета."""
+    return tuple(v * METRE for v in (f, l, u))
+
+
+def foot(side, f, l, u=0.039):
+    """Смещение стопы, при котором носок оказывается в точке (f, l, u), м."""
+    v = joint[side + '_Toes'] - ORIGIN
+    return tuple(a * METRE - b for a, b in zip((f, l, u), (v.dot(AHEAD), v.dot(LEFT), v.dot(UP))))
+
+
+def feet(rf, lf, ry=0, ly=0, rh=0, lh=0):
+    return dict(rf=foot('Right', *rf), lf=foot('Left', *lf), ry=(ry,), ly=(ly,), rh=(rh,), lh=(lh,))
+
+
+def bake(name, length, keys, grab=0.0, place=None, root=None):
+    """keys: [(секунда, {канал: значение}, удар?)] → действие с ключами на каждом кадре. place переставляет всего человека целиком.
+    root(t) — где в это время его ведёт игра, м (вперёд, вверх): тогда позы заданы в мире, и опоры стоят на месте, пока тело движется."""
     tracks = {}
     for channel, still in STAND.items():
         own = [(k[0], k[1][channel], len(k) > 2 and k[2]) for k in keys if channel in k[1]]
@@ -452,6 +468,10 @@ def bake(name, length, keys, grab=0.0, place=None):
     for f in range(frames + 1):
         t = f / FPS
         c = {k: (pchip(v, t) if len(v) > 1 else v[0][1]) for k, v in tracks.items()}
+        if root is not None:
+            f_, u_ = root(t)
+            for k in ('hips', 'r', 'l', 'rf', 'lf'):
+                c[k] = (c[k][0] - f_ * METRE, c[k][1], c[k][2] - u_ * METRE)
         world = pose(c, grab)
         if place is not None:
             world = {n: place @ m for n, m in world.items()}

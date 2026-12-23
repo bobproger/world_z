@@ -50,7 +50,7 @@ namespace Kotd.EditorTools
         {
             foreach (var def in VillagerDef.All) if (Array.IndexOf(entry.MeshNames, VillagerActor.BodyName(def)) < 0) report.Fail("Нет модели жителя " + def.Name);
             foreach (string mesh in VillagerActor.Gear) if (Array.IndexOf(entry.MeshNames, mesh) < 0) report.Fail("Нет предмета жителей " + mesh);
-            foreach (var (clip, length) in new[] { ("Chop", 2f), ("Hammer", 1.2f), ("Dig", 2.25f), ("Draw", 2f), ("Take", 1.4f), ("Put", 1.4f), ("Carry", 2f), ("Fall", 1.2f), ("Sit", 3f) }) Clip(entry, clip, length, report);
+            foreach (var (clip, length) in new[] { ("Chop", 2f), ("Hammer", 1.2f), ("Dig", 2.25f), ("Draw", 2f), ("Take", 1.4f), ("Put", 1.4f), ("Carry", 2f), ("Fall", 1.2f), ("Sit", 3f), ("Climb", Kotd.Core.Climb.WallTime), ("Vault", Kotd.Core.Climb.FenceTime), ("Warm", 3f), ("Talk", 3.2f) }) Clip(entry, clip, length, report);
             foreach (string clip in new[] { "Idle_relaxed", "Walk", "Jog", "Sprint", "Attack_01", "Attack_02", "Shield_Hit_Front" }) Clip(entry, clip, 0f, report);
             Character(entry, 0f, report);
         }

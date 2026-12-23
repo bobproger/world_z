@@ -17,7 +17,9 @@ namespace Kotd.Game
         const int Gateway = 3;
         /// <summary>Внутри домов: людям и мертвецам можно, коню — нет.</summary>
         public const int Indoors = 4;
-        public const int ZombieAreas = ~(1 << Gateway), PeopleAreas = -1, SteedAreas = ~(1 << Indoors);
+        /// <summary>Перелаз через стену: только людям.</summary>
+        const int Over = 5;
+        public const int ZombieAreas = ~(1 << Gateway | 1 << Over), PeopleAreas = -1, SteedAreas = ~(1 << Indoors | 1 << Over);
         const float Half = 78f, Shift = 22f;
 
         sealed class Layer
@@ -36,6 +38,9 @@ namespace Kotd.Game
         readonly List<NavMeshBuildSource> _sources = new List<NavMeshBuildSource>();
         readonly List<Obstacle> _obstacles = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
+        readonly List<NavMeshLinkInstance> _links = new List<NavMeshLinkInstance>();
+        /// <summary>Стены, через которые кто-то лезет прямо сейчас: второй ждёт своей очереди.</summary>
+        readonly HashSet<Building> _climbed = new HashSet<Building>();
         readonly NavMeshPath _path = new NavMeshPath();
         Layer _building;
         AsyncOperation _job;
@@ -75,6 +80,7 @@ namespace Kotd.Game
             // Сборка идёт в фоне: без отмены она дописывала бы данные, которые уже удалены.
             if (_job != null && !_job.isDone) NavMeshBuilder.Cancel(_building.Data);
             _job = null;
+            Unlink();
             foreach (var l in new[] { _small, _large })
             {
                 l.Instance.Remove();
@@ -111,6 +117,7 @@ namespace Kotd.Game
                 if (!_job.isDone) return;
                 _job = null;
                 _building.Ready = true;
+                if (_building == _small) Link();
                 Revision++;
                 if (_building == _small && _largeStale && NeedsLarge) { _largeStale = false; Start(_large); }
                 return;
@@ -192,6 +199,38 @@ namespace Kotd.Game
             });
         }
 
+        /// <summary>
+        /// Перелазы: по одному посередине каждой секции частокола и ограды. Цена считается на метр между концами, поэтому до ворот
+        /// житель идёт, пока крюк короче Climb.Toll. Ставятся после каждой сборки сетки: концам нужна поверхность под ними.
+        /// </summary>
+        void Link()
+        {
+            Unlink();
+            foreach (var b in _session.Buildings)
+            {
+                if (!b.BlocksPath || !Climb.Over(b.Def) || Mathf.Abs(b.Position.X - _center.X) > Half - 4f || Mathf.Abs(b.Position.Z - _center.Z) > Half - 4f) continue;
+                float gap = Climb.Gap(b.Def);
+                Vec2 a = b.Position + b.Footprint.Forward * gap, c = b.Position - b.Footprint.Forward * gap;
+                _links.Add(NavMesh.AddLink(new NavMeshLinkData
+                {
+                    startPosition = a.ToWorld(_map.Elevation(a)), endPosition = c.ToWorld(_map.Elevation(c)), width = 0f, bidirectional = true,
+                    costModifier = Climb.Toll / (gap * 2f), area = Over, agentTypeID = PeopleType
+                }));
+            }
+        }
+
+        void Unlink() { foreach (var l in _links) NavMesh.RemoveLink(l); _links.Clear(); }
+
+        /// <summary>Стена под серединой перелаза. null — её уже нет.</summary>
+        public Building WallAt(Vec2 middle)
+        {
+            foreach (var b in _session.Buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(middle) < 0.35f) return b;
+            return null;
+        }
+        /// <summary>Занять стену: false — через неё уже лезут.</summary>
+        public bool Mount(Building wall) => _climbed.Add(wall);
+        public void Clear(Building wall) => _climbed.Remove(wall);
+
         void Solid(Vector3 center, Quaternion rotation, Vector3 size) =>
             _sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = size, area = Blocked, transform = Matrix4x4.TRS(center, rotation, Vector3.one) });
 
@@ -226,7 +265,7 @@ namespace Kotd.Game
         public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, from, goal, slack, out point);
         public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, near, distance, out point);
 
-        /// <summary>То же для жителей и коня: закрытые ворота им не преграда. areas — PeopleAreas или SteedAreas.</summary>
+        /// <summary>То же для жителей и коня: закрытые ворота им не преграда, а людям и стены. areas — PeopleAreas или SteedAreas.</summary>
         public bool TryReach(int areas, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = areas }, from, goal, slack, out point);
         public bool Sample(int areas, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = areas }, near, distance, out point);
 

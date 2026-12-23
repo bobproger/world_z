@@ -42,7 +42,7 @@ namespace Kotd.Game
             _repair.interactable = damaged;
             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
             int idle = s.Folk.Workers(Job.None);
-            _folkText.text = $"Жители: {s.Folk.Count} из {s.Folk.Beds}{(idle > 0 ? $", без работы {idle}" : "")}";
+            _folkText.text = $"Жители: {s.Folk.Count} из {s.Folk.Beds}{(idle > 0 ? $", помощников {idle}" : "")}";
         }
 
         void Repair()

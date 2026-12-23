@@ -4,7 +4,7 @@
 Скелет — тот же, что у героя (67 костей, UserHero_Compatibility.glb), поэтому подходят все его клипы.
 Выход моделей — Villagers.fbx и Villagers_Palette.png.
 Выход движений — Villagers_Work.fbx: одна запись на движение, контакт ровно на середине.
-Запуск: python build_villagers.py <репозиторий> <распакованные архивы> <выходная папка> [что: model,clips,people,strips] [папка для контрольных кадров]
+Запуск: python build_villagers.py <репозиторий> <распакованные архивы> <выходная папка> [что: model,clips,people,strips] [папка для контрольных кадров] [движения для кадров через запятую]
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,7 @@ from hero_rig import *
 
 WHAT = (args[3] if len(args) > 3 else 'model,clips').split(',')
 PREVIEW = args[4] if len(args) > 4 else None
+ONLY = args[5].split(',') if len(args) > 5 else None
 
 # ---------------------------------------------------------------- палитра: строка на жителя, столбец на материал
 FIXED = {BOOTS: '5b3d28', DARK: '1d1715', METAL: '8d929a', WOOD: '8a5f38', STRAW: 'c9a45c', WATER: '4f8fa8', LEAF: '6f8f3e'}
@@ -562,12 +563,110 @@ def clips():
     crouch = dict(hips=(-0.070, 0, -0.280), hrot=(0, 20, 0), torso=(0, 44, 0), look=(0, 34), r=(0.110, -0.150, 0.240), rb=(0.6, 0.6, 0.1), re=(0.4, -0.1, -0.9), l=(0.110, 0.150, 0.240), lb=(0.6, -0.6, 0.1), le=(0.4, 0.1, -0.9), rh=(26,), lh=(20,), rf=(0.040, 0.020, 0), lf=(0.030, -0.020, 0), knee=(0.25,))
     made.append(bake('Fall', 1.2, [(0, stand), (0.55, crouch), (1.0, sit), (1.2, sit)]))
     made.append(bake('Sit', 3.0, [(0, sit), (1.5, inhale), (3.0, sit)]))
+    return made + climbs() + company()
+
+
+# ---------------------------------------------------------------- через стену
+class Over:
+    """Дуга тела из Core/Villagers/Climb.cs для ровной земли. Числа обязаны совпадать: по ней ладони и ступни стоят на стене."""
+
+    def __init__(self, vault):
+        self.vault = vault
+        self.top, self.depth = (0.95, 0.25) if vault else (2.4, 0.5)
+        self.gap = self.depth / 2 + 0.42
+        if vault:
+            self.length = 1.1
+            self.at = [0, 0.18, 0.45, 0.72, 1.1]
+            self.across = [0, 0.10, 0.50, 0.93, 1]
+            self.hang = [0.53] * 5
+            self.rise, self.hold, self.drop, self.land = 0.18, 0.45, 0.45, 0.72
+        else:
+            self.length = 2.9
+            self.at = [0, 0.22, 0.36, 0.52, 0.80, 1.08, 1.32, 1.55, 1.78, 1.95, 2.45, 2.9]
+            self.across = [0, 0.02, 0.07, 0.13, 0.16, 0.19, 0.32, 0.50, 0.66, 0.77, 1, 1]
+            self.hang = [1.98, 1.98, 1.98, 1.98, 1.58, 1.12, 0.90, 0.74, 0.78, 0.90, 0.90, 0.90]
+            self.rise, self.hold, self.drop, self.land = 0.30, 0.52, 1.95, 2.45
+
+    def __call__(self, t):
+        """Место тела: вперёд от середины стены и вверх от земли, м."""
+        def curve(values):
+            return pchip([(a, (v,), False) for a, v in zip(self.at, values)], t)[0]
+        over = max(0.0, self.top - curve(self.hang))
+        up, down = clamp((t - self.rise) / (self.hold - self.rise)), clamp((t - self.drop) / (self.land - self.drop))
+        up = 1 - (1 - up) ** 2
+        down = down * down if self.vault else down * (0.25 + 0.75 * down)
+        return (2 * curve(self.across) - 1) * self.gap, over * up if t < self.drop else over * (1 - down)
+
+
+def climbs():
+    """Позы заданы в мире: вперёд от середины стены, вверх от земли, м. Высота таза — от его высоты стоя."""
+    made = []
+    HIP = 0.974
+
+    def at(hips, hrot, torso, look, r, l, rf, lf, rh=0, lh=0, knee=0.0, splay=0.22, fist=(0.35, 0.35), rb=(0.1, 1, 0), re=(1, -0.1, -0.1), lb=(0.1, -1, 0), le=(1, 0.1, -0.1), rpole=(-0.5, -0.8, -0.4), lpole=(-0.5, 0.8, -0.4)):
+        return dict(hips=M(hips[0], 0, hips[1] - HIP), hrot=(0, hrot, 0), torso=(0, torso, 0), look=(0, look), r=M(*r), l=M(*l), rb=rb, re=re, lb=lb, le=le, fist=fist,
+                    rpole=rpole, lpole=lpole, knee=(knee,), splay=(splay,), **feet(rf, lf, 0, 0, rh, lh))
+    down = dict(rb=(1, 0, 0.1), re=(0.1, 0.1, -1), lb=(1, 0, 0.1), le=(0.1, -0.1, -1))        # руки висят
+    high = dict(rb=(-0.15, 1, 0.1), re=(0.35, 0.05, 0.95), lb=(-0.15, -1, 0.1), le=(0.35, -0.05, 0.95), rpole=(-0.2, -1, -0.1), lpole=(-0.2, 1, -0.1))
+    edge = dict(rb=(0, 1, 0.05), re=(0.85, 0, -0.52), lb=(0, -1, 0.05), le=(0.85, 0, -0.52), fist=(0.55, 0.55))      # пальцы за край брёвен
+    # ---- частокол 2,4 м: присел, прыгнул и ухватился, подтянулся, упираясь ногами, лёг животом на верх, перенёс ноги, спрыгнул
+    o = Over(False)
+    T, G = o.top, o.gap
+    stand = at((-G, HIP), 0, 2, -10, (-G + 0.083, -0.304, 0.839), (-G + 0.083, 0.304, 0.839), (-G + 0.12, -0.12), (-G + 0.12, 0.12), **down)
+    dip = at((-G - 0.06, 0.66), 24, 40, -24, (-G - 0.20, -0.36, 0.66), (-G - 0.20, 0.36, 0.66), (-G + 0.12, -0.14), (-G + 0.12, 0.14), 14, 14, rb=(0.9, 0, -0.4), re=(-0.4, 0, -0.9), lb=(0.9, 0, -0.4), le=(-0.4, 0, -0.9))
+    spring = at((-G + 0.10, 1.12), 2, 2, -34, (-0.44, -0.24, 2.02), (-0.44, 0.24, 2.02), (-G + 0.12, -0.14, 0.09), (-G + 0.12, 0.14, 0.09), 58, 58, **high)
+    grab = at((-0.47, 1.40), -2, 0, -28, (-0.23, -0.22, T + 0.02), (-0.23, 0.22, T + 0.02), (-0.44, -0.13, 0.52), (-0.46, 0.13, 0.46), 52, 58, **dict(edge, re=(0.55, 0, 0.8), le=(0.55, 0, 0.8), rpole=(-0.2, -1, -0.2), lpole=(-0.2, 1, -0.2)))
+    push = at((-0.50, 1.72), 10, 14, -26, (-0.22, -0.23, T + 0.02), (-0.22, 0.23, T + 0.02), (-0.29, -0.14, 1.20), (-0.48, 0.13, 0.86), -48, 46, 0.35, **edge)
+    chin = at((-0.44, 2.10), 20, 40, 10, (-0.18, -0.25, T + 0.03), (-0.18, 0.25, T + 0.03), (-0.44, -0.14, 1.36), (-0.29, 0.14, 1.72), 34, -46, 0.45, rb=(0.1, 1, 0), re=(1, -0.15, -0.1), lb=(0.1, -1, 0), le=(1, 0.15, -0.1), rpole=(-0.7, -0.5, 0.5), lpole=(-0.7, 0.5, 0.5))
+    belly = at((-0.22, 2.50), 58, 78, 30, (0.16, -0.24, T + 0.02), (0.14, 0.27, T + 0.02), (-0.38, -0.30, 2.50), (-0.72, 0.12, 2.02), 40, 62, 0.35, 0.9, rb=(0.2, 1, 0), re=(0.9, -0.1, -0.45), lb=(0.2, -1, 0), le=(0.9, 0.1, -0.45), rpole=(-0.5, -0.6, 0.7), lpole=(-0.5, 0.6, 0.7))
+    crest = at((0.02, 2.66), 40, 62, 34, (0.21, -0.20, T + 0.02), (0.17, 0.30, T + 0.02), (0.40, -0.26, 2.40), (-0.30, 0.18, 2.66), 6, 48, 0.75, 0.7, rb=(0.2, 1, 0), re=(0.9, -0.1, -0.45), lb=(0.2, -1, 0), le=(0.9, 0.1, -0.45), rpole=(-0.6, -0.7, 0.5), lpole=(-0.6, 0.7, 0.5))
+    seat = at((0.27, 2.58), 6, 26, 36, (0.17, -0.29, T + 0.02), (0.15, 0.29, T + 0.02), (0.56, -0.15, 1.92), (0.50, 0.16, 2.26), 16, 10, 0.7, 0.3, rb=(0.3, 1, 0), re=(0.9, -0.3, -0.3), lb=(0.3, -1, 0), le=(0.9, 0.3, -0.3), rpole=(-0.9, -0.5, 0.1), lpole=(-0.9, 0.5, 0.1))
+    off = at((0.44, 2.36), 2, 18, 38, (0.21, -0.32, T + 0.02), (0.21, 0.32, T + 0.02), (0.62, -0.14, 1.52), (0.60, 0.14, 1.60), 30, 26, 0.2, 0.25, rb=(0.4, 1, 0), re=(0.9, -0.4, -0.2), lb=(0.4, -1, 0), le=(0.9, 0.4, -0.2), rpole=(-0.9, -0.5, 0.0), lpole=(-0.9, 0.5, 0.0))
+    fall = at((0.56, 1.96), 6, 14, 34, (0.62, -0.52, 2.12), (0.62, 0.52, 2.12), (0.70, -0.15, 1.05), (0.66, 0.15, 1.10), 22, 26, 0.05, 0.3, rb=(0.5, 0.2, 0.85), re=(0.5, -0.8, -0.2), lb=(0.5, -0.2, 0.85), le=(0.5, 0.8, -0.2))
+    touch = at((G - 0.05, 0.86), 12, 24, 20, (G + 0.24, -0.46, 1.08), (G + 0.24, 0.46, 1.08), (G + 0.14, -0.16), (G + 0.06, 0.16), 4, 10, rb=(0.8, 0.4, 0.3), re=(0.5, -0.2, -0.8), lb=(0.8, -0.4, 0.3), le=(0.5, 0.2, -0.8))
+    sink = at((G - 0.10, 0.60), 24, 46, 14, (G + 0.32, -0.30, 0.52), (G + 0.28, 0.32, 0.56), (G + 0.14, -0.16), (G + 0.06, 0.16), 12, 22, rb=(0.7, 0.6, 0.0), re=(0.5, 0, -0.85), lb=(0.7, -0.6, 0.0), le=(0.5, 0, -0.85))
+    rest = at((G, HIP), 0, 2, 4, (G + 0.083, -0.304, 0.839), (G + 0.083, 0.304, 0.839), (G + 0.12, -0.12), (G + 0.12, 0.12), fist=(0.6, 0.6), **down)
+    made.append(bake('Climb', o.length, [(0, stand), (0.20, dip), (0.33, spring), (0.52, grab), (0.80, push), (1.08, chin), (1.32, belly), (1.55, crest), (1.78, seat), (1.95, off), (2.18, fall), (2.45, touch), (2.60, sink), (2.9, rest)], root=o))
+    # ---- ограда 0,95 м: опёрся левой о жердь, оттолкнулся, поджал ноги, перелетел
+    o = Over(True)
+    T, G = o.top, o.gap
+    stand = at((-G, HIP), 0, 2, 6, (-G + 0.083, -0.304, 0.839), (-G + 0.083, 0.304, 0.839), (-G + 0.12, -0.12), (-G + 0.12, 0.12), **down)
+    dip = at((-G - 0.02, 0.78), 18, 30, 12, (-G - 0.16, -0.36, 0.74), (-G + 0.24, 0.30, 0.90), (-G + 0.10, -0.12), (-G + 0.16, 0.12), 10, 4, rb=(0.9, 0, -0.4), re=(-0.3, 0, -0.95), lb=(0.8, -0.3, 0.4), le=(0.6, 0, -0.7))
+    push = at((-G + 0.18, 1.08), 14, 22, 12, (-G + 0.38, -0.36, 1.20), (-0.04, 0.26, T + 0.06), (-G + 0.06, -0.12, 0.09), (-G + 0.30, 0.13, 0.42), 56, 16, 0.2, rb=(0.7, 0.1, 0.7), re=(0.7, 0, -0.6), lb=(0.2, -1, 0), le=(1, 0.1, -0.2))
+    peak = at((-0.02, 1.40), 24, 34, 18, (0.26, -0.46, 1.52), (0.04, 0.44, 1.22), (0.02, -0.24, 1.10), (0.12, 0.00, 1.14), 38, 30, 0.85, 0.35, rb=(0.6, 0.3, 0.7), re=(0.6, -0.5, -0.5), lb=(0.7, -0.6, 0.2), le=(0.6, 0.3, -0.7), lpole=(-0.8, 0.6, 0.2))
+    away = at((0.28, 1.24), 14, 22, 20, (0.52, -0.48, 1.36), (0.14, 0.40, 1.12), (0.46, -0.15, 0.50), (0.52, 0.12, 0.62), 10, 6, 0.4, rb=(0.7, 0.3, 0.6), re=(0.6, -0.4, -0.6), lb=(0.6, -0.6, 0.4), le=(0.6, 0.4, -0.6))
+    land = at((G - 0.06, 0.84), 14, 26, 12, (G + 0.24, -0.42, 1.02), (G + 0.16, 0.42, 1.00), (G + 0.16, -0.14), (G + 0.02, 0.14), 2, 12, rb=(0.8, 0.3, 0.3), re=(0.5, -0.1, -0.8), lb=(0.8, -0.3, 0.3), le=(0.5, 0.1, -0.8))
+    sink = at((G - 0.08, 0.70), 20, 36, 10, (G + 0.26, -0.34, 0.80), (G + 0.20, 0.34, 0.80), (G + 0.16, -0.14), (G + 0.02, 0.14), 6, 22, rb=(0.8, 0.3, 0.1), re=(0.4, 0, -0.9), lb=(0.8, -0.3, 0.1), le=(0.4, 0, -0.9))
+    rest = at((G, HIP), 0, 2, 4, (G + 0.083, -0.304, 0.839), (G + 0.083, 0.304, 0.839), (G + 0.12, -0.12), (G + 0.12, 0.12), fist=(0.6, 0.6), **down)
+    made.append(bake('Vault', o.length, [(0, stand), (0.12, dip), (0.24, push), (0.45, peak), (0.60, away), (0.72, land), (0.84, sink), (1.1, rest)], root=o))
+    return made
+
+
+def company():
+    """Без дела: греет руки у огня и разговаривает."""
+    made = []
+    stance = feet((0.10, -0.15), (0.14, 0.14), -8, 6)
+    # Ладони к огню; в середине потирает руки.
+    open_ = dict(rb=(0.05, 0.85, 0.5), re=(0.62, 0.10, 0.75), lb=(0.05, -0.85, 0.5), le=(0.62, -0.10, 0.75), fist=(0.12, 0.12), rpole=(-0.7, -0.6, -0.6), lpole=(-0.7, 0.6, -0.6))
+    warm = dict(hips=M(-0.02, 0.02, -0.03), hrot=(0, 6, 0), torso=(0, 14, 0), look=(0, 16), r=M(0.44, -0.13, 1.02), l=M(0.44, 0.13, 1.02), **open_, **stance)
+    near = dict(warm, hips=M(0.0, -0.01, -0.035), torso=(3, 16, 0), look=(4, 18), r=M(0.47, -0.12, 1.00), l=M(0.46, 0.14, 1.03))
+    rub = dict(rb=(0.35, 0.2, 0.92), re=(0.75, 0.62, -0.1), lb=(0.35, -0.2, 0.92), le=(0.75, -0.62, -0.1), fist=(0.2, 0.2))
+    rub1 = dict(warm, hips=M(-0.02, -0.02, -0.03), torso=(-2, 12, 0), look=(-4, 14), r=M(0.35, -0.045, 1.07), l=M(0.40, 0.045, 1.07), **rub)
+    rub2 = dict(rub1, r=M(0.40, -0.045, 1.07), l=M(0.35, 0.045, 1.07))
+    made.append(bake('Warm', 3.0, [(0, warm), (0.7, near), (1.25, warm), (1.6, rub1), (1.8, rub2), (2.0, rub1), (2.2, rub2), (2.4, rub1), (3.0, warm)]))
+    # Говорит: правая рисует в воздухе, левая у пояса, голова кивает, вес переходит с ноги на ногу.
+    side = dict(l=M(0.20, 0.27, 0.98), lb=(0.45, -0.75, 0.45), le=(0.80, -0.35, 0.10), lpole=(-0.8, 0.6, -0.5), fist=(0.25, 0.4), **stance)
+    ask = dict(hips=M(0, 0.03, -0.012), hrot=(4, 1, 1), torso=(6, 4, 2), look=(-3, 4), r=M(0.34, -0.24, 1.10), rb=(0.15, -0.70, 0.68), re=(0.85, 0.30, 0.42), rpole=(-0.8, -0.6, -0.5), **side)
+    tell = dict(ask, hips=M(0.01, 0.0, -0.014), torso=(-4, 6, 0), look=(3, 8), r=M(0.42, -0.10, 1.20), rb=(0.10, -0.35, 0.92), re=(0.88, 0.42, 0.18))
+    wide = dict(ask, hips=M(0, -0.03, -0.012), hrot=(-4, 1, -1), torso=(-12, 3, -2), look=(5, 2), r=M(0.30, -0.44, 1.14), rb=(0.05, -0.90, 0.40), re=(0.80, -0.45, 0.38), l=M(0.24, 0.33, 1.04))
+    nod = dict(ask, torso=(2, 6, 0), look=(0, 14), r=M(0.38, -0.20, 1.04), rb=(0.2, -0.5, 0.85), re=(0.90, 0.30, 0.05))
+    made.append(bake('Talk', 3.2, [(0, ask), (0.45, tell), (0.8, nod), (1.2, wide), (1.55, wide), (2.0, tell), (2.35, nod), (2.7, tell), (3.2, ask)]))
     return made
 
 
 HOLD = (0.0, 0.075)
 # Кто и с чем показан на контрольных кадрах движения.
-SHOW = {'Chop': (2, ['Tool_Axe']), 'Hammer': (10, ['Tool_Hammer']), 'Dig': (5, ['Tool_Hoe']), 'Draw': (8, ['Tool_Bucket']), 'Take': (4, []), 'Put': (4, ['Load_Wood']), 'Carry': (1, ['Load_Food']), 'Fall': (6, []), 'Sit': (3, [])}
+SHOW = {'Chop': (2, ['Tool_Axe']), 'Hammer': (10, ['Tool_Hammer']), 'Dig': (5, ['Tool_Hoe']), 'Draw': (8, ['Tool_Bucket']), 'Take': (4, []), 'Put': (4, ['Load_Wood']), 'Carry': (1, ['Load_Food']), 'Fall': (6, []), 'Sit': (3, []), 'Climb': (2, []), 'Vault': (4, []), 'Warm': (6, []), 'Talk': (1, [])}
 
 
 def strips(made):
@@ -576,16 +675,38 @@ def strips(made):
     ground = bpy.data.meshes.new('Ground')
     ground.from_pydata([P(-3, -3, 0), P(3, -3, 0), P(3, 3, 0), P(-3, 3, 0)], [], [(0, 1, 2, 3)])
     scene.collection.objects.link(bpy.data.objects.new('Ground', ground))
+    wall = bpy.data.objects.new('Wall', bpy.data.meshes.new('Wall'))
+    scene.collection.objects.link(wall)
     for a in made:
+        if ONLY and a.name not in ONLY:
+            continue
+        over = Over(a.name == 'Vault') if a.name in ('Climb', 'Vault') else None
+        if over:
+            wall.data.clear_geometry()
+            x, z = over.depth / 2, over.top
+            corner = [P(f * METRE, l * METRE, u * METRE) - ORIGIN for u in (0, z) for f, l in ((-x, -1.5), (x, -1.5), (x, 0.9), (-x, 0.9))]
+            wall.data.from_pydata(corner, [], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
         rig.animation_data.action = a
         who, props = SHOW[a.name]
         for o in scene.objects:
-            if o.type == 'MESH' and o.name != 'Ground':
+            if o.type == 'MESH' and o.name not in ('Ground', 'Wall'):
                 o.hide_render = not (o.name == f'Villager_{who:02d}' or o.name in props)
-        n = 8
+        wall.hide_render = over is None
+        n = 16 if a.name == 'Climb' else 8
         for i in range(n):
             f = a.frame_range[1] * i / n if a.name in ('Chop', 'Hammer', 'Dig', 'Draw') else a.frame_range[1] * i / (n - 1)
             scene.frame_set(int(round(f)))
+            if over:
+                # Скелет остаётся на месте, а стена и земля едут мимо него.
+                ahead, up = over(round(f) / FPS)
+                wall.location = ORIGIN - AHEAD * ahead * METRE - UP * up * METRE
+                scene.objects['Ground'].location = -UP * up * METRE
+                for view, eye in (('side', P(0.2, -3.2, 0.55)), ('front', P(2.6, 1.6, 0.9))):
+                    camera(eye, P(0.0, 0, 0.55), ortho=1.9)
+                    scene.render.filepath = f'{PREVIEW}/strip/{a.name}_{view}_{i:02d}.png'
+                    bpy.ops.render.render(write_still=True)
+                continue
+            scene.objects['Ground'].location = (0, 0, 0)
             for name in props:
                 if name.startswith('Load_'):
                     o = scene.objects[name]
