@@ -162,7 +162,7 @@ namespace Kotd.Game
         }
 
         /// <summary>Куда отсюда можно скакать, не упираясь в дома, деревья и воду.</summary>
-        float Clear(Vec2 from, float length)
+        float OpenWay(Vec2 from, float length)
         {
             for (int a = 0; a < 360; a += 10)
             {

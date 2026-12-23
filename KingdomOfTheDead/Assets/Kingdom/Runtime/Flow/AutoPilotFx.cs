@@ -48,7 +48,7 @@ namespace Kotd.Game
             if (Game.Play.Hero.Riding)
             {
                 float yaw = -1f;
-                for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = Clear(S.Steed.Position, 50f); }
+                for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = OpenWay(S.Steed.Position, 50f); }
                 Check("Открытое место для скачки найдено", yaw >= 0f);
                 foreach (var (tilt, sprint, word) in new[] { (0.4f, false, "шагом"), (1f, true, "вскачь") })
                 {
