@@ -65,6 +65,7 @@ namespace UnityEngine
         public Vector3 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
         public static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        public static Vector3 ProjectOnPlane(Vector3 v, Vector3 n) => n.sqrMagnitude < 1e-12f ? v : v - n * (Dot(v, n) / n.sqrMagnitude);
         public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector3 MoveTowards(Vector3 a, Vector3 b, float d) { var v = b - a; float m = v.magnitude; return m <= d || m < 1e-12f ? b : a + v / m * d; }
@@ -124,6 +125,17 @@ namespace UnityEngine
         /// <summary>Порядок Unity: сначала Z, потом X, потом Y.</summary>
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+            if (dot < 0f) { b = new Quaternion(-b.x, -b.y, -b.z, -b.w); dot = -dot; }
+            float p = 1f - t, q = t;
+            if (dot < 0.9995f) { float angle = MathF.Acos(dot), s = MathF.Sin(angle); p = MathF.Sin((1f - t) * angle) / s; q = MathF.Sin(t * angle) / s; }
+            var r = new Quaternion(a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q);
+            float m = MathF.Sqrt(r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w);
+            return new Quaternion(r.x / m, r.y / m, r.z / m, r.w / m);
+        }
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
             a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z,
             a.w * b.z + a.z * b.w + a.x * b.y - a.y * b.x, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
@@ -287,6 +299,8 @@ namespace UnityEngine
         public static float Pow(float a, float b) => MathF.Pow(a, b);
         public static float Floor(float v) => MathF.Floor(v);
         public static float InverseLerp(float a, float b, float v) => a != b ? Clamp01((v - a) / (b - a)) : 0f;
+        /// <summary>Как в Unity: у нуля знак положительный.</summary>
+        public static float Sign(float v) => v >= 0f ? 1f : -1f;
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static int Max(int a, int b) => Math.Max(a, b);
         public static float Max(float a, float b) => MathF.Max(a, b);

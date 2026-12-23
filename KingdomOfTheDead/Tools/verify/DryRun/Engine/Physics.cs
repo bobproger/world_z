@@ -288,7 +288,10 @@ namespace UnityEngine
     {
         Vector3 _center;
         float _radius = 0.5f, _height = 2f;
+        int _direction = 1;
         internal Vector3 A, B;
+        /// <summary>Вдоль какой оси лежит капсула: 0 — X, 1 — Y, 2 — Z.</summary>
+        public int direction { get => _direction; set { Alive(); _direction = value; Refresh(); } }
         internal float R;
         public Vector3 center { get => _center; set { Alive(); _center = value; Refresh(); } }
         public float radius { get => _radius; set { Alive(); _radius = value; Refresh(); } }
@@ -298,7 +301,7 @@ namespace UnityEngine
             R = _radius * MathF.Max(MathF.Abs(Stretch.x), MathF.Abs(Stretch.z));
             float half = MathF.Max(0f, _height * MathF.Abs(Stretch.y) * 0.5f - R);
             var c = To.MultiplyPoint3x4(_center);
-            var up = Turn * Vector3.up;
+            var up = Turn * (_direction == 0 ? Vector3.right : _direction == 1 ? Vector3.up : Vector3.forward);
             A = c - up * half; B = c + up * half;
             Box = new Bounds(c, Vector3.zero);
             Box.Encapsulate(A); Box.Encapsulate(B);
@@ -345,7 +348,7 @@ namespace UnityEngine
             _near.Clear();
             Blocker = "";
             var area = new Bounds(p + center, new Vector3(radius * 2f + 1f, height + 2f, radius * 2f + 1f) + new Vector3(MathF.Abs(motion.x), MathF.Abs(motion.y), MathF.Abs(motion.z)) * 2f);
-            foreach (var c in Physics.All) if (c != this && c.On && !c.isTrigger && c.Owner != Owner && c.Box.Intersects(area)) _near.Add(c);
+            foreach (var c in Physics.All) if (c != this && c.On && !c.isTrigger && c.Owner != Owner && !Physics.Ignored(Owner.layer, c.Owner.layer) && c.Box.Intersects(area)) _near.Add(c);
             var flat = new Vector3(motion.x, 0f, motion.z);
             int steps = Mathf.Max(1, Mathf.CeilToInt(MathF.Max(flat.magnitude, MathF.Abs(motion.y)) / (radius * 0.5f)));
             var flags = CollisionFlags.None;
@@ -378,7 +381,8 @@ namespace UnityEngine
         /// <summary>Выталкивает из стен всё, что выше ступени.</summary>
         Vector3 PushOut(Vector3 p, ref CollisionFlags flags)
         {
-            float low = stepOffset + skinWidth + radius, high = center.y + height * 0.5f - radius;
+            // Низ капсулы поднят вместе с центром: в прыжке ступня выше точки объекта.
+            float low = center.y - height * 0.5f - skinWidth + stepOffset + skinWidth + radius, high = center.y + height * 0.5f - radius;
             for (int pass = 0; pass < 6; pass++)
             {
                 bool moved = false;
@@ -466,6 +470,11 @@ namespace UnityEngine
 
         public static void SyncTransforms() { foreach (var c in All) c.Refresh(); }
 
+        static readonly HashSet<int> Apart = new HashSet<int>();
+        static int Pair(int a, int b) => a < b ? a * 32 + b : b * 32 + a;
+        internal static bool Ignored(int a, int b) => Apart.Contains(Pair(a, b));
+        public static void IgnoreLayerCollision(int layer1, int layer2, bool ignore = true) { if (ignore) Apart.Add(Pair(layer1, layer2)); else Apart.Remove(Pair(layer1, layer2)); }
+
         static bool Cast(Vector3 o, Vector3 d, float r, float max, int mask, out RaycastHit hit)
         {
             Queries++;
@@ -497,6 +506,14 @@ namespace UnityEngine
             Queries++;
             var area = new Bounds(p, Vector3.one * radius * 2f);
             foreach (var c in All) if (c.On && (c.Mask & layerMask) != 0 && c.Box.Intersects(area) && c.Near(p, radius, out _) < radius) return true;
+            return false;
+        }
+
+        /// <summary>Капсула — ряд шаров, поставленных чаще их радиуса.</summary>
+        public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int layerMask, QueryTriggerInteraction q = QueryTriggerInteraction.UseGlobal)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt((end - start).magnitude / (radius * 0.4f)));
+            for (int i = 0; i <= n; i++) if (CheckSphere(Vector3.Lerp(start, end, (float)i / n), radius, layerMask, q)) return true;
             return false;
         }
     }

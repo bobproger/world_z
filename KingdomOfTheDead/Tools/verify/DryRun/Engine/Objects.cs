@@ -371,6 +371,7 @@ namespace UnityEngine
         }
         public Vector3 lossyScale => Up != null ? Vector3.Scale(Up.lossyScale, _scale) : _scale;
         public Vector3 forward => rotation * Vector3.forward;
+        public Vector3 right => rotation * Vector3.right;
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { position = p; rotation = r; }
         public Vector3 TransformPoint(Vector3 p) => localToWorldMatrix.MultiplyPoint3x4(p);
         public Vector3 InverseTransformPoint(Vector3 p) => localToWorldMatrix.inverse.MultiplyPoint3x4(p);
@@ -446,7 +447,7 @@ namespace UnityEngine
     }
     public static class SleepTimeout { public const int NeverSleep = -1; }
 
-    public enum KeyCode { None, Escape, Space, LeftShift, LeftControl, A, D, E, F, H, Q, R, S, W }
+    public enum KeyCode { None, Escape, Space, LeftShift, LeftControl, A, C, D, E, F, H, Q, R, S, W }
 
     public static class Input
     {
