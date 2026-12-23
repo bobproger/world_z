@@ -9,7 +9,7 @@ namespace Kotd.Tests
     /// Сценарий приёмки на правилах игры и настоящей карте, без движка. Это не замена прохождению в Unity:
     /// здесь нет физики, анимаций и сенсорного ввода.
     /// </summary>
-    [Parallelizable(ParallelScope.All)]
+    [Parallelizable(ParallelScope.Self | ParallelScope.Children)]
     public class AcceptanceTests
     {
         const float Dt = 0.05f;

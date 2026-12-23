@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace Kotd.Tests
 {
     /// <summary>То, что Unity-слой только показывает: движение, раскладка экрана, взаимодействия, иконки.</summary>
-    [Parallelizable(ParallelScope.All)]
+    [Parallelizable(ParallelScope.Self | ParallelScope.Children)]
     public class ViewRulesTests
     {
         [Test]

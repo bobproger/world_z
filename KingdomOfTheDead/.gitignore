@@ -29,6 +29,11 @@ crashlytics-build.properties
 /Assets/Kingdom/Generated/
 /Assets/Kingdom/Generated.meta
 
+# Служебное: пишет сам редактор
+/ProjectSettings/PackageManager.policy
+*.fbm/
+*.fbm.meta
+
 # Проекты для проверки вне редактора нужны в репозитории
 !/Tools/verify/**/*.csproj
 /Tools/verify/.build/

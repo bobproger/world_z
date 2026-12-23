@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Kotd.Tests
 {
     /// <summary>Показ леса и предметов: подгрузка чанков, состояния, бюджет треугольников на настоящей карте.</summary>
-    [Parallelizable(ParallelScope.All)]
+    [Parallelizable(ParallelScope.Self | ParallelScope.Children)]
     public class FieldTests
     {
         sealed class Catalog

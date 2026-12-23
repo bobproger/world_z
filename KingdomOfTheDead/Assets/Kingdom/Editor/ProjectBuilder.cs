@@ -45,13 +45,13 @@ namespace Kotd.EditorTools
                 var content = ScriptableObject.CreateInstance<GameContent>();
                 content.Pipelines = pipelines;
                 new ContentBuilder(report, baker, new MaterialKit(report, CharacterBuilder.Kinds)).Fill(content);
-                content = Assets.Save(content, Paths.Content);
+                Assets.Save(content, Paths.Content);
                 AssetDatabase.SaveAssets();
                 report.Progress("Сцена", 0.85f);
-                ProjectSetup.BuildScene(content);
+                ProjectSetup.BuildScene();
                 AssetDatabase.SaveAssets();
                 report.Progress("Проверка", 0.9f);
-                ProjectCheck.Run(content, report);
+                ProjectCheck.Run(AssetDatabase.LoadAssetAtPath<GameContent>(Paths.Content), report);
             }
             catch (System.Exception e) { report.Fail(e.ToString()); }
             return report.Finish();
@@ -98,22 +98,29 @@ namespace Kotd.EditorTools
                 message = "Проект ещё не собран: выполни Kingdom → 1. Собрать проект.";
             if (message.Length > 0) { report.Fail(message); report.Finish(); return false; }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(Paths.Apk));
             // Без окна платформу задаёт ключ -buildTarget Android: переключить её на ходу Unity не умеет.
             if (!Application.isBatchMode && EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
             EditorUserBuildSettings.buildAppBundle = false;
+            if (!Player(report, Paths.Apk, BuildTarget.Android, BuildOptions.CompressWithLz4HC, out message)) return false;
+            report.Line("Установка: adb install -r " + Paths.Apk);
+            report.Line("Автопрогон на телефоне описан в Docs/BUILD_RU.md");
+            return report.Finish();
+        }
+
+        static bool Player(Report report, string path, BuildTarget target, BuildOptions options, out string message)
+        {
+            message = "";
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Paths.Scene }, locationPathName = Paths.Apk, target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, options = BuildOptions.CompressWithLz4HC
+                scenes = new[] { Paths.Scene }, locationPathName = path, target = target, targetGroup = BuildPipeline.GetBuildTargetGroup(target), options = options
             });
             var s = result.summary;
             if (s.result == BuildResult.Succeeded)
             {
-                report.Line($"{Paths.Apk}, {new FileInfo(Paths.Apk).Length / 1048576f:0} МБ, {s.totalTime.TotalMinutes:0.0} мин, предупреждений {s.totalWarnings}");
-                report.Line("Установка: adb install -r " + Paths.Apk);
-                report.Line("Автопрогон на телефоне описан в Docs/BUILD_RU.md");
-                return report.Finish();
+                report.Line($"{path}, {s.totalSize / 1048576f:0} МБ, {s.totalTime.TotalMinutes:0.0} мин, предупреждений {s.totalWarnings}");
+                return true;
             }
             foreach (var step in result.steps)
                 foreach (var m in step.messages)
@@ -146,6 +153,29 @@ namespace Kotd.EditorTools
         public static void BuildAll()
         {
             bool ok = Assemble(out _) && BuildApk(out _);
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Проект и сборка для компьютера: автопрогон проходит на настоящем движке без телефона. Платформу задаёт ключ,
+        /// например -buildTarget Linux64, а готовую игру запускают с -kotdAutopilot.
+        /// </summary>
+        public static void BuildDesktop()
+        {
+            var target = EditorUserBuildSettings.activeBuildTarget;
+            bool ok = Assemble(out _);
+            if (ok)
+            {
+                // Под Linux сборку гоняют и без видеокарты, программным OpenGL.
+                if (target == BuildTarget.StandaloneLinux64)
+                {
+                    PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);
+                    PlayerSettings.SetGraphicsAPIs(target, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore });
+                }
+                var report = new Report("Сборка для компьютера");
+                string file = target == BuildTarget.StandaloneWindows64 ? "Kingdom.exe" : target == BuildTarget.StandaloneOSX ? "Kingdom.app" : "Kingdom.x86_64";
+                ok = Player(report, Paths.Desktop + file, target, BuildOptions.None, out _) && report.Finish();
+            }
             EditorApplication.Exit(ok ? 0 : 1);
         }
 

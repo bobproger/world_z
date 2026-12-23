@@ -10,7 +10,7 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/");
@@ -30,6 +30,14 @@ namespace Kotd.EditorTools
             m.importBlendShapes = m.importVisibility = m.importCameras = m.importLights = false;
             m.meshCompression = ModelImporterMeshCompression.Off;
             m.generateSecondaryUV = m.addCollider = m.swapUVChannels = m.optimizeGameObjects = false;
+            // Метафайл с одним GUID Unity читает как запись самой старой версии, и всё, что не задано здесь, получает давние значения:
+            // сетки режутся по 65 тысяч вершин, картинки из FBX распаковываются в папки рядом с моделью.
+            m.indexFormat = ModelImporterIndexFormat.Auto;
+            m.materialLocation = ModelImporterMaterialLocation.InPrefab;
+            m.keepQuads = m.importConstraints = m.bakeAxisConversion = false;
+            m.weldVertices = m.useFileUnits = m.sortHierarchyByName = true;
+            m.optimizeMeshPolygons = m.optimizeMeshVertices = true;
+            m.skinWeights = ModelImporterSkinWeights.Standard;
             m.isReadable = !character;
             m.importNormals = ModelImporterNormals.Import;
             m.importTangents = character || assetPath == Paths.Terrain ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
@@ -74,6 +82,10 @@ namespace Kotd.EditorTools
             bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
             bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            // Иначе картинка с метафайлом из одного GUID становится кубической картой.
+            t.textureShape = TextureImporterShape.Texture2D;
+            t.isReadable = t.convertToNormalmap = t.borderMipmap = t.streamingMipmaps = false;
+            t.textureCompression = TextureImporterCompression.Compressed;
             t.sRGBTexture = !data;
             t.npotScale = TextureImporterNPOTScale.None;
             t.mipmapEnabled = !ui && !sky;

@@ -97,9 +97,11 @@ namespace Kotd.EditorTools
             return true;
         }
 
-        public static void BuildScene(GameContent content)
+        public static void BuildScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Новая сцена выгружает ассеты из памяти, поэтому контент берётся с диска уже после неё.
+            var content = AssetDatabase.LoadAssetAtPath<GameContent>(Paths.Content);
 
             var camera = new GameObject("Камера", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             camera.tag = "MainCamera";

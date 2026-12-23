@@ -15,5 +15,6 @@ namespace Kotd.EditorTools
 
         public const string Package = "com.kingdomofthedead.veyrholm";
         public const string Apk = "Builds/KingdomOfTheDead.apk";
+        public const string Desktop = "Builds/Desktop/";
     }
 }
