@@ -28,6 +28,8 @@ namespace Kotd.Game
         /// <summary>Готовый отрезок речи: отправить другу.</summary>
         public Action<byte[]> Spoken;
         public bool Muted { get; private set; }
+        /// <summary>Какой микрофон работает: null — никакой.</summary>
+        public string Source { get; private set; }
         /// <summary>Меня сейчас слышно.</summary>
         public bool Talking => _talk > 0f;
         /// <summary>Сколько отсчётов поток звука забрал: по нему видно, что голос доходит до динамика.</summary>
@@ -161,7 +163,7 @@ namespace Kotd.Game
                     using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                     using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
                     {
-                        if (_native.Call<bool>("start", activity)) { Debug.Log("Voice communication microphone; AEC=" + _native.Call<bool>("echoCancellationEnabled")); return; }
+                        if (_native.Call<bool>("start", activity)) { Source = "связь, подавление эха " + (_native.Call<bool>("echoCancellationEnabled") ? "есть" : "нет"); Debug.Log("Микрофон: " + Source); return; }
                     }
                 }
                 catch (Exception e) { Debug.LogWarning("Voice communication microphone unavailable: " + e.GetType().Name); }
@@ -177,6 +179,7 @@ namespace Kotd.Game
             _rawFrames = Mathf.RoundToInt(VoiceEncoder.Frame * (float)_mic.frequency / VoiceEncoder.Rate);
             _raw = new float[_rawFrames * _mic.channels];
             _read = 0;
+            Source = "обычный, " + _mic.frequency + " Гц";
         }
 
         void Hush()

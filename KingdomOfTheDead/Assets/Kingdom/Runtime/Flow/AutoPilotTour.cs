@@ -8,6 +8,58 @@ namespace Kotd.Game
     /// <summary>Показ: каждая постройка на каждом уровне и все места острова, снятые в настоящей игре. Ключ -kotdTour.</summary>
     public sealed partial class AutoPilot
     {
+        /// <summary>Связь и голос на настоящем Android: рядом должен работать сервер из Server/kingdom-online. Ключ -kotdMic.</summary>
+        IEnumerator MicStory()
+        {
+            yield return Until(() => Game.InMenu, 600f);
+            Check("Меню", Game.InMenu);
+            Game.Server = Application.platform == RuntimePlatform.Android ? "ws://10.0.2.2:8787" : "ws://127.0.0.1:8787";
+            Game.CreateRoom();
+            yield return Until(() => Game.Room.Open, 60f);
+            Check("Комната открыта", Game.Room.Open, Game.Room.Problem ?? Game.Room.Id);
+            if (!Game.Room.Open) yield break;
+            int sent = 0;
+            Game.Voice.Spoken = p => sent++;
+            for (float t = 0f; t < 20f && (Game.Voice.Source == null || t < 6f); t += Frame) { Game.Voice.Tick(Frame, true); yield return null; }
+            Check("Микрофон включился", Game.Voice.Source != null, Game.Voice.Source ?? "нет");
+            Note("Посылок речи с микрофона: " + sent);
+
+            // Речь через настоящий сервер и обратно к динамику.
+            using (var guest = RoomLink.Join(Game.Server, "Гость", Game.Room.Id, "mic-test"))
+            {
+                yield return Until(() => guest.Open, 30f);
+                Check("Второе соединение", guest.Open, guest.Problem ?? "");
+                var e = new VoiceEncoder();
+                var d = new VoiceDecoder();
+                var pcm = new float[VoiceEncoder.Frame];
+                var packets = new List<byte[]>();
+                int heard = 0;
+                float loud = 0f;
+                for (int k = 0; k < 50; k++)
+                {
+                    for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * Mathf.Sin((k * pcm.Length + i) * 0.11f);
+                    packets.Clear();
+                    e.Encode(pcm, 0f, packets);
+                    var w = new WireWriter(0);
+                    w.Byte(10); w.Byte(0); w.Bytes(VoiceBundle.Join(packets));
+                    Game.Room.Send(w.ToArray());
+                    yield return Wait(0.04f);
+                    while (guest.TryTake(out var p))
+                    {
+                        if (p.Kind != PacketKind.Data || p.Data[0] != 10) continue;
+                        var r = new WireReader(p.Data, 2);
+                        foreach (var x in VoiceBundle.Split(r.Bytes())) { heard++; foreach (float f in d.Decode(x)) loud = Mathf.Max(loud, Mathf.Abs(f)); }
+                    }
+                }
+                Check("Речь дошла и раскодирована", heard > 40 && loud > 0.05f, $"отрезков {heard}, громкость {loud:0.00}");
+            }
+            using (var safe = RoomLink.Host(Game.Server.Replace("ws://", "wss://").Replace("8787", "8788"), "Проба"))
+            {
+                yield return Until(() => safe.Open || safe.Problem != null, 30f);
+                Note("Шифрованное соединение с чужим сертификатом: " + (safe.Open ? "открылось" : safe.Problem ?? "нет ответа"));
+            }
+        }
+
         IEnumerator TourStory()
         {
             yield return Until(() => Game.InMenu, 240f);
