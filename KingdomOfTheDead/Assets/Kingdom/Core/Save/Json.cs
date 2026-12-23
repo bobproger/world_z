@@ -185,6 +185,11 @@ namespace Kotd.Core
         public float Float => (float)Double;
         public int Int => checked((int)Math.Round(Double));
         public bool Bool => _value is bool b ? b : throw Wrong("true/false");
+
+        // Поля, которых не было в сохранениях прошлых версий: нет поля — берётся обычное значение, а испорченное остаётся ошибкой.
+        public float FloatOr(float usual) => Exists ? Float : usual;
+        public int IntOr(int usual) => Exists ? Int : usual;
+        public bool BoolOr(bool usual) => Exists ? Bool : usual;
         FormatException Wrong(string type) => new FormatException($"Сохранение: в {_path} ожидалось: {type}");
     }
 }

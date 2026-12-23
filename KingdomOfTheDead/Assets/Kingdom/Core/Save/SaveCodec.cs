@@ -7,7 +7,8 @@ namespace Kotd.Core
 
     /// <summary>
     /// Партия ⇄ текст. Пишется всё состояние по стабильным ID, поэтому загрузка не возвращает срубленные деревья и забранный лут.
-    /// Версия схемы растёт при несовместимых изменениях; старые версии переводятся в Upgrade.
+    /// Версия схемы растёт только при несовместимых изменениях. Новое поле читается через …Or: сохранения прошлых версий открываются
+    /// всегда, образцы лежат в Tests/Saves и проверяются тестом.
     /// </summary>
     public static class SaveCodec
     {
@@ -86,7 +87,7 @@ namespace Kotd.Core
             {
                 var type = (BuildingType)n["type"].Int;
                 if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка " + (int)type);
-                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float) { DoorOpen = n["door"].Bool, DoorBack = n["back"].Bool };
+                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float) { DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false) };
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.Def.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
@@ -118,7 +119,7 @@ namespace Kotd.Core
             foreach (var n in root["harvest"].Items)
             {
                 if (!EntityId.TryParse(n["id"].Str, out var id)) throw new FormatException("Неизвестный объект карты " + n["id"].Str);
-                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 2), n["d"].Float, n["age"].Exists ? MathF.Max(0f, n["age"].Float) : 0f, n["yaw"].Exists ? n["yaw"].Float : 0f);
+                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 2), n["d"].Float, MathF.Max(0f, n["age"].FloatOr(0f)), n["yaw"].FloatOr(0f));
             }
             foreach (var n in root["loot"].Items) s.Loot.Restore(n["id"].Str, ReadStacks(n["left"]));
             foreach (var n in root["piles"].Items)

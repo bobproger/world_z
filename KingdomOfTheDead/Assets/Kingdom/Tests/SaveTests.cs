@@ -106,6 +106,32 @@ namespace Kotd.Tests
             Assert.IsFalse(store.Exists);
         }
 
+        /// <summary>Файлы записаны кодом выпущенных версий: v010 — 0.1.0, v020 — 0.2.0. Обновление игры не должно отнимать поселение.</summary>
+        [TestCase("v010_day"), TestCase("v010_night"), TestCase("v020_day"), TestCase("v020_night")]
+        public void SavesOfReleasedVersionsStillOpen(string name)
+        {
+            string text = File.ReadAllText(Path.Combine(TestMap.Folder, "..", "..", "Kingdom", "Tests", "Saves", name + ".json"));
+            var was = new JsonNode(Json.Parse(text));
+            int Count(string list) { int n = 0; if (was[list].Exists) foreach (var _ in was[list].Items) n++; return n; }
+            var map = TestMap.Fresh();
+            var g = new HeadlessGame(map, 1);
+            g.S = SaveCodec.Decode(text, new GameConfig(), map.Grid);
+            map.Harvest = g.S.Harvest;
+            Assert.AreEqual(Count("buildings"), g.S.Buildings.Count);
+            Assert.AreEqual(Count("enemies"), g.S.Enemies.Count);
+            Assert.AreEqual(Count("folk"), g.S.Folk.Count);
+            Assert.AreEqual(Count("harvest"), g.S.Harvest.ChangedCount);
+            Assert.IsNotNull(g.S.Heart);
+            int i = 0;
+            foreach (var n in was["buildings"].Items) { Assert.AreEqual(n["hp"].Float, g.S.Buildings[i].Health, 0.01f); Assert.AreEqual(n["door"].Bool, g.S.Buildings[i++].DoorOpen); }
+            // Партия идёт дальше и снова сохраняется уже по-новому.
+            for (int k = 0; k < 200; k++) g.Step(0.05f);
+            Assert.AreEqual(SessionStatus.Playing, g.S.Status);
+            var again = SaveCodec.Decode(SaveCodec.Encode(g.S), new GameConfig(), map.Grid);
+            Assert.AreEqual(g.S.Buildings.Count, again.Buildings.Count);
+            Assert.AreEqual(g.S.Folk.Count, again.Folk.Count);
+        }
+
         [Test]
         public void ForeignAndBrokenDataIsRejectedWithMessage()
         {
