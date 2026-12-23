@@ -192,9 +192,11 @@ namespace Kotd.Core
         public const float WadeDepth = 0.85f;
 
         /// <summary>Глубина воды, м: море на нуле, у ручья своя поверхность по stream.csv. 0 — суша.</summary>
-        public float WaterDepth(Vec2 p)
+        public float WaterDepth(Vec2 p) => DepthAt(p, Elevation(p));
+
+        /// <summary>То же для известной высоты. Не обращается к движку, поэтому годится для расчётов в фоне.</summary>
+        public float DepthAt(Vec2 p, float ground)
         {
-            float ground = Elevation(p);
             float depth = -ground;
             if (_stream.TryGetValue(PropCell(p), out var samples))
             {

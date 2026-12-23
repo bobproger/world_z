@@ -1,0 +1,90 @@
+namespace Kotd.Core
+{
+    /// <summary>Что житель делает руками прямо сейчас: по этому слой Unity выбирает клип и предмет в руке.</summary>
+    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down }
+
+    /// <summary>Что тело сообщает мозгу. Дорогу ищет навигация движка, решения принимает мозг.</summary>
+    public struct VillagerSenses
+    {
+        /// <summary>До места из прошлого намерения не дойти.</summary>
+        public bool Blocked;
+    }
+
+    public struct VillagerIntent
+    {
+        public bool Move, Run;
+        /// <summary>Идти по прямой: сквозь дверь дома, где общей навигации нет.</summary>
+        public bool Straight;
+        public Vec2 Destination;
+        /// <summary>Подойти не дальше этого расстояния, м.</summary>
+        public float Near;
+        public bool Turn;
+        public float FaceYaw;
+        public VillagerAct Act;
+        /// <summary>Доля текущего движения, 0…1. Контакт всегда на середине, поэтому клип и правила не расходятся.</summary>
+        public float Beat;
+        /// <summary>Топор, молот или меч дошёл до цели именно в этом шаге.</summary>
+        public bool Contact;
+    }
+
+    /// <summary>Житель: состояние, которое сохраняется, и мозг, который его ведёт.</summary>
+    public sealed class Villager
+    {
+        public const float Radius = 0.3f, WalkPace = 1.5f, RunPace = 3.1f;
+        public readonly VillagerDef Def;
+        public readonly Hideout Hideout;
+        public readonly VillagerBrain Brain;
+        public VillagerStage Stage;
+        public Job Job;
+        public Vec2 Position;
+        public float Elevation, Yaw, Health;
+        /// <summary>Что несёт в руках.</summary>
+        public ItemStack Carried;
+        /// <summary>Утром не хватило еды или воды: работает вдвое медленнее, пока не накормят.</summary>
+        public bool Hungry;
+        /// <summary>Хижина, в которой он ночует: внутри его не достать.</summary>
+        public Building Inside;
+
+        public Villager(VillagerDef def)
+        {
+            Def = def;
+            Hideout = Hideout.For(def.Id);
+            Brain = new VillagerBrain(this);
+            Position = Hideout.Position;
+            Elevation = Hideout.Elevation;
+            Yaw = Hideout.Yaw;
+            Health = MaxHealth;
+        }
+
+        public string Name => Def.Name;
+        public float MaxHealth => Job == Job.Guard ? 130f : 70f;
+        public bool Wounded => Health <= 0f;
+        public bool Settled => Stage == VillagerStage.Settled;
+        /// <summary>Может ли его достать мертвец.</summary>
+        public bool Exposed => Stage != VillagerStage.Hidden && !Wounded && Inside == null;
+        /// <summary>Одной строкой: чем занят. Показывается в списке жителей.</summary>
+        public string Status => Brain.Status;
+    }
+
+    /// <summary>План постройки: место занято, но самой постройки ещё нет. Материалы тратятся, когда строитель берётся за работу.</summary>
+    public sealed class Plan
+    {
+        /// <summary>Будущая постройка со своим номером, местом и высотой.</summary>
+        public readonly Building Site;
+        public bool Paid;
+        /// <summary>0…1.</summary>
+        public float Progress;
+        public Plan(Building site) { Site = site; }
+
+        /// <summary>Время работы одного строителя, с: частокол около 10, хижина около 40.</summary>
+        public float Labour
+        {
+            get
+            {
+                int units = 0;
+                foreach (var p in Site.Def.Cost.Parts) units += p.Count;
+                return 4f + units * 0.8f;
+            }
+        }
+    }
+}

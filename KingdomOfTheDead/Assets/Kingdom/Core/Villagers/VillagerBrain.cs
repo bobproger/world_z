@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>
+    /// Ведёт жителя без движка: выходит из укрытия, идёт в поселение, выбирает поручения по работе, ночью прячется или бьётся.
+    /// Как у зомби: мозг отдаёт намерение, тело ищет дорогу и возвращает новое место.
+    /// </summary>
+    public sealed class VillagerBrain
+    {
+        /// <summary>Недоступную цель не трогает столько секунд: за это время игрок мог открыть проход.</summary>
+        const float Grudge = 40f;
+        readonly Villager _v;
+        readonly Dictionary<object, float> _refused = new Dictionary<object, float>();
+        readonly List<object> _forgiven = new List<object>();
+        /// <summary>Прямые отрезки через дверь: из укрытия или в хижину и обратно.</summary>
+        readonly List<Vec2> _walk = new List<Vec2>();
+        Errand _errand;
+        float _beat, _wait;
+        bool _working, _struck, _done;
+        string _excuse;
+
+        public VillagerBrain(Villager v) { _v = v; }
+
+        public Errand Errand => _errand;
+        /// <summary>Сколько точек обхода пройдено: стражник каждый раз идёт к следующей.</summary>
+        public int Rounds;
+        public string Status { get; private set; } = "Прячется";
+        /// <summary>Идёт по прямой сквозь дверь.</summary>
+        public bool InDoorway => _walk.Count > 0;
+
+        public bool Refuses(object target) => target != null && _refused.ContainsKey(target);
+        /// <summary>Причина, по которой дела нет: её видит игрок в списке жителей.</summary>
+        public Errand Excuse(string text) { _excuse = text; return null; }
+        /// <summary>Новая работа или новая фаза суток: начатое бросает, груз остаётся в руках.</summary>
+        public void Reconsider() { _errand = null; _wait = 0f; _refused.Clear(); }
+
+        /// <summary>Позвали: из укрытия через дверь наружу.</summary>
+        internal void Leave(Hideout h) { _walk.Clear(); _walk.AddRange(h.Path); }
+
+        /// <summary>После загрузки: если стоял в доме, продолжает путь к двери с ближайшей точки.</summary>
+        internal void Resume(Hideout h)
+        {
+            int nearest = 0;
+            for (int i = 1; i < h.Path.Length; i++) if (Vec2.SqrDistance(h.Path[i], _v.Position) < Vec2.SqrDistance(h.Path[nearest], _v.Position)) nearest = i;
+            _walk.Clear();
+            if (nearest < h.Path.Length - 1 && Vec2.Distance(h.Path[nearest], _v.Position) < 3f) for (int i = nearest; i < h.Path.Length; i++) _walk.Add(h.Path[i]);
+        }
+
+        /// <summary>Вошёл в хижину: с этого шага мертвецам он недоступен, а сам проходит от порога к своему месту.</summary>
+        internal void Enter(Building hut)
+        {
+            _v.Inside = hut;
+            _walk.Clear();
+            _walk.Add(hut.Door);
+            _walk.Add(HutRoom.Bed(hut, _v.Def.Id));
+        }
+
+        void StepOut(GameSession s)
+        {
+            var hut = _v.Inside;
+            _v.Inside = null;
+            _walk.Clear();
+            if (!hut.IsAlive) return;
+            _walk.Add(hut.Door);
+            _walk.Add(hut.Door + Vec2.FromYaw(hut.Yaw) * 1f);
+        }
+
+        public VillagerIntent Tick(float dt, GameSession s, in VillagerSenses senses)
+        {
+            var intent = default(VillagerIntent);
+            if (_v.Stage == VillagerStage.Hidden) { Status = "Прячется"; return intent; }
+            if (_v.Wounded)
+            {
+                Status = "Ранен, встанет утром";
+                _errand = null;
+                intent.Act = VillagerAct.Down;
+                return intent;
+            }
+            Forgive(dt);
+            if (_v.Inside != null && !_v.Inside.IsAlive) { _v.Inside = null; _walk.Clear(); }
+
+            if (_walk.Count > 0)
+            {
+                if (Vec2.Distance(_v.Position, _walk[0]) < 0.12f) _walk.RemoveAt(0);
+                if (_walk.Count > 0)
+                {
+                    Status = _v.Inside != null ? "Входит в хижину" : _v.Settled ? "Выходит" : "Идёт в поселение";
+                    intent.Move = intent.Straight = true;
+                    intent.Destination = _walk[0];
+                    intent.Near = 0.05f;
+                    return intent;
+                }
+            }
+
+            if (_v.Stage == VillagerStage.Travelling) return Travel(s, senses);
+
+            bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Phase == DayPhase.Day && s.Cycle.TimeToNight < Settlement.HideBefore;
+            if (_v.Inside != null)
+            {
+                if (night) { Status = "Спит в хижине"; return intent; }
+                StepOut(s);
+                return intent;
+            }
+            return Work(dt, s, senses, night);
+        }
+
+        VillagerIntent Travel(GameSession s, in VillagerSenses senses)
+        {
+            var intent = default(VillagerIntent);
+            if (s.Heart == null) { Status = "Ждёт: сердца больше нет"; return intent; }
+            if (Vec2.Distance(_v.Position, s.Heart.Position) < Settlement.ArriveDistance) { s.Folk.Arrive(_v); return intent; }
+            Status = senses.Blocked ? "Нет прохода к сердцу" : $"Идёт в поселение, {Vec2.Distance(_v.Position, s.Heart.Position):0} м";
+            intent.Move = intent.Run = true;
+            intent.Destination = s.Heart.Position;
+            intent.Near = Settlement.ArriveDistance - 1f;
+            return intent;
+        }
+
+        VillagerIntent Work(float dt, GameSession s, in VillagerSenses senses, bool night)
+        {
+            var intent = default(VillagerIntent);
+            if (_errand != null && !_working && senses.Blocked)
+            {
+                if (_errand.Target != null) _refused[_errand.Target] = Grudge;
+                _excuse = "Нет прохода: поставь ворота";
+                _errand = null;
+                _wait = 0.6f;
+            }
+            if (_errand != null && !_errand.Valid) _errand = null;
+            if (_errand == null)
+            {
+                _working = false;
+                _wait -= dt;
+                if (_wait <= 0f)
+                {
+                    _excuse = null;
+                    _errand = s.Folk.Choose(_v, night);
+                    _beat = 0f;
+                    _struck = _done = false;
+                    if (_errand == null) _wait = 1.5f;
+                }
+                if (_errand == null) { Status = _excuse ?? "Отдыхает"; return intent; }
+            }
+
+            var spot = _errand.Spot;
+            // Начатый замах доводит до конца, даже если цель отошла.
+            if (!_working && Vec2.Distance(_v.Position, spot) > _errand.Near)
+            {
+                Status = _errand.Going;
+                intent.Move = true;
+                intent.Run = _errand.Run;
+                intent.Destination = spot;
+                intent.Near = _errand.Near * 0.85f;
+                return intent;
+            }
+
+            _working = true;
+            float beat = _errand.Beat * (_v.Hungry ? 2f : 1f);
+            _beat += dt;
+            Status = _errand.Doing;
+            var face = _errand.Face - _v.Position;
+            intent.Turn = face.SqrLength > 0.01f;
+            intent.FaceYaw = face.Yaw;
+            intent.Act = _errand.Act;
+            intent.Beat = MathF.Min(1f, _beat / beat);
+            if (!_struck && _beat >= beat * 0.5f)
+            {
+                _struck = true;
+                intent.Contact = _errand.Act != VillagerAct.None;
+                _done = _errand.Strike();
+            }
+            if (_beat < beat) return intent;
+            _beat = 0f;
+            _struck = _working = false;
+            if (_done) { _errand = null; _done = false; _wait = 0f; }
+            return intent;
+        }
+
+        void Forgive(float dt)
+        {
+            if (_refused.Count == 0) return;
+            _forgiven.Clear();
+            foreach (var key in _refused.Keys) _forgiven.Add(key);
+            foreach (var key in _forgiven) if ((_refused[key] -= dt) <= 0f) _refused.Remove(key);
+        }
+    }
+
+    /// <summary>Места внутри хижины игрока: три человека у задней стены и по бокам, проход от двери свободен.</summary>
+    public static class HutRoom
+    {
+        static readonly Vec2[] Places = { new Vec2(-1.7f, -0.9f), new Vec2(1.7f, -0.9f), new Vec2(0f, -1.3f) };
+        public static Vec2 Bed(Building hut, int id)
+        {
+            var p = Places[id % Places.Length];
+            var foot = hut.Footprint;
+            return foot.Center + foot.Right * p.X + foot.Forward * p.Z;
+        }
+    }
+}

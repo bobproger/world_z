@@ -17,8 +17,9 @@ namespace Kotd.Tests
         public HeroBot Bot;
         readonly Dictionary<int, Walk> _walks = new Dictionary<int, Walk>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
-        GridNav _nav;
-        int _navVersion = -1;
+        /// <summary>Зомби ворота не проходят, жители проходят: сетки разные, как области NavMesh в игре.</summary>
+        GridNav _nav, _folk;
+        int _navVersion = -1, _navFelled;
         Vec2 _navCenter;
 
         public HeadlessGame(MapData map, int seed, GameConfig config = null)
@@ -54,7 +55,7 @@ namespace Kotd.Tests
         void Navigate()
         {
             var center = S.Heart != null ? S.Heart.Position : S.Hero.Position;
-            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f) return;
+            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f && (_folk != null || S.Folk.Count == 0) && _navFelled == S.Harvest.ChangedCount) return;
             _navVersion = S.BuildingsVersion;
             _navCenter = center;
             _trees.Clear();
@@ -69,14 +70,20 @@ namespace Kotd.Tests
                     for (float dz = -r; dz <= r; dz += step * 0.5f)
                         if (dx * dx + dz * dz <= r * r) trunks.Add(Key(t.Position + new Vec2(dx, dz)));
             }
-            var walls = new List<Obb>();
-            foreach (var b in S.Buildings) if (b.BlocksPath) walls.Add(b.Footprint.Grow(0.35f));
-            _nav = new GridNav(center, 74, step, p =>
+            GridNav Grid(bool gates)
             {
-                if (!PlanningGrid.InBounds(p) || trunks.Contains(Key(p)) || Map.Grid.IsWater(p) && Map.WaterDepth(p) > MapData.WadeDepth) return false;
-                foreach (var w in walls) if (w.Contains(p)) return false;
-                return true;
-            });
+                var walls = new List<Obb>();
+                foreach (var b in S.Buildings) if (b.BlocksPath && (!gates || b.Def.Type != BuildingType.Gate)) walls.Add(b.Footprint.Grow(0.35f));
+                return new GridNav(center, 74, step, p =>
+                {
+                    if (!PlanningGrid.InBounds(p) || trunks.Contains(Key(p)) || Map.Grid.IsWater(p) && Map.WaterDepth(p) > MapData.WadeDepth) return false;
+                    foreach (var w in walls) if (w.Contains(p)) return false;
+                    return true;
+                });
+            }
+            _nav = Grid(false);
+            _folk = S.Folk.Count > 0 ? Grid(true) : null;
+            _navFelled = S.Harvest.ChangedCount;
             foreach (var w in _walks.Values) w.Age = 99;
         }
         static int Key(Vec2 p) => (int)MathF.Round(p.X * 2 + 4000) << 14 | (int)MathF.Round(p.Z * 2 + 4000);
@@ -85,6 +92,7 @@ namespace Kotd.Tests
         {
             S.Tick(dt);
             Bot?.Tick(dt);
+            foreach (var v in S.Folk.People) if (v.Stage != VillagerStage.Hidden) Move(v, dt);
             if (S.Enemies.Count == 0) return;
             Navigate();
             for (int i = S.Enemies.Count - 1; i >= 0; i--)
@@ -100,7 +108,7 @@ namespace Kotd.Tests
             if (!_walks.TryGetValue(e.Id, out var w)) _walks[e.Id] = w = new Walk();
             var desired = e.Brain.Desired == TargetKind.None ? (S.Heart != null ? TargetKind.Heart : TargetKind.Hero) : e.Brain.Desired;
             bool heart = desired == TargetKind.Heart && S.Heart != null;
-            var goal = heart ? S.Heart.Position : S.Hero.Position;
+            var goal = heart ? S.Heart.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : S.Hero.Position;
             w.Age += dt;
             if (w.Age > (heart ? 2f : 0.4f) || w.For != desired)
             {
@@ -113,7 +121,7 @@ namespace Kotd.Tests
             var senses = new ZombieSenses
             {
                 Self = e.Position, Hero = S.Hero.Position, Yaw = e.Yaw, HeroAlive = S.Hero.Alive, Heart = S.Heart, PathComplete = w.Complete,
-                Barrier = w.Barrier
+                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position)
             };
             var intent = e.Brain.Tick(dt, senses);
             if (intent.Turn) e.Yaw = Angles.MoveTowards(e.Yaw, intent.FaceYaw, 240f * dt);
@@ -133,6 +141,66 @@ namespace Kotd.Tests
             if (!intent.Contact) return;
             var hit = S.ResolveEnemyContact(e);
             if (hit.Landed) Bot?.OnHit(hit);
+        }
+
+        // ---------------------------------------------------------------- жители
+
+        sealed class Trip { public Journey Way; public List<Vec2> Path = new List<Vec2>(); public int Next; public Vec2 Goal = new Vec2(-9999, 0); public GridNav On; public bool Blocked; public float Age; }
+        readonly Dictionary<int, Trip> _trips = new Dictionary<int, Trip>();
+        /// <summary>Наибольшая глубина, где побывал хоть один житель, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
+        public float FolkDeepest, FolkJump;
+
+        /// <summary>То же, что делает в игре VillagerActor: у сердца — по навигации поселения, дальше — по тропе, в дверях — по прямой.</summary>
+        void Move(Villager v, float dt)
+        {
+            if (!_trips.TryGetValue(v.Def.Id, out var t)) _trips[v.Def.Id] = t = new Trip { Way = new Journey(Map, S.Buildings) };
+            var intent = v.Brain.Tick(dt, S, new VillagerSenses { Blocked = t.Blocked });
+            if (intent.Turn) v.Yaw = Angles.MoveTowards(v.Yaw, intent.FaceYaw, 360f * dt);
+            t.Blocked = false;
+            if (!intent.Move) return;
+            var before = v.Position;
+            float step = (intent.Run ? Villager.RunPace : Villager.WalkPace) * dt;
+            if (intent.Straight)
+            {
+                var to = intent.Destination - v.Position;
+                v.Position = to.Length <= step ? intent.Destination : v.Position + to * (step / to.Length);
+                v.Elevation = v.Hideout.Elevation;
+                t.Goal = new Vec2(-9999, 0);
+            }
+            else
+            {
+                if (S.Heart == null) return;
+                if (!t.Way.Choose(v.Position, intent.Destination, S.Heart.Position)) { t.Blocked = t.Way.Trail.Failed; return; }
+                if (t.Way.ByTrail)
+                {
+                    v.Position = t.Way.Trail.Walk(v.Position, step);
+                    t.Goal = new Vec2(-9999, 0);
+                }
+                else
+                {
+                    Navigate();
+                    t.Age += dt;
+                    if (t.On != _folk || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
+                    {
+                        float near = Vec2.Distance(t.Way.Target, intent.Destination) < 0.1f ? Math.Max(0.55f, intent.Near) : 1.5f;
+                        t.On = _folk; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
+                        if (!_folk.Connected(v.Position, t.Goal, near)) { t.Blocked = true; t.Path.Clear(); return; }
+                        t.Path = _folk.Find(v.Position, t.Goal, out _, near);
+                    }
+                    while (step > 0 && t.Next < t.Path.Count)
+                    {
+                        var to = t.Path[t.Next] - v.Position;
+                        float d = to.Length;
+                        if (d <= step) { v.Position = t.Path[t.Next++]; step -= d; continue; }
+                        v.Position += to * (step / d);
+                        step = 0;
+                    }
+                }
+                v.Elevation = Map.Grid.Elevation(v.Position);
+                FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(v.Position));
+            }
+            if (Vec2.Distance(before, v.Position) > 0.001f) v.Yaw = (v.Position - before).Yaw;
+            FolkJump = Math.Max(FolkJump, Vec2.Distance(before, v.Position) - Villager.RunPace * dt);
         }
     }
 

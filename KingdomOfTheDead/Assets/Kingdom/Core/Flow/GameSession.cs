@@ -64,6 +64,8 @@ namespace Kotd.Core
         public readonly HarvestLedger Harvest = new HarvestLedger();
         public readonly LootLedger Loot;
         public readonly ExplorationMap Explored = new ExplorationMap();
+        /// <summary>Жители и планы построек.</summary>
+        public readonly Settlement Folk;
         /// <summary>Открытые двери домов и крышки на карте, по ID.</summary>
         public readonly HashSet<string> Opened = new HashSet<string>();
 
@@ -96,6 +98,7 @@ namespace Kotd.Core
             Cycle = new DayCycle(config);
             Bag = new Inventory(config.BagSlots);
             Loot = new LootLedger(seed);
+            Folk = new Settlement(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -106,6 +109,7 @@ namespace Kotd.Core
             s.Hero.Position = map.Start.Position;
             s.Hero.Elevation = map.Start.Elevation;
             s.Hero.Yaw = (map.StartLook - map.Start.Position).Yaw;
+            s.Folk.Enter(map);
             return s;
         }
 
@@ -121,6 +125,7 @@ namespace Kotd.Core
             SpawnTick(dt);
             TowerTick(dt);
             HutTick(dt);
+            Folk.Tick(dt);
             RespawnTick(dt);
         }
 
@@ -143,6 +148,7 @@ namespace Kotd.Core
                     break;
                 case DayPhase.Day:
                     HarvestFarms();
+                    Folk.Morning();
                     break;
             }
         }
@@ -255,6 +261,13 @@ namespace Kotd.Core
                 }
                 return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
             }
+            if (enemy.Brain.Target == TargetKind.Villager)
+            {
+                var prey = enemy.Brain.Prey;
+                if (prey == null || !prey.Exposed || !CanStrike(enemy.Position, enemy.Yaw, prey.Position, Villager.Radius, attack.Reach + 0.15f, 55f)) return default;
+                float wound = Folk.Wound(prey, attack.Damage);
+                return new HitReport(true, wound, prey.Wounded, true);
+            }
             var building = enemy.Brain.TargetBuilding;
             if (building == null || !building.IsAlive || building.Footprint.Distance(enemy.Position) > attack.Reach + 0.35f) return default;
             float hit = DamageBuilding(building, attack.Damage * enemy.Def.BuildingDamage);
@@ -277,6 +290,9 @@ namespace Kotd.Core
             // Содержимое разбитого хранилища высыпается, а не исчезает.
             if (b.Storage != null)
                 foreach (var s in b.Storage.Snapshot()) if (!s.IsEmpty) Drop(s, b.Position, b.Elevation);
+            // Разрушенное строители отстроят сами на том же месте.
+            if (b != Heart && Folk.CanPlan && Folk.Plans.Count < Settlement.MaxPlans)
+                Folk.AddPlan(new Plan(new Building(_nextBuilding++, b.Def, b.Position, b.Elevation, b.Yaw)));
             if (b == Heart)
             {
                 Heart = null;
@@ -362,13 +378,67 @@ namespace Kotd.Core
         /// <summary>Проверка превью: ничего не тратит и не меняет.</summary>
         public PlacementResult CheckPlacement(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
-            var result = PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
+            var result = CheckSite(def, position, yaw, world);
             if (!result.Ok) return result;
-            var foot = new Obb(position, def.Width, def.Depth, yaw);
-            if (def.Blocks && foot.Distance(Hero.Position) < HeroState.Radius) return new PlacementResult(PlacementError.Creature, result.Elevation);
-            foreach (var e in Enemies) if (e.Alive && foot.Distance(e.Position) < e.Def.Radius) return new PlacementResult(PlacementError.Creature, result.Elevation);
+            if (Occupied(def, position, yaw)) return new PlacementResult(PlacementError.Creature, result.Elevation);
             return Resources().Has(def.Cost) ? result : new PlacementResult(PlacementError.NoResources, result.Elevation);
         }
+
+        /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
+        PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
+        {
+            if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
+            _taken.Clear();
+            _taken.AddRange(Buildings);
+            foreach (var p in Folk.Plans) _taken.Add(p.Site);
+            return PlacementRules.Check(def, position, yaw, world, _taken, _scratch);
+        }
+        readonly List<Building> _taken = new List<Building>();
+
+        /// <summary>Стоит ли кто-нибудь внутри пятна. Сквозной постройке, вроде фермы, это не мешает.</summary>
+        bool Occupied(BuildingDef def, Vec2 position, float yaw)
+        {
+            var foot = new Obb(position, def.Width, def.Depth, yaw);
+            if (def.Blocks && foot.Distance(Hero.Position) < HeroState.Radius) return true;
+            foreach (var e in Enemies) if (e.Alive && foot.Distance(e.Position) < e.Def.Radius) return true;
+            if (def.Blocks) foreach (var v in Folk.People) if (v.Settled && v.Inside == null && foot.Distance(v.Position) < Villager.Radius) return true;
+            return false;
+        }
+
+        // ---------------------------------------------------------------- планы для строителей
+
+        /// <summary>Можно ли наметить постройку здесь: материалы пока не нужны, они понадобятся строителю.</summary>
+        public PlacementResult CheckPlan(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world) => CheckSite(def, position, yaw, world);
+
+        public Plan Mark(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
+        {
+            result = Status == SessionStatus.Defeat || !Folk.CanPlan ? new PlacementResult(PlacementError.Locked, 0f) : CheckPlan(def, position, yaw, world);
+            if (!result.Ok) return null;
+            if (Folk.Plans.Count >= Settlement.MaxPlans) { Say("Планов слишком много: строители не успевают"); return null; }
+            var plan = new Plan(new Building(_nextBuilding++, def, position, result.Elevation, yaw));
+            Folk.AddPlan(plan);
+            return plan;
+        }
+
+        /// <summary>Отменить план. Уже потраченное возвращается целиком: работа не начиналась заново, а материалы целы.</summary>
+        public void Cancel(Plan plan)
+        {
+            if (!Folk.RemovePlan(plan)) return;
+            if (plan.Paid) foreach (var p in plan.Site.Def.Cost.Parts) Gain(p);
+        }
+
+        /// <summary>Строитель закончил. false — внутри пятна кто-то стоит, ставить нельзя.</summary>
+        internal bool FinishPlan(Plan plan)
+        {
+            var site = plan.Site;
+            if (Occupied(site.Def, site.Position, site.Yaw)) return false;
+            Folk.RemovePlan(plan);
+            Add(site);
+            Say(site.Def.Name + ": построено");
+            return true;
+        }
+
+        internal void RestorePlan(Plan plan) => Folk.AddPlan(plan);
 
         /// <summary>Подтверждение игрока: повторная проверка, списание ресурсов и постройка — одним действием.</summary>
         public Building Build(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
@@ -499,8 +569,25 @@ namespace Kotd.Core
             Say($"Сумка полна: {Items.Name(s.Item)} {left} на земле");
         }
 
+        /// <summary>Забирает из кучи не больше count предметов; пустая куча исчезает. Возвращает, сколько взято.</summary>
+        internal int TakeFromPile(Pile pile, ItemId item, int count)
+        {
+            for (int i = 0; i < pile.Items.Count; i++)
+            {
+                var s = pile.Items[i];
+                if (s.Item != item) continue;
+                int took = Math.Min(count, s.Count);
+                if (took <= 0) return 0;
+                if (took == s.Count) pile.Items.RemoveAt(i);
+                else pile.Items[i] = new ItemStack(item, s.Count - took);
+                if (pile.Items.Count == 0) { Piles.Remove(pile); PileRemoved?.Invoke(pile); }
+                return took;
+            }
+            return 0;
+        }
+
         /// <summary>Кладёт вещи на землю: в кучку рядом, если она есть, иначе в новую.</summary>
-        void Drop(ItemStack s, Vec2 position, float elevation)
+        internal void Drop(ItemStack s, Vec2 position, float elevation)
         {
             foreach (var p in Piles)
             {
@@ -606,12 +693,14 @@ namespace Kotd.Core
                 foreach (var b in Buildings) if (b.Def.IsWall) walls++;
                 if (walls == 0) return "Огороди сердце частоколом";
                 if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай топор на верстаке" : "Построй верстак";
+                if (Folk.Workers(Job.None) > 0) return "Дай жителям работу: осмотри сердце";
+                if (Folk.Count < Folk.Beds && Folk.HiddenCount > 0) return $"Найди выживших в домах Старого Брода: {Folk.Count} из {Folk.Beds}";
                 return $"Готовься к ночи {Cycle.Day}";
             }
         }
 
         bool HasBuilding(BuildingType type) { foreach (var b in Buildings) if (b.Def.Type == type) return true; return false; }
-        void Say(string text) => Message?.Invoke(text);
+        internal void Say(string text) => Message?.Invoke(text);
         void SetStatus(SessionStatus status) { if (Status == status) return; Status = status; StatusChanged?.Invoke(status); }
         /// <summary>После победы можно играть дальше: ночи продолжаются.</summary>
         public void ContinueAfterVictory() { if (Status == SessionStatus.Victory) SetStatus(SessionStatus.Playing); }

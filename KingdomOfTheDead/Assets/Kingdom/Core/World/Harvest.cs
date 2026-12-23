@@ -60,13 +60,15 @@ namespace Kotd.Core
         public HarvestState StateOf(EntityId id) => _entries.TryGetValue(id.Key, out var e) ? e.State : HarvestState.Intact;
         public bool HasChanges(EntityId id) => _entries.ContainsKey(id.Key);
 
-        public HarvestResult HitTree(EntityId id, string species, float scale, Tool tool)
+        public HarvestResult HitTree(EntityId id, string species, float scale, Tool tool) => HitTree(id, species, scale, DamageTo(false, tool));
+
+        public HarvestResult HitTree(EntityId id, string species, float scale, float damage)
         {
             var e = Get(id);
             if (e.State == HarvestState.Removed) return default;
             bool stump = e.State == HarvestState.Felled;
             float max = stump ? StumpHealth : TreeHealth(species, scale);
-            e.Damage += DamageTo(false, tool);
+            e.Damage += damage;
             if (e.Damage < max) return new HarvestResult(true, false, e.State, default, 1f - e.Damage / max);
             e.Damage = 0;
             e.State = stump ? HarvestState.Removed : HarvestState.Felled;

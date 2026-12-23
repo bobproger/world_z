@@ -31,6 +31,21 @@ namespace Kotd.Core
             foreach (var kv in s.Loot.Entries) loot.Add(new Map { ["id"] = kv.Key, ["left"] = Stacks(kv.Value) });
             var piles = new List<object>();
             foreach (var p in s.Piles) piles.Add(new Map { ["id"] = p.Id, ["x"] = p.Position.X, ["z"] = p.Position.Z, ["y"] = p.Elevation, ["items"] = Stacks(p.Items) });
+            var folk = new List<object>();
+            foreach (var v in s.Folk.People)
+                if (v.Stage != VillagerStage.Hidden)
+                    folk.Add(new Map
+                    {
+                        ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Position.X, ["z"] = v.Position.Z, ["y"] = v.Elevation, ["yaw"] = v.Yaw,
+                        ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["hut"] = v.Inside?.Id ?? 0
+                    });
+            var plans = new List<object>();
+            foreach (var p in s.Folk.Plans)
+                plans.Add(new Map
+                {
+                    ["id"] = p.Site.Id, ["type"] = (int)p.Site.Def.Type, ["x"] = p.Site.Position.X, ["z"] = p.Site.Position.Z, ["y"] = p.Site.Elevation, ["yaw"] = p.Site.Yaw,
+                    ["paid"] = p.Paid, ["done"] = p.Progress
+                });
             var h = s.Hero;
             return Json.Write(new Map
             {
@@ -43,7 +58,7 @@ namespace Kotd.Core
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
                     ["tool"] = (int)h.Tool, ["respawn"] = h.RespawnTimer, ["bag"] = Slots(s.Bag)
                 },
-                ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles,
+                ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
                 ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode()
             });
         }
@@ -64,6 +79,30 @@ namespace Kotd.Core
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.Def.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
+            }
+            // Жители появились позже первой версии: в старых сохранениях этих списков нет, и все выжившие ещё прячутся.
+            if (root["folk"].Exists) foreach (var n in root["folk"].Items)
+            {
+                var v = s.Folk.Get(n["id"].Int) ?? throw new FormatException("Неизвестный житель " + n["id"].Int);
+                v.Stage = (VillagerStage)Num.Clamp(n["stage"].Int, 1, 2);
+                v.Job = (Job)Num.Clamp(n["job"].Int, 0, 5);
+                v.Position = new Vec2(n["x"].Float, n["z"].Float);
+                v.Elevation = n["y"].Float;
+                v.Yaw = n["yaw"].Float;
+                v.Health = Num.Clamp(n["hp"].Float, 0f, v.MaxHealth);
+                var item = (ItemId)n["item"].Int;
+                if (n["count"].Int > 0 && Items.IsKnown(item)) v.Carried = new ItemStack(item, n["count"].Int);
+                v.Hungry = n["hungry"].Bool;
+                int hut = n["hut"].Int;
+                foreach (var b in s.Buildings) if (hut > 0 && b.Id == hut) v.Inside = b;
+                if (v.Stage == VillagerStage.Travelling) v.Brain.Resume(v.Hideout);
+            }
+            if (root["plans"].Exists) foreach (var n in root["plans"].Items)
+            {
+                var type = (BuildingType)n["type"].Int;
+                if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка в плане " + (int)type);
+                s.RestorePlan(new Plan(new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float))
+                    { Paid = n["paid"].Bool, Progress = Num.Clamp01(n["done"].Float) });
             }
             foreach (var n in root["harvest"].Items)
             {

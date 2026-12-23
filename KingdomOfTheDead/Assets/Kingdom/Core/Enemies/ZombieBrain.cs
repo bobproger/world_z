@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     public enum ZombieState { Approach, Attack, Hit, Dead }
-    public enum TargetKind { None, Hero, Heart, Building }
+    public enum TargetKind { None, Hero, Heart, Building, Villager }
 
     /// <summary>Что зомби знает о мире в этот момент. Путь считает навигация движка (NavMesh), решение принимает мозг.</summary>
     public struct ZombieSenses
@@ -12,6 +12,8 @@ namespace Kotd.Core
         public float Yaw;
         public bool HeroAlive;
         public Building Heart;
+        /// <summary>Ближайший житель на виду или null.</summary>
+        public Villager Prey;
         /// <summary>Есть ли полный путь до желаемой цели прошлого шага.</summary>
         public bool PathComplete;
         /// <summary>Постройка, которая перекрывает неполный путь.</summary>
@@ -41,6 +43,7 @@ namespace Kotd.Core
         public TargetKind Desired { get; private set; }
         public TargetKind Target { get; private set; }
         public Building TargetBuilding { get; private set; }
+        public Villager Prey { get; private set; }
         public int AttackIndex { get; private set; } = -1;
         public float StateTime { get; private set; }
         float _cooldown;
@@ -114,7 +117,11 @@ namespace Kotd.Core
             bool heart = s.Heart != null && s.Heart.IsAlive;
             float reach = Desired == TargetKind.Hero ? Def.Aggro * 1.5f : Def.Aggro;
             bool hero = s.HeroAlive && (!heart || Vec2.SqrDistance(s.Self, s.Hero) < reach * reach);
-            Desired = hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
+            // Житель рядом отвлекает на себя, но далеко за ним от сердца и героя мертвец не уходит.
+            float prey = s.Prey != null && s.Prey.Exposed ? Vec2.Distance(s.Self, s.Prey.Position) : float.MaxValue;
+            bool villager = prey < (Desired == TargetKind.Villager ? 1f : 0.7f) * Def.Aggro && (!hero || prey < Vec2.Distance(s.Self, s.Hero) * 0.8f);
+            Prey = villager ? s.Prey : null;
+            Desired = villager ? TargetKind.Villager : hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
             if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }
             if (!s.PathComplete && s.Barrier != null && s.Barrier.IsAlive)
             {
@@ -130,6 +137,7 @@ namespace Kotd.Core
         Vec2 TargetPoint(in ZombieSenses s, out float gap)
         {
             if (Target == TargetKind.Hero) { gap = Vec2.Distance(s.Self, s.Hero) - HeroState.Radius; return s.Hero; }
+            if (Target == TargetKind.Villager) { gap = Vec2.Distance(s.Self, Prey.Position) - Villager.Radius; return Prey.Position; }
             var p = TargetBuilding.Footprint.Closest(s.Self);
             gap = Vec2.Distance(s.Self, p);
             return gap < 0.05f ? TargetBuilding.Position : p;
@@ -146,7 +154,7 @@ namespace Kotd.Core
             return true;
         }
 
-        public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = null; }
+        public void Kill() { Enter(ZombieState.Dead); Target = Desired = TargetKind.None; TargetBuilding = null; Prey = null; }
         void Enter(ZombieState state) { State = state; StateTime = 0f; }
     }
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -16,10 +16,12 @@ namespace Kotd.Core
         public readonly Pile Pile;
         public readonly Building Building;
         public readonly SettlementBuilding House;
-        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null)
-        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; }
+        public readonly Villager Person;
+        public readonly Plan Plan;
+        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null, Villager person = null, Plan plan = null)
+        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; Person = person; Plan = plan; }
         public bool Exists => Kind != InteractionKind.None;
-        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House;
+        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House && Person == o.Person && Plan == o.Plan;
     }
 
     /// <summary>Выбирает ближайший осмысленный предмет перед героем и выполняет действие над состоянием партии.</summary>
@@ -81,6 +83,16 @@ namespace Kotd.Core
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 
+            foreach (var v in s.Folk.People)
+            {
+                float d = Vec2.Distance(v.Position, hero);
+                if (d > 2.2f) continue;
+                if (v.Stage == VillagerStage.Hidden) Consider(new Interaction(InteractionKind.Survivor, v.Name, "Позвать", v.Position, v.Elevation, person: v), d, 2.2f, 0f);
+                // Встречный житель не должен перехватывать кнопку у сундука и двери.
+                else if (v.Settled && v.Inside == null && !v.Wounded)
+                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Дать работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f);
+            }
+
             foreach (var h in _map.Village)
                 if (HasDoor(h.Model))
                     Consider(new Interaction(InteractionKind.Door, "Дверь", s.Opened.Contains(h.Id) ? "Закрыть" : "Открыть", h.Door, h.Elevation, house: h), Vec2.Distance(h.Door, hero), 1.75f, 0.1f, false);
@@ -104,6 +116,12 @@ namespace Kotd.Core
                     case BuildingType.Heart:
                         Consider(new Interaction(InteractionKind.Heart, b.Def.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f, false); break;
                 }
+            }
+
+            foreach (var p in s.Folk.Plans)
+            {
+                float d = p.Site.Footprint.Distance(hero);
+                if (d < 1.5f) Consider(new Interaction(InteractionKind.Plan, "План: " + p.Site.Def.Name.ToLowerInvariant(), "Отменить", p.Site.Footprint.Closest(hero), p.Site.Elevation, plan: p), d, 1.5f, 0.4f, false);
             }
 
             if (!best.Exists && _map.IsFreshWater(hero + Vec2.FromYaw(s.Hero.Yaw) * 0.8f))
@@ -135,6 +153,8 @@ namespace Kotd.Core
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
                 case InteractionKind.Water: s.DrawWater(); return true;
                 case InteractionKind.Lamp: Toggle(s.Opened, i.Prop.Id); return true;
+                case InteractionKind.Survivor: if (!s.Folk.Call(i.Person, out string problem)) s.Say(problem); return true;
+                case InteractionKind.Plan: s.Cancel(i.Plan); return true;
                 case InteractionKind.Door:
                     if (i.Building != null) s.ToggleDoor(i.Building);
                     else Toggle(s.Opened, i.House.Id);

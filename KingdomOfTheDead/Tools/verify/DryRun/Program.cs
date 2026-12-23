@@ -17,6 +17,7 @@ namespace Kotd.DryRun
     ///   dotnet run --project Tools/verify/DryRun -- -kotdAutopilot      сценарий приёмки
     ///   dotnet run --project Tools/verify/DryRun -- -kotdNights         десять ночей подряд
     ///   dotnet run --project Tools/verify/DryRun -- screens 2400x1080   все экраны касаниями
+    ///   dotnet run --project Tools/verify/DryRun -- hideouts            рассчитать укрытия выживших в домах
     /// </summary>
     static class Program
     {
@@ -29,7 +30,7 @@ namespace Kotd.DryRun
             while (project != null && !Directory.Exists(Path.Combine(project, "Assets", "Kingdom"))) project = Path.GetDirectoryName(project);
             if (project == null) { Console.Error.WriteLine("Не найден проект: запусти из папки KingdomOfTheDead"); return 2; }
             string mode = args.Length > 0 ? args[0].TrimStart('-') : "help", size = args.Length > 1 ? args[1] : "2400x1080";
-            if (mode != "kotdAutopilot" && mode != "kotdNights" && mode != "screens" && mode != "doors") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), -kotdNights (десять ночей), doors (все дома) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
+            if (mode != "kotdAutopilot" && mode != "kotdNights" && mode != "screens" && mode != "doors" && mode != "hideouts") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), -kotdNights (десять ночей), doors (все дома), hideouts (рассчитать укрытия выживших) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
 
             // Рабочая папка своя: исходники видны через ссылку, а сохранения, отчёт и кадры проект не трогают.
             string work = Path.Combine(project, "Tools", "verify", ".build", "dryrun", mode + "_" + size);
@@ -44,7 +45,7 @@ namespace Kotd.DryRun
             var content = Assemble();
             if (content == null) return 1;
             Play(content);
-            bool ok = mode == "screens" ? Screens.Run(size) : mode == "doors" ? Doors.Run(size) : Scenario();
+            bool ok = mode == "screens" ? Screens.Run(size) : mode == "doors" ? Doors.Run(size) : mode == "hideouts" ? Hideouts.Run() : Scenario();
             Summary();
             return ok && Engine.Errors.Count == 0 ? 0 : 1;
         }

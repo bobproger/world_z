@@ -290,7 +290,7 @@ namespace UnityEditor
     public enum ScriptingImplementation { Mono2x, IL2CPP }
     public enum BuildTarget { StandaloneOSX = 2, Android = 13, StandaloneWindows64 = 19, StandaloneLinux64 = 24 }
     public enum BuildTargetGroup { Unknown, Android = 7 }
-    [Flags] public enum AndroidArchitecture : uint { None, ARMv7, ARM64 }
+    [Flags] public enum AndroidArchitecture : uint { None = 0, ARMv7 = 1, ARM64 = 2, X86 = 4, X86_64 = 8 }
     [Flags] public enum BuildOptions { None, CompressWithLz4HC = 512 }
     public enum IconKind { Any = -1, Application }
 
