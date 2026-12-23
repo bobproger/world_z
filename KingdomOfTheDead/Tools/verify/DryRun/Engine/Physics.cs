@@ -359,10 +359,15 @@ namespace UnityEngine
                 if (flat.sqrMagnitude > 0f)
                 {
                     var q = PushOut(p + flat / steps, ref flags);
-                    if (Floor(q, p.y + stepOffset, p.y, out float y, out var n))
+                    for (int slide = 0; slide < 4 && Floor(q, p.y + stepOffset, p.y, out float y, out var n); slide++)
                     {
-                        if (n.y >= limit || y - p.y < 0.03f || Ledge(q, y, n, p.y, limit)) q.y = MathF.Max(q.y, y);
-                        else { flags |= CollisionFlags.Sides; q = p; Blocker += $" склон {n.y:0.00} выше на {y - p.y:0.00}"; }
+                        if (n.y >= limit || y - p.y < 0.03f || Ledge(q, y, n, p.y, limit)) { q.y = MathF.Max(q.y, y); break; }
+                        flags |= CollisionFlags.Sides;
+                        if (Blocker.Length < 160) Blocker += $" склон {n.y:0.00} выше на {y - p.y:0.00}";
+                        // Нижний шар лёг на крутой край: отодвигается ровно настолько, чтобы сойти с него, и скользит вдоль. По крутому склону так не взобраться.
+                        var side = new Vector3(n.x, 0f, n.z);
+                        if (slide == 3) { q = p; break; }
+                        q = PushOut(q + side.normalized * ((radius - 0.02f) * (1f - side.magnitude) + 0.003f), ref flags);
                     }
                     if (Lintel(q, out string over)) { flags |= CollisionFlags.Sides | CollisionFlags.Above; q = p; if (Blocker.Length < 160) Blocker += " притолока " + over; }
                     p = q;

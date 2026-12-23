@@ -64,11 +64,11 @@ namespace Kotd.Core
 
         /// <summary>
         /// Поправка курса, °: конь сам огибает ствол или камень, в который его направили на скорости. Сильнее 34° не уводит, поэтому
-        /// направление всегда выбирает всадник.
+        /// направление всегда выбирает всадник. Шагом он обходит иначе: Around.
         /// </summary>
         public static float Avoid(Vec2 at, float yaw, float speed, IReadOnlyList<Obstacle> near)
         {
-            if (speed < 2f) return 0f;
+            if (speed < Stroll) return 0f;
             var forward = Vec2.FromYaw(yaw);
             var right = Vec2.FromYaw(yaw + 90f);
             float nearest = MathF.Max(3f, speed * 0.85f), turn = 0f;
@@ -81,6 +81,38 @@ namespace Kotd.Core
                 turn = (side >= 0f ? -1f : 1f) * MathF.Atan2(need - MathF.Abs(side), along) * Angles.Rad2Deg;
             }
             return Num.Clamp(turn * 1.5f, -34f, 34f);
+        }
+
+        /// <summary>Медленнее этого конь идёт шагом: препятствие обходит вплотную, а не загодя.</summary>
+        public const float Stroll = 2f;
+
+        /// <summary>
+        /// Курс шагом: если на пути в двух шагах бочка, камень или ствол, конь идёт по касательной к ним с той стороны, куда уже смотрит.
+        /// Путь свободен — курс всадника не меняется.
+        /// </summary>
+        public static float Around(Vec2 at, float yaw, float course, IReadOnlyList<Obstacle> near)
+        {
+            const float look = 1.3f;
+            // Обойдя первое, можно упереться во второе: проверяется ещё раз.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float closest = float.MaxValue, bearing = 0f, half = 0f;
+                foreach (var o in near)
+                {
+                    var d = o.Position - at;
+                    float far = d.Length, need = o.Radius + HalfWidth + 0.1f;
+                    if (far - need >= MathF.Min(look, closest)) continue;
+                    float wide = far <= need ? 90f : MathF.Asin(need / far) * Angles.Rad2Deg;
+                    if (MathF.Abs(Angles.Delta(course, d.Yaw)) >= wide) continue;
+                    closest = far - need;
+                    bearing = d.Yaw;
+                    half = wide;
+                }
+                if (half == 0f) break;
+                float left = bearing - half - 1f, right = bearing + half + 1f;
+                course = MathF.Abs(Angles.Delta(yaw, left)) <= MathF.Abs(Angles.Delta(yaw, right)) ? left : right;
+            }
+            return course;
         }
 
         // ---------------------------------------------------------------- прыжок

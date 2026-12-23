@@ -46,7 +46,7 @@ namespace Kotd.Game
                 PlayerPrefs.DeleteKey(Flag);
                 if (asked) return true;
 #endif
-                return Has("-kotdAutopilot") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork");
+                return Has("-kotdAutopilot") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed");
             }
         }
 
@@ -77,8 +77,8 @@ namespace Kotd.Game
             Application.logMessageReceived += OnLog;
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
-            if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork")) RunFast();
-            _steps.Push(Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Scenario());
+            if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed")) RunFast();
+            _steps.Push(Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -208,10 +208,13 @@ namespace Kotd.Game
             return nav.Find(from, to, out _);
         }
 
-        /// <summary>Идёт к точке по маршруту. Стволы на нём не учтены: их герой обходит, как обходил бы игрок.</summary>
+        /// <summary>Идёт к точке, как игрок: видит впереди дома, стволы, камни и ящики и огибает их. Упёрся — берёт в сторону и смотрит заново.</summary>
         IEnumerator Go(Vec2 target, float near, float limit, bool sprint = false)
         {
-            var path = Route(target);
+            var trail = new Trail(Map, S.Buildings, 0.36f, false);
+            trail.Go(H.Position, target);
+            yield return Until(trail.Poll, 8f);
+            var path = trail.Ready ? null : Route(target);
             int next = 0;
             float stuck = 0f, side = 1f;
             var mark = H.Position;
@@ -220,11 +223,16 @@ namespace Kotd.Game
             {
                 var at = H.Position;
                 if (Vec2.Distance(at, target) <= near) { _arrived = true; break; }
-                while (next < path.Count - 1 && Vec2.Distance(at, path[next]) < 2.4f) next++;
-                var to = (next < path.Count - 1 ? path[next] : target) - at;
+                Vec2 to;
+                if (path == null) { to = trail.Walk(at, 1.5f) - at; if (to.Length < 0.3f) to = target - at; }
+                else
+                {
+                    while (next < path.Count - 1 && Vec2.Distance(at, path[next]) < 2.4f) next++;
+                    to = (next < path.Count - 1 ? path[next] : target) - at;
+                }
                 stuck += Frame;
                 if (Vec2.Distance(at, mark) > 1.2f) { mark = at; stuck = 0f; }
-                if (stuck > 2.4f) { stuck = 0.7f; side = -side; }
+                if (stuck > 2.4f) { stuck = 0.7f; side = -side; trail.Rest(); }
                 Steer(to.Yaw + (stuck > 0.7f ? side * 75f : 0f), 1f, sprint && stuck < 0.7f);
                 yield return null;
             }

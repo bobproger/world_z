@@ -120,6 +120,27 @@ namespace Kotd.Tests
         }
 
         [Test]
+        public void WalksAroundABarrelInsteadOfPushingIt([Values(0.02f, 0.25f, -0.4f)] float off)
+        {
+            var barrel = new[] { new Obstacle(new Vec2(off, 3f), 0.41f, PlacementError.Prop) };
+            var at = new Vec2(0f, 0f);
+            float speed = 0f, yaw = 0f, time = 0f, closest = 99f, sway = 0f;
+            for (; time < 12f && at.Z < 6f; time += Dt)
+            {
+                float was = yaw;
+                SteedMotion.Ride(ref speed, ref yaw, 0.35f, false, SteedMotion.Around(at, yaw, 0f, barrel), Dt);
+                if (Vec2.Distance(at, barrel[0].Position) < 1.5f) sway += MathF.Abs(Angles.Delta(was, yaw));
+                at += Vec2.FromYaw(yaw) * (speed * Dt);
+                closest = MathF.Min(closest, Vec2.Distance(at, barrel[0].Position));
+            }
+            Assert.That(closest, Is.GreaterThan(0.41f + SteedMotion.HalfWidth), "не задел");
+            Assert.That(sway, Is.LessThan(260f), "голова не мотается из стороны в сторону");
+            Assert.That(at.Z, Is.GreaterThanOrEqualTo(6f), $"за {time:0.0} с не обошёл: {at}");
+            Assert.That(time, Is.LessThan(8f));
+            Assert.That(MathF.Abs(at.X), Is.LessThan(2.2f), "обошёл рядом, а не ушёл в сторону");
+        }
+
+        [Test]
         public void JumpClearsFenceButNotPalisade()
         {
             float fence = BuildingDef.Get(BuildingType.Fence).Height, wall = BuildingDef.Get(BuildingType.Palisade).Height, over = 0f, top = 0f;

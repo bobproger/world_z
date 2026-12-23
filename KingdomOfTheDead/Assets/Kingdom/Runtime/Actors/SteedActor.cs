@@ -154,8 +154,8 @@ namespace Kotd.Game
             Saddle(Steed.Ridden);
         }
 
-        /// <summary>Идёт ли он сейчас через эти ворота: створку для него открывают и закрывают следом.</summary>
-        public bool Passing(Building b) => !_saddled && b.Def.Type == BuildingType.Gate && Mathf.Abs(_speed) > 0.15f && b.Footprint.Distance(Steed.Position) < 2f;
+        /// <summary>Идёт ли он сейчас через эти ворота и с какой стороны: створку для него открывают и закрывают следом.</summary>
+        public int Passing(Building b) => !_saddled && b.Def.Type == BuildingType.Gate && Mathf.Abs(_speed) > 0.15f && b.Footprint.Distance(Steed.Position) < 2f ? b.SideOf(Steed.Position) : 0;
 
         void Saddle(bool on)
         {
@@ -225,6 +225,7 @@ namespace Kotd.Game
             if (_leap >= 0f) { if (tilt >= 0.12f) Steed.Yaw = Angles.MoveTowards(Steed.Yaw, course, 26f * dt); }
             else
             {
+                if (_slide == 0f && Steed.Speed < SteedMotion.Stroll && tilt >= 0.12f) course = SteedMotion.Around(here, Steed.Yaw, course, _near);
                 float bend = _slide != 0f ? _slide : SteedMotion.Avoid(here, Steed.Yaw, Steed.Speed, _near);
                 // Обходит только то, что лежит на пути: если всадник сам отворачивает, поправка не нужна.
                 if (bend != 0f && Mathf.Abs(Angles.Delta(Steed.Yaw, course)) < 60f) course = Steed.Yaw + bend;
@@ -272,8 +273,8 @@ namespace Kotd.Game
             if (at.y < ground - 1.5f) { Move(at = new Vector3(at.x, ground + 0.1f, at.z)); _vy = 0f; }
             _air = _controller.isGrounded ? 0f : _air + dt;
             float real = new Vector2(at.x - from.x, at.z - from.z).magnitude / dt;
-            // Упёрся во что-то: набранной скорости больше нет.
-            if (real < Steed.Speed * 0.75f) Steed.Speed = Mathf.MoveTowards(Steed.Speed, real, 26f * dt);
+            // Упёрся во что-то: набранной скорости больше нет. Шаг остаётся: иначе, коснувшись предмета боком, конь не смог бы отойти.
+            if (real < Steed.Speed * 0.75f && Steed.Speed > SteedMotion.Walk) Steed.Speed = Mathf.Max(SteedMotion.Walk, Mathf.MoveTowards(Steed.Speed, real, 26f * dt));
             _speed = Mathf.Lerp(_speed, Mathf.Min(real, SteedMotion.Gallop * 1.1f), 1f - Mathf.Exp(-12f * dt));
             Steed.Yaw = Mathf.Repeat(Steed.Yaw, 360f);
             Transform.rotation = Quaternion.Euler(0f, Steed.Yaw, 0f);

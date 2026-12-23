@@ -279,15 +279,17 @@ namespace Kotd.Game
         }
 
         /// <summary>С какой стороны от идущего видно лучше: угол от направления yaw, при котором между камерой и точкой ничего нет.</summary>
-        float Side(Vec2 at, float height, float yaw, float distance)
+        float Side(Vec2 at, float height, float yaw, float distance) => Side(at, height, yaw, distance, 90f, -90f, 60f, -60f, 120f, -120f, 35f, -35f, 150f, -150f);
+
+        float Side(Vec2 at, float height, float yaw, float distance, params float[] sides)
         {
             var target = at.ToWorld(height);
-            foreach (float side in new[] { 90f, -90f, 60f, -60f, 120f, -120f, 35f, -35f, 150f, -150f })
+            foreach (float side in sides)
             {
                 var eye = target + Vec2.FromYaw(yaw + side).ToWorld(0.1f) * distance;
                 if (!Physics.Linecast(eye, target, Layers.BarrierMask) && !Physics.CheckSphere(eye, 0.3f, Layers.BarrierMask)) return side;
             }
-            return 90f;
+            return sides[0];
         }
 
         /// <summary>Глухой частокол без ворот: выйти наружу и вернуться можно только через верх. Раньше люди здесь вставали навсегда.</summary>
@@ -330,15 +332,16 @@ namespace Kotd.Game
             var to = v.Landing.Value;
             var middle = (v.Position + to) * 0.5f;
             float yaw = (to - v.Position).Yaw, ground = v.Elevation;
-            // Камера снаружи наискось: соседние звенья стены не закрывают обзор.
-            float side = Side(middle, ground + 2.7f, yaw, 4.6f);
-            Stand(to + Vec2.FromYaw(yaw + side) * 5f);
+            // Пока лезет — вид сзади наискось, перевалил — спереди: стена не закрывает человека.
+            float rear = Side(v.Position, ground + 1.8f, yaw, 4.4f, 145f, -145f, 165f, -165f, 125f, -125f), front = Side(to, ground + 1.8f, yaw, 4.4f, 35f, -35f, 15f, -15f, 55f, -55f);
+            Stand(v.Position + Vec2.FromYaw(yaw + rear) * 7f);
             var hand = System.Array.Find(actor.Transform.GetComponentsInChildren<Transform>(), t => t.name == "Right_Hand");
             float high = 0f;
             yield return Film("climb", 24, 4, () =>
             {
-                var at = middle.ToWorld(ground + 1.7f);
-                return (at + Vec2.FromYaw(yaw + side).ToWorld(0.12f) * 4.6f, at);
+                var at = middle.ToWorld(ground + 1.6f);
+                bool over = Vec2.Dot(v.Position - middle, Vec2.FromYaw(yaw)) > 0.05f;
+                return (at + Vec2.FromYaw(yaw + (over ? front : rear)).ToWorld(0.16f) * 4.8f, at);
             }, () => { if (hand != null && v.Landing != null) high = Mathf.Max(high, hand.position.y - ground); });
             Game.World.Camera.Watch = null;
             Note($"  {v.Name}: перелез {(v.Landing == null ? "до конца" : "ещё лезет")}, ладонь поднималась на {high:0.00} м, стоит {v.Position}, цель {to}");
