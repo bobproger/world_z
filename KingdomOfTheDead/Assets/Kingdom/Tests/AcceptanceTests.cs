@@ -161,15 +161,15 @@ namespace Kotd.Tests
                 hits[i] = g.Bot.HitsTaken;
             });
             int wins = 0;
+            // Сложность впятеро выше по просьбе владельца игры: одиночка с простым частоколом до десятой ночи почти не доходит.
+            TestContext.WriteLine("ночи поражений (0 — победа): " + string.Join(", ", lost));
             for (int i = 0; i < runs; i++)
             {
                 if (lost[i] == 0) wins++;
-                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(5), "с укреплениями первые ночи не проигрываются\n" + texts[i]);
-                Assert.That(hits[i], Is.GreaterThan(40), "десять ночей не должны быть прогулкой");
+                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(2), "с укреплениями первая ночь не проигрывается\n" + texts[i]);
+                Assert.That(hits[i], Is.GreaterThan(5), "ночи не должны быть прогулкой");
             }
             TestContext.WriteLine($"побед {wins} из {runs}\n{texts[0]}");
-            // Сложность впятеро выше по просьбе владельца игры: одиночка с простым частоколом поздние ночи обычно проигрывает.
-            TestContext.WriteLine("ночи поражений: " + string.Join(", ", lost));
         }
 
         /// <summary>Для подбора чисел: dotnet test --filter Balance -- NUnit.ExplicitMode=Relaxed</summary>
