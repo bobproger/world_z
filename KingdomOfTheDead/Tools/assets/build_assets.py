@@ -8,7 +8,8 @@
 3. Герой: Hero_Knight.fbx и клипы «на месте» (hero_convert.py, hero_inplace.py; нужен Blender 4.5 / модуль bpy).
 4. Зомби: актуальные FBX V2 и текстуры.
 5. Текстуры ORM/MetalRough -> MetallicSmoothness для URP Lit.
-6. .meta с постоянными GUID (md5 пути) там, где комплект их не содержит.
+6. Недостающие в комплекте постройки, снимки моделей для иконок, атлас интерфейса и значок приложения.
+7. .meta с постоянными GUID (md5 пути) там, где комплект их не содержит.
 """
 import argparse, hashlib, json, os, shutil, struct, subprocess, sys, zipfile
 from PIL import Image
@@ -177,6 +178,12 @@ def main():
         else:
             tex = [f for r, _, fs in os.walk(src) for f in fs if f.lower().endswith('basecolor.png')][0]
             copy(find(src, tex), f'{Z}/{kind}/Zombie_{kind}_BaseColor.png')
+    if not a.skip_blender:
+        # Иконки снимаются с уже собранных моделей, поэтому идут последними.
+        shots = f'{a.work}/icons'
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_icons.py', ASSETS, shots])
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_ui.py', shots, f'{ASSETS}/Kingdom/UI'])
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_appicon.py', ASSETS, f'{ASSETS}/Kingdom/UI/AppIcon.png'])
     write_metas()
 
 
