@@ -58,17 +58,17 @@ namespace Kotd.Game
             }
         }
 
-        /// <summary>Стоит ли кто-нибудь из жителей в этом проходе: створку он откроет и закроет за собой сам.</summary>
-        public bool Passing(Building b)
+        /// <summary>Стоит ли кто-нибудь из жителей в этом проходе и с какой стороны: створку он откроет и закроет за собой сам.</summary>
+        public int Passing(Building b)
         {
             bool gate = b.Def.Type == BuildingType.Gate;
-            if (!gate && b.Def.Type != BuildingType.Hut) return false;
+            if (!gate && b.Def.Type != BuildingType.Hut) return 0;
             foreach (var a in _active.Values)
             {
                 var v = a.Villager;
-                if (gate ? a.Moving && v.Inside == null && b.Footprint.Distance(v.Position) < 1.2f : v.Brain.InDoorway && Vec2.Distance(v.Position, b.Door) < 1.7f) return true;
+                if (gate ? a.Moving && v.Inside == null && b.Footprint.Distance(v.Position) < 1.2f : v.Brain.InDoorway && Vec2.Distance(v.Position, b.Door) < 1.7f) return b.SideOf(v.Position);
             }
-            return false;
+            return 0;
         }
 
         public void Show(Vector3 camera, LodProfile profile, float dt)

@@ -15,6 +15,9 @@ namespace Kotd.Game
         readonly Transform _hinge;
         readonly ModelPart _door;
         float _open;
+        /// <summary>У ворот створка ходит в обе стороны: сколько градусов назад, в сторону от фасада.</summary>
+        readonly float _backward;
+        bool _back;
         int _lod = -2;
         bool _shadows = true;
 
@@ -31,6 +34,7 @@ namespace Kotd.Game
                 _hinge = r.transform;
                 _door = part;
                 _hinge.localRotation = Quaternion.Euler(0f, part.Shut, 0f);
+                if (part.Shut == 0f) _backward = part.Lods[0].bounds.center.x >= 0f ? -Mathf.Abs(part.Open) : Mathf.Abs(part.Open);
             }
             SetLod(0, true);
         }
@@ -61,13 +65,15 @@ namespace Kotd.Game
 
         public void SetMaterial(Material material) { foreach (var p in _pieces) p.Renderer.sharedMaterial = material; }
 
-        /// <summary>Двигает створку к нужному положению. true — створка ещё в пути.</summary>
-        public bool MoveDoor(bool open, float dt)
+        /// <summary>Двигает створку к нужному положению. back — ворота открываются от фасада, а не к нему. true — створка ещё в пути.</summary>
+        public bool MoveDoor(bool open, float dt, bool back = false)
         {
             float target = open ? 1f : 0f;
             if (_door == null || _open == target) return false;
+            if (_open <= 0f) _back = back;
+            float wide = _backward == 0f ? _door.Open : _back ? _backward : -_backward;
             _open = Mathf.MoveTowards(_open, target, dt / 0.55f);
-            _hinge.localRotation = Quaternion.Euler(0f, Mathf.Lerp(_door.Shut, _door.Open, Mathf.SmoothStep(0f, 1f, _open)), 0f);
+            _hinge.localRotation = Quaternion.Euler(0f, Mathf.Lerp(_door.Shut, wide, Mathf.SmoothStep(0f, 1f, _open)), 0f);
             return _open != target;
         }
 

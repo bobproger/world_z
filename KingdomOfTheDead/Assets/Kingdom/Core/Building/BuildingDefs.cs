@@ -79,6 +79,8 @@ namespace Kotd.Core
         public readonly float Elevation, Yaw;
         public float Health;
         public bool DoorOpen;
+        /// <summary>Ворота открыты от того, кто стоял с фасада: створка ушла назад. Иначе она ушла вперёд.</summary>
+        public bool DoorBack;
         public readonly Inventory Storage;
         /// <summary>Не null — это дверь дома из деревни, а не постройка игрока.</summary>
         public string HouseId;
@@ -91,6 +93,8 @@ namespace Kotd.Core
 
         public Obb Footprint => new Obb(Position, Def.Width, Def.Depth, Yaw);
         public Vec2 Door => Position + Vec2.FromYaw(Yaw) * Def.DoorOffset;
+        /// <summary>С какой стороны человек: 1 — с фасада, −1 — сзади.</summary>
+        public int SideOf(Vec2 p) => Vec2.Dot(p - Position, Vec2.FromYaw(Yaw)) >= 0f ? 1 : -1;
         public bool IsAlive => Health > 0f;
         /// <summary>Перекрывает ли проход прямо сейчас: открытые ворота пропускают всех, и зомби тоже.</summary>
         public bool BlocksPath => IsAlive && Def.Blocks && !(Def.Type == BuildingType.Gate && DoorOpen);

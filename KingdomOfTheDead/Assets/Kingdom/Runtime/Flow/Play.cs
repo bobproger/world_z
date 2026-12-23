@@ -57,7 +57,7 @@ namespace Kotd.Game
             Hero = new HeroActor(world.Content, map, session, Steed, world.Wounds, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             People = new People(world.Content, map, session, Nav, root);
-            Settlement.Passing = b => People.Passing(b) || Steed.Passing(b);
+            Settlement.Passing = b => { int side = People.Passing(b); return side != 0 ? side : Steed.Passing(b); };
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);

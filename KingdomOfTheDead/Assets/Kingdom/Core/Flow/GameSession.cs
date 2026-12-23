@@ -548,6 +548,8 @@ namespace Kotd.Core
         {
             if (!b.Def.HasDoor || !b.IsAlive) return;
             b.DoorOpen = !b.DoorOpen;
+            // Створка всегда идёт от того, кто открывает: иначе она упёрлась бы во всадника.
+            if (b.DoorOpen) b.DoorBack = b.SideOf(Hero.Position) > 0;
             BuildingsVersion++;
         }
 

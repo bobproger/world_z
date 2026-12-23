@@ -18,8 +18,8 @@ namespace Kotd.Game
         readonly Dictionary<int, View> _views = new Dictionary<int, View>();
         readonly List<Ruin> _ruins = new List<Ruin>();
         float _wait;
-        /// <summary>Идёт ли через эту дверь житель: он откроет её и закроет за собой.</summary>
-        public System.Func<Building, bool> Passing;
+        /// <summary>Идёт ли через эту дверь житель: он откроет её и закроет за собой. 0 — никто, 1 — с фасада, −1 — сзади.</summary>
+        public System.Func<Building, int> Passing;
 
         public SettlementView(GameContent content, GameMap map, GameSession session, Effects effects, Transform parent)
         {
@@ -93,7 +93,11 @@ namespace Kotd.Game
         {
             foreach (var v in _views.Values)
             {
-                if (v.Model.HasDoor) v.Model.MoveDoor(v.Building.DoorOpen || Passing != null && Passing(v.Building), dt);
+                if (v.Model.HasDoor)
+                {
+                    int pass = Passing != null ? Passing(v.Building) : 0;
+                    v.Model.MoveDoor(v.Building.DoorOpen || pass != 0, dt, v.Building.DoorOpen ? v.Building.DoorBack : pass > 0);
+                }
                 if (v.Grow < 1f || v.Shake > 0f)
                 {
                     v.Grow = Mathf.Min(1f, v.Grow + dt / 0.4f);

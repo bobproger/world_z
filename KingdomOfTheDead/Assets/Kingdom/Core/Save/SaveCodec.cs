@@ -20,7 +20,7 @@ namespace Kotd.Core
                 buildings.Add(new Map
                 {
                     ["id"] = b.Id, ["type"] = (int)b.Def.Type, ["x"] = b.Position.X, ["z"] = b.Position.Z, ["y"] = b.Elevation, ["yaw"] = b.Yaw,
-                    ["hp"] = b.Health, ["door"] = b.DoorOpen, ["items"] = b.Storage != null ? Slots(b.Storage) : null
+                    ["hp"] = b.Health, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["items"] = b.Storage != null ? Slots(b.Storage) : null
                 });
             var enemies = new List<object>();
             foreach (var e in s.Enemies)
@@ -86,7 +86,7 @@ namespace Kotd.Core
             {
                 var type = (BuildingType)n["type"].Int;
                 if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка " + (int)type);
-                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float) { DoorOpen = n["door"].Bool };
+                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float) { DoorOpen = n["door"].Bool, DoorBack = n["back"].Bool };
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.Def.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
