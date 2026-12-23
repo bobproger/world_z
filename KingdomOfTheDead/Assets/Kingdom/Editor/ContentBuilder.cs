@@ -42,6 +42,7 @@ namespace Kotd.EditorTools
             c.Horse = characters.Horse();
             c.Tack = characters.Tack(c.Horse);
             c.Beasts = characters.Beasts();
+            c.Dragon = characters.Dragon();
             _report.Progress("Карта и интерфейс", 0.8f);
             MapFiles(c);
             Interface(c);

@@ -74,7 +74,7 @@ namespace Kotd.Core
 
     public sealed partial class GameSession
     {
-        sealed class PendingArmory { public object By; public Enemy Target; public Beast Game; public ArmoryShot Shot; public float Left, Damage, Slack; }
+        sealed class PendingArmory { public object By; public Enemy Target; public Beast Game; public Dragon Wyrm; public ArmoryShot Shot; public float Left, Damage, Slack; }
         readonly List<PendingArmory> _armoryShots = new List<PendingArmory>();
         internal readonly Dictionary<string, ArmoryState> GuestArmory = new Dictionary<string, ArmoryState>();
         public readonly ArmoryState Armory = new ArmoryState();
@@ -116,11 +116,18 @@ namespace Kotd.Core
             if (result != ArmoryResult.Fired) return result;
             Enemy target = null;
             Beast game = null;
-            if (enemyId >= Beast.AimBase) { game = Wild.Get(enemyId - Beast.AimBase); if (game != null && !(game.Present && game.Alive)) game = null; }
+            Dragon wyrm = null;
+            if (enemyId >= Dragon.AimBase) wyrm = Sky.Get(enemyId - Dragon.AimBase);
+            else if (enemyId >= Beast.AimBase) { game = Wild.Get(enemyId - Beast.AimBase); if (game != null && !(game.Present && game.Alive)) game = null; }
             else foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
             float reach = siege ? 31f : ArmoryRules.Range(weapon), fromHeight = height + 1.2f;
             Vec2 to = origin + Vec2.FromYaw(yaw) * reach;
             float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -55f, 55f) * Angles.Deg2Rad) * reach;
+            if (wyrm != null && AimsAt(origin, height, yaw, pitch, weapon, wyrm, siege) && !ArmoryBlocked(origin, fromHeight, wyrm.Position, wyrm.Elevation))
+            {
+                Loose(origin, fromHeight, wyrm, siege ? 68f : ArmoryRules.Damage(weapon), Shooter(state), weapon, siege);
+                return result;
+            }
             if (target != null && AimsAt(origin, height, yaw, pitch, weapon, target, siege) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
             { to = target.Position; toHeight = target.Elevation + .95f; }
             else if (game != null && AimsAt(origin, height, yaw, pitch, weapon, game, siege) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim))
@@ -179,14 +186,18 @@ namespace Kotd.Core
         public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Beast game, bool siege = false) =>
             game != null && game.Alive && AimsAt(origin, height, yaw, pitch, weapon, game.Position, game.Elevation + game.Def.Aim, game.Def.Radius, siege);
 
-        static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Vec2 at, float middle, float radius, bool siege)
+        /// <summary>По летящему целиться труднее, поэтому прицел прощает больше, а видно его издалека: стрела вверх достаёт дальше, чем по пешему.</summary>
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Dragon d, bool siege = false) =>
+            d != null && d.Alive && d.State != DragonState.Leave && AimsAt(origin, height, yaw, pitch, weapon, d.Position, d.Elevation, Dragon.Radius + 14f, siege, 9f);
+
+        static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Vec2 at, float middle, float radius, bool siege, float ease = 0f)
         {
             if (!ArmoryRules.Ranged(weapon)) return false;
             var offset = at - origin;
             float d = offset.Length;
             float y = MathF.Atan2(middle - (height + 1.2f), MathF.Max(.1f, d)) * Angles.Rad2Deg;
             return d >= .35f && d <= (siege ? 31f : ArmoryRules.Range(weapon)) + radius
-                   && MathF.Abs(Angles.Delta(yaw, offset.Yaw)) <= 13f && MathF.Abs(pitch - y) <= 16f;
+                   && MathF.Abs(Angles.Delta(yaw, offset.Yaw)) <= 13f + ease * 0.5f && MathF.Abs(pitch - y) <= 16f + ease;
         }
 
         bool ArmoryBlocked(Vec2 a, float h1, Vec2 b, float h2)
@@ -214,6 +225,12 @@ namespace Kotd.Core
                 if (p.Left > 0f) continue;
                 _armoryShots.RemoveAt(i);
                 var e = p.Target; var s = p.Shot;
+                if (p.Wyrm != null)
+                {
+                    float up = p.Wyrm.Elevation - s.ToHeight, miss = Vec2.Distance(p.Wyrm.Position, s.To);
+                    if (p.Wyrm.Alive && miss * miss + up * up < (p.Slack + Dragon.Radius) * (p.Slack + Dragon.Radius)) Sky.Strike(p.Wyrm, p.Damage, s.From);
+                    continue;
+                }
                 if (p.Game != null)
                 {
                     var g = p.Game;

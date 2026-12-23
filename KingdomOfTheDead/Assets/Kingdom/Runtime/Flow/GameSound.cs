@@ -91,7 +91,7 @@ namespace Kotd.Game
         readonly Dictionary<string, float> _when = new Dictionary<string, float>();
         readonly Dictionary<string, int> _last = new Dictionary<string, int>();
         /// <summary>Падение дерева, ржание и лесные голоса слышны издалека.</summary>
-        static float Far(string stem) => stem=="Tree_Crack" || stem=="Tree_Land" || stem=="Building_Collapse" || stem=="Horse_Neigh" || stem.StartsWith("Wild_") ? 60f : 25f;
+        static float Far(string stem) => stem=="Tree_Crack" || stem=="Tree_Land" || stem=="Building_Collapse" || stem=="Horse_Neigh" || stem.StartsWith("Dragon_") || stem.StartsWith("Wild_") ? 60f : 25f;
         /// <summary>Большой звук без места на сцене: рог ночи, рассвет, победа.</summary>
         public void Stinger(string stem,float volume=.8f)
         {

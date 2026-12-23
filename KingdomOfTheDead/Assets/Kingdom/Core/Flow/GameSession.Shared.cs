@@ -11,6 +11,7 @@ namespace Kotd.Core
         void Struck(Enemy enemy, float damage, Vec2 from);
         void Hunted(Beast beast, float damage, Vec2 from);
         void Kindle(Building campfire);
+        void Reap(Building farm);
         void Worked(in VhmpRecord record, bool rock, float damage, Vec2 from);
         void Build(BuildingDef def, Vec2 position, float yaw);
         void Mark(BuildingDef def, Vec2 position, float yaw);
@@ -136,6 +137,7 @@ namespace Kotd.Core
             Reveal();
             HutTick(dt);
             Smoulder(dt);
+            Sky.Tick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
         }

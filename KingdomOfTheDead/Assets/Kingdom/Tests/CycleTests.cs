@@ -57,7 +57,7 @@ namespace Kotd.Tests
                 foreach (var z in wave) seen.Add(z);
                 CollectionAssert.AreEqual(wave, WaveTable.Compose(night, 5), "состав повторяем");
             }
-            Assert.AreEqual(6, seen.Count, "за десять ночей выходят все шесть видов");
+            Assert.AreEqual(ZombieDef.All.Length, seen.Count, "за десять ночей выходят все виды");
             CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, 5), WaveTable.Compose(1, 99));
             var last = WaveTable.Compose(10, 5);
             Assert.AreEqual(ZombieType.King, last[last.Count - 1], "король выходит последним");

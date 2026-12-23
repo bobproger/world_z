@@ -19,6 +19,7 @@ namespace Kotd.Game
         public readonly People People;
         /// <summary>Дикие звери рядом с героем.</summary>
         public readonly Herd Herd;
+        public readonly Flock Flock;
         public readonly PlanView Plans;
         /// <summary>Герои других игроков.</summary>
         public readonly List<FriendActor> Friends = new List<FriendActor>();
@@ -41,6 +42,7 @@ namespace Kotd.Game
         public event Action<float, bool> HeroStruck;
         /// <summary>Враг ранен: над ним показывают полоску здоровья.</summary>
         public event Action<ZombieActor> EnemyHurt;
+        public event Action<DragonActor> DragonHurt;
         /// <summary>Герой ударил по дереву или камню: где, камень ли, сколько осталось.</summary>
         public event Action<Vector3, bool, HarvestResult> WorkShown;
 
@@ -83,6 +85,7 @@ namespace Kotd.Game
             Interactor = new Interactor(map);
             new PileViews(world.Content, world.Field, map, session, root);
             Herd = new Herd(world.Content, map, session, root);
+            Flock = new Flock(world.Content, map, session, world.Effects, root);
             Wire();
             world.Camera.Snap(session.Hero.Yaw);
         }
@@ -100,6 +103,17 @@ namespace Kotd.Game
             fx.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
             Crowd.Cry = (actor, name) =>
             {
+                if (name == "Slam")
+                {
+                    // Огр бьёт так, что земля вздрагивает: это видно, слышно и чувствуется рядом.
+                    var ground = actor.Transform.position + actor.Transform.forward * 1.3f;
+                    _sound.Effect(name, ground, 1f);
+                    fx.Mist(ground, 1.6f, 7);
+                    fx.Chips(ground + Vector3.up * 0.15f, Vector3.up * 1.4f, Effects.Dust);
+                    float near = Vec2.Distance(ground.ToMap(), Session.Hero.Position);
+                    if (near < 14f) World.Camera.Shake(Mathf.Lerp(0.6f, 0.1f, near / 14f));
+                    return;
+                }
                 bool falls = name == "Body_Fall";
                 _sound.Effect(name, falls ? actor.Transform.position : actor.Head, falls ? .6f : .85f, GameSound.Throat(actor.Def));
                 if (!falls) return;
@@ -143,6 +157,30 @@ namespace Kotd.Game
             };
             Session.BlowTaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
             Session.Gored += (beast, r) => Taken(beast.Position, r);
+            Flock.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
+            Session.Sky.Came += d => _sound.Effect("Dragon_Roar", Skyward(d), 1f, .9f);
+            Session.Sky.Swooped += d => { Flock.Find(d)?.Roar(); _sound.Effect("Dragon_Roar", Skyward(d), 1f); };
+            Session.Sky.Wounded += (d, r, from) =>
+            {
+                var actor = Flock.Find(d);
+                if (actor == null) return;
+                actor.Flash();
+                fx.Bleed(actor.Body, (d.Position - from).Normalized.ToWorld(-0.2f), Effects.Blood, r.Killed ? 1f : 0.6f);
+                _sound.Effect("Flesh_Hit", actor.Body, 1f);
+                if (r.Killed || r.Staggered) { actor.Flinch(); _sound.Effect("Dragon_Hurt", actor.Body, 1f); }
+                DragonHurt?.Invoke(actor);
+            };
+            Session.Sky.Crashed += d =>
+            {
+                var at = d.Position.ToWorld(d.Elevation - 0.8f);
+                _sound.Effect("Tree_Land", at, 1f, .8f);
+                _sound.Effect("Slam", at, 1f, .8f);
+                fx.Mist(at, 3.2f, 16);
+                fx.Pool(at + Vector3.up * 0.6f, Effects.Blood, 0.95f);
+                float near = Vec2.Distance(d.Position, Session.Hero.Position);
+                if (near < 40f) World.Camera.Shake(Mathf.Lerp(0.8f, 0.15f, near / 40f));
+            };
+            Session.Sky.Singed += (d, r) => Taken(d.Position, r);
             Session.Ignited += enemy => { var actor = Crowd.Find(enemy); if (actor != null) { _sound.Effect("Fire_Light", actor.Chest, .8f); _sound.Effect("Zombie_Grunt", actor.Chest, .8f); } };
             Crowd.Blazing = (actor, dt) =>
             {
@@ -191,6 +229,7 @@ namespace Kotd.Game
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
             }
             Crowd.HeroStruck += Struck;
+            Session.Shaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
             Session.StationAccessBlocked = (a, h, b, j) => Physics.Linecast(a.ToWorld(h + .9f), b.ToWorld(j + .9f), Layers.BarrierMask, QueryTriggerInteraction.Ignore);
             Session.ArmoryObstructed = (a, h, b, j) => Physics.Linecast(a.ToWorld(h), b.ToWorld(j), Layers.SolidMask, QueryTriggerInteraction.Ignore);
             Session.ArmoryLaunched += shot => fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
@@ -271,6 +310,8 @@ namespace Kotd.Game
             foreach (var a in Friends) a.Tick(dt);
         }
 
+        static Vector3 Skyward(Dragon d) => d.Position.ToWorld(d.Elevation);
+
         /// <summary>Клинок героя или грудь коня дошли до мертвеца.</summary>
         void OnHit(Enemy enemy, HitReport r)
         {
@@ -333,6 +374,7 @@ namespace Kotd.Game
             if (Build.Active) c.AttackCancelled = true;
             Hero.Tick(dt, c, World.Camera.Yaw, -World.Camera.Pitch);
             Crowd.Tick(dt);
+            Flock.Tick(dt);
             People.Tick(dt);
             World.Near.Tick(Session.Hero.Position, Session);
             if (!Session.Hero.Alive && Build.Active) Build.Close();
@@ -351,7 +393,7 @@ namespace Kotd.Game
             {
                 _prepare = 0.8f;
                 // Тела ближайшей волны собираются по одному в сумерках, чтобы ночь началась без рывка.
-                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) Crowd.Prepare(Session.Cycle.Day);
+                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { Crowd.Prepare(Session.Cycle.Day); Flock.Prepare(Skies.Count(Session.Cycle.Day, Session.Heart?.Level ?? 0)); }
             }
             if (c.Interact) Interact();
             if (c.Repair) Repair();
@@ -369,12 +411,14 @@ namespace Kotd.Game
             var camera = World.Camera;
             var look = c.Look;
             if (Session.HeroStation?.Def.Type == BuildingType.Ballista) look.x = Angles.Delta(camera.Yaw, SiegeRules.Aim(Session.HeroStation, camera.Yaw + look.x));
+            camera.Aiming = Hero.Aiming;
             camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Aiming && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);
             People.Show(eye, World.Profile, dt);
             Herd.Tick(dt, eye);
+            Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
             World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
@@ -596,6 +640,7 @@ namespace Kotd.Game
             Crowd.Dispose();
             People.Dispose();
             Herd.Dispose();
+            Flock.Dispose();
             Nav.Dispose();
         }
 

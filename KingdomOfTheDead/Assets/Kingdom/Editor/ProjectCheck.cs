@@ -43,6 +43,7 @@ namespace Kotd.EditorTools
             Villagers(content.Villager, report);
             Steed(content, report);
             Beasts(content, report);
+            Wyrm(content, report);
             Shaders(content, report);
         }
 
@@ -74,6 +75,17 @@ namespace Kotd.EditorTools
                 Clip(e, "Graze", Wildlife.GrazeTime(d.Kind), report);
                 if (d.Fights) Clip(e, "Attack", d.AttackTime, report);
             }
+        }
+
+        /// <summary>У дракона огонь идёт по времени правил, поэтому клип обязан быть той же длины, а пасть — на месте.</summary>
+        static void Wyrm(GameContent c, Report report)
+        {
+            if (c.Dragon?.Model == null) { report.Fail("Нет дракона"); return; }
+            foreach (string clip in new[] { "Fly", "Glide", "Roar", "Hurt", "Fall" }) if (System.Array.Find(c.Dragon.Clips, x => x != null && x.name == clip) == null) report.Fail("У дракона нет клипа " + clip);
+            Clip(c.Dragon, "Breath", Dragon.BreathLength, report);
+            bool jaw = false;
+            foreach (var t in c.Dragon.Model.GetComponentsInChildren<Transform>(true)) jaw |= t.name == "Jaw";
+            if (!jaw) report.Fail("У дракона нет кости Jaw");
         }
 
         static void Steed(GameContent c, Report report)
@@ -127,6 +139,7 @@ namespace Kotd.EditorTools
             Need(c.Horse?.Model, "конь");
             Need(c.Tack?.Model, "сбруя");
             foreach (var b in c.Beasts) Need(b.Model, b.Name);
+            Need(c.Dragon?.Model, "дракон");
             if (c.MeatModel?.Parts == null || c.MeatModel.Parts.Length == 0) report.Fail("Нет модели мяса"); else Need(c.MeatModel.Parts[0].Lods[0], "мясо");
             foreach (var z in c.Zombies) Need(z.Model, z.Name);
             if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет трёх ассетов URP");
@@ -261,7 +274,7 @@ namespace Kotd.EditorTools
             void Take(Material m) { if (m != null && m.shader != null) shaders[m.shader] = m.name; }
             foreach (var g in c.Ground) Take(g.Material);
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
-            foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack }) foreach (var m in list.MeshMaterials) Take(m);
+            foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack, c.Dragon }) foreach (var m in list.MeshMaterials) Take(m);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
             foreach (var b in c.Beasts) foreach (var m in b.MeshMaterials) Take(m);
             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Take(m);

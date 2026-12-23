@@ -61,6 +61,7 @@ namespace Kotd.Core
 
         readonly Dictionary<int, Track> _beasts = new Dictionary<int, Track>();
         readonly Dictionary<int, Snap> _beastWire = new Dictionary<int, Snap>();
+        readonly Dictionary<int, Track> _dragons = new Dictionary<int, Track>();
 
         // ---------------------------------------------------------------- кадр
 
@@ -79,6 +80,7 @@ namespace Kotd.Core
             foreach (var f in Session.Friends) if (f.Track.Any) f.Shown = f.Track.At(t);
             Bodies(t, dt);
             foreach (var kv in _beasts) if (kv.Value.Any && Session.Wild.Get(kv.Key) is Beast beast) Session.Wild.Mirror(beast, kv.Value.At(t), dt);
+            foreach (var kv in _dragons) if (kv.Value.Any) Session.Sky.Mirror(kv.Key, kv.Value.At(t));
             foreach (var v in Session.Folk.People)
             {
                 if (!_folk.TryGetValue(v.Def.Id, out var track) || !track.Any) continue;
@@ -409,6 +411,20 @@ namespace Kotd.Core
             Companion who = null;
             if (rider > 0 && rider - 1 != _link.Number) foreach (var x in Session.Friends) if (x.Number == rider - 1) who = x;
             Session.Steed.Rider = Session.Steed.Ridden ? null : who;
+
+            _heard.Clear();
+            for (int n = r.Count(8); n > 0; n--)
+            {
+                int id = (int)r.UInt();
+                _heard.Add(id);
+                if (!_dragons.TryGetValue(id, out var track)) _dragons[id] = track = new Track();
+                track.Push(Snap.Read(r, t));
+            }
+            if (_dragons.Count == 0) return;
+            _gone.Clear();
+            foreach (var kv in _dragons) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
+            foreach (int id in _gone) _dragons.Remove(id);
+            if (_gone.Count > 0) Session.Sky.Lose(d => _gone.Contains(d.Id));
         }
 
         Building Site(int id) { foreach (var b in Session.Buildings) if (b.Id == id) return b; return null; }
@@ -487,6 +503,7 @@ namespace Kotd.Core
         }
         public void Struck(Enemy e, float damage, Vec2 from) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); }
         public void Hunted(Beast b, float damage, Vec2 from) { Do(Deed.Hunted); _deeds.UInt((uint)b.Id); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Reap(Building farm) { Do(Deed.Reap); _deeds.UInt((uint)farm.Id); }
         public void Kindle(Building campfire) { Stock(); Do(Deed.Kindle); _deeds.UInt((uint)campfire.Id); }
         public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); }
         public void Build(BuildingDef def, Vec2 p, float yaw) { Stock(); Do(Deed.Build); Site(def, p, yaw); }

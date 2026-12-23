@@ -66,7 +66,7 @@ namespace Kotd.Core
                 Cost = Cost.Of(ItemId.Wood, 10), MaxDrop = 0.5f },
             new BuildingDef { Type = BuildingType.Hut, Name = "Хижина", Hint = "Отдых: лечит у порога", Width = 6.6f, Depth = 6.2f, Height = 5.6f, MaxHealth = 600,
                 Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 1.4f, HasDoor = true, DoorOffset = 2.37f, Upgrades = new[] { new BuildingTier("Дом семьи", "+1 место жителя", 950f, Cost.Of(ItemId.Wood, 20, ItemId.Stone, 12, ItemId.Cloth, 4)), new BuildingTier("Каменный дом", "+2 места всего", 1550f, Cost.Of(ItemId.Wood, 20, ItemId.Stone, 26, ItemId.Iron, 3)) } },
-            new BuildingDef { Type = BuildingType.Farm, Name = "Ферма", Hint = "Еда каждое утро", Width = 4.8f, Depth = 3.8f, Height = 0.9f, MaxHealth = 150,
+            new BuildingDef { Type = BuildingType.Farm, Name = "Ферма", Hint = "Урожай зреет за день", Width = 4.8f, Depth = 3.8f, Height = 0.9f, MaxHealth = 150,
                 Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.6f, Blocks = false, Upgrades = new[] { new BuildingTier("Большой огород", "Урожай x2", 300f, Cost.Of(ItemId.Wood, 18, ItemId.Water, 4, ItemId.Cloth, 1)), new BuildingTier("Укреплённый огород", "Урожай x3", 520f, Cost.Of(ItemId.Wood, 24, ItemId.Stone, 14, ItemId.Iron, 3)), new BuildingTier("Королевская ферма","Урожай x4",780f,Cost.Of(ItemId.Wood,35,ItemId.Stone,20,ItemId.Water,6)) } },
             new BuildingDef { Type = BuildingType.Storage, Name = "Амбар", Hint = "40 ячеек, участвует в стройке", Width = 6.4f, Depth = 8.6f, Height = 6.0f, MaxHealth = 700,
                 Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 1.4f, StorageSlots = 40, Upgrades = new[] { new BuildingTier("Большой амбар", "60 ячеек", 1100f, Cost.Of(ItemId.Wood, 30, ItemId.Stone, 24, ItemId.Iron, 4), 60), new BuildingTier("Королевские закрома", "80 ячеек", 1800f, Cost.Of(ItemId.Wood, 30, ItemId.Stone, 44, ItemId.Iron, 9), 80), new BuildingTier("Большие закрома","100 ячеек",2400f,Cost.Of(ItemId.Wood,30,ItemId.Stone,50,ItemId.Iron,14),100) } },
@@ -138,6 +138,8 @@ namespace Kotd.Core
         /// <summary>Костёр: сколько ещё горит нынешнее полено, с. 0 — не горит.</summary>
         public float Burn;
         public int WorkCycles, WardDay;
+        /// <summary>Огород: столько ещё считается, что над ним работает фермер, с.</summary>
+        internal float Tended;
         public BuildingTier NextTier => Def.Next(Level);
         public string Name => Level == 1 ? Def.Name : Def.Upgrades[Level - 2].Name;
         public float MaxHealth => Level == 1 ? Def.MaxHealth : Def.Upgrades[Level - 2].Health;

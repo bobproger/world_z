@@ -9,13 +9,13 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 11; // Animals, campfire, fish trap. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261225-wild"; // Increment whenever shared model/map assets change.
+        public const int Version = 12; // Troll, ogre, dragons, garden growth. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261226-giants"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -226,6 +226,8 @@ namespace Kotd.Core
             var horse = steed.Shown;
             horse.Position = steed.Position; horse.Elevation = steed.Elevation; horse.Yaw = steed.Yaw;
             horse.Write(_w);
+            _w.UInt((uint)_s.Sky.Dragons.Count);
+            foreach (var d in _s.Sky.Dragons) { _w.UInt((uint)d.Id); Skies.Pose(d).Write(_w); }
             _link.Send(_w.ToArray());
         }
 
@@ -538,6 +540,7 @@ namespace Kotd.Core
                     if (g.Station == null) _s.Wild.Strike(b, damage, from);
                     break;
                 }
+                case Deed.Reap: _s.Reap(FindBuilding((int)r.UInt())); break;
                 case Deed.Kindle: _s.Kindle(FindBuilding((int)r.UInt())); break;
                 case Deed.Worked:
                 {

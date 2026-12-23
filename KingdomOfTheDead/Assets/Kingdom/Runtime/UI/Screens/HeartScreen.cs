@@ -40,7 +40,7 @@ namespace Kotd.Game
             _healthText.text = $"{Mathf.CeilToInt(h.Health)} из {h.MaxHealth:0}";
             int walls = 0, towers = 0;
             foreach (var b in s.Buildings) { if (b.Def.IsWall) walls++; if (b.Def.Type == BuildingType.Tower) towers++; }
-            string ahead = s.Cycle.Phase == DayPhase.Day ? $"Этой ночью придут: {WaveTable.Compose(s.Cycle.Day, s.Seed).Count}" : $"Врагов осталось: {s.Wave.Remaining}";
+            string ahead = s.Cycle.Phase == DayPhase.Day ? $"Этой ночью придут: {WaveTable.Compose(s.Cycle.Day, s.Seed).Count}" + (Skies.Count(s.Cycle.Day, h.Level) is int fly && fly > 0 ? $", драконов: {fly}" : "") : $"Врагов осталось: {s.Wave.Remaining}";
             _night.text = $"{ahead}\nСтен и ворот: {walls}, башен: {towers}\nПока оно бьётся, павший герой возвращается.\nЕсли его разрушат — поражение.";
             bool damaged = h.Health < h.MaxHealth - 0.5f;
             _repair.interactable = damaged;

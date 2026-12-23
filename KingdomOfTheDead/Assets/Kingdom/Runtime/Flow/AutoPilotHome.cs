@@ -31,6 +31,7 @@ namespace Kotd.Game
             if (Has("-kotdTower")) { yield return Towers(camp); yield break; }
             if (Has("-kotdHunt")) { yield return HuntStory(camp); yield break; }
             if (Has("-kotdRaid")) { yield return RaidStory(camp); yield break; }
+            if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }
             if (Has("-kotdArmy")) { yield return ArmyStory(camp); yield break; }
             if (Has("-kotdYard"))
             {
@@ -158,6 +159,27 @@ namespace Kotd.Game
             Check("Фермер работает на проходе между грядками", inside > 6f, $"{inside:0} с в огороде, дело: {v.Status}");
             Check("Сквозь плетень никто не ходит", fence < 0.15f, $"{fence:0.00} с");
             Check("Без дела по грядкам не гуляют", trampled < 1f, $"{trampled:0.0} с");
+            // Грядки по стадиям: от посадки до урожая, и сбор рукой.
+            S.Folk.Assign(v, Job.None);
+            Stand(farm.Position + farm.Footprint.Forward * 3.6f + farm.Footprint.Right * 1.2f);
+            foreach (var (grown, name) in new[] { (0.02f, "planted"), (0.3f, "sprouts"), (0.65f, "growing"), (1f, "ripe") })
+            {
+                for (float t = 0f; t < 3.4f; t += Frame) { farm.WorkProgress = grown; yield return null; }
+                H.Yaw = (farm.Position - H.Position).Yaw;
+                Game.World.Camera.Snap(H.Yaw);
+                Game.World.Camera.Pitch = 26f;
+                yield return Wait(0.3f);
+                yield return Shot("garden_" + name);
+            }
+            int fed = S.Bag.Count(ItemId.Food);
+            Stand(farm.Position + farm.Footprint.Forward * 2.8f);
+            H.Yaw = (farm.Position - H.Position).Yaw;
+            yield return Wait(0.4f);
+            var pick = Game.Play.Current;
+            Check("Созревший урожай предлагают собрать", pick.Building == farm && pick.Verb == "Собрать урожай", $"{pick.Kind} {pick.Verb}");
+            Game.Play.Interact();
+            yield return Wait(1.6f);
+            Check("Урожай собран рукой", S.Bag.Count(ItemId.Food) >= fed + S.Config.FarmFood && farm.WorkProgress < 0.1f, $"еды {fed} → {S.Bag.Count(ItemId.Food)}, грядки: {farm.WorkProgress:0.00}");
             // Герой входит в калитку, а плетень его держит.
             var gate = farm.Position + farm.Footprint.Forward * 3.4f;
             Stand(gate);

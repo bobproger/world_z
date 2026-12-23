@@ -56,6 +56,43 @@ namespace Kotd.Core
             e.Grudge = g;
         }
 
+        /// <summary>Столько тролль терпит без новых ран, прежде чем они начнут затягиваться, с.</summary>
+        public const float MendAfter = 4f;
+
+        void Mend(Enemy e, float dt)
+        {
+            if (e.Def.Mending <= 0f || Owner != null) return;
+            e.Unhurt += dt;
+            if (e.Burning > 0f || e.Unhurt < MendAfter) return;
+            e.Health = MathF.Min(e.Def.Health, e.Health + e.Def.Mending * dt);
+        }
+
+        /// <summary>
+        /// Удар огра по земле: кроме того, в кого он метил, достаётся всем рядом с местом удара. Щит от этого не спасает,
+        /// но и урон вдвое меньше прямого.
+        /// </summary>
+        void Quake(Enemy e, ZombieAttack attack)
+        {
+            var at = e.Position + Vec2.FromYaw(e.Yaw) * (attack.Reach * 0.8f);
+            float reach = e.Def.Quake, damage = attack.Damage * 0.5f;
+            foreach (var v in Folk.People)
+                if (v != e.Brain.Prey && v.Exposed && Vec2.Distance(v.Position, at) < reach) Folk.Wound(v, damage);
+            if (e.Brain.Target != TargetKind.Hero && Hero.Alive && HeroStation == null && Vec2.Distance(HeroSpot(at), at) < reach)
+            {
+                var r = Endure(e.Position, damage, false);
+                if (r.Landed) Shaken?.Invoke(e, r);
+            }
+            for (int i = Buildings.Count - 1; i >= 0; i--)
+            {
+                if (i >= Buildings.Count) continue;
+                var b = Buildings[i];
+                if (b != e.Brain.TargetBuilding && b.IsAlive && b.Def.Blocks && b.Footprint.Distance(at) < reach * 0.5f) DamageBuilding(b, damage * e.Def.BuildingDamage);
+            }
+        }
+
+        /// <summary>Героя задело ударом огра о землю.</summary>
+        public event Action<Enemy, HitReport> Shaken;
+
         /// <summary>Забывает обиды и ведёт огонь: прошёл вплотную к горящему костру — вспыхнул.</summary>
         void Smoulder(float dt)
         {
@@ -67,16 +104,11 @@ namespace Kotd.Core
                 var e = Enemies[i];
                 if (!e.Alive) continue;
                 if (e.Grudge.Left > 0f && (e.Grudge.Left -= dt) <= 0f) e.Grudge = default;
+                Mend(e, dt);
                 foreach (var f in _fires)
                 {
                     if (f.Footprint.Distance(e.Position) > e.Def.Radius + 0.3f) continue;
-                    if (e.Burning <= 0f)
-                    {
-                        e.Scorched = 0f;
-                        if (Owner == null) e.Brain.OnHurt(20f);
-                        Ignited?.Invoke(e);
-                    }
-                    e.Burning = BurnTime;
+                    Ignite(e);
                     break;
                 }
                 if (e.Burning <= 0f) continue;

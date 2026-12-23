@@ -66,6 +66,7 @@ namespace Kotd.Game
             Title.text = b.Name;
             _icon.sprite = Ui.Sprite(Icons.Of(b.Def.Type));
             _level.text = b.Def.MaxLevel > 1 ? $"Уровень {b.Level} из {b.Def.MaxLevel}" : b.Def.Hint;
+            if (Garden.Is(b)) _level.text += ", " + Garden.State(b);
             _health.Set(b.Health / b.MaxHealth);
             _healthText.text = $"Прочность {Mathf.CeilToInt(b.Health)} из {b.MaxHealth:0}";
 
@@ -90,7 +91,7 @@ namespace Kotd.Game
             var refund = GameSession.Refund(b);
             _demolishText.text = heart ? "Сердце не сносят" : _sure ? "Точно снести?" : refund.Parts.Length == 0 ? "Снести" : "Снести, вернётся " + refund;
             _demolishText.color = _sure ? UiKit.Red : UiKit.Ink;
-            string use = Hearth.Is(b) ? Hearth.Verb(s.HearthNext(b)) : b.Def.Type == BuildingType.FishTrap ? (b.Storage.Count(ItemId.Food) > 0 ? "Забрать рыбу" : null) : b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : b.Def.Type == BuildingType.Camp ? "Обучение и приказы" : null;
+            string use = Hearth.Is(b) ? Hearth.Verb(s.HearthNext(b)) : b.Def.Type == BuildingType.FishTrap ? (b.Storage.Count(ItemId.Food) > 0 ? "Забрать рыбу" : null) : Garden.Is(b) ? (Garden.Ripe(b) ? "Собрать урожай" : null) : b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : b.Def.Type == BuildingType.Camp ? "Обучение и приказы" : null;
             UiKit.Show(_use, use != null);
             // Открыть сундук издалека нельзя: до вещей надо дойти.
             _use.interactable = use != null && (b.Def.Type == BuildingType.Camp || b.Footprint.Distance(s.Hero.Position) < 3f);

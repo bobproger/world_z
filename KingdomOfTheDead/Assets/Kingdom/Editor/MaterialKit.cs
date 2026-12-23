@@ -16,7 +16,7 @@ namespace Kotd.EditorTools
         public readonly Material Forest, Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
         public readonly Material SettlementPalette, WeatheredStory, DevelopmentAtlas;
-        public readonly Material Hero, Equipment, Villagers, Horse, Animals;
+        public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock;
 
@@ -59,6 +59,14 @@ namespace Kotd.EditorTools
             Equipment = Metal("Equipment", hero + "Equipment_BaseColor.jpg", hero + "Equipment_MetallicSmoothness.png", null, null);
 
             Villagers = Painted("Villagers", Paths.Villagers + "Textures/Villagers_Palette.png");
+            // Ночью он летит на тёмном небе: слабое собственное свечение той же картинкой, чтобы стрелку было видно, куда целиться.
+            var dragon = Create("Simple Lit", "Dragon", Paths.Dragon + "Textures/Dragon_BaseColor.png");
+            Matte(dragon);
+            Set(dragon, "_Cull", (float)CullMode.Off);
+            dragon.doubleSidedGI = true;
+            dragon.SetTexture("_EmissionMap", dragon.GetTexture("_BaseMap"));
+            Emission(dragon, new Color(1.25f, 1.2f, 1.45f));
+            Dragon = Store(dragon);
             Animals = Painted("Animals", Paths.Animals + "Textures/Animals_Palette.png");
             const string horse = Paths.Horse + "Textures/Horse_";
             Horse = Metal("Horse", horse + "BaseColor.jpg", horse + "MetallicSmoothness.png", horse + "Normal.png", null);

@@ -145,6 +145,7 @@ namespace Kotd.Game
             "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022): ходьба и бег мертвецов. Лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Источник: https://www.ianxmason.com/100style/. Циклы обрезаны, перенесены на модели игры и обработаны.\n" +
             "Quaternius, Universal Animation Library 1 и 2: все движения героя, удары и гибель мертвецов, шаг короля. CC0 1.0, https://quaternius.com/\n" +
             "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n" +
+            "AFK.ai, Dragon: полёт дракона. CC0 1.0. Огонь, рёв и падение доделаны для этой игры.\n" +
             "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n\n" +
             "<b>Голос</b>\nРазговор — Concentus, Copyright © Logan Stromberg, Xiph.Org, Skype Limited и другие авторы Opus, лицензия BSD, https://github.com/lostromb/concentus\n\n" +
             "<b>Звуки</b>\nНастоящие записи участников Freesound из набора FSD50K, все CC0 1.0. https://freesound.org, https://zenodo.org/records/4060432. Нарезаны, сведены и выровнены по громкости для игры.\n\n" +

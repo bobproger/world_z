@@ -1,0 +1,386 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    /// <summary>Числа идут по сети: не менять.</summary>
+    public enum DragonState { Circle = 1, Dive = 2, Breathe = 3, Climb = 4, Leave = 5, Fall = 6, Down = 7 }
+
+    /// <summary>Дракон. На землю он не садится никогда: только падает, если его сбили.</summary>
+    public sealed class Dragon
+    {
+        /// <summary>Номера для прицела идут после мертвецов и зверей.</summary>
+        public const int AimBase = 1 << 21;
+        public const float MaxHealth = 540f, Radius = 1.7f;
+        /// <summary>Клип огня: пасть раскрыта и пламя идёт между этими мгновениями, с.</summary>
+        public const float BreathLength = 3f, FireFrom = 0.8f, FireTo = 2.2f;
+        /// <summary>Пламя бьёт вниз и вперёд: так далеко от груди оно достаёт до земли, м.</summary>
+        public const float Throw = 9f, FireRadius = 2.4f;
+
+        public readonly int Id;
+        public Vec2 Position;
+        /// <summary>Высота груди.</summary>
+        public float Elevation, Yaw, Speed, Rise, Health = MaxHealth, StateTime;
+        public DragonState State { get; internal set; } = DragonState.Circle;
+        /// <summary>Куда метит.</summary>
+        public Vec2 Mark;
+        internal object Prey;
+        internal float Wait, Sore, Tick;
+        internal bool Lined;
+
+        public Dragon(int id) { Id = id; }
+        public int AimId => AimBase + Id;
+        public bool Alive => Health > 0f;
+        public bool Burns => State == DragonState.Breathe && StateTime >= FireFrom && StateTime <= FireTo;
+        /// <summary>Где пламя сейчас бьёт в землю.</summary>
+        public Vec2 Hearth => Position + Vec2.FromYaw(Yaw) * Throw;
+        internal void Enter(DragonState s) { State = s; StateTime = 0f; Tick = 0f; }
+        internal void Mirror(DragonState s, float time) { State = s; StateTime = time; }
+    }
+
+    /// <summary>
+    /// Драконы поздних ночей: 1, потом 3, потом 5, и только к развитому поселению. Кружат над ним, заходят на цель,
+    /// поливают огнём и снова уходят вверх. Достают их лук, арбалет, баллиста и башни. Когда мертвецы кончились,
+    /// драконы ещё немного кружат и улетают, поэтому ночь без лука не длится вечно.
+    /// </summary>
+    public sealed class Skies
+    {
+        public const int FromNight = 9, HeartLevel = 3;
+        const float Ring = 25f, High = 15f, Low = 8f, Cruise = 9.5f, Turn = 62f, FirstAfter = 30f, NextAfter = 18f, Patience = 45f, Sortie = 280f;
+        /// <summary>Столько урона за заход — и он бросает атаку, HP.</summary>
+        const float Flinch = 95f;
+        const float Beat = 0.25f;
+
+        readonly GameSession _s;
+        public readonly List<Dragon> Dragons = new List<Dragon>();
+        public int Due { get; private set; }
+        float _next, _alone, _flown, _singe;
+        int _id = 1;
+        Rng _rng;
+
+        /// <summary>Заходит на цель: рёв и хлопанье крыльев.</summary>
+        public event Action<Dragon> Swooped;
+        public event Action<Dragon> Came;
+        public event Action<Dragon, HitReport, Vec2> Wounded;
+        /// <summary>Сбит и ударился о землю.</summary>
+        public event Action<Dragon> Crashed;
+        /// <summary>Пламя достало героя этого телефона.</summary>
+        public event Action<Dragon, HitReport> Singed;
+
+        public Skies(GameSession s) { _s = s; _rng = Rng.For(s.Seed, "skies"); }
+
+        /// <summary>Сколько их прилетит: только к поселению с сильным сердцем и только в последние ночи.</summary>
+        public static int Count(int night, int heart) => heart < HeartLevel || night < FromNight ? 0 : night == FromNight ? 1 : night == FromNight + 1 ? 3 : 5;
+
+        public int Alive { get { int n = 0; foreach (var d in Dragons) if (d.Alive && d.State != DragonState.Leave) n++; return n; } }
+        public int Left => Due + Alive;
+        /// <summary>В небе никто не угрожает: ночь может кончиться.</summary>
+        public bool Quiet => Left == 0;
+        public Dragon Get(int id) { foreach (var d in Dragons) if (d.Id == id) return d; return null; }
+
+        internal void Begin(int night)
+        {
+            Due = Count(night, _s.Heart?.Level ?? 0);
+            _rng = Rng.For(_s.Seed, "skies", night);
+            _next = FirstAfter;
+            _alone = _flown = 0f;
+        }
+
+        internal void Tick(float dt)
+        {
+            Singe(dt);
+            if (_s.Owner != null) return;
+            if (Due > 0 && _s.Cycle.Phase == DayPhase.Night)
+            {
+                _next -= dt;
+                if (_s.Wave.Cleared) _next = MathF.Min(_next, 2f);
+                if (_next <= 0f) { Due--; _next = NextAfter; Arrive(); }
+            }
+            if (Dragons.Count == 0) return;
+            _flown += dt;
+            _alone = _s.Wave.Cleared && Due == 0 ? _alone + dt : 0f;
+            bool home = _s.Heart == null || _s.Cycle.Phase != DayPhase.Night || _alone > Patience || _flown > Sortie;
+            for (int i = Dragons.Count - 1; i >= 0; i--)
+            {
+                var d = Dragons[i];
+                d.StateTime += dt;
+                d.Sore = MathF.Max(0f, d.Sore - 22f * dt);
+                if (home && d.Alive && d.State != DragonState.Leave && d.State != DragonState.Breathe) d.Enter(DragonState.Leave);
+                Fly(d, dt);
+                if (d.State == DragonState.Leave && d.StateTime > 14f || d.State == DragonState.Down && d.StateTime > 12f) Dragons.RemoveAt(i);
+            }
+        }
+
+        Vec2 Centre => _s.Heart != null ? _s.Heart.Position : _s.Hero.Position;
+        float Floor(Vec2 p) => MathF.Max(0f, _s.Grid.Elevation(p));
+
+        void Arrive()
+        {
+            float yaw = _rng.Range(0f, 360f);
+            var at = Centre + Vec2.FromYaw(yaw) * 85f;
+            var d = new Dragon(_id++) { Position = at, Yaw = (Centre - at).Yaw, Elevation = Floor(Centre) + High + 14f, Speed = Cruise, Wait = _rng.Range(8f, 12f) };
+            Dragons.Add(d);
+            _flown = 0f;
+            if (Dragons.Count == 1) _s.Tell("В небе дракон! Бей из лука или баллисты, от огня прячься под крышу");
+            Came?.Invoke(d);
+        }
+
+        // ---------------------------------------------------------------- полёт
+
+        void Fly(Dragon d, float dt)
+        {
+            if (d.State == DragonState.Down) return;
+            if (d.State == DragonState.Fall) { Drop(d, dt); return; }
+            var centre = Centre;
+            var out_ = d.Position - centre;
+            float ring = Ring + d.Id % 3 * 3f, high = Floor(centre) + High + d.Id % 3 * 1.8f, yaw = d.Yaw, height = high, speed = Cruise;
+            switch (d.State)
+            {
+                case DragonState.Circle:
+                    // По касательной к кругу, а чем дальше от него — тем круче к нему.
+                    yaw = Orbit(out_, ring, d.Id % 2 == 0 ? 1f : -1f);
+                    d.Wait -= dt * (_s.Wave.Cleared ? 1.6f : 1f);
+                    if (d.Wait <= 0f && out_.Length < ring + 14f && Pick(d)) { d.Enter(DragonState.Dive); d.Lined = false; }
+                    break;
+                case DragonState.Dive:
+                    if (Whereabouts(d.Prey) is Vec2 at && Vec2.Distance(at, centre) < 60f) d.Mark = at;
+                    var way = d.Mark - d.Position;
+                    float run = Dragon.Throw + 7f * (Dragon.FireFrom + (Dragon.FireTo - Dragon.FireFrom) * 0.5f), off = MathF.Abs(Angles.Delta(d.Yaw, way.Yaw));
+                    // Слишком близко и не по курсу: отлетает подальше и заходит заново.
+                    if (!d.Lined && way.Length < run + 12f && off > 12f) yaw = off > 90f ? d.Yaw : (d.Position - d.Mark).Yaw;
+                    else
+                    {
+                        if (!d.Lined) { d.Lined = true; Swooped?.Invoke(d); }
+                        yaw = way.Yaw;
+                        speed = Num.Lerp(8f, 12f, Num.Clamp01((way.Length - run) / 12f));
+                        height = Num.Lerp(Floor(d.Mark) + Low, high, Num.Clamp01((way.Length - run) / 22f));
+                        if (way.Length <= run + 0.5f) { if (off < 14f) d.Enter(DragonState.Breathe); else d.Lined = false; }
+                    }
+                    if (d.StateTime > 22f) Recover(d);
+                    break;
+                case DragonState.Breathe:
+                    speed = 7f;
+                    height = MathF.Max(Floor(d.Position), Floor(d.Hearth)) + Low;
+                    if (d.Burns && (d.Tick += dt) >= Beat) { d.Tick -= Beat; Scorch(d); }
+                    if (d.StateTime >= Dragon.BreathLength) Recover(d);
+                    break;
+                case DragonState.Climb:
+                    if (d.StateTime > 2.5f) yaw = Orbit(out_, ring, d.Id % 2 == 0 ? 1f : -1f);
+                    if (d.StateTime > 5f) { d.Enter(DragonState.Circle); d.Wait = _rng.Range(5f, 9f); }
+                    break;
+                case DragonState.Leave:
+                    yaw = out_.Yaw;
+                    height = high + 22f;
+                    speed = 13f;
+                    break;
+            }
+            d.Yaw = Num.Repeat(Angles.MoveTowards(d.Yaw, yaw, Turn * dt), 360f);
+            d.Speed = Num.MoveTowards(d.Speed, speed, 5f * dt);
+            d.Position += Vec2.FromYaw(d.Yaw) * (d.Speed * dt);
+            // Ниже этого не опустится, что бы ни было под ним.
+            float least = MathF.Max(Floor(d.Position), Floor(d.Position + Vec2.FromYaw(d.Yaw) * 6f)) + Low - 1.5f;
+            float want = Num.Clamp((MathF.Max(height, least) - d.Elevation) * 0.9f, -6.5f, 6.5f);
+            d.Rise = Num.MoveTowards(d.Rise, want, 9f * dt);
+            d.Elevation = MathF.Max(d.Elevation + d.Rise * dt, least - 1f);
+        }
+
+        static float Orbit(Vec2 away, float ring, float side)
+        {
+            float off = Num.Clamp((away.Length - ring) / 14f, -1f, 1f);
+            return away.Yaw + side * (90f + off * 80f);
+        }
+
+        void Recover(Dragon d) { d.Enter(DragonState.Climb); d.Prey = null; }
+
+        void Drop(Dragon d, float dt)
+        {
+            d.Rise = MathF.Max(d.Rise - 9.8f * dt, -22f);
+            d.Speed = Num.MoveTowards(d.Speed, 2f, 3f * dt);
+            d.Position += Vec2.FromYaw(d.Yaw) * (d.Speed * dt);
+            d.Elevation += d.Rise * dt;
+            float floor = Floor(d.Position) + 0.9f;
+            if (d.Elevation > floor) return;
+            d.Elevation = floor;
+            d.Speed = d.Rise = 0f;
+            d.Enter(DragonState.Down);
+            _s.Drop(new ItemStack(ItemId.RawMeat, 8), d.Position, floor - 0.9f);
+            _s.Drop(new ItemStack(ItemId.Iron, 5), d.Position, floor - 0.9f);
+            Crashed?.Invoke(d);
+        }
+
+        // ---------------------------------------------------------------- цель
+
+        Vec2? Whereabouts(object prey) => prey switch
+        {
+            HeroState h when h.Alive => _s.Hero.Position,
+            Companion c when c.Alive => c.Position,
+            Villager v when v.Exposed => v.Position,
+            _ => null
+        };
+
+        bool Pick(Dragon d)
+        {
+            var found = new List<(object who, Vec2 at, float weight)>();
+            var centre = Centre;
+            if (_s.Hero.Alive && Vec2.Distance(_s.Hero.Position, centre) < 45f && !Covered(_s.Hero.Position)) found.Add((_s.Hero, _s.Hero.Position, 3f));
+            foreach (var f in _s.Friends) if (f.Alive && Vec2.Distance(f.Position, centre) < 45f && !Covered(f.Position)) found.Add((f, f.Position, 3f));
+            foreach (var v in _s.Folk.People) if (v.Exposed && Vec2.Distance(v.Position, centre) < 30f && !Covered(v.Position)) found.Add((v, v.Position, 0.5f));
+            int first = found.Count;
+            foreach (var b in _s.Buildings) if (b.IsAlive && b.Host == null && b.Def.Blocks && Vec2.Distance(b.Position, centre) < 24f) found.Add((b, b.Position, 1f));
+            // Построек много, а целей-людей мало: вместе все постройки весят как один герой с небольшим.
+            for (int i = first; i < found.Count; i++) found[i] = (found[i].who, found[i].at, 4f / (found.Count - first));
+            float sum = 0f;
+            foreach (var f in found) sum += f.weight;
+            if (sum <= 0f) { d.Wait = 3f; return false; }
+            float roll = _rng.Range(0f, sum);
+            foreach (var f in found)
+            {
+                roll -= f.weight;
+                if (roll > 0f) continue;
+                d.Prey = f.who; d.Mark = f.at;
+                return true;
+            }
+            d.Prey = found[0].who; d.Mark = found[0].at;
+            return true;
+        }
+
+        /// <summary>Под крышей пламя не достаёт: хижина, хранилище, конюшня, дома острова.</summary>
+        public bool Covered(Vec2 p)
+        {
+            foreach (var b in _s.Buildings)
+                if (b.IsAlive && (b.Def.Type == BuildingType.Hut || b.Def.Type == BuildingType.Storage || b.Def.Type == BuildingType.Stable) && b.Footprint.Contains(p)) return true;
+            if (_s.Folk.Map != null) foreach (var h in _s.Folk.Map.Village) if (h.Footprint.Contains(p)) return true;
+            return false;
+        }
+
+        // ---------------------------------------------------------------- огонь
+
+        /// <summary>Пламя по земле: жители, мертвецы и постройки. Героев каждый телефон обжигает сам.</summary>
+        void Scorch(Dragon d)
+        {
+            var at = d.Hearth;
+            foreach (var v in _s.Folk.People) if (v.Exposed && Vec2.Distance(v.Position, at) < Dragon.FireRadius && !Covered(v.Position)) _s.Folk.Wound(v, 9f);
+            foreach (var e in _s.Enemies) if (e.Alive && Vec2.Distance(e.Position, at) < Dragon.FireRadius) _s.Ignite(e);
+            for (int i = _s.Buildings.Count - 1; i >= 0; i--)
+            {
+                if (i >= _s.Buildings.Count) continue;
+                var b = _s.Buildings[i];
+                if (b.IsAlive && b.Host == null && b.Def.Blocks && b.Footprint.Distance(at) < Dragon.FireRadius * 0.6f) _s.DamageBuilding(b, 10f);
+            }
+        }
+
+        void Singe(float dt)
+        {
+            _singe -= dt;
+            if (!_s.Hero.Alive || _singe > 0f) return;
+            foreach (var d in Dragons)
+            {
+                if (!d.Burns || Vec2.Distance(_s.HeroSpot(d.Hearth), d.Hearth) > Dragon.FireRadius || Covered(_s.Hero.Position)) continue;
+                _singe = Beat;
+                var r = _s.Endure(d.Position, 9f, true);
+                if (r.Landed) Singed?.Invoke(d, r);
+                return;
+            }
+        }
+
+        // ---------------------------------------------------------------- стрелы
+
+        /// <summary>Где дракон будет, когда долетит стрела.</summary>
+        public static Vec2 Lead(Dragon d, float after) => d.Position + Vec2.FromYaw(d.Yaw) * (d.Speed * after);
+
+        public HitReport Strike(Dragon d, float damage, Vec2 from)
+        {
+            if (d == null || !d.Alive || _s.Owner != null) return default;
+            float dealt = MathF.Min(d.Health, damage);
+            d.Health -= dealt;
+            d.Sore += dealt;
+            if (d.Health <= 0.01f)
+            {
+                d.Health = 0f;
+                d.Enter(DragonState.Fall);
+                _s.Slain();
+                _s.Tell("Дракон сбит!");
+                var last = new HitReport(true, dealt, true, true);
+                Wounded?.Invoke(d, last, from);
+                return last;
+            }
+            bool broke = d.Sore > Flinch && (d.State == DragonState.Dive || d.State == DragonState.Breathe);
+            if (broke) { d.Sore = 0f; Recover(d); }
+            var r = new HitReport(true, dealt, false, broke);
+            Wounded?.Invoke(d, r, from);
+            return r;
+        }
+
+        /// <summary>Ближайший дракон, до которого отсюда долетит стрела.</summary>
+        public Dragon InRange(Vec2 from, float range)
+        {
+            Dragon best = null;
+            foreach (var d in Dragons)
+            {
+                float far = Vec2.Distance(d.Position, from);
+                if (!d.Alive || d.State == DragonState.Leave || far >= range) continue;
+                range = far; best = d;
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------- друг и сохранение
+
+        internal static Snap Pose(Dragon d) => new Snap { Position = d.Position, Elevation = d.Elevation, Yaw = d.Yaw, Speed = d.Speed, Act = (int)d.State, Time = d.StateTime, Extra = d.Health };
+
+        /// <summary>Поза, присланная хозяином мира.</summary>
+        internal void Mirror(int id, in Snap s)
+        {
+            var d = Get(id);
+            bool fresh = d == null;
+            if (fresh) Dragons.Add(d = new Dragon(id) { Health = MathF.Max(0f, s.Extra) });
+            var state = (DragonState)Num.Clamp(s.Act, 1, 7);
+            float was = d.Health;
+            bool swoops = state == DragonState.Dive && d.State != DragonState.Dive, crashes = state == DragonState.Down && d.State != DragonState.Down;
+            d.Rise = (s.Elevation - d.Elevation) * 8f;
+            d.Position = s.Position; d.Elevation = s.Elevation; d.Yaw = s.Yaw; d.Speed = s.Speed;
+            d.Health = MathF.Max(0f, s.Extra);
+            d.Mirror(state, s.Time);
+            if (fresh) { Came?.Invoke(d); return; }
+            if (swoops) Swooped?.Invoke(d);
+            if (d.Health < was - 0.5f) Wounded?.Invoke(d, new HitReport(true, was - d.Health, !d.Alive, false), d.Position);
+            if (crashes) Crashed?.Invoke(d);
+        }
+
+        internal void Lose(Predicate<Dragon> gone) => Dragons.RemoveAll(gone);
+
+        internal void Save(out int due, out float next, out int id) { due = Due; next = _next; id = _id; }
+        internal void Restore(int due, float next, int id) { Due = Math.Max(0, Math.Min(due, 5)); _next = next; _id = Math.Max(1, id); }
+        internal void Restore(int id, Vec2 at, float elevation, float yaw, float health) =>
+            Dragons.Add(new Dragon(id) { Position = at, Elevation = elevation, Yaw = yaw, Speed = Cruise, Health = Num.Clamp(health, 1f, Dragon.MaxHealth), Wait = 6f });
+    }
+
+    public sealed partial class GameSession
+    {
+        public readonly Skies Sky;
+
+        internal void Slain() => Kills++;
+
+        /// <summary>Поджечь мертвеца: костром или дыханием дракона.</summary>
+        internal void Ignite(Enemy e)
+        {
+            if (e.Burning <= 0f)
+            {
+                e.Scorched = 0f;
+                if (Owner == null) e.Brain.OnHurt(20f);
+                Ignited?.Invoke(e);
+            }
+            e.Burning = BurnTime;
+        }
+
+        /// <summary>Стрела в небо. Дракон летит, поэтому целят туда, где он будет.</summary>
+        internal void Loose(Vec2 from, float height, Dragon target, float damage, object by, ItemId weapon = ItemId.Arrow, bool siege = false)
+        {
+            float time = ArmoryRules.Travel(Vec2.Distance(from, target.Position)) * 1.25f;
+            var to = Skies.Lead(target, time);
+            var shot = new ArmoryShot(weapon == ItemId.Arrow ? ItemId.Bow : weapon, from, height, to, target.Elevation + target.Rise * time, time, siege);
+            _armoryShots.Add(new PendingArmory { By = by, Wyrm = target, Shot = shot, Left = time, Damage = damage, Slack = 1.4f });
+            OnArmoryLaunched(shot);
+        }
+    }
+}

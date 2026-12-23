@@ -30,6 +30,8 @@ namespace Kotd.Core
         public Grudge Grudge;
         /// <summary>Сколько ещё горит, с.</summary>
         public float Burning;
+        /// <summary>Сколько прошло с последней раны, с: раны тролля затягиваются не сразу.</summary>
+        internal float Unhurt;
         internal float Scorched;
         public bool Alive => Health > 0f;
     }
@@ -127,6 +129,7 @@ namespace Kotd.Core
             Folk = new Settlement(this);
             Steed = new Steed(this);
             Wild = new Wildlife(this);
+            Sky = new Skies(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -167,7 +170,7 @@ namespace Kotd.Core
             if (Owner != null) { GuestTick(dt); return; }
             PlayTime += dt;
             Hero.Tick(dt);
-            Cycle.Tick(dt, Wave.Cleared);
+            Cycle.Tick(dt, Wave.Cleared && Sky.Quiet);
             if (Config.Endless && (_replenish -= dt) <= 0f) { _replenish = 1f; Replenish(); }
             TickArmory(dt);
             Reveal();
@@ -181,6 +184,8 @@ namespace Kotd.Core
             WorkshopTick(dt);
             HearthTick(dt);
             Wild.Tick(dt);
+            Sky.Tick(dt);
+            GardenTick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -205,11 +210,12 @@ namespace Kotd.Core
             {
                 case DayPhase.Night:
                     Wave.Begin(Cycle.Day, Seed);
-                    Tell($"Ночь {Cycle.Day}. Врагов: {Wave.Total}");
+                    Sky.Begin(Cycle.Day);
+                    Tell($"Ночь {Cycle.Day}. Врагов: {Wave.Total + Sky.Left}");
                     break;
                 case DayPhase.Aftermath:
                     Wave.End();
-                    Tell("Последний мертвец пал");
+                    Tell("Последний враг пал");
                     break;
                 case DayPhase.Dawn:
                     Tell("Рассвет");
@@ -286,6 +292,7 @@ namespace Kotd.Core
             float dealt = MathF.Min(enemy.Health, damage * (1f - armor));
             if (Owner != null) return GuestStrike(enemy, dealt, damage, from);
             enemy.Health -= dealt;
+            enemy.Unhurt = 0f;
             if (enemy.Health <= 0.01f)
             {
                 enemy.Health = 0f;
@@ -319,6 +326,7 @@ namespace Kotd.Core
         {
             if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0) return default;
             var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
+            if (enemy.Def.Quake > 0f) Quake(enemy, attack);
             if (enemy.Brain.Target == TargetKind.Hero)
             {
                 if (enemy.Quarry == null) return Suffer(enemy, attack, 0.15f);
@@ -345,9 +353,16 @@ namespace Kotd.Core
         HitReport Suffer(Vec2 from, float yaw, float damage, float reach)
         {
             if (!Hero.Alive || !CanStrike(from, yaw, HeroSpot(from), HeroState.Radius, reach, 55f)) return default;
+            return Endure(from, damage, true);
+        }
+
+        /// <summary>Удар до героя уже дошёл. shield — может ли он закрыться щитом.</summary>
+        internal HitReport Endure(Vec2 from, float damage, bool shield)
+        {
+            if (!Hero.Alive) return default;
             var side = Shield.SideOf(Hero.Yaw, Hero.Position, from);
             bool blocked = false;
-            if (Hero.Blocking && side != ShieldSide.Back)
+            if (shield && Hero.Blocking && side != ShieldSide.Back)
             {
                 bool iron = Gear.Shield(Bag);
                 float need = damage * (iron ? 0.45f : 0.9f);
@@ -428,7 +443,7 @@ namespace Kotd.Core
 
         void TowerTick(float dt)
         {
-            if (Wave.Alive <= 0) return;
+            if (Wave.Alive <= 0 && Sky.Alive == 0) return;
             foreach (var b in Buildings)
             {
                 if (b.Def.Type != BuildingType.Tower || !b.IsAlive) continue;
@@ -447,7 +462,14 @@ namespace Kotd.Core
                         float priority = WaveTable.TowerPriority(d, e.Def.Type, b.Level);
                         if (priority < best) { best = priority; target = e; }
                     }
-                    if (target != null)
+                    // Дракон над башней важнее: пешие до неё ещё дойдут.
+                    var wyrm = Sky.InRange(b.Position, range * (target != null ? 0.75f : 1f));
+                    if (wyrm != null)
+                    {
+                        Loose(b.Position, b.Elevation + b.Def.Height, wyrm, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b);
+                        wait = WaveTable.TowerInterval(Config.TowerInterval, b.Level);
+                    }
+                    else if (target != null)
                     {
                         TowerShot?.Invoke(b, target);
                         StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position, b);
@@ -858,12 +880,6 @@ namespace Kotd.Core
             Owner?.Door(b);
         }
 
-        void HarvestFarms()
-        {
-            foreach (var b in Buildings)
-                if (b.Def.Type == BuildingType.Farm && b.IsAlive) Gain(new ItemStack(ItemId.Food, Config.FarmFood * b.Level));
-        }
-
         // ---------------------------------------------------------------- добыча и предметы
 
         /// <summary>Лучший инструмент из сумки для цели: отдельной кнопки смены оружия на экране нет.</summary>
@@ -1079,7 +1095,7 @@ namespace Kotd.Core
             get
             {
                 if (!Hero.Alive) return Heart != null ? $"Ты пал. Возвращение через {MathF.Ceiling(MathF.Max(0f, Hero.RespawnTimer)):0}" : "Ты пал";
-                if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining}" : $"Выживи. Врагов: {Wave.Remaining}";
+                if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining + Sky.Left}" : $"Выживи. Врагов: {Wave.Remaining + Sky.Left}";
                 if (Cycle.Phase != DayPhase.Day) return "Ночь отступает";
                 if (Heart == null)
                 {

@@ -20,7 +20,7 @@ namespace Kotd.Core
         /// <summary>Насколько мертвец сообразителен: простой учится обходить щит только с четвёртой ночи.</summary>
         public static int Wits(ZombieType type, int day)
         {
-            int own = type == ZombieType.King ? 3 : type == ZombieType.Knight || type == ZombieType.Fast ? 2 : type == ZombieType.Armored || type == ZombieType.Mutant ? 1 : 0;
+            int own = type == ZombieType.King ? 3 : type == ZombieType.Knight || type == ZombieType.Fast ? 2 : type == ZombieType.Armored || type == ZombieType.Mutant || type == ZombieType.Troll ? 1 : 0;
             return own + (day - 1) / 3;
         }
 

@@ -378,7 +378,9 @@ namespace Kotd.Tests
                 g.S.Bag.Restore(new List<ItemStack>());
                 chest.Storage.Add(ItemId.Water, water);
                 Run(g, 1000f);
-                return Stored(g, ItemId.Food) + v.Carried.Count;
+                // Что уже выросло на грядке, тоже его труд.
+                var farm = g.S.Buildings.Find(b => b.Def.Type == BuildingType.Farm);
+                return Stored(g, ItemId.Food) + v.Carried.Count + (int)(farm.WorkProgress * TendFarm.Load);
             }
             int dry = Harvest(0), wet = Harvest(30);
             TestContext.WriteLine($"За 1000 с: без воды {dry}, с водой {wet}");

@@ -7,7 +7,10 @@ namespace Kotd.Game
     /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
     public sealed class SettlementView
     {
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop, Raw, Done, Coals, Catch; public float Turned, Flame, Sizzle; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
+        static readonly int Leaf = Shader.PropertyToID("_BaseColor");
+        static readonly Color Sprout = new Color(0.86f, 1.12f, 0.62f), Lush = Color.white, Golden = new Color(1.55f, 1.28f, 0.6f);
+        MaterialPropertyBlock _tint;
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop, Raw, Done, Coals, Catch; public Renderer CropsSkin; public float Ripe, Tint, Turned, Flame, Sizzle; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -87,7 +90,7 @@ namespace Kotd.Game
             var glow = model.Renderer("Glow");
             if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
             var crops = model.Renderer("Extra");
-            if (crops != null) v.Crops = crops.transform;
+            if (crops != null) { v.Crops = crops.transform; v.CropsSkin = crops; v.Tint = -1f; v.Ripe = Garden.Grown(b); }
             v.Raw = model.Renderer("Raw")?.transform;
             v.Done = model.Renderer("Done")?.transform;
             v.Coals = model.Renderer("Coals")?.transform;
@@ -201,9 +204,17 @@ namespace Kotd.Game
                 if (v.Catch != null) Seen(v.Catch, v.Building.Storage.Count(ItemId.Food) > 0);
                 if (v.Crops != null)
                 {
-                    // Урожай дают утром, поэтому грядки поднимаются за день.
-                    float grown = _session.Cycle.Phase == DayPhase.Day ? Mathf.Lerp(0.3f, 1f, _session.Cycle.SunProgress) : 1f;
-                    v.Crops.localScale = new Vector3(1f, grown, 1f);
+                    // Всходы низкие и светлые, к зрелости грядка поднимается, раздаётся вширь и желтеет.
+                    float grown = Garden.Grown(v.Building);
+                    v.Ripe = Mathf.MoveTowards(v.Ripe, grown, dt * (grown < v.Ripe ? 1.6f : 0.35f));
+                    v.Crops.localScale = new Vector3(1f, Mathf.Lerp(0.12f, 1f, v.Ripe), 1f);
+                    if (Mathf.Abs(v.Ripe - v.Tint) > 0.015f)
+                    {
+                        v.Tint = v.Ripe;
+                        _tint ??= new MaterialPropertyBlock();
+                        _tint.SetColor(Leaf, v.Ripe < 0.75f ? Color.Lerp(Sprout, Lush, v.Ripe / 0.75f) : Color.Lerp(Lush, Golden, (v.Ripe - 0.75f) / 0.25f));
+                        v.CropsSkin.SetPropertyBlock(_tint);
+                    }
                 }
             }
             for (int i = _ruins.Count - 1; i >= 0; i--)

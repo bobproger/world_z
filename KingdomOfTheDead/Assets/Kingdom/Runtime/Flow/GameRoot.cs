@@ -119,7 +119,7 @@ namespace Kotd.Game
             _card = new BuildingScreen(_ui)
             {
                 Moving = b => { Close(_card); Play.Build.Move(b); },
-                Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+                Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
             };
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };

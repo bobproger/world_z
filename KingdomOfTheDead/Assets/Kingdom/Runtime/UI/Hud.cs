@@ -10,7 +10,7 @@ namespace Kotd.Game
     {
         sealed class Toast { public Caption Line; public float Life; }
         sealed class Gain { public RectTransform Root; public Image Icon; public Text Text; public float Life; public ItemId Item; public int Count; }
-        sealed class HealthBar { public ProgressBar Bar; public ZombieActor Actor; public float Life; }
+        sealed class HealthBar { public ProgressBar Bar; public ZombieActor Actor; public DragonActor Dragon; public float Life; }
 
         readonly UiKit _ui;
         readonly Controls _controls;
@@ -213,7 +213,7 @@ namespace Kotd.Game
             Build.Bind(play);
             foreach (var t in _toasts) { t.Life = 0f; UiKit.Show(t.Line.Root, false); }
             foreach (var g in _gains) { g.Life = 0f; UiKit.Show(g.Root, false); }
-            foreach (var b in _bars) { b.Actor = null; UiKit.Show(b.Bar.Back, false); }
+            foreach (var b in _bars) { b.Actor = null; b.Dragon = null; UiKit.Show(b.Bar.Back, false); }
             _hurtPower = 0f;
             _slow = 0f;
             _workLife = 0f;
@@ -227,7 +227,8 @@ namespace Kotd.Game
             play.Notice += Say;
             play.Notice += text => { if (text == "Нет сил") _tired = 1f; };
             play.HeroStruck += (power, blocked) => { if (!blocked) _hurtPower = Mathf.Max(_hurtPower, 0.35f + power * 0.6f); };
-            play.EnemyHurt += ShowBar;
+            play.EnemyHurt += actor => ShowBar(actor, null);
+            play.DragonHurt += dragon => ShowBar(null, dragon);
             play.WorkShown += ShowWork;
         }
 
@@ -278,10 +279,10 @@ namespace Kotd.Game
             UiKit.Show(g.Root, true);
         }
 
-        void ShowBar(ZombieActor actor)
+        void ShowBar(ZombieActor actor, DragonActor dragon)
         {
             HealthBar bar = null;
-            foreach (var b in _bars) if (b.Actor == actor) bar = b;
+            foreach (var b in _bars) if (b.Actor == actor && b.Dragon == dragon) bar = b;
             if (bar == null) foreach (var b in _bars) if (b.Life <= 0f) bar = b;
             if (bar == null && _bars.Count < 6)
             {
@@ -290,6 +291,7 @@ namespace Kotd.Game
             }
             if (bar == null) bar = _bars[0];
             bar.Actor = actor;
+            bar.Dragon = dragon;
             bar.Life = 4f;
         }
 
@@ -390,7 +392,7 @@ namespace Kotd.Game
             var icon = _ui.Sprite(night ? "I_Moon" : "I_Sun");
             if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : (Color32)UiKit.Amber; }
             UiKit.Set(_day, (night ? "Ночь " : "День ") + c.Day);
-            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, $"врагов: {s.Wave.Remaining} из {s.Wave.Total}");
+            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, s.Sky.Left > 0 ? $"врагов: {s.Wave.Remaining}, в небе: {s.Sky.Left}" : $"врагов: {s.Wave.Remaining} из {s.Wave.Total}");
             else if (c.Phase == DayPhase.Day)
             {
                 int left = Mathf.CeilToInt(c.TimeToNight);
@@ -453,17 +455,20 @@ namespace Kotd.Game
             var work = _workLife > 0f ? camera.WorldToScreenPoint(_workAt + Vector3.up * 0.62f) : default;
             UiKit.Show(_work.Back, _workLife > 0f && work.z > 0.5f);
             if (_workLife > 0f) UiKit.Put(_work.Back.rectTransform, new HudRect(work.x / _ui.Scale - 80f, work.y / _ui.Scale, 160f, 18f));
+            // Полоска над драконом не гаснет: на тёмном небе по ней его и находят.
+            foreach (var a in _play.Flock.Actors) if (a.Dragon.Alive && a.Dragon.State != DragonState.Leave) ShowBar(null, a);
             foreach (var b in _bars)
             {
                 if (b.Life > 0f) b.Life -= dt;
-                bool on = b.Life > 0f && b.Actor != null && b.Actor.Enemy != null && b.Actor.Enemy.Alive;
+                var wyrm = b.Dragon?.Dragon;
+                bool on = b.Life > 0f && (wyrm != null ? wyrm.Alive : b.Actor != null && b.Actor.Enemy != null && b.Actor.Enemy.Alive);
                 Vector3 p = default;
-                if (on) { p = camera.WorldToScreenPoint(b.Actor.Head); on = p.z > 0.5f && p.z < 45f; }
+                if (on) { p = camera.WorldToScreenPoint(wyrm != null ? b.Dragon.Above : b.Actor.Head); on = p.z > 0.5f && p.z < (wyrm != null ? 90f : 45f); }
                 UiKit.Show(b.Bar.Back, on);
                 if (!on) continue;
                 float k = 1f / _ui.Scale;
                 UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
-                b.Bar.Set(b.Actor.Enemy.Health / b.Actor.Enemy.Def.Health);
+                b.Bar.Set(wyrm != null ? wyrm.Health / Dragon.MaxHealth : b.Actor.Enemy.Health / b.Actor.Enemy.Def.Health);
             }
         }
 

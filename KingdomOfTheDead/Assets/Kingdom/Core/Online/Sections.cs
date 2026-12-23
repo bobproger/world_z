@@ -114,6 +114,7 @@ namespace Kotd.Core
                 if (b.Storage != null) w.Stacks(b.Storage.Snapshot());
                 if (b.Def.Type == BuildingType.Camp) w.Byte((int)b.Order);
                 if (b.Def.Type == BuildingType.Campfire) { w.Byte((int)MathF.Ceiling(MathF.Max(0f, b.Burn) / 5f)); w.Byte((int)(Num.Clamp01(b.WorkProgress) * 10f)); }
+                if (b.Def.Type == BuildingType.Farm) w.Byte((int)(Garden.Grown(b) * 20f));
             }
 
             protected override void Take(GameSession s, int id, WireReader r)
@@ -128,12 +129,14 @@ namespace Kotd.Core
                 var order = def.Type == BuildingType.Camp ? (CampOrder)Num.Clamp(r.Byte(), 0, 2) : CampOrder.Guard;
                 float burn = 0f, cooked = 0f;
                 if (def.Type == BuildingType.Campfire) { burn = r.Byte() * 5f; cooked = r.Byte() * 0.1f; }
+                float grown = def.Type == BuildingType.Farm ? r.Byte() / 20f : 0f;
                 bool open = (door & 1) != 0, back = (door & 2) != 0;
                 var b = Find(s, id);
                 bool fresh = b == null;
                 if (fresh) b = new Building(id, def, at, y, yaw, level);
                 b.Order = order;
                 if (def.Type == BuildingType.Campfire) { b.Burn = burn; b.WorkProgress = cooked; }
+                if (def.Type == BuildingType.Farm) b.WorkProgress = Num.Clamp01(grown);
                 bool levelChanged = b.Level != level;
                 if (!fresh && (Vec2.SqrDistance(b.Position, at) > 1e-4f || MathF.Abs(Angles.Delta(b.Yaw, yaw)) > 0.5f)) s.Shift(b, at, y, yaw);
                 if (levelChanged) s.MirrorLevel(b, level);

@@ -1,6 +1,6 @@
 # Откуда звуки
 
-Все звуки игры сделаны из 157 записей участников Freesound (набор FSD50K, https://zenodo.org/records/4060432). Лицензия каждой записи — CC0 1.0: можно использовать в коммерческой игре без указания автора. Авторы всё равно перечислены.
+Все звуки игры сделаны из 164 записей участников Freesound (набор FSD50K, https://zenodo.org/records/4060432). Лицензия каждой записи — CC0 1.0: можно использовать в коммерческой игре без указания автора. Авторы всё равно перечислены.
 
 Монтаж делает `KingdomOfTheDead/Tools/sound/build_sfx.py`: режет, накладывает, меняет высоту, ровняет громкость. Синтеза нет. Скачать запись: `https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/<номер>.wav` (или `clips/eval`).
 
@@ -8,10 +8,13 @@
 
 | Номер | Название | Автор |
 |---|---|---|
+| [33943](https://freesound.org/s/33943/) | flamewind.wav | scarbelly25 |
 | [35213](https://freesound.org/s/35213/) | slashkut.wav | Abyssmal |
 | [51441](https://freesound.org/s/51441/) | keys_rattle1.wav | vibe_crc |
 | [51443](https://freesound.org/s/51443/) | keys_rattle3.wav | vibe_crc |
+| [53760](https://freesound.org/s/53760/) | rujido dos.wav | pepingrillin |
 | [59992](https://freesound.org/s/59992/) | Swosh Sword Swing | qubodup |
+| [69571](https://freesound.org/s/69571/) | Lions two.mp3 | Bidone |
 | [76405](https://freesound.org/s/76405/) | Old Church Bell.wav | dsp9000 |
 | [79253](https://freesound.org/s/79253/) | Wind in Stanford Trees.wav | RoofDog |
 | [95264](https://freesound.org/s/95264/) | tree_creak_06.wav | Department64 |
@@ -72,6 +75,7 @@
 | [276577](https://freesound.org/s/276577/) | Dragons Dying Breath | MickBoere |
 | [278930](https://freesound.org/s/278930/) | soil_17c_boots_run.wav | sturmankin |
 | [278931](https://freesound.org/s/278931/) | soil_18c_trekkingboots_run.wav | sturmankin |
+| [280205](https://freesound.org/s/280205/) | flapping cloth.wav | memuse |
 | [316920](https://freesound.org/s/316920/) | Chicken Single Alarm Call | Rudmer_Rotteveel |
 | [326782](https://freesound.org/s/326782/) | Sword_Clash (12).wav | JohnBuhr |
 | [326795](https://freesound.org/s/326795/) | Sword_Clash (46).wav | JohnBuhr |
@@ -110,6 +114,7 @@
 | [378287](https://freesound.org/s/378287/) | cracling of stick.wav | 13GPanska_Langerova_Lucie |
 | [378292](https://freesound.org/s/378292/) | destruction of tree branch.wav | 13GPanska_Langerova_Lucie |
 | [378334](https://freesound.org/s/378334/) | Howling wolves | Kingcornz |
+| [381954](https://freesound.org/s/381954/) | Flapping Foley | bbrocer |
 | [382290](https://freesound.org/s/382290/) | Horse eating carrot | niwki |
 | [385947](https://freesound.org/s/385947/) | Horse neigh | felix.blume |
 | [386007](https://freesound.org/s/386007/) | Rabbit Thump on Soil | kessir |
@@ -133,6 +138,7 @@
 | [395264](https://freesound.org/s/395264/) | Sword Movement Single 3 | deleted_user_6479820 |
 | [395265](https://freesound.org/s/395265/) | Sword Movement Single 2 | deleted_user_6479820 |
 | [395266](https://freesound.org/s/395266/) | Sword Movement Single 1 | deleted_user_6479820 |
+| [395883](https://freesound.org/s/395883/) | flame in furnace.wav | jokallset |
 | [396429](https://freesound.org/s/396429/) | ClothingEquip.mp3 | SoundEffEcks |
 | [396799](https://freesound.org/s/396799/) | Male Death 2 | scorpion67890 |
 | [397236](https://freesound.org/s/397236/) | Horse Snort.wav | black_trillium |
@@ -162,6 +168,7 @@
 | [426229](https://freesound.org/s/426229/) | zombie breath | derjuli |
 | [427085](https://freesound.org/s/427085/) | Forest Birds singing | Maxyspb |
 | [427972](https://freesound.org/s/427972/) | male grunt.wav | lipalearning |
+| [429124](https://freesound.org/s/429124/) | 26-Roar.wav | cazadordoblekatana |
 | [431156](https://freesound.org/s/431156/) | Rattling_chain_necklace_01.wav | _Stregone_ |
 | [434196](https://freesound.org/s/434196/) | woodpecker.wav | goinon |
 | [434537](https://freesound.org/s/434537/) | start a fire | lifehappenedtome |

@@ -152,6 +152,9 @@ namespace Kotd.Core
                         int fish = b.Storage.Count(ItemId.Food);
                         Consider(new Interaction(InteractionKind.Catch, fish > 0 ? $"Улов: {fish}" : b.Name, fish > 0 ? "Забрать рыбу" : "Проверить", at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
                     }
+                    case BuildingType.Farm:
+                        if (Garden.Ripe(b)) Consider(new Interaction(InteractionKind.Catch, b.Name + ": созрело", "Собрать урожай", at, b.Elevation, building: b), d, 1.6f, 0f, false);
+                        break;
                     case BuildingType.Well:
                         Consider(new Interaction(InteractionKind.Water, b.Name, "Набрать воды", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Workbench:
@@ -222,6 +225,7 @@ namespace Kotd.Core
                 case InteractionKind.Blueprint: if(!s.StudyResearch(i.Prop.Id,out string researchProblem))s.Say(researchProblem);return true;
                 case InteractionKind.Inspect: s.Say(MapData.StoryClue(i.Prop.Model)); return true;
                 case InteractionKind.Hearth: if (!s.Tend(i.Building, out string cold) && cold != null) s.Say(cold); return true;
+                case InteractionKind.Catch when Garden.Is(i.Building): if (!s.Reap(i.Building)) s.Say("Ферма: " + Garden.State(i.Building)); return true;
                 case InteractionKind.Catch: if (s.TakeCatch(i.Building) == 0) s.Say(i.Building.Storage.Count(ItemId.Food) > 0 ? "Сумка полна" : "Рыбы пока нет: ловится днём"); return true;
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;

@@ -6,7 +6,7 @@ namespace Kotd.Core
     /// <summary>Состав десяти ночей. По просьбе владельца игры мертвецов впятеро больше, чем было в ТЗ: в первую ночь приходят пятеро.</summary>
     public static class WaveTable
     {
-        // Обычный, бегун, латник, мутант, рыцарь, король
+        // Обычный, бегун, латник, мутант, рыцарь, король, тролль, огр
         static readonly int[][] Nights =
         {
             new[] { 5, 0, 0, 0, 0, 0 },
@@ -16,9 +16,9 @@ namespace Kotd.Core
             new[] { 25, 10, 5, 0, 0, 0 },
             new[] { 30, 15, 10, 0, 0, 0 },
             new[] { 30, 15, 10, 5, 0, 0 },
-            new[] { 35, 20, 15, 5, 5, 0 },
-            new[] { 40, 20, 15, 10, 10, 0 },
-            new[] { 40, 25, 20, 10, 10, 5 }
+            new[] { 35, 20, 15, 4, 5, 0, 1, 0 },
+            new[] { 40, 20, 15, 7, 10, 0, 2, 1 },
+            new[] { 40, 25, 20, 5, 10, 5, 3, 2 }
         };
 
         public const int Goal = 10;
@@ -32,7 +32,7 @@ namespace Kotd.Core
             var order = new List<(float key, ZombieType type)>();
             for (int t = 0; t < counts.Length; t++)
                 for (int i = 0; i < counts[t] + (extra > 0 && counts[t] > 0 ? extra : 0); i++)
-                    order.Add((t == 5 ? 10f + i : rng.NextFloat() + t * 0.18f, (ZombieType)(t + 1)));
+                    order.Add((t == 5 ? 10f + i : rng.NextFloat() + (t < 6 ? t * 0.18f : 0.75f), (ZombieType)(t + 1)));
             order.Sort((a, b) => a.key.CompareTo(b.key));
             var list = new List<ZombieType>(order.Count);
             foreach (var o in order) list.Add(o.type);
@@ -59,7 +59,7 @@ namespace Kotd.Core
         public static float TowerPriority(float distanceSquared, ZombieType type, int level)
         {
             if (level <= 1) return distanceSquared;
-            float weight = type == ZombieType.King ? 2.0f : type == ZombieType.Mutant ? 1.75f
+            float weight = type == ZombieType.King ? 2.0f : type == ZombieType.Ogre ? 1.95f : type == ZombieType.Troll ? 1.85f : type == ZombieType.Mutant ? 1.75f
                 : type == ZombieType.Knight ? 1.45f : type == ZombieType.Armored ? 1.15f : 1f;
             return distanceSquared / (weight * weight);
         }

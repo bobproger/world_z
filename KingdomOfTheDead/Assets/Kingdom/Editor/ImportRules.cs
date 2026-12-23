@@ -70,7 +70,7 @@ namespace Kotd.EditorTools
             return take.Substring(take.LastIndexOf('|') + 1);
         }
 
-        static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
+        static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Fly" || clip == "Glide" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
             clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit" || clip == "Warm" || clip == "Talk" ||
             clip == "Gallop" || clip == "Idle_2" || clip == "Idle_Headlow" || clip == "Ride" || clip == "Ride_Walk" || clip == "Ride_Gallop";
 

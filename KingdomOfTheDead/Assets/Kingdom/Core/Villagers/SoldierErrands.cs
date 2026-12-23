@@ -119,6 +119,7 @@ namespace Kotd.Core
         float _rung, _calm;
         Vec2 _from;
         Enemy _mark2;
+        Dragon _wyrm;
         public bool OnLadder => _v.Perch != null && _rise != 0;
 
         internal void Mount(Building tower, int seat)
@@ -129,6 +130,7 @@ namespace Kotd.Core
             _from = _v.Position;
             _rung = _calm = 0f;
             _mark2 = null;
+            _wyrm = null;
         }
 
         /// <summary>
@@ -191,8 +193,13 @@ namespace Kotd.Core
             Status = "Стоит на башне";
             float range = TowerRange + 2f * b.Level;
             bool busy = _beat > 0f;
-            if (!busy && (_calm <= 0f || _mark2 != null)) { _mark2 = s.Folk.Aim(seat, a.Deck, range, _v); if (_mark2 == null) _calm = 0.5f; }
-            if (_mark2 == null)
+            if (!busy && (_calm <= 0f || _mark2 != null || _wyrm != null))
+            {
+                _wyrm = s.Sky.InRange(seat, range);
+                _mark2 = _wyrm != null ? null : s.Folk.Aim(seat, a.Deck, range, _v);
+                if (_mark2 == null && _wyrm == null) _calm = 0.5f;
+            }
+            if (_mark2 == null && _wyrm == null)
             {
                 _calm -= dt;
                 _still += dt;
@@ -204,14 +211,15 @@ namespace Kotd.Core
             _still = 0f;
             Status = "Стреляет с башни";
             _beat += dt;
-            intent.FaceYaw = (_mark2.Position - seat).Yaw;
+            intent.FaceYaw = ((_wyrm != null ? _wyrm.Position : _mark2.Position) - seat).Yaw;
             intent.Act = VillagerAct.Shoot;
             intent.Beat = MathF.Min(1f, _beat / Volley.Pace);
             intent.BeatTime = Volley.Pace;
             if (!_struck && _beat >= Volley.Pace * 0.5f)
             {
                 _struck = intent.Contact = true;
-                if (_mark2.Alive) s.Loose(seat, a.Deck, _mark2, Volley.Damage + 3f * (b.Level - 1), _v);
+                if (_wyrm != null) { if (_wyrm.Alive) s.Loose(seat, a.Deck + Volley.Shoulder, _wyrm, Volley.Damage + 3f * (b.Level - 1), _v); }
+                else if (_mark2.Alive) s.Loose(seat, a.Deck, _mark2, Volley.Damage + 3f * (b.Level - 1), _v);
             }
             if (_beat < Volley.Pace) return intent;
             _beat = 0f;

@@ -142,7 +142,7 @@ namespace Kotd.Core
             // Житель рядом отвлекает на себя, но далеко за ним от сердца и героя мертвец не уходит.
             float prey = s.Prey != null && s.Prey.Exposed ? Vec2.Distance(s.Self, s.Prey.Position) : float.MaxValue;
             bool villager = prey < (Desired == TargetKind.Villager ? 1f : 0.7f) * Def.Aggro && (!hero || prey < far * 0.8f);
-            bool siege = heart && (Def.Type == ZombieType.Mutant || Def.Type == ZombieType.King);
+            bool siege = heart && Def.Siege;
             var who = s.Prey;
             Building nest = null;
             if (siege)

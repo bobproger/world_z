@@ -99,6 +99,68 @@ namespace Kotd.Tests
             public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
         }
 
+        [Test] public void DragonIsTheSameForBothAndTheGuestCanShootItDown()
+        {
+            var p = new Pair(); p.Enter();
+            p.H.Heart.SetLevel(Skies.HeartLevel, true);
+            p.H.ArmoryObstructed = (_, _, _, _) => false;
+            // Ночь идёт, а мертвецы уже все вышли, кроме одного: небо живёт само.
+            int total = WaveTable.Compose(9, p.H.Seed).Count;
+            p.H.Cycle.Restore(DayPhase.Night, 9, 0f);
+            p.H.Wave.Restore(9, p.H.Seed, total, total - 1);
+            p.H.Sky.Restore(7, p.H.Heart.Position + new Vec2(0f, 24f), p.H.Heart.Elevation + 15f, 90f, 60f);
+            int came = 0, fell = 0, hurt = 0;
+            // Мир гостя появился раньше, поэтому прилёт он слышит сам.
+            p.G.Sky.Came += _ => came++; p.G.Sky.Crashed += _ => fell++; p.G.Sky.Wounded += (_, _, _) => hurt++;
+            p.Run(1.5f);
+            Assert.AreEqual(1, came);
+            var mine = p.H.Sky.Get(7); var seen = p.G.Sky.Get(7);
+            float gap = 0f;
+            for (int i = 0; i < 40; i++) { p.Run(1f / 30f); gap = MathF.Max(gap, Vec2.Distance(mine.Position, seen.Position)); }
+            Assert.Less(gap, 4.5f, "у гостя дракон там же, с задержкой сети");
+
+            p.G.Bag.Add(ItemId.Bow, 1); p.H.GuestArmory["device-0001"].Grant(ItemId.Arrow, 10); p.G.Use(ItemId.Bow, out _);
+            p.G.Hero.Position = p.H.Heart.Position + new Vec2(2f, 8f);
+            p.G.Hero.Elevation = p.There.Elevation(p.G.Hero.Position);
+            p.GuestAiming = true;
+            p.Run(.6f);
+            for (int i = 0; i < 6 && mine.Alive; i++)
+            {
+                var way = seen.Position - p.G.Hero.Position;
+                float pitch = MathF.Atan2(seen.Elevation - p.G.Hero.Elevation - 1.2f, way.Length) * Angles.Rad2Deg;
+                p.G.Hero.Yaw = way.Yaw;
+                p.Run(.3f);
+                p.Guest.Armory(ArmoryAction.Begin, ItemId.Bow, 0, way.Yaw, pitch); p.Run(.8f);
+                way = seen.Position - p.G.Hero.Position;
+                pitch = MathF.Atan2(seen.Elevation - p.G.Hero.Elevation - 1.2f, way.Length) * Angles.Rad2Deg;
+                p.G.Hero.Yaw = way.Yaw;
+                p.Run(.1f);
+                p.Guest.Armory(ArmoryAction.Release, ItemId.Bow, seen.AimId, way.Yaw, pitch);
+                p.Run(1.3f);
+            }
+            Assert.IsFalse(mine.Alive, $"здоровье {mine.Health}, стрел у гостя {p.H.GuestArmory["device-0001"].Arrows}");
+            p.Run(6f);
+            Assert.Greater(hurt, 0); Assert.AreEqual(1, fell); Assert.IsFalse(seen.Alive);
+        }
+
+        [Test] public void GuestReapsTheRipeGardenOnce()
+        {
+            var p = new Pair(); p.Enter();
+            var at = p.H.Heart.Position + new Vec2(8f, 0f);
+            p.H.RestoreBuilding(new Building(960, BuildingDef.Get(BuildingType.Farm), at, p.H.Heart.Elevation, 0f) { WorkProgress = 0.5f });
+            p.G.Hero.Position = at + new Vec2(0f, 2.6f);
+            p.Run(1f);
+            Building Farm(GameSession s) { foreach (var b in s.Buildings) if (b.Id == 960) return b; return null; }
+            Assert.AreEqual(0.5f, Farm(p.G).WorkProgress, 0.06f, "гость видит ту же зрелость");
+            Farm(p.H).WorkProgress = 1f;
+            p.Run(1f);
+            int food = p.G.Bag.Count(ItemId.Food), host = p.H.Bag.Count(ItemId.Food);
+            Assert.IsTrue(p.G.Reap(Farm(p.G))); Assert.IsFalse(p.G.Reap(Farm(p.G)));
+            p.Run(1f);
+            Assert.AreEqual(food + p.H.Config.FarmFood, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(host, p.H.Bag.Count(ItemId.Food));
+            Assert.Less(Farm(p.H).WorkProgress, 0.1f); Assert.Less(Farm(p.G).WorkProgress, 0.1f);
+        }
+
         [Test] public void GuestArmoryCraftAndShotAreConfirmedByHost()
         {
             var p = new Pair(); p.Enter();

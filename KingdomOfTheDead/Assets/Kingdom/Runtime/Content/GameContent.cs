@@ -85,6 +85,7 @@ namespace Kotd.Game
         public CharacterEntry[] Zombies;
         /// <summary>Звери по порядку BeastKind.</summary>
         public CharacterEntry[] Beasts;
+        public CharacterEntry Dragon;
         [Header("Материалы")]
         public Material GhostGood, SettlementDetails, Masonry;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;

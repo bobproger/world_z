@@ -191,15 +191,20 @@ namespace Kotd.Core
         }
     }
 
-    /// <summary>Работать на ферме: полторы минуты на одну порцию еды, а с ведром воды — две порции.</summary>
+    /// <summary>
+    /// Работать на ферме: растит грядки мотыгой, а созревшее собирает и уносит. Полторы минуты на порцию еды, политая даёт вдвое больше.
+    /// Рост хранит сама ферма, поэтому прерванная работа не пропадает.
+    /// </summary>
     public sealed class TendFarm : Errand
     {
-        const int Digs = 40;
+        const int Digs = 40, Picks = 4;
         /// <summary>Уносит за раз столько.</summary>
         public const int Load = 4;
         readonly Building _farm;
         int _dig;
+        int _pick;
         bool _watered;
+        bool Ripe => Garden.Ripe(_farm);
         public TendFarm(GameSession s, Villager v, Building farm) : base(s, v) { _farm = farm; }
 
         public override object Target => _farm;
@@ -208,19 +213,28 @@ namespace Kotd.Core
         public override Vec2 Spot => _farm.Footprint.Point(0f, 0.62f - 0.42f * (_dig / 10 % 4));
         public override float Near => 0.6f;
         public override Vec2 Face => _farm.Footprint.Point(_dig / 10 % 2 == 0 ? 0.55f : -0.55f, 0.62f - 0.42f * (_dig / 10 % 4));
-        public override VillagerAct Act => VillagerAct.Dig;
-        public override float Beat => 2.25f;
+        public override VillagerAct Act => Ripe ? VillagerAct.Take : VillagerAct.Dig;
+        public override float Beat => Ripe ? 1.4f : 2.25f;
         public override string Going => "Идёт на ферму";
-        public override string Doing => _watered ? "Растит еду, грядки политы" : "Растит еду, воды нет";
+        public override string Doing => Ripe ? "Собирает урожай" : _watered ? "Растит еду, грядки политы" : "Растит еду, воды нет";
 
         public override bool Strike()
         {
+            _farm.Tended = 5f;
+            if (Ripe)
+            {
+                // Собирает, переходя по грядке: на глазах, а не за один взмах.
+                _dig = (_dig + 10) % Digs;
+                if (++_pick < Picks) return false;
+                _pick = 0;
+                _farm.WorkProgress = 0f;
+                V.Carried = new ItemStack(ItemId.Food, Load);
+                return true;
+            }
             if (_dig == 0) _watered = Folk.Consume(ItemId.Water);
-            if (++_dig < Digs) return false;
-            _dig = 0;
-            int have = V.Carried.Item == ItemId.Food ? V.Carried.Count : 0;
-            V.Carried = new ItemStack(ItemId.Food, have + (_watered ? 2 : 1));
-            return V.Carried.Count >= Load;
+            _farm.WorkProgress = MathF.Min(1f, _farm.WorkProgress + 1f / (_watered ? Garden.Wet : Garden.Dry));
+            _dig = (_dig + 1) % Digs;
+            return false;
         }
     }
 

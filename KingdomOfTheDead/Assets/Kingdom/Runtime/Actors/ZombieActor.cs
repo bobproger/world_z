@@ -258,6 +258,12 @@ namespace Kotd.Game
         {
             var brain = Enemy.Brain;
             bool entered = brain.State != _shown || brain.StateTime < _shownTime;
+            // Огр опускает кулаки: земля вздрагивает в тот же миг, когда в правилах прошёл удар.
+            if (Def.Quake > 0f && !entered && brain.State == ZombieState.Attack && brain.AttackIndex >= 0)
+            {
+                float hits = Def.Attacks[brain.AttackIndex].Contact;
+                if (_shownTime < hits && brain.StateTime >= hits) Cry?.Invoke(this, "Slam");
+            }
             _shown = brain.State;
             _shownTime = brain.StateTime;
             if (entered)

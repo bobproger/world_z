@@ -78,7 +78,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s)
             });
         }
 
@@ -183,14 +183,30 @@ namespace Kotd.Core
             int alive = 0;
             foreach (var n in root["enemies"].Items)
             {
-                var type = (ZombieType)Num.Clamp(n["type"].Int, 1, 6);
+                var type = (ZombieType)Num.Clamp(n["type"].Int, 1, ZombieDef.All.Length);
                 s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health), n["id"].Int);
                 alive++;
+            }
+            var sky = root["sky"];
+            if (sky.Exists)
+            {
+                s.Sky.Restore(sky["due"].IntOr(0), sky["next"].FloatOr(0f), sky["id"].IntOr(1));
+                foreach (var n in sky["dragons"].Items) s.Sky.Restore(n["id"].Int, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["hp"].Float);
             }
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
             s.RestoreCore((SessionStatus)Num.Clamp(root["status"].Int, 0, 2), root["kills"].Int, root["time"].Double, root["nextBuilding"].Int, root["nextEnemy"].Int, root["nextPile"].Int);
             s.RestoreResearch(root["research"].IntOr(0));
             return s;
+        }
+
+        static Map Sky(GameSession s)
+        {
+            var dragons = new List<object>();
+            // Сбитый уже засчитан, улетающий больше не вернётся.
+            foreach (var d in s.Sky.Dragons)
+                if (d.Alive && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health });
+            s.Sky.Save(out int due, out float next, out int id);
+            return new Map { ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };
         }
 
         static List<object> Slots(Inventory inventory) => Stacks(inventory.Snapshot());

@@ -78,6 +78,17 @@ namespace Kotd.Game
                 best = score;
                 id = e.Id;
             }
+            foreach (var d in _s.Sky.Dragons)
+            {
+                if (!GameSession.AimsAt(origin, elevation, yaw, pitch, _armed, d, UsingBallista) ||
+                    Physics.Linecast(origin.ToWorld(elevation + 1.2f), d.Position.ToWorld(d.Elevation), Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
+                var offset = d.Position - origin;
+                float vertical = Mathf.Atan2(d.Elevation - elevation - 1.2f, offset.Length) * Mathf.Rad2Deg;
+                float score = Mathf.Abs(Angles.Delta(yaw, offset.Yaw)) + Mathf.Abs(pitch - vertical) * 0.6f + offset.Length * .05f;
+                if (score >= best) continue;
+                best = score;
+                id = d.AimId;
+            }
             foreach (var b in _s.Wild.Beasts)
             {
                 if (!GameSession.AimsAt(origin, elevation, yaw, pitch, _armed, b, UsingBallista) ||

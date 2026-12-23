@@ -11,7 +11,7 @@ namespace Kotd.Game
         sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration; public bool Active, MeshShown; }
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _flame;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _flame, _breath;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
@@ -62,6 +62,17 @@ namespace Kotd.Game
             warm.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.42f), 0f), new GradientColorKey(new Color(1f, 0.58f, 0.14f), 0.4f), new GradientColorKey(new Color(0.9f, 0.2f, 0.04f), 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
             heat.color = warm;
+            // Струя дракона: из пасти узкая и светлая, у земли широкая и красная.
+            _breath = Particles("Дыхание", new Material(content.Mist) { mainTexture = soft }, 0f, null, false);
+            _breath.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+            var gush = _breath.sizeOverLifetime;
+            gush.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.27f), new Keyframe(0.7f, 0.85f), new Keyframe(1f, 1f)));
+            var cools = _breath.colorOverLifetime;
+            cools.enabled = true;
+            var embers = new Gradient();
+            embers.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.93f, 0.62f), 0f), new GradientColorKey(new Color(1f, 0.6f, 0.16f), 0.35f), new GradientColorKey(new Color(0.92f, 0.24f, 0.05f), 0.8f), new GradientColorKey(new Color(0.3f, 0.12f, 0.08f), 1f) },
+                new[] { new GradientAlphaKey(0.2f, 0f), new GradientAlphaKey(0.9f, 0.1f), new GradientAlphaKey(0.75f, 0.75f), new GradientAlphaKey(0f, 1f) });
+            cools.color = embers;
             _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = soft }, -0.02f, null, false);
             var puff = _mist.GetComponent<ParticleSystemRenderer>();
             puff.renderMode = ParticleSystemRenderMode.Billboard;
@@ -302,6 +313,53 @@ namespace Kotd.Game
             }, 1);
         }
 
+        /// <summary>Клуб пламени из пасти дракона: долетает до земли ровно к концу жизни.</summary>
+        public void Breath(Vector3 from, Vector3 to)
+        {
+            float life = Random.Range(0.5f, 0.62f);
+            _breath.Emit(new ParticleSystem.EmitParams { position = from, velocity = (to + Vector3.up * 0.5f - from) / life, startLifetime = life * 1.12f, startSize = Random.Range(2.1f, 3f), rotation = Random.value * 360f, startColor = Color.white }, 1);
+        }
+
+        /// <summary>Огонёк, который летит вместе с тем, кто его несёт.</summary>
+        public void Ember(Vector3 at, Vector3 along) => _breath.Emit(new ParticleSystem.EmitParams
+        {
+            position = at + Random.insideUnitSphere * 0.08f, velocity = along + Vector3.up * 0.3f, startLifetime = Random.Range(0.22f, 0.34f), startSize = Random.Range(0.55f, 0.85f), rotation = Random.value * 360f, startColor = Color.white
+        }, 1);
+
+        readonly List<(Vector3 at, float left)> _burning = new List<(Vector3, float)>();
+        float _scorch, _lick;
+        /// <summary>Земля, по которой прошло пламя: горит ещё несколько секунд и остаётся чёрной.</summary>
+        public void Scorch(Vector3 at, float dt)
+        {
+            _scorch -= dt;
+            if (_scorch > 0f) return;
+            _scorch = 0.11f;
+            var side = Random.insideUnitCircle * 1.5f;
+            if (_burning.Count < 26) _burning.Add((at + new Vector3(side.x, 0.1f, side.y), Random.Range(2.2f, 4f)));
+            Stain(at + new Vector3(side.x, 0.3f, side.y), Soot, Random.Range(0.7f, 1.3f));
+        }
+        static readonly Color Soot = new Color(0.09f, 0.075f, 0.065f);
+
+        void Smoulder(float dt)
+        {
+            if (_burning.Count == 0) return;
+            _lick += dt * 4.5f * _burning.Count;
+            for (int i = _burning.Count - 1; i >= 0; i--)
+            {
+                var b = _burning[i];
+                b.left -= dt;
+                if (b.left <= 0f) _burning.RemoveAt(i); else _burning[i] = b;
+            }
+            for (; _lick >= 1f && _burning.Count > 0; _lick--)
+            {
+                var b = _burning[Random.Range(0, _burning.Count)];
+                float strong = Mathf.Clamp01(b.left);
+                Flame(b.at, 1.3f * strong, 1.35f * strong);
+                if (Random.value < 0.08f) Smoke(b.at + Vector3.up * 0.9f);
+                if (Random.value < 0.1f) Spark(b.at + Vector3.up * 0.4f);
+            }
+        }
+
         /// <summary>Уголёк, взлетевший над костром.</summary>
         public void Spark(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.8f, Fire, 1, 0.3f, 1f, 0.016f);
 
@@ -395,6 +453,7 @@ namespace Kotd.Game
 
         public void Tick(float dt)
         {
+            Smoulder(dt);
             for (int i = _falling.Count - 1; i >= 0; i--)
             {
                 var f = _falling[i];

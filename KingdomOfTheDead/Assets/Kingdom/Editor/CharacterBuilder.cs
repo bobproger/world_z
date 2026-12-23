@@ -16,7 +16,7 @@ namespace Kotd.EditorTools
         readonly Report _report;
         readonly MaterialKit _materials;
 
-        public static readonly string[] Kinds = { "Ordinary", "Fast", "Armored", "Mutant", "Knight", "King" };
+        public static readonly string[] Kinds = { "Ordinary", "Fast", "Armored", "Mutant", "Knight", "King", "Troll", "Ogre" };
 
         public CharacterBuilder(Report report, MaterialKit materials) { _report = report; _materials = materials; }
 
@@ -65,6 +65,12 @@ namespace Kotd.EditorTools
                 list.Add(Entry(d.Kind.ToString(), file, 1f, Clips(file), _ => _materials.Animals));
             }
             return list.ToArray();
+        }
+
+        public CharacterEntry Dragon()
+        {
+            string file = Paths.Dragon + "Dragon.fbx";
+            return Entry("Dragon", file, 1f, Clips(file), _ => _materials.Dragon);
         }
 
         public CharacterEntry Horse()
@@ -129,8 +135,8 @@ namespace Kotd.EditorTools
             {
                 if (t.name == "LeftUpperLeg" || t.name == "Left_UpperLeg") left = t;
                 if (t.name == "RightUpperLeg" || t.name == "Right_UpperLeg") right = t;
-                if (t.name == "Tail1") tail = t;
-                if (t.name == "Head") head = t;
+                if (t.name == "Tail1" || t.name == "Tail_01") tail = t;
+                if (t.name == "Head" || t.name == "Skull") head = t;
             }
             yaw = 0f;
             Vector3 forward;
