@@ -78,7 +78,7 @@ namespace Kotd.Game
             at = p.ToWorld(horse.y);
             if (!Footing.Under(at, 1.2f, 0.9f, out float y)) return false;
             at.y = y;
-            return Footing.Wet(_map, p, y) <= MapData.WadeDepth
+            return Footing.Wet(_map, p, y) <= MapData.SwimDepth
                 && !Physics.CheckCapsule(at + Vector3.up * 0.5f, at + Vector3.up * 1.4f, 0.22f, Layers.BarrierMask, QueryTriggerInteraction.Ignore)
                 && !Physics.Linecast(_horse.Chest, at + Vector3.up * 1.2f, Layers.BarrierMask, QueryTriggerInteraction.Ignore);
         }

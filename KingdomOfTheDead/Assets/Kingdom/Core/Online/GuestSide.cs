@@ -439,6 +439,7 @@ namespace Kotd.Core
         public void Upgrade(Building b, int expectedLevel) { Stock(); Do(Deed.Upgrade); _deeds.UInt((uint)b.Id); _deeds.Byte(expectedLevel); }
         public void Repaired(Building b, float add) { Do(Deed.Repaired); _deeds.UInt((uint)b.Id); _deeds.Cm(add); }
         public void Demolish(Building b) { Do(Deed.Demolish); _deeds.UInt((uint)b.Id); }
+        public void Move(Building b, Vec2 p, float yaw) { Do(Deed.Move); _deeds.UInt((uint)b.Id); _deeds.Place(p); _deeds.Angle(yaw); }
         public void Door(Building b) { Do(Deed.Door); _deeds.UInt((uint)b.Id); _deeds.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0)); }
         public void Toggled(string id, bool on) { Do(Deed.Toggled); _deeds.Text(id); _deeds.Bool(on); }
         public void Looted(string id, List<ItemStack> left) { Do(Deed.Looted); _deeds.Text(id); _deeds.Stacks(left); }
@@ -447,6 +448,7 @@ namespace Kotd.Core
         public void Call(Villager v) { Do(Deed.Call); _deeds.UInt((uint)v.Def.Id); }
         public void Assign(Villager v, Job job) { Do(Deed.Assign); _deeds.UInt((uint)v.Def.Id); _deeds.Byte((int)job); }
         public void Mounted(bool on) { Do(Deed.Mounted); _deeds.Bool(on); }
+        public void Study(string id) { Do(Deed.Study);_deeds.Text(id); }
         public void CallSteed() => Do(Deed.CallSteed);
     }
 }

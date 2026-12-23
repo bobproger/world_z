@@ -16,6 +16,7 @@ namespace Kotd.Core
         void Repaired(Building b, float add);
         void Upgrade(Building b, int expectedLevel);
         void Demolish(Building b);
+        void Move(Building b, Vec2 position, float yaw);
         void Door(Building b);
         void Toggled(string id, bool on);
         void Looted(string id, List<ItemStack> left);
@@ -25,6 +26,7 @@ namespace Kotd.Core
         void Assign(Villager v, Job job);
         void Mounted(bool on);
         void CallSteed();
+        void Study(string id);
     }
 
     /// <summary>Один мир на несколько игроков: кто здесь ещё есть и что из общего меняют они.</summary>
@@ -124,11 +126,22 @@ namespace Kotd.Core
             RespawnTick(dt);
         }
 
+        readonly HashSet<string> _announcedSites = new HashSet<string>();
+        bool _siteHistoryReady;
         void Reveal()
         {
-            // Метки открываются только после разведки. Состояние уже сохраняется в тумане войны.
-            Explored.Reveal(Hero.Position);
-            foreach (var f in Friends) if (f.Here) Explored.Reveal(f.Position);
+            var map=Folk.Map;
+            if (!_siteHistoryReady && map!=null)
+            {
+                _siteHistoryReady=true;
+                foreach(var site in map.ExplorationSites)
+                    if(Explored.IsSeen(site.Position)) _announcedSites.Add(site.Id);
+            }
+            bool changed=Explored.Reveal(Hero.Position);
+            foreach(var f in Friends) if(f.Here) changed|=Explored.Reveal(f.Position);
+            if(!changed || map==null)return;
+            foreach(var site in map.ExplorationSites)
+                if(Explored.IsSeen(site.Position) && _announcedSites.Add(site.Id)) Say("Открыто место: "+site.Name);
         }
 
         /// <summary>Удар гостя виден сразу, а жив ли враг, решает хозяин.</summary>

@@ -122,7 +122,7 @@ namespace Kotd.Game
 
         public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
-        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : "Коснись стопки, чтобы переложить её"; }
+        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : play.Session.WorkshopHint(storage); }
 
         public override void Refresh()
         {
@@ -189,14 +189,14 @@ namespace Kotd.Game
         void Use()
         {
             if (_selected < 0) return;
-            _play.Session.Use(_play.Session.Bag[_selected].Item, out string problem);
+            _play.Use(_play.Session.Bag[_selected].Item, out string problem);
             _note.text = problem ?? "";
             Refresh();
         }
 
         void Make(Recipe recipe)
         {
-            _note.text = _play.Session.Craft(recipe, out string problem) ? $"Готово: {recipe.Result}" : problem;
+            _note.text = _play.Craft(recipe, out string problem) ? $"Готово: {recipe.Result}" : problem;
             Refresh();
         }
 

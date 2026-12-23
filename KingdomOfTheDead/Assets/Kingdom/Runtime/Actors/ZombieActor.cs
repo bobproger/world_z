@@ -25,6 +25,9 @@ namespace Kotd.Game
         readonly GameMap _map;
 
         ZombieState _shown;
+        Soles _soles;
+        /// <summary>Нога мертвеца встала на землю.</summary>
+        public System.Action<ZombieActor, Vector3> Stepped;
         float _shownTime, _phase, _speed, _plan, _dead, _stuck, _direct, _lift;
         bool _complete = true, _wasHeart;
         int _revision;
@@ -253,6 +256,7 @@ namespace Kotd.Game
             _player.Move(0, 1f - move, Time.time * 0.4f + Enemy.Id * 0.21f);
             _player.Move(1, move * (1f - k), _phase);
             _player.Move(2, move * k, _phase);
+            if ((_soles ??= new Soles(_body)).Tick(dt, _phase, _speed, out var foot)) Stepped?.Invoke(this, foot);
             _player.Tick(dt);
         }
 

@@ -76,10 +76,10 @@ namespace Kotd.Core
     /// <summary>Именованная точка: лагерь-кандидат, доступ к воде, старт героя.</summary>
     public readonly struct MapPoint
     {
-        public readonly string Id, Name;
+        public readonly string Id, Name, Description;
         public readonly Vec2 Position;
         public readonly float Elevation;
-        public MapPoint(string id, string name, Vec2 position, float elevation) { Id = id; Name = name; Position = position; Elevation = elevation; }
+        public MapPoint(string id, string name, Vec2 position, float elevation, string description = "") { Id = id; Name = name; Description = description; Position = position; Elevation = elevation; }
 
         public static List<MapPoint> Parse(string csv)
         {
@@ -87,7 +87,7 @@ namespace Kotd.Core
             var list = new List<MapPoint>(t.Rows.Count);
             for (int i = 0; i < t.Rows.Count; i++)
                 list.Add(new MapPoint(t.Str(i, "id"), t.Has("name_ru") ? t.Str(i, "name_ru") : t.Str(i, "id"),
-                    new Vec2(t.Float(i, "east_m"), t.Float(i, "north_m")), t.Float(i, "elevation_m")));
+                    new Vec2(t.Float(i, "east_m"), t.Float(i, "north_m")), t.Float(i, "elevation_m"), t.Has("description") ? t.Str(i,"description") : ""));
             return list;
         }
     }

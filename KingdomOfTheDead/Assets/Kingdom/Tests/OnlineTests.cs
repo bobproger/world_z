@@ -100,6 +100,23 @@ namespace Kotd.Tests
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
 
+        [Test] public void GuestBlueprintIsSharedAndCannotBeDuplicated()
+        {
+            var p=new Pair();p.Enter();
+            var r=ResearchDef.All[0]; var prop=p.There.Props.Find(x=>x.Id==r.PropId);
+            int guest=p.G.Bag.Count(r.Reward.Item), host=p.H.Bag.Count(r.Reward.Item);
+            p.G.Owner.Study(r.PropId);p.Run(1f);
+            Assert.IsFalse(p.H.HasResearch(r),"out of reach");
+            p.G.Hero.Position=prop.Position;p.G.Hero.Elevation=prop.Elevation;p.Run(1f);
+            Assert.IsTrue(p.G.StudyResearch(r.PropId,out var why),why);
+            p.G.Owner.Study(r.PropId);p.Run(1.5f);
+            Assert.IsTrue(p.H.HasResearch(r));Assert.IsTrue(p.G.HasResearch(r));
+            Assert.AreEqual(guest+r.Reward.Count,p.G.Bag.Count(r.Reward.Item));
+            Assert.AreEqual(host,p.H.Bag.Count(r.Reward.Item));
+            p.G.Owner.Study(r.PropId);p.Run(1f);
+            Assert.AreEqual(guest+r.Reward.Count,p.G.Bag.Count(r.Reward.Item));
+        }
+
         [Test] public void GuestUpgradeIsHostAuthoritative()
         {
             var p = new Pair();
@@ -205,6 +222,14 @@ namespace Kotd.Tests
             Assert.AreEqual(0, p.H.Piles.Count);
             chest.Storage.Restore(new ItemStack[0]);
             p.Run(1f);
+            // Гость переставляет: место проверяет хозяин, видят оба.
+            Vec2 spot = default;
+            for (int i = 0; i < 40; i++) { spot = p.G.Heart.Position + Vec2.FromYaw(i * 31f) * (6f + i * 0.2f); if (Vec2.Distance(spot, at) > 2f && p.G.CheckMove(mine, spot, 75f, p.There).Ok) break; }
+            Assert.IsTrue(p.G.Move(mine, spot, 75f, p.There, out var moved), moved.Message);
+            p.Run(1.2f);
+            Assert.That(Vec2.Distance(chest.Position, spot), Is.LessThan(0.05f), "у хозяина");
+            Assert.That(Vec2.Distance(mine.Position, spot), Is.LessThan(0.05f), "у гостя");
+            Assert.That(mine.Yaw, Is.EqualTo(75f).Within(1f));
             Assert.IsTrue(p.G.Demolish(mine, out string problem), problem);
             p.Run(1.2f);
             Assert.AreEqual(1, p.H.Buildings.Count);

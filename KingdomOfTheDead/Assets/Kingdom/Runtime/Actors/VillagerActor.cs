@@ -37,6 +37,9 @@ namespace Kotd.Game
 
         VillagerAct _act;
         AnimationClip _pose;
+        Soles _soles;
+        /// <summary>Нога жителя встала на землю.</summary>
+        public System.Action<VillagerActor, Vector3> Stepped;
         float _beat, _speed, _phase, _hitTime, _poseTime, _rise;
         /// <summary>Где тело было в прошлом кадре. NavMeshAgent двигает его между кадрами игры, поэтому скорость меряется от кадра к кадру, а не внутри шага.</summary>
         Vec2 _was;
@@ -286,6 +289,7 @@ namespace Kotd.Game
             _phase = Mathf.Repeat(_phase + cycles * dt, 1f);
             _player.Move(0, _gait[0], Time.time * 0.3f + v.Def.Id * 0.17f);
             for (int i = 1; i < 4; i++) _player.Move(i, _gait[i], _phase);
+            if ((_soles ??= new Soles(_body)).Tick(dt, _phase, _speed, out var foot)) Stepped?.Invoke(this, foot);
             _player.Tick(dt);
         }
 

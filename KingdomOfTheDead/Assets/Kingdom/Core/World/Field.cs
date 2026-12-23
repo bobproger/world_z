@@ -15,22 +15,23 @@ namespace Kotd.Core
         /// <summary>Границы LOD по классам; последняя граница — дальность исчезновения.</summary>
         public float[][] Ranges;
         public float Land, BuildingLod, BuildingFar, ShadowDistance, RenderScale;
-        public int ShadowMap;
+        public int ShadowMap, FieldTriangleBudget;
+        public float RefreshSeconds, RefreshTranslation, RefreshAngle;
 
         public static readonly LodProfile Low = new LodProfile
         {
-            Name = "Низкое", Land = 280, BuildingLod = 18, BuildingFar = 155, ShadowDistance = 28, RenderScale = 0.7f, ShadowMap = 1024,
-            Ranges = new[] { new[] { 12f, 38f, 135f }, new[] { 22f }, new[] { 35f }, new[] { 28f }, new[] { 55f }, new[] { 80f }, new[] { 8f, 21f, 48f }, new[] { 35f }, new[] { 60f }, new[] { 25f }, new[] { 25f } }
+            Name = "Низкое", Land = 280, BuildingLod = 18, BuildingFar = 155, ShadowDistance = 28, RenderScale = 0.7f, ShadowMap = 1024, FieldTriangleBudget = 93000, RefreshSeconds = .09f, RefreshTranslation = .40f, RefreshAngle = 1.3f,
+            Ranges = new[] { new[] { 12f, 38f, 135f }, new[] { 22f }, new[] { 35f }, new[] { 28f }, new[] { 55f }, new[] { 80f }, new[] { 8f, 21f, 48f }, new[] { 15f,35f }, new[] { 20f,60f }, new[] { 25f }, new[] { 25f } }
         };
         public static readonly LodProfile Medium = new LodProfile
         {
-            Name = "Среднее", Land = 300, BuildingLod = 24, BuildingFar = 175, ShadowDistance = 40, RenderScale = 0.8f, ShadowMap = 1024,
-            Ranges = new[] { new[] { 16f, 48f, 155f }, new[] { 26f }, new[] { 42f }, new[] { 34f }, new[] { 65f }, new[] { 90f }, new[] { 10f, 26f, 58f }, new[] { 40f }, new[] { 72f }, new[] { 28f }, new[] { 28f } }
+            Name = "Среднее", Land = 300, BuildingLod = 24, BuildingFar = 175, ShadowDistance = 40, RenderScale = 0.8f, ShadowMap = 1024, FieldTriangleBudget = 125000, RefreshSeconds = .065f, RefreshTranslation = .33f, RefreshAngle = 1.1f,
+            Ranges = new[] { new[] { 16f, 48f, 155f }, new[] { 26f }, new[] { 42f }, new[] { 34f }, new[] { 65f }, new[] { 90f }, new[] { 10f, 26f, 58f }, new[] { 18f,40f }, new[] { 24f,72f }, new[] { 28f }, new[] { 28f } }
         };
         public static readonly LodProfile High = new LodProfile
         {
-            Name = "Высокое", Land = 420, BuildingLod = 34, BuildingFar = 240, ShadowDistance = 55, RenderScale = 1f, ShadowMap = 2048,
-            Ranges = new[] { new[] { 18f, 52f, 200f }, new[] { 34f }, new[] { 54f }, new[] { 44f }, new[] { 85f }, new[] { 120f }, new[] { 14f, 36f, 80f }, new[] { 52f }, new[] { 95f }, new[] { 32f }, new[] { 32f } }
+            Name = "Высокое", Land = 420, BuildingLod = 34, BuildingFar = 240, ShadowDistance = 55, RenderScale = 1f, ShadowMap = 2048, FieldTriangleBudget = 165000, RefreshSeconds = .05f, RefreshTranslation = .25f, RefreshAngle = .85f,
+            Ranges = new[] { new[] { 17f, 47f, 182f }, new[] { 34f }, new[] { 54f }, new[] { 44f }, new[] { 85f }, new[] { 120f }, new[] { 14f, 36f, 80f }, new[] { 24f,52f }, new[] { 32f,95f }, new[] { 32f }, new[] { 32f } }
         };
         public static readonly LodProfile[] All = { Low, Medium, High };
 
@@ -56,7 +57,7 @@ namespace Kotd.Core
         /// <summary>Changed — срубленное дерево (остался пень) или открытая крышка; Hidden — объекта больше нет.</summary>
         public byte State;
         /// <summary>Накрыт постройкой игрока: трава не должна торчать сквозь пол.</summary>
-        public bool Covered;
+        public bool Covered, StaticCovered;
         /// <summary>Ключ EntityId у природы, номер в таблице у предметов.</summary>
         public ulong Key;
 
@@ -74,6 +75,7 @@ namespace Kotd.Core
         public readonly int Column, Row;
         public readonly List<FieldItem>[] Classes = new List<FieldItem>[11];
         public float MinY = float.MaxValue, MaxY = float.MinValue;
+        public float MinX = float.MaxValue, MaxX = float.MinValue, MinZ = float.MaxValue, MaxZ = float.MinValue;
         public FieldCell(int column, int row) { Column = column; Row = row; }
         public float X0 => PlanningGrid.OriginEast + Column * Field.CellSize;
         public float Z0 => PlanningGrid.OriginNorth + Row * Field.CellSize;
@@ -88,6 +90,25 @@ namespace Kotd.Core
         public ClipPlane[] Planes;
         /// <summary>Ближе этого деревья остаются, даже если камера на них не смотрит: их тени видны.</summary>
         public float KeepRadius;
+        /// <summary>0 = default 1; only aesthetic foliage may have a reduced range, never trees, loot or stones.</summary>
+        public float DetailScale;
+    }
+
+    /// <summary>Adaptive vegetation quality based on actual submitted triangle counts.
+    /// Hysteresis and a hard floor prevent oscillation and never affect nearby vegetation or gameplay objects.</summary>
+    public sealed class FieldDetailGovernor
+    {
+        public float Scale { get; private set; } = 1f;
+        public const float Minimum = .58f;
+        public void Reset() => Scale = 1f;
+        public void Observe(int triangles, int budget, float seconds)
+        {
+            if (budget <= 0 || seconds <= 0f) return;
+            if (triangles > budget)
+                Scale = Num.Clamp(Scale - Num.Clamp((triangles/(float)budget - 1f) * seconds * 1.0f, .015f, .09f), Minimum, 1f);
+            else if (triangles < budget * .78f)
+                Scale = Num.Clamp(Scale + seconds * .08f, Minimum, 1f);
+        }
     }
 
     public interface IFieldSink
@@ -110,6 +131,7 @@ namespace Kotd.Core
 
         public Field(List<FieldModel> models) { Models = models; }
         public int Count => _where.Count;
+        public uint Revision { get; private set; }
 
         static int Key(int column, int row) => row << 12 | column;
         static int Column(float x) => Num.Clamp((int)((x - PlanningGrid.OriginEast) / CellSize), 0, 79);
@@ -124,7 +146,11 @@ namespace Kotd.Core
             // Адрес: клетка, класс, номер в списке. Из списков ничего не удаляется по одному, поэтому адрес постоянен.
             _where[item.Key] = (long)key << 32 | (long)(byte)model.Class << 24 | (uint)list.Count;
             list.Add(item);
-            if (item.Y < cell.MinY) cell.MinY = item.Y;
+            Revision++;
+            float extent=model.Radius * item.Scale;
+            cell.MinX=System.MathF.Min(cell.MinX,item.X-extent); cell.MaxX=System.MathF.Max(cell.MaxX,item.X+extent);
+            cell.MinZ=System.MathF.Min(cell.MinZ,item.Z-extent); cell.MaxZ=System.MathF.Max(cell.MaxZ,item.Z+extent);
+            if (item.Y - .25f*item.Scale < cell.MinY) cell.MinY = item.Y - .25f*item.Scale;
             float top = item.Y + model.Height * item.Scale;
             if (top > cell.MaxY) cell.MaxY = top;
         }
@@ -138,7 +164,7 @@ namespace Kotd.Core
                     int key = Key(east * CellsPerChunk + c, north * CellsPerChunk + r);
                     if (!_cells.TryGetValue(key, out var cell)) continue;
                     foreach (var list in cell.Classes) if (list != null) foreach (var i in list) _where.Remove(i.Key);
-                    _cells.Remove(key);
+                    _cells.Remove(key); Revision++;
                 }
         }
 
@@ -154,8 +180,9 @@ namespace Kotd.Core
             if (!_where.TryGetValue(key, out long at)) return;
             var list = _cells[(int)(at >> 32)].Classes[(int)(at >> 24 & 0xFF)];
             var item = list[(int)(at & 0xFFFFFF)];
+            if(item.State == state) return;
             item.State = state;
-            list[(int)(at & 0xFFFFFF)] = item;
+            list[(int)(at & 0xFFFFFF)] = item; Revision++;
         }
 
         /// <summary>Прячет мелкую растительность под постройками. Деревья и камни не трогает: стройка на них и так запрещена.</summary>
@@ -175,10 +202,21 @@ namespace Kotd.Core
                             bool covered = false;
                             foreach (var b in buildings) if (b.IsAlive && b.Footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
                             if (covered == item.Covered) continue;
+                            if (item.Covered == covered) continue;
                             item.Covered = covered;
-                            list[i] = item;
+                            list[i] = item; Revision++;
                         }
                     }
+                }
+        }
+
+        public void ResetCoverage()
+        {
+            foreach(var c in _cells.Values)foreach(var list in c.Classes) if(list!=null)
+                for(int i=0;i<list.Count;i++)
+                {
+                    var item=list[i];if(!item.Covered)continue;
+                    item.Covered=false;list[i]=item;Revision++;
                 }
         }
 
@@ -195,20 +233,24 @@ namespace Kotd.Core
                     float near = System.MathF.Sqrt(dx * dx + dz * dz);
                     if (near > max) continue;
                     // Кроны и кусты выходят за край клетки, поэтому её коробка чуть шире.
-                    int side = Classify(v.Planes, x0 - 4f, cell.MinY - 1f, z0 - 4f, x0 + CellSize + 4f, cell.MaxY + 1f, z0 + CellSize + 4f);
+                    int side = Classify(v.Planes, cell.MinX - .1f, cell.MinY - .1f, cell.MinZ - .1f, cell.MaxX + .1f, cell.MaxY + .1f, cell.MaxZ + .1f);
                     if (side < 0 && near > v.KeepRadius) continue;
                     for (int k = 0; k < cell.Classes.Length; k++)
-                        if (cell.Classes[k] != null && near < profile.Range((FieldClass)k)) Items(v, profile.Ranges[k], cell.Classes[k], side, sink);
+                        if (cell.Classes[k] != null && near < profile.Range((FieldClass)k)) Items(v, profile.Ranges[k], cell.Classes[k], (FieldClass)k, side, sink);
                 }
         }
 
-        void Items(in FieldView v, float[] ranges, List<FieldItem> list, int side, IFieldSink sink)
+        void Items(in FieldView v, float[] ranges, List<FieldItem> list, FieldClass kind, int side, IFieldSink sink)
         {
-            float far = ranges[ranges.Length - 1], farSqr = far * far, fadeFrom = far * 0.88f;
+            float far = ranges[ranges.Length - 1];
+            float scale = v.DetailScale > 0f ? Num.Clamp(v.DetailScale,FieldDetailGovernor.Minimum,1f) : 1f;
+            if (kind == FieldClass.Grass || kind == FieldClass.Fern || kind == FieldClass.Reed || kind == FieldClass.Bush || kind == FieldClass.Shrub)
+                far = System.MathF.Max(System.MathF.Min(10f,far), far * scale);
+            float farSqr = far * far, fadeFrom = far * 0.88f;
             for (int i = 0; i < list.Count; i++)
             {
                 var item = list[i];
-                if (item.State == FieldItem.Hidden || item.Covered) continue;
+                if (item.State == FieldItem.Hidden || item.Covered || item.StaticCovered) continue;
                 float dx = item.X - v.X, dy = item.Y - v.Y, dz = item.Z - v.Z, sqr = dx * dx + dy * dy + dz * dz;
                 if (sqr >= farSqr) continue;
                 var model = Models[item.Model];
@@ -216,7 +258,7 @@ namespace Kotd.Core
                 bool keep = model.Class == FieldClass.Tree && d < v.KeepRadius;
                 if (!keep && side < 1)
                 {
-                    float h = model.Height * item.Scale * 0.5f, radius = System.MathF.Max(h, model.Radius * item.Scale);
+                    float h = model.Height * item.Scale * 0.5f, width = model.Radius * item.Scale, radius = System.MathF.Sqrt(h*h+width*width);
                     if (side < 0 || !Inside(v.Planes, item.X, item.Y + h, item.Z, radius)) continue;
                 }
                 int lod = 0;

@@ -190,9 +190,82 @@ namespace Kotd.Tests
             Building chest = null;
             for (int a = 0; a < 360 && chest == null; a += 15) chest = s.Build(BuildingDef.Get(BuildingType.Chest), heart.Position + Vec2.FromYaw(a) * 3, a, map, out _);
             chest.Storage.Add(ItemId.Crystal, 3);
-            Assert.IsFalse(s.Demolish(chest, out _), "полный сундук не сносится");
             s.DamageBuilding(chest, 999);
             Assert.AreEqual(3, PileCount(s));
+        }
+
+        static Building Put(GameSession s, BuildingType type, Vec2 around, float distance)
+        {
+            var def = BuildingDef.Get(type);
+            foreach (var p in def.Cost.Parts) s.Bag.Add(p.Item, p.Count);
+            for (int a = 0; a < 360; a += 15) { var b = s.Build(def, around + Vec2.FromYaw(a) * distance, a, TestMap.Shared, out _); if (b != null) return b; }
+            Assert.Fail("Нет места: " + def.Name);
+            return null;
+        }
+
+        [Test]
+        public void DemolishedChestGivesItsContentBack()
+        {
+            var map = TestMap.Shared;
+            var s = Game.New();
+            var chest = Put(s, BuildingType.Chest, Game.Heart(s, map).Position, 4f);
+            chest.Storage.Add(ItemId.Crystal, 3);
+            int had = s.Bag.Count(ItemId.Crystal);
+            Assert.IsTrue(s.Demolish(chest, out string problem), problem);
+            Assert.AreEqual(had + 3, s.Bag.Count(ItemId.Crystal), "вещи из сундука возвращаются");
+            Assert.IsFalse(s.Demolish(chest, out _), "второй раз не сносится");
+        }
+
+        [Test]
+        public void BuildingMovesWithLevelHealthAndContent()
+        {
+            var map = TestMap.Shared;
+            var s = Game.New();
+            var heart = Game.Heart(s, map);
+            var chest = Put(s, BuildingType.Chest, heart.Position, 4f);
+            s.Hero.Position = heart.Position + new Vec2(0f, -3f);
+            s.Bag.Add(ItemId.Wood, 40); s.Bag.Add(ItemId.Iron, 6);
+            foreach (var p in heart.NextTier.Cost.Parts) s.Bag.Add(p.Item, p.Count);
+            Assert.IsTrue(s.Upgrade(heart, out string problem), problem);
+            Assert.IsTrue(s.Upgrade(chest, out problem), problem);
+            chest.Storage.Add(ItemId.Crystal, 3);
+            s.DamageBuilding(chest, 50f);
+            float health = chest.Health;
+            int wood = s.Bag.Count(ItemId.Wood), version = s.BuildingsVersion, told = 0;
+            var was = chest.Position;
+            s.BuildingMoved += (b, old) => { told++; Assert.That(Vec2.Distance(old.Center, was), Is.LessThan(0.001f)); };
+            Assert.AreEqual(PlacementError.Building, s.CheckMove(chest, heart.Position, 0f, map).Error);
+            Assert.IsTrue(s.CheckMove(chest, was + new Vec2(0.1f, 0f), chest.Yaw, map).Ok, "сама себе не мешает");
+            Assert.IsFalse(s.CheckMove(heart, was, 0f, map).Ok, "сердце не переставляют");
+            bool moved = false;
+            for (int a = 0; a < 360 && !moved; a += 15) moved = s.Move(chest, heart.Position + Vec2.FromYaw(a) * 7f, 30f, map, out _);
+            Assert.IsTrue(moved);
+            Assert.AreEqual(1, told);
+            Assert.That(s.BuildingsVersion, Is.GreaterThan(version), "дороги пересчитаются");
+            Assert.That(Vec2.Distance(chest.Position, was), Is.GreaterThan(1f));
+            Assert.AreEqual(2, chest.Level); Assert.AreEqual(health, chest.Health); Assert.AreEqual(3, chest.Storage.Count(ItemId.Crystal));
+            Assert.AreEqual(wood, s.Bag.Count(ItemId.Wood), "переставить можно бесплатно");
+            Game.ToNight(s);
+            Assert.AreEqual(PlacementError.Locked, s.CheckMove(chest, was, 0f, map).Error, "ночью не переставляют");
+        }
+
+        [Test]
+        public void SameWallsUpgradeTogetherFromADistance()
+        {
+            var map = TestMap.Shared;
+            var s = Game.New();
+            var heart = Game.Heart(s, map);
+            var walls = new List<Building>();
+            for (int i = 0; i < 3; i++) walls.Add(Put(s, BuildingType.Palisade, heart.Position, 6f + i * 1.5f));
+            s.Hero.Position = heart.Position;
+            foreach (var w in walls) Assert.That(w.Footprint.Distance(s.Hero.Position), Is.GreaterThan(3f), "стоят дальше прежних трёх метров");
+            Assert.AreEqual(3, s.Twins(walls[0]).Count);
+            s.Bag.Add(ItemId.Wood, 20 - s.Bag.Count(ItemId.Wood));
+            Assert.AreEqual(2, s.UpgradeTwins(walls[0], out string problem), "хватило на две");
+            Assert.IsNotNull(problem);
+            Assert.AreEqual(2, walls[0].Level, "сначала та, на которую нажали");
+            s.Hero.Position = heart.Position + new Vec2(60f, 0f);
+            Assert.AreEqual("Подойди ближе", s.UpgradeProblem(walls[2], s.Hero.Position));
         }
     }
 }

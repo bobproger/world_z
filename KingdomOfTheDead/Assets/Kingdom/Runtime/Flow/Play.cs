@@ -27,6 +27,10 @@ namespace Kotd.Game
         /// <summary>Что сделает кнопка взаимодействия сейчас.</summary>
         public Interaction Current { get; private set; }
         public Building Damaged { get; private set; }
+        /// <summary>Своя постройка рядом: её можно улучшить, переставить или снести.</summary>
+        public Building Own { get; private set; }
+        /// <summary>Просят карточку постройки.</summary>
+        public event Action<Building> CardWanted;
 
         /// <summary>Нужен экран: хранилище, верстак, сердце, жители.</summary>
         public event Action<Interaction> ScreenWanted;
@@ -40,6 +44,7 @@ namespace Kotd.Game
 
         readonly GameObject _root;
         readonly GameSound _sound;
+        readonly GameMap _map;
         public void OrderSpoken(Villager v, Job job) => _sound.Order(v, job);
         float _look, _prepare;
         /// <summary>Мир друга: решает его телефон, а этот показывает.</summary>
@@ -59,6 +64,7 @@ namespace Kotd.Game
             _root = world.Root.Child("Партия");
             var root = _root.transform;
             _sound = root.gameObject.AddComponent<GameSound>();
+            _map = map;
             _sound.Init(session, map);
             Nav = new NavWorld(map, world.Ground, world.Village, session);
             Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
@@ -81,7 +87,10 @@ namespace Kotd.Game
             Hero.Hit += OnHit;
             Session.Steed.Trampled += OnHit;
             Steed.Hoof += at => { fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); fx.Mist(at, 0.8f, 1); };
-            Steed.Stepped += (at, gallop) => _sound.Effect(gallop ? "Hoof_Ground" : "Hoof_Walk", at, gallop ? .62f : .42f);
+            Steed.Stepped += Hoofbeat;
+            Hero.Stepped += (at, speed) => Footstep(at, speed, .5f);
+            People.Stepped = (actor, at) => { if (Near(at, 13f)) _sound.Effect(Underfoot(at), at, .3f, actor.Villager.Def.Woman ? 1.12f : 1f, 8); };
+            Crowd.Stepped = Tread;
             fx.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
             Crowd.Cry = (actor, name) =>
             {
@@ -181,6 +190,14 @@ namespace Kotd.Game
                 _sound.Effect("Building_Collapse", b.Position.ToWorld(b.Elevation), .95f);
                 fx.Mist(b.Position.ToWorld(b.Elevation), 1.2f + b.Footprint.Radius * 0.6f, 9);
             };
+            Session.BuildingMoved += (b, was) =>
+            {
+                World.Stream.OnBuildingsChanged(was);
+                World.Stream.OnBuildingsChanged(b);
+                Near();
+                _sound.Effect("Build_Impact", b.Position.ToWorld(b.Elevation), .7f);
+                fx.Mist(b.Position.ToWorld(b.Elevation), 0.8f + b.Footprint.Radius * 0.5f, 4);
+            };
             Session.Cycle.PhaseChanged += phase => { if (phase == DayPhase.Dawn) _slow = 0.9f; };
             Session.HeroRespawned += () => { Hero.Place(); World.Camera.Snap(World.Camera.Yaw); };
         }
@@ -198,7 +215,7 @@ namespace Kotd.Game
         void Gather(float dt)
         {
             for (int i = Friends.Count - 1; i >= 0; i--) if (!Session.Friends.Contains(Friends[i].Friend)) { Friends[i].Dispose(); Friends.RemoveAt(i); }
-            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Steed, _root.transform)); }
+            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Steed, _root.transform) { Stepped = (at, speed) => Footstep(at, speed, .42f) }); }
             foreach (var a in Friends) a.Tick(dt);
         }
 
@@ -253,11 +270,12 @@ namespace Kotd.Game
         {
             if (dt <= 0f) return;
             Session.Tick(dt);
-            _sound.WorldTick(dt, Hero.Footsteps);
+            _sound.WorldTick(dt);
+            if (Session.Hero.Tool != _held) { _held = Session.Hero.Tool; _sound.Effect(_held == ItemId.None ? "Sword_Draw" : "Equip", Hero.Chest, .45f); }
             if (!Guest) Nav.Tick(dt);
             Steed.Tick(dt, Nav);
             _snort -= dt;
-            if (_snort <= 0f) { _snort = UnityEngine.Random.Range(14f, 32f); if (Session.Steed.Owned) _sound.Effect("Horse_Snort", Steed.Transform.position, .6f); }
+            if (_snort <= 0f) HorseBreath();
             Gather(dt);
             Hero.Tick(dt, c, World.Camera.Yaw);
             Crowd.Tick(dt);
@@ -272,6 +290,7 @@ namespace Kotd.Game
                 _look = 0.12f;
                 Current = Build.Active || Hero.Attacking ? default : Interactor.Find(Session, Hero.Sees);
                 Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
+                Own = Build.Active || Hero.InFight ? null : Interactor.FindOwn(Session);
             }
             _prepare -= dt;
             if (_prepare <= 0f)
@@ -312,7 +331,7 @@ namespace Kotd.Game
             if (!i.Exists || Hero.Busy) return;
             if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
             if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
-            bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
+            bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }
 
@@ -329,7 +348,8 @@ namespace Kotd.Game
             {
                 Interactor.Use(Session, i);
                 bool chest = i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Container;
-                _sound.Effect(chest ? "Chest_Open" : "Pickup", i.Position.ToWorld(i.Elevation), .6f);
+                string name = chest ? "Chest_Open" : i.Kind == InteractionKind.Blueprint ? "Page" : i.Prop != null && MapData.KindOf(i.Prop) == PropKind.Water ? "Bucket" : "Pickup";
+                _sound.Effect(name, i.Position.ToWorld(i.Elevation), .6f);
             }
             _look = 0f;
             if (i.Kind != InteractionKind.Loot) return;
@@ -339,6 +359,45 @@ namespace Kotd.Game
             if (!Session.Loot.IsEmptied(i.Prop.Id)) return;
             World.Near.Dirty = true;
             if (MapData.SolidRadius(i.Prop.Model) > 0f) Nav.MarkDirty();
+        }
+
+        /// <summary>Открыть карточку постройки: рядом стоящей или той, на которую смотрят в стройке.</summary>
+        public void Manage()
+        {
+            var b = Build.Active ? Build.Pointed : Own;
+            if (b != null) CardWanted?.Invoke(b);
+        }
+
+        /// <summary>Нажали на экран: если под пальцем своя постройка, открывается её карточка.</summary>
+        public void Tap(Vector2 screen)
+        {
+            if (Build.Moving != null || !Session.Hero.Alive || Hero.InFight || Hero.Busy || Session.Steed.Ridden) return;
+            var b = BuildingAt(World.Camera.Camera.ScreenPointToRay(screen));
+            if (b != null) CardWanted?.Invoke(b);
+        }
+
+        Building BuildingAt(Ray ray)
+        {
+            // Первая преграда на луче: сквозь чужой дом или холм постройку не нажимают. У грядок и фундамента тела нет или оно плоское, их находит точка на земле.
+            if (!Physics.Raycast(ray, out var hit, 60f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return null;
+            var at = hit.point.ToMap();
+            Building best = null;
+            float bestDistance = hit.collider.gameObject.layer == Layers.Buildings ? 0.8f : 0.35f;
+            foreach (var b in Session.Buildings)
+            {
+                if (!b.IsAlive || b.Footprint.Distance(Session.Hero.Position) > GameSession.ManageRange) continue;
+                float d = b.Footprint.Distance(at) + (b.Def.Type == BuildingType.Foundation ? 0.05f : 0f);
+                if (d < bestDistance) { bestDistance = d; best = b; }
+            }
+            return best;
+        }
+
+        /// <summary>Постройку улучшили или починили через карточку: стук молотка и пыль.</summary>
+        public void Built(Building b)
+        {
+            var at = b.Position.ToWorld(b.Elevation + 1f);
+            _sound.Effect("Hammer", at, .8f);
+            World.Effects.Mist(at, 0.6f + b.Footprint.Radius * 0.3f, 3);
         }
 
         public void Repair()
@@ -352,14 +411,82 @@ namespace Kotd.Game
         {
             var item = Session.BestHeal();
             if (item == ItemId.None) return;
-            if (Session.Use(item, out string problem)) _sound.Effect("Heal", Hero.Chest, .6f);
-            else if (problem != null) Notice?.Invoke(problem);
+            if (!Use(item, out string problem) && problem != null) Notice?.Invoke(problem);
+        }
+
+        /// <summary>Использовать вещь: еду слышно как еду, повязку как ткань. Смену инструмента слышно и без этого.</summary>
+        public bool Use(ItemId item, out string problem)
+        {
+            if (!Session.Use(item, out problem)) return false;
+            if (item == ItemId.Food || item == ItemId.Water) _sound.Effect(item == ItemId.Food ? "Eat" : "Drink", Hero.Chest, .6f);
+            else if (item == ItemId.Bandage) _sound.Effect("Heal", Hero.Chest, .6f);
+            return true;
+        }
+
+        public bool Craft(Recipe recipe, out string problem)
+        {
+            if (!Session.Craft(recipe, out problem)) return false;
+            _sound.Effect(recipe.Result.Item == ItemId.Bandage ? "Heal" : "Craft", Hero.Chest, .6f);
+            return true;
         }
 
         public void CallSteed()
         {
             if (Session.Steed.Call(out string problem)) _sound.Effect("Horse_Neigh", Steed.Transform.position, .9f);
             else Notice?.Invoke(problem);
+        }
+
+        // ---------------------------------------------------------------- шаги
+
+        ItemId _held;
+        bool Near(Vector3 at, float range) => Vec2.SqrDistance(at.ToMap(), Session.Hero.Position) < range * range;
+
+        /// <summary>Что под ногой: вода, пол и мостки, камень склона, утоптанная земля или лесная подстилка.</summary>
+        string Underfoot(Vector3 at)
+        {
+            var p = at.ToMap();
+            if (Footing.Wet(_map, p, at.y) > 0.05f) return "Footstep_Water";
+            if (Physics.Raycast(at + Vector3.up * 0.6f, Vector3.down, out var hit, 1.4f, Layers.SolidMask, QueryTriggerInteraction.Ignore) && hit.collider.gameObject.layer != Layers.Ground) return "Footstep_Wood";
+            if (_map.Grid.SlopeDegrees(p) > 26f) return "Footstep_Stone";
+            if (_map.InVillage(p) || Session.Heart != null && Vec2.Distance(p, Session.Heart.Position) < 16f) return "Footstep_Soil";
+            return "Footstep_Ground";
+        }
+
+        /// <summary>Шаг рыцаря: чем быстрее, тем громче, на бегу позвякивает броня.</summary>
+        void Footstep(Vector3 at, float speed, float volume)
+        {
+            float pace = Mathf.Clamp01((speed - 1f) / 6f);
+            _sound.Effect(Underfoot(at), at, volume * Mathf.Lerp(.6f, 1.15f, pace));
+            if (speed > 2.5f) _sound.Effect("Armor", at + Vector3.up, Mathf.Lerp(.1f, .22f, pace), 1f, 6);
+        }
+
+        /// <summary>Мертвец ступает тяжело: крупный глуше и громче, закованный гремит железом.</summary>
+        void Tread(ZombieActor actor, Vector3 at)
+        {
+            if (!Near(at, 15f)) return;
+            float throat = GameSound.Throat(actor.Def);
+            _sound.Effect(Underfoot(at), at, .42f / throat, .9f * throat, 8);
+            if (actor.Def.Armor > 0.2f) _sound.Effect("Armor", at + Vector3.up, .4f, .82f, 8);
+        }
+
+        /// <summary>Каждое копыто отдельно: по воде плещет, по доскам и камню стучит, по земле бьёт глухо.</summary>
+        void Hoofbeat(Vector3 at, bool gallop)
+        {
+            string under = Underfoot(at);
+            if (under == "Footstep_Water") _sound.Effect(under, at, gallop ? .75f : .5f, .8f);
+            else if (under == "Footstep_Wood" || under == "Footstep_Stone") _sound.Effect("Hoof_Hard", at, gallop ? .7f : .5f);
+            else _sound.Effect(gallop ? "Hoof_Ground" : "Hoof_Walk", at, gallop ? .7f : .5f);
+        }
+
+        /// <summary>Конь живой: на скаку дышит в такт, на месте фыркает и щиплет траву.</summary>
+        void HorseBreath()
+        {
+            _snort = 4f;
+            if (!Session.Steed.Owned) return;
+            float pace = Mathf.Abs(Steed.Speed);
+            if (pace > 5f) { _sound.Effect("Horse_Breath", Steed.Transform.position + Vector3.up * 1.4f, .5f); _snort = UnityEngine.Random.Range(3f, 5f); return; }
+            _sound.Effect(pace < 0.3f && UnityEngine.Random.value < 0.6f ? "Horse_Eat" : "Horse_Snort", Steed.Transform.position + Vector3.up, .55f);
+            _snort = UnityEngine.Random.Range(9f, 20f);
         }
 
         float _stop, _slow, _snort = 9f;

@@ -70,12 +70,19 @@ namespace Kotd.Game
     }
 
     /// <summary>Поворот камеры: любое место экрана без кнопок.</summary>
-    public sealed class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IInitializePotentialDragHandler
+    public sealed class LookPad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
     {
         public Action<Vector2> Look;
+        /// <summary>Короткое нажатие без поворота камеры: точка экрана в пикселях.</summary>
+        public Action<Vector2> Tapped;
+        float _since;
         public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
-        public void OnPointerDown(PointerEventData e) { }
+        public void OnPointerDown(PointerEventData e) => _since = Time.unscaledTime;
         public void OnDrag(PointerEventData e) => Look?.Invoke(e.delta);
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (Time.unscaledTime - _since < 0.35f && (e.position - e.pressPosition).magnitude < Screen.height * 0.025f) Tapped?.Invoke(e.position);
+        }
     }
 
     /// <summary>Игровая кнопка: действует в момент касания, а не отпускания, и позволяет тем же пальцем вести камеру.</summary>

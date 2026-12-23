@@ -43,6 +43,12 @@ namespace Kotd.Game
         /// <summary>Удар по врагу дошёл: точка, направление, отчёт.</summary>
         public event Action<Enemy, HitReport> Hit;
         public event Action Tired;
+        Soles _soles;
+        bool _afloat;
+        /// <summary>Герой там, где вода держит по грудь.</summary>
+        public bool Afloat => _afloat;
+        /// <summary>Нога героя встала на землю: где и на какой скорости.</summary>
+        public event Action<Vector3, float> Stepped;
         public event Action<string> Sound;
         public bool Footsteps => Grounded && _mode == Mode.Move && !_s.Steed.Ridden && _s.Hero.Alive;
 
@@ -137,7 +143,7 @@ namespace Kotd.Game
             _buffer = c.Attack ? 0.3f : _buffer - dt;
             _sinceAttack += dt;
             _flinchImmune -= dt;
-            _airTime = _controller.isGrounded ? 0f : _airTime + dt;
+            _airTime = _controller.isGrounded || _afloat ? 0f : _airTime + dt;
             if (_mode != Mode.Attack && _sinceAttack > 0.8f) _run.ResetCombo();
             if (_tired && h.Stamina > 28f) _tired = false;
             if (!c.AttackHeld) _enough = false;
@@ -170,19 +176,22 @@ namespace Kotd.Game
         void Walk(float dt, Controls c, float tilt, Vec2 course, float cameraYaw)
         {
             var h = _s.Hero;
-            if (Grounded)
+            if (Grounded && !_afloat)
             {
                 // Удержание кнопки продолжает рубку само, как только сил хватает на удар.
                 bool again = c.AttackHeld && !_enough && _sinceAttack > 0.35f && h.Stamina > 20f;
                 if ((_buffer > 0f || again) && StartAttack()) return;
                 if (c.Jump && StartJump()) return;
             }
-            bool guard = c.Block && h.Stamina > 1f;
+            bool guard = c.Block && h.Stamina > 1f && !_afloat;
             h.Blocking = guard;
             // Щит за спиной, пока в руках топор или кирка: под удар герой снова берёт его и меч.
             if (guard) h.Tool = ItemId.None;
             bool sprint = c.Sprint && tilt > 0.6f && !_tired && !guard;
+            // По грудь в воде идут медленно, и на это уходят силы; без сил — ещё медленнее.
+            if (_afloat && tilt > 0.12f && !h.Drain(3.5f, dt)) _tired = true;
             float want = HeroMotion.SpeedFor(tilt, sprint, guard) * Mathf.Lerp(1f, 0.55f, _depth / MapData.WadeDepth);
+            if (_afloat) want = Mathf.Min(want, _tired ? 1.1f : 2.1f);
             float now = _velocity.Length;
             float speed = Mathf.MoveTowards(now, want, (want > now ? HeroMotion.Acceleration : HeroMotion.Braking) * dt);
             if (sprint && speed > HeroMotion.Run)
@@ -201,13 +210,24 @@ namespace Kotd.Game
         {
             // Сдвиг — по средней скорости за шаг: иначе высота прыжка зависела бы от частоты кадров.
             float vy = _vy;
-            if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f;
+            if (_afloat && _vy <= 0f) vy = _vy = 0f;
+            else if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f;
             else _vy -= (_mode == Mode.Jump ? HeroMotion.JumpGravity : HeroMotion.Gravity) * dt;
-            var move = Footing.Dry(_map, _s.Hero.Position, _velocity * dt + _push);
+            var move = Footing.Dry(_map, _s.Hero.Position, _velocity * dt + _push, MapData.SwimDepth);
             _push = new Vec2(0f, 0f);
             var before = Transform.position;
             _controller.Move(new Vector3(move.X, (vy + _vy) * 0.5f * dt, move.Z));
             var at = Transform.position;
+            // Глубже груди вода поднимает: ноги идут, тело плывёт на одной высоте, берег встречает дном.
+            float? held = Footing.Afloat(_map, at.ToMap(), MapData.FloatDepth);
+            bool was = _afloat;
+            _afloat = held.HasValue && at.y <= held.Value + (was ? 0.12f : 0.02f);
+            if (_afloat)
+            {
+                if (!was) { _vy = 0f; Sound?.Invoke("Splash"); }
+                _controller.Move(Vector3.up * Mathf.Clamp(held.Value - at.y, -1.6f * dt, 1.6f * dt));
+                at = Transform.position;
+            }
             // Страховка от провала под рельеф на стыке кусков.
             float ground = _map.Elevation(at.ToMap());
             if (at.y < ground - 1.5f)
@@ -456,6 +476,7 @@ namespace Kotd.Game
             }
             Tools();
             _visual.Pivot.localRotation = Quaternion.Euler(0f, h.Yaw, 0f);
+            if ((_soles ??= new Soles(_visual)).Tick(dt, _phase, Footsteps ? _shownSpeed : 0f, out var foot)) Stepped?.Invoke(foot, _shownSpeed);
             _player.Tick(dt);
         }
 

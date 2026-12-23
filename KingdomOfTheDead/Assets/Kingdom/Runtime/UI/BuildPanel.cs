@@ -32,14 +32,14 @@ namespace Kotd.Game
             hud.Button("Cancel", "I_Close", () => _play.Build.Close(), 0.5f);
             _left = hud.Button("RotateLeft", "I_RotateLeft", () => _play.Build.Rotate(-15f), 0.56f);
             _right = hud.Button("RotateRight", "I_RotateRight", () => _play.Build.Rotate(15f), 0.56f);
-            hud.Button("Demolish", "I_Trash", Demolish, 0.52f);
+            hud.Button("Edit", "I_Settings", () => _play.Manage(), 0.54f);
             _plan = hud.Button("Plan", "I_Folk", Plan, 0.6f).GetComponent<Image>();
 
             var content = ui.Scroll(hud.Root, true, out _frame);
             for (int i = 0; i < BuildingDef.All.Length; i++)
             {
                 var def = BuildingDef.All[i];
-                var b = ui.TextButton(content, "", () => { if (def.Locked != null) hud.Say(def.Locked); else _play.Build.Select(def); });
+                var b = ui.TextButton(content, "", () => { var why=def.Locked ?? _play?.Session.ResearchProblem(def.Type);if (why != null) hud.Say(why); else _play.Build.Select(def); });
                 UiKit.Top(b, i * CardWidth, 0f, CardWidth - 10f, 204f);
                 var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
@@ -83,7 +83,9 @@ namespace Kotd.Game
         void Confirm()
         {
             var def = _play.Build.Def;
+            var moving = _play.Build.Moving;
             if (!_play.Build.Confirm(out string problem)) { _hud.Say(problem); return; }
+            if (moving != null) { _hud.Say(_play.Session.Owner != null ? "Запрос отправлен хозяину мира" : moving.Name + ": переставлено"); return; }
             if (def.Type == BuildingType.Heart) { _play.Build.Close(); _hud.Say("Сердце бьётся. Береги его ночью"); }
         }
 
@@ -94,42 +96,50 @@ namespace Kotd.Game
             else _hud.Say(problem);
         }
 
-        void Demolish()
-        {
-            var b = _play.Build.Pointed;
-            if (b == null) return;
-            if (!_play.Session.Demolish(b, out string problem)) _hud.Say(problem);
-            else _hud.Say(b.Def.Name + ": разобрано");
-        }
-
         void Upgrade()
         {
             var b = _play.Build.Pointed;
             if (b == null) return;
             bool guest = _play.Session.Owner != null;
             if (!_play.Session.Upgrade(b, out string problem)) _hud.Say(problem);
-            else if (guest) _hud.Say("Запрос улучшения отправлен хозяину");
+            else
+            {
+                _play.Built(b);
+                if (guest) _hud.Say("Запрос улучшения отправлен хозяину");
+            }
         }
 
         public void Tick(bool on)
         {
-            UiKit.Show(_frame, on);
+            var build = _play.Build;
+            // Пока переставляют готовое, лента новых построек только мешает.
+            UiKit.Show(_frame, on && build.Moving == null);
             UiKit.Show(_info, on);
             if (!on) return;
-            var build = _play.Build;
             // Короткое нажатие — 15°, удержание — плавный поворот.
             float hold = (_right.Held ? 1f : 0f) - (_left.Held ? 1f : 0f);
             _turn = hold != 0f ? _turn + Time.deltaTime : 0f;
             if (_turn > 0.32f) build.Rotate(hold * 85f * Time.deltaTime);
             if (Time.frameCount % 6 != 0) return;
+            if (build.Moving != null)
+            {
+                UiKit.Show(_upgrade, false);
+                UiKit.Set(_title, "Переставить: " + build.Moving.Name);
+                UiKit.Set(_reason, build.Result.Ok ? "Здесь можно. Нажми галочку" : build.Result.Message);
+                _reason.color = build.Result.Ok ? UiKit.Green : UiKit.Red;
+                _confirm.color = build.Result.Ok ? new Color(0.72f, 1f, 0.62f) : new Color(1f, 0.62f, 0.55f, 0.75f);
+                return;
+            }
 
             var pool = _play.Session.Resources();
             foreach (var c in _cards)
             {
+                bool locked = c.Def.Locked != null || _play.Session.ResearchProblem(c.Def.Type)!=null;
                 bool affordable = pool.Has(c.Def.Cost);
+                c.Icon.color=locked?new Color(.4f,.4f,.4f,.7f):Color.white;
                 c.Back.color = c.Def == build.Def ? new Color(1f, 0.82f, 0.52f) : Color.white;
-                UiKit.Set(c.Cost, c.Def.Locked != null ? "позже" : Short(c.Def.Cost));
-                c.Cost.color = c.Def.Locked != null ? UiKit.Dim : affordable ? UiKit.Green : UiKit.Red;
+                UiKit.Set(c.Cost, locked ? "чертёж" : Short(c.Def.Cost));
+                c.Cost.color = locked ? UiKit.Dim : affordable ? UiKit.Green : UiKit.Red;
             }
             UiKit.Set(_title, $"{build.Def.Name}: {build.Def.Cost}");
             var pointed = build.Pointed;

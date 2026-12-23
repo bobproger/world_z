@@ -100,6 +100,32 @@ save('Hoof_Ground', [mix((0, h), (0, thud(1.25, .7))) for h in hits(159498, 6, .
 save('Hoof_Walk', hits(159498, 6, .3, skip=6, fade=.5), -18)
 save('Horse_Neigh', [cut(347036, 1.3, 2.1, fade=.3, low=150, attack=.03), cut(385947, 5.0, 2.4, fade=.3, low=200, attack=.03)], -13)
 save('Horse_Snort', [cut(400702, 6.15, 1.2, low=120, attack=.01), cut(397236, .4, 1.3, low=120, attack=.02), cut(400702, 2.0, .9, low=120, attack=.01)], -18)
+# --- шаги по разной земле: настоящий бег в сапогах
+both = lambda a, b, n, m, d, **k: hits(a, n, d, gap=.22, alone=.2, fade=.5, **k) + hits(b, m, d, gap=.22, alone=.2, fade=.5, **k)
+save('Footstep_Soil', both(278930, 278931, 5, 4, .34), -20)
+save('Footstep_Wood', both(273399, 273403, 5, 4, .36), -19)
+save('Footstep_Stone', both(273116, 273109, 5, 4, .34), -20)
+save('Hoof_Hard', [mix((0, a), (0, b)) for a, b in zip(hits(345656, 6, .26, alone=.18, fade=.5), hits(273409, 6, .3, gap=.22, pitch=.8, gain=.5, fade=.5))], -16)
+save('Armor', hits(431156, 5, .32, alone=.18, low=500, fade=.6) + [cut(51441, .36, .42, low=500, fade=.6), cut(51443, .76, .5, low=500, fade=.6), cut(51443, 1.0, .5, .9, low=500, fade=.6)], -24)
+save('Horse_Breath', [cut(275388, t, d, low=110, attack=.02) for t, d in ((.2, .75), (1.0, .8), (1.65, .65), (2.3, .7))], -20)
+save('Horse_Eat', [cut(365138, 1.05, 2.2, low=120, attack=.03, fade=.2), cut(365138, 6.3, 2.4, low=120, attack=.03, fade=.2), cut(382290, .75, 2., low=120, attack=.03, fade=.2)], -22)
+# --- вещи
+save('Equip', [cut(396429, .34, .55, low=120), cut(396429, 1.38, .4, low=120)], -21)
+save('Sword_Draw', [cut(245204, .0, 1.1, low=250, attack=.02), cut(394338, .0, 1.1, low=250, attack=.02)], -21)
+save('Eat', [cut(275015, .15, .7), mix((0, cut(400504, 1.02, .5)), (.5, cut(400504, 1.63, .5))), mix((0, cut(400504, 2.19, .7)), (.62, cut(400504, 2.97, .5)))], -18)
+save('Drink', [cut(418853, .85, 1.5, low=90, attack=.02), cut(418853, 2.7, 1.5, low=90, attack=.02)], -18)
+save('Page', [cut(211246, .6, .9, low=200), cut(211246, 1.1, .85, low=200)], -21)
+save('Splash', [cut(398038, .01, .62, low=70), cut(420223, .25, 1.7, low=70)], -16)
+save('Bucket', [cut(417752, .15, 1.8, low=90), cut(417992, .03, 1.8, low=90)], -17)
+clank = [cut(386117, 0, .75), cut(386114, 0, .7, 1, .8), cut(386111, 0, .9, 1, .8)]
+save('Craft', [mix((0, clank[0]), (.42, clank[1]), (.84, clank[0])), mix((0, clank[2]), (.45, clank[0]))], -17)
+# --- голоса леса
+save('Wild_Woodpecker', [cut(389304, .8, 1.7, low=300, attack=.02, fade=.2), cut(434196, 3.35, 2.4, low=300, attack=.02, fade=.2)], -20)
+save('Wild_Crow', [cut(389609, .3, 1.6, low=300, attack=.03), cut(389609, 1.85, 2., low=300, attack=.03), cut(346318, .35, 2.2, low=400, attack=.03)], -20)
+save('Wild_Owl', [cut(398734, 1.05, 2.8, low=180, attack=.05)], -20)
+save('Wild_Wolf', [cut(378334, .2, 6.5, .95, low=200, attack=.4, fade=.4)], -19)
+save('Wild_Frog', [cut(262001, .4, 1.7, low=250, attack=.05), cut(262001, 3.2, 1.9, low=250, attack=.05), cut(251938, .03, .4, low=200)], -22)
+
 # --- мертвецы
 save('Zombie_Grunt', [cut(196718, .15, 2.6, .9, attack=.04), cut(196720, .2, 1.4, .88, attack=.03), cut(196721, .25, 3., .92, attack=.04), cut(196723, 0, 2.3, .88, attack=.04), cut(426229, 3.0, 1.8, .85, low=90, attack=.04), cut(426229, 5.7, 1.8, .85, low=90, attack=.04)], -17)
 save('Zombie_Attack', [cut(193759, .12, 1.5, .85, low=90, attack=.01), cut(276577, 3.85, 1.5, 1., low=90, attack=.02), cut(427972, 6.8, 1.1, .72, attack=.01), cut(427972, 5.6, 1.1, .7, attack=.01)], -14)
@@ -128,8 +154,6 @@ save('Defeat', mix((0, cut(76405, 0, 4.3, .75, 1., .6)), (2.6, cut(76405, 0, 4.3
 # --- петли природы
 save('Birds_Loop', calm(around(bed(427085, 0, 23.9, 300)), 7), -24, True)
 night = tile(bed(424871, .2, 11., 250, .8), 32) + tile(bed(79253, .2, 7.8, 120, .5), 32)
-for t, i, a, d, g in ((6., 398734, 1., 2.9, 1.5), (21., 398734, 1., 2.9, .9)):
-    y = cut(i, a, d, 1, g, .3, 150, .05); night[int(t * SR):int(t * SR) + len(y)] += y
 save('DarkForest_Loop', calm(night), -24, True)
 save('Stream_Loop', calm(tile(bed(403048, 0, 9.4, 90), 25)), -22, True)
 save('Fire_Loop', calm(around(bed(370938, .1, 24., 90))), -22, True)

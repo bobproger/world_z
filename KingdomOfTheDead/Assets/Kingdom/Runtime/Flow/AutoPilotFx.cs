@@ -11,7 +11,17 @@ namespace Kotd.Game
         IEnumerator FxStory()
         {
             var heard = new Dictionary<string, bool>();
-            GameSound.Played = (name, own) => heard[name] = own;
+            var times = new Dictionary<string, List<float>>();
+            GameSound.Played = (name, own) => { heard[name] = own; if (!times.TryGetValue(name, out var l)) times[name] = l = new List<float>(); l.Add(Time.time); };
+            // Сколько раз и с каким промежутком прозвучало имя за отрезок.
+            string Beats(string prefix, float since)
+            {
+                var all = new List<float>();
+                foreach (var pair in times) if (pair.Key.StartsWith(prefix)) foreach (float t in pair.Value) if (t >= since) all.Add(t);
+                all.Sort();
+                return all.Count < 2 ? all.Count.ToString() : $"{all.Count}, в среднем раз в {(all[all.Count - 1] - all[0]) / (all.Count - 1):0.00} с";
+            }
+            int Count(string prefix, float since) { int n = 0; foreach (var pair in times) if (pair.Key.StartsWith(prefix)) foreach (float t in pair.Value) if (t >= since) n++; return n; }
             yield return Until(() => Game.InMenu, 240f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 120f);
@@ -22,6 +32,37 @@ namespace Kotd.Game
             Check("Сердце стоит", S.Heart != null, placed.Message ?? "");
             yield return Shot("heart_dust");
 
+            // Шаги героя: шагом и бегом. Нога — звук.
+            foreach (var (tilt, seconds, word) in new[] { (0.4f, 4f, "шагом"), (1f, 4f, "бегом") })
+            {
+                float since = Time.time, gone = 0f;
+                var was = H.Position;
+                for (float t = 0f; t < seconds; t += Frame) { Steer(20f, tilt, false); gone += Vec2.Distance(was, H.Position); was = H.Position; yield return null; }
+                Halt();
+                Check("Герой идёт " + word + ", шаги слышны", Count("Footstep", since) >= 3, $"{gone:0.0} м, шагов {Beats("Footstep", since)}");
+            }
+            // Конь: шагом под седлом и вскачь, каждое копыто слышно.
+            Stand(Approach(S.Steed.Position, S.Steed.Yaw, 4.5f));
+            yield return Wait(1f);
+            yield return Mounting("fx");
+            if (Game.Play.Hero.Riding)
+            {
+                float yaw = -1f;
+                for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = Clear(S.Steed.Position, 50f); }
+                Check("Открытое место для скачки найдено", yaw >= 0f);
+                foreach (var (tilt, sprint, word) in new[] { (0.4f, false, "шагом"), (1f, true, "вскачь") })
+                {
+                    float since = Time.time;
+                    for (float t = 0f; t < 5f; t += Frame) { Steer(yaw, tilt, sprint); yield return null; }
+                    Halt();
+                    Check("Конь идёт " + word + ", копыта слышны", Count("Hoof", since) + Count("Footstep_Water", since) >= 6, $"копыт {Beats("Hoof", since)}, скорость {Horse.Speed:0.0}");
+                }
+                yield return Wait(1.5f);
+                yield return Dismounting();
+            }
+            Stand(camp + new Vec2(3f, 0f));
+            yield return Wait(1f);
+
             // Дерево: последний удар, падение, пыль.
             var tree = Tree(0f, 0.27f);
             if (tree.HasValue) yield return Chop(tree.Value, false, "tree", 0, true);
@@ -30,6 +71,7 @@ namespace Kotd.Game
             // Бой: мертвец рядом, герой бьёт сам.
             S.Cycle.SkipTo(4f);
             yield return Until(() => S.Enemies.Count > 0, 40f);
+            float night = Time.time;
             Check("Мертвец пришёл", S.Enemies.Count > 0);
             if (S.Enemies.Count == 0) yield break;
             var e = S.Enemies[0];
@@ -66,6 +108,8 @@ namespace Kotd.Game
             var all = new List<string>(heard.Keys);
             all.Sort();
             foreach (string name in all) Note((heard[name] ? "Звук: " : "Звук без своей записи: ") + name);
+            foreach (string name in new[] { "Footstep", "Hoof", "Armor" }) Note($"{name}: {Beats(name, 0f)}");
+            Note("Ночью шагов рядом: " + Beats("Footstep", night));
             Check("Звуки действий сыграны", heard.Count >= 12, heard.Count.ToString());
             GameSound.Played = null;
         }

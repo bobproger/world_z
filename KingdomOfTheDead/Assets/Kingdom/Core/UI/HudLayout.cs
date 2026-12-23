@@ -68,12 +68,13 @@ namespace Kotd.Core
             new HudSlot("Interact", HudCorner.BottomRight, 566, 356, 152, 152, HudMode.Play),
             new HudSlot("Prompt", HudCorner.BottomRight, 566, 466, 460, 48, HudMode.Play, false, false),
             new HudSlot("Repair", HudCorner.BottomRight, 604, 176, 124, 124, HudMode.Play),
+            new HudSlot("Manage", HudCorner.BottomRight, 720, 356, 124, 124, HudMode.Play),
 
             new HudSlot("Confirm", HudCorner.BottomRight, 170, 380, 196, 196, HudMode.Build),
             new HudSlot("Cancel", HudCorner.BottomRight, 372, 330, 140, 140, HudMode.Build),
             new HudSlot("RotateLeft", HudCorner.BottomRight, 330, 498, 132, 132, HudMode.Build),
             new HudSlot("RotateRight", HudCorner.BottomRight, 160, 560, 132, 132, HudMode.Build),
-            new HudSlot("Demolish", HudCorner.BottomRight, 530, 330, 124, 124, HudMode.Build),
+            new HudSlot("Edit", HudCorner.BottomRight, 530, 330, 124, 124, HudMode.Build),
             new HudSlot("Plan", HudCorner.BottomRight, 512, 484, 132, 132, HudMode.Build),
             new HudSlot("Palette", HudCorner.Bottom, 210, 122, 940, 204, HudMode.Build, true, false)
         };
@@ -94,6 +95,6 @@ namespace Kotd.Core
     public static class Icons
     {
         public static string Of(ItemId id) => "Item_" + id;
-        public static string Of(BuildingType type) => type == BuildingType.Mine ? "Item_Iron" : type == BuildingType.Well ? "Item_Water" : "Build_" + type;
+        public static string Of(BuildingType type) => type switch { BuildingType.Mine=>"Item_Iron", BuildingType.Well=>"Item_Water", BuildingType.SignalPost=>"Build_Tower", BuildingType.LumberCamp=>"Item_Wood", BuildingType.HealingTent=>"Item_Bandage", BuildingType.FishRack=>"Item_Food", BuildingType.ForgeWorkshop=>"Build_Workbench", BuildingType.WardStone=>"Item_Crystal", _=>"Build_"+type };
     }
 }

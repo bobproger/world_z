@@ -58,7 +58,9 @@ namespace Kotd.Game
             UiKit.Stretch(Root);
             var pad = UiKit.Rect(Root, "Камера").gameObject.AddComponent<TouchZone>();
             UiKit.Stretch(pad.rectTransform, -200f, -200f, -200f, -200f);
-            pad.gameObject.AddComponent<LookPad>().Look = d => Look(d, 1f);
+            var look = pad.gameObject.AddComponent<LookPad>();
+            look.Look = d => Look(d, 1f);
+            look.Tapped = at => _play?.Tap(at);
 
             _stick = MakeStick();
 
@@ -113,6 +115,7 @@ namespace Kotd.Game
             _healCount = ui.Label(_slots["Heal"], "", 30, TextAnchor.LowerRight, UiKit.Ink, true, true);
             UiKit.Stretch(_healCount.rectTransform, 0f, 6f, 12f);
             Button("Repair", "I_Repair", () => _controls.Repair = true, 0.52f);
+            Button("Manage", "I_Settings", () => _play.Manage(), 0.54f);
             _prompt = new Caption(ui, Slot("Prompt"), 31, HudLayout.Get("Prompt").W, 48f, true, true);
 
             Slot("Toasts");
@@ -316,7 +319,8 @@ namespace Kotd.Game
                 switch (kv.Key)
                 {
                     case "Interact": on &= _play.Current.Exists; break;
-                    case "Prompt": on &= _play.Current.Exists || _play.Damaged != null; break;
+                    case "Prompt": on &= _play.Current.Exists || _play.Damaged != null || _play.Own != null; break;
+                    case "Manage": on &= _play.Own != null; break;
                     case "Repair": on &= _play.Damaged != null; break;
                     case "Heal": on &= s.BestHeal() != ItemId.None; break;
                     case "HeartBar": on = s.Heart != null; break;
@@ -325,8 +329,8 @@ namespace Kotd.Game
                     case "Dismount": on &= riding; break;
                     case "Steed": on &= s.Steed.Owned && !riding && s.Steed.Errand != SteedErrand.Come && Vec2.Distance(s.Steed.Position, h.Position) > 4f; break;
                     case "Mic": on = Voice != null && s.Friends.Count > 0 && !building; break;
-                    case "Demolish": on &= _play.Build.Pointed != null; break;
-                    case "Plan": on &= s.Folk.CanPlan; break;
+                    case "Edit": on &= _play.Build.Pointed != null; break;
+                    case "Plan": on &= s.Folk.CanPlan && _play.Build.Moving == null; break;
                     case "Vitals": case "Objective": case "Cycle": case "Toasts": case "Gains": case "Pause": on = true; break;
                 }
                 UiKit.Show(kv.Value, on);
@@ -393,6 +397,7 @@ namespace Kotd.Game
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
             else if (_play.Damaged != null) _prompt.Set("Ремонт: " + _play.Damaged.RepairCost);
+            else if (_play.Own != null) _prompt.Set(_play.Own.Name + (_play.Own.Def.MaxLevel > 1 ? $", ур. {_play.Own.Level} из {_play.Own.Def.MaxLevel}" : ""));
 
             var heal = s.BestHeal();
             if (heal != ItemId.None) { _healIcon.sprite = _ui.Sprite(Icons.Of(heal)); UiKit.Set(_healCount, s.Bag.Count(heal).ToString()); }

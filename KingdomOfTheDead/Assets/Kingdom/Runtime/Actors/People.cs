@@ -22,6 +22,7 @@ namespace Kotd.Game
 
         /// <summary>Молоток, мотыга или ведро дошли до дела: кто, чем и куда.</summary>
         public event Action<VillagerActor, VillagerAct> Worked;
+        public Action<VillagerActor, Vector3> Stepped;
 
         public People(GameContent content, GameMap map, GameSession session, NavWorld nav, Transform parent)
         {
@@ -34,7 +35,7 @@ namespace Kotd.Game
 
         bool Needed(Villager v, float range) => v.Stage != VillagerStage.Hidden || Vec2.Distance(v.Position, _session.Hero.Position) < range;
 
-        VillagerActor Spawn(Villager v) => _active[v] = new VillagerActor(_content.Villager, v, _map, _session, _root);
+        VillagerActor Spawn(Villager v) => _active[v] = new VillagerActor(_content.Villager, v, _map, _session, _root) { Stepped = (a, at) => Stepped?.Invoke(a, at) };
 
         public void Tick(float dt)
         {

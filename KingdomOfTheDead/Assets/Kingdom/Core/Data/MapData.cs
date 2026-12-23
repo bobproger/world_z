@@ -45,7 +45,7 @@ namespace Kotd.Core
     }
 
     /// <summary>Как ведёт себя реквизит при взаимодействии.</summary>
-    public enum PropKind { Decor, Container, Pickup, Water, Lamp }
+    public enum PropKind { Decor, Container, Pickup, Water, Lamp, Inspect, Blueprint }
 
     /// <summary>
     /// Карта Вейрхольм: чанки читаются по мере приближения, деревня и точки — сразу. Источник препятствий для стройки.
@@ -227,8 +227,10 @@ namespace Kotd.Core
 
         public virtual float Elevation(Vec2 p) => Grid.Elevation(p);
         public bool IsWater(Vec2 p) => Grid.NearWater(p) || Elevation(p) < 0.35f;
-        /// <summary>Глубже этого герой и зомби не заходят: ручей переходят только вброд.</summary>
+        /// <summary>Глубже этого не заходят зомби, жители и конь без седока: они переходят ручей вброд. Здесь же не строят.</summary>
         public const float WadeDepth = 0.85f;
+        /// <summary>Глубже этого вода держит героя на плаву по грудь, коня — по спину. Дальше SwimDepth уже открытое море.</summary>
+        public const float FloatDepth = 1.2f, SwimDepth = 2.4f;
 
         /// <summary>Глубина воды, м: море на нуле, у ручья своя поверхность по stream.csv. 0 — суша.</summary>
         public float WaterDepth(Vec2 p) => DepthAt(p, Elevation(p));
@@ -317,6 +319,11 @@ namespace Kotd.Core
         {
             switch (model)
             {
+                case "KD_ShrineRuin": return 1.84f;
+                case "KD_BurnedWall": return 1.76f;
+                case "KD_GraveCross": case "KD_GraveSlab": return 0.55f;
+                case "KD_WaySign": return 0.45f;
+                case "KD_CampAshes": return 0.58f;
                 case "KD_RaidCart": return 1.45f;
                 case "KD_RaidBarricade": return 1.15f;
                 case "KD_RaidDoor": return 0f; // лежит на земле, не невидимая стена
@@ -332,6 +339,9 @@ namespace Kotd.Core
             }
         }
 
+        public static bool IsStoryRuin(string model) => model == "KD_ShrineRuin" || model == "KD_BurnedWall" || model == "KD_GraveCross" ||
+            model == "KD_GraveSlab" || model == "KD_WaySign" || model == "KD_CampAshes";
+
         /// <summary>Крупная мебель, о которую упираются. Коврики, посуда и книги не мешают.</summary>
         public static bool IsSolidFurniture(string model)
         {
@@ -345,9 +355,10 @@ namespace Kotd.Core
         /// <summary>Сундуки и ящики открываются и остаются; мелкую добычу герой забирает вместе с предметом.</summary>
         public static PropKind KindOf(PropPlacement p)
         {
+            if (ResearchDef.ForProp(p.Id)!=null)return PropKind.Blueprint;
             if (p.Model == "Lantern_01" && !p.HasLoot) return PropKind.Lamp;
             if (p.Model == "Well_01" || p.Model == "Trough_01") return PropKind.Water;
-            if (!p.HasLoot) return PropKind.Decor;
+            if (!p.HasLoot) return IsStoryRuin(p.Model) ? PropKind.Inspect : PropKind.Decor;
             switch (p.Model)
             {
                 case "KD_RaidCart": case "Chest_01": case "Crate_01": case "Crate_Open_01": case "Coffer_Linen": case "Barrel_01": case "Barrel_Fallen_01": case "Cart_Broken_01": return PropKind.Container;
@@ -355,10 +366,26 @@ namespace Kotd.Core
             }
         }
 
+        public static string StoryClue(string model)
+        {
+            switch(model)
+            {
+                case "KD_ShrineRuin": return "Алтарь разрушен. Кто-то оставил здесь последние подношения.";
+                case "KD_BurnedWall": return "Чёрные балки и обломки. Похоже, жители не успели потушить пожар.";
+                case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила. Имена стёрты дождём и временем.";
+                case "KD_WaySign": return "Дорожный указатель. Ищи открытые места на карте острова.";
+                case "KD_CampAshes": return "Костёр погас. Кто-то покинул стоянку в спешке.";
+                default: return "";
+            }
+        }
+
         public static string TitleOf(string model)
         {
             switch (model)
             {
+                case "KD_BlueprintScroll": return "Чертёж";
+                case "KD_BlueprintLedger": return "Записки";
+                case "KD_BlueprintTablet": return "Каменная табличка";
                 case "Chest_01": return "Сундук";
                 case "Coffer_Linen": return "Ларь";
                 case "Crate_01": case "Crate_Open_01": return "Ящик";
@@ -368,6 +395,11 @@ namespace Kotd.Core
                 case "KD_RaidBarricade": return "Разрушенная баррикада";
                 case "KD_RaidDoor": return "Выбитая дверь";
                 case "KD_RaidRemains": return "Останки";
+                case "KD_ShrineRuin": return "Разрушенное святилище";
+                case "KD_BurnedWall": return "Сгоревшая стена";
+                case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила";
+                case "KD_WaySign": return "Дорожный указатель";
+                case "KD_CampAshes": return "Погасший костёр";
                 case "Fallen_Log_01": return "Поваленное бревно";
                 case "Stump_01": return "Старый пень";
                 case "Sack_01": case "Sacks_01": return "Мешок";

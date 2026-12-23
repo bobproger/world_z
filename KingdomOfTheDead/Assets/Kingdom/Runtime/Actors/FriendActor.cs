@@ -15,6 +15,9 @@ namespace Kotd.Game
         readonly float[] _gait = new float[4];
         readonly float _breath;
         float _phase, _fall, _sit;
+        Soles _soles;
+        /// <summary>Нога друга встала на землю: где и на какой скорости.</summary>
+        public System.Action<Vector3, float> Stepped;
 
         public FriendActor(GameContent content, Companion friend, SteedActor horse, Transform parent)
         {
@@ -57,6 +60,7 @@ namespace Kotd.Game
             HeroMotion.Blend(s.Speed, _gait, out float cycles);
             _phase = Mathf.Repeat(_phase + cycles * dt, 1f);
             for (int i = 0; i < 4; i++) player.Move(i, Seated ? 0f : _gait[i], i == 0 ? Time.time * 0.3f : _phase);
+            if ((_soles ??= new Soles(_body)).Tick(dt, _phase, Seated || s.Act != 0 && s.Speed < 0.5f ? 0f : s.Speed, out var foot)) Stepped?.Invoke(foot, s.Speed);
             _sit = Mathf.Repeat(_sit + dt / _breath, 1f);
             player.Move(HeroLook.RideStand, Seated ? _horse.Weight(SteedGait.Stand) : 0f, _sit);
             player.Move(HeroLook.RideWalk, Seated ? _horse.Weight(SteedGait.Walk) : 0f, _horse.Phase(SteedGait.Walk));

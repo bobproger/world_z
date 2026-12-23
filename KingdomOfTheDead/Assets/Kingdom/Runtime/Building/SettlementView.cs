@@ -30,6 +30,17 @@ namespace Kotd.Game
             session.BuildingAdded += b => { Add(b, 0f); _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Dust, 0.6f + b.Footprint.Radius * 0.3f); };
             session.BuildingHurt += Hurt;
             session.BuildingRemoved += Remove;
+            session.BuildingMoved += Move;
+        }
+
+        /// <summary>На новом месте постройка собирается заново: у хижины свой скат под крыльцом, у стен — свои коллайдеры.</summary>
+        void Move(Building b, Obb was)
+        {
+            if (!_views.TryGetValue(b.Id, out var v)) return;
+            _effects.Crumble(was.Center.ToWorld(b.Elevation), Effects.Dust, 0.6f + was.Radius * 0.3f);
+            v.Model.Root.gameObject.SetActive(false);
+            Object.Destroy(v.Model.Root.gameObject);
+            Add(b, 0f);
         }
 
         void Add(Building b, float grown)

@@ -20,6 +20,7 @@ namespace Kotd.Game
         public event Action<ZombieActor, HitReport> HeroStruck;
         /// <summary>Мертвец рычит, замахнувшись, хрипит, умирая, или рухнул на землю.</summary>
         public Action<ZombieActor, string> Cry;
+        public Action<ZombieActor, UnityEngine.Vector3> Stepped;
         /// <summary>Удар дошёл до постройки или двери.</summary>
         public event Action<ZombieActor, Building> BuildingStruck;
 
@@ -34,7 +35,8 @@ namespace Kotd.Game
         void Spawn(Enemy e)
         {
             var actor = _spare.TryGetValue(e.Def.Type, out var pool) && pool.Count > 0 ? pool.Pop() : new ZombieActor(_content.Zombie(e.Def.Type), e.Def, _map, _root);
-            actor.Cry = Cry;
+            actor.Cry = (a, name) => Cry?.Invoke(a, name);
+            actor.Stepped = (a, at) => Stepped?.Invoke(a, at);
             actor.Bind(e);
             _active[e] = actor;
         }

@@ -201,6 +201,13 @@ namespace Kotd.Game
             }
         }
 
+        // A tiny ambient movement pass: shares the existing leaf particle pool, no new emitter/light.
+        public void WindLeaf(Vector3 at)
+        {
+            if (_leaves.particleCount > 18) return;
+            Burst(_leaves,at,new Vector3(.32f,-.10f,.18f),new Color(.46f,.43f,.20f),1,.10f,2.4f,.075f);
+        }
+
         public void Chips(Vector3 at, Vector3 towards, Color color) => Burst(_debris, at, towards * 1.2f, color, 7, 1.5f, 1.1f, 0.055f);
         public void Hit(Vector3 at, Vector3 away) => Bleed(at, away, Rotten, 0.5f);
 

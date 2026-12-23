@@ -38,6 +38,7 @@ namespace Kotd.Game
         BagScreen _bag;
         MapScreen _map;
         HeartScreen _heart;
+        BuildingScreen _card;
         FolkScreen _folk;
         OnlineScreen _online;
         WaitScreen _wait;
@@ -113,9 +114,14 @@ namespace Kotd.Game
             _map = new MapScreen(_ui);
             _heart = new HeartScreen(_ui, () => OpenFolk(null));
             _folk = new FolkScreen(_ui);
+            _card = new BuildingScreen(_ui)
+            {
+                Moving = b => { Close(_card); Play.Build.Move(b); },
+                Using = b => { Close(_card); OpenFor(new Interaction(b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+            };
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _card, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -178,6 +184,7 @@ namespace Kotd.Game
             // Одно чтение состояния: сначала партия, потом лес, иначе срубленное показалось бы целым.
             Play = new Play(_world, session);
             Play.ScreenWanted += OpenFor;
+            Play.CardWanted += OpenCard;
             session.StatusChanged += OnStatus;
             _pause.Guest = _guest != null;
             _host?.Bind(session);
@@ -362,6 +369,13 @@ namespace Kotd.Game
         void OpenMap() { _map.Open(Play); Open(_map); }
         void OpenFolk(Villager who) { _folk.Open(Play, who); Open(_folk); }
 
+        void OpenCard(Building b)
+        {
+            if (b == Play.Session.Heart) { _heart.Open(Play); Open(_heart); return; }
+            _card.Open(Play, b);
+            Open(_card);
+        }
+
         void OpenFor(Interaction i)
         {
             switch (i.Kind)
@@ -396,6 +410,7 @@ namespace Kotd.Game
             if (_stage != Stage.Playing) return;
             Clock();
             if (Stuck(real)) { Controls.Clear(); return; }
+            if (Top == _card && Together) _card.Watch(real);
             if (Top != null) { Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);

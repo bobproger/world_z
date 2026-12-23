@@ -109,7 +109,7 @@ namespace Kotd.Core
                 w.Cm(b.Elevation);
                 w.Angle(b.Yaw);
                 w.Cm(b.Health);
-                w.Byte(b.Level);
+                w.Byte(b.Level);w.UInt((uint)b.WardDay);
                 w.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0) | (b.Storage != null ? 4 : 0));
                 if (b.Storage != null) w.Stacks(b.Storage.Snapshot());
             }
@@ -119,7 +119,7 @@ namespace Kotd.Core
                 var def = ReadDef(r);
                 var at = r.Place();
                 float y = r.Cm(), yaw = r.Angle(), health = r.Cm();
-                int level = r.Byte();
+                int level = r.Byte();int wardDay=(int)r.UInt();
                 if (level < 1 || level > def.MaxLevel) throw new FormatException("Некорректный уровень постройки");
                 int door = r.Byte();
                 var items = (door & 4) != 0 ? r.Stacks() : null;
@@ -128,8 +128,9 @@ namespace Kotd.Core
                 bool fresh = b == null;
                 if (fresh) b = new Building(id, def, at, y, yaw, level);
                 bool levelChanged = b.Level != level;
+                if (!fresh && (Vec2.SqrDistance(b.Position, at) > 1e-4f || MathF.Abs(Angles.Delta(b.Yaw, yaw)) > 0.5f)) s.Shift(b, at, y, yaw);
                 if (levelChanged) s.MirrorLevel(b, level);
-                float was = b.Health;
+                b.WardDay=wardDay;float was = b.Health;
                 b.Health = Num.Clamp(health, 0.01f, b.MaxHealth);
                 if (items != null && b.Storage != null) b.Storage.Restore(items);
                 if (fresh) { b.DoorOpen = open; b.DoorBack = back; s.RestoreBuilding(b); return; }
@@ -281,7 +282,7 @@ namespace Kotd.Core
                 w.UInt((uint)s.Wave.Spawned);
                 w.UInt((uint)s.Wave.Killed);
                 w.Bool(s.Steed.Owned);
-                w.Byte((int)s.Steed.Errand);
+                w.Byte((int)s.Steed.Errand);w.UInt((uint)s.ResearchMask);
             }
             protected override void Take(GameSession s, int key, WireReader r)
             {
@@ -294,7 +295,7 @@ namespace Kotd.Core
                 if (active) s.Wave.Restore(night, s.Seed, spawned, killed); else if (s.Wave.Active) s.Wave.End();
                 bool owned = r.Bool();
                 s.Steed.Mirror(owned, (SteedErrand)Num.Clamp(r.Byte(), 0, 3));
-                s.MirrorCore(status, kills);
+                s.RestoreResearch((int)r.UInt());s.MirrorCore(status, kills);
             }
             protected override void Drop(GameSession s, int key) { }
         }

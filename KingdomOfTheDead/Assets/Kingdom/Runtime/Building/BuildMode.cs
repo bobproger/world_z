@@ -24,7 +24,7 @@ namespace Kotd.Game
         public BuildingDef Def { get; private set; }
         public PlacementResult Result { get; private set; }
         /// <summary>Место годится, и есть строитель: поставит сам, даже если материалов пока нет.</summary>
-        public bool CanPlan => _session.Folk.CanPlan && (Result.Ok || Result.Error == PlacementError.NoResources || Result.Error == PlacementError.Creature);
+        public bool CanPlan => Moving == null && _session.Folk.CanPlan && (Result.Ok || Result.Error == PlacementError.NoResources || Result.Error == PlacementError.Creature);
         public Vec2 Position { get; private set; }
         /// <summary>Постройка, на которую смотрит игрок: её можно снести.</summary>
         public Building Pointed { get; private set; }
@@ -35,6 +35,19 @@ namespace Kotd.Game
             _root = parent.Child("Превью постройки").transform;
         }
 
+        /// <summary>Что переставляют; null — ставят новое.</summary>
+        public Building Moving { get; private set; }
+
+        /// <summary>Взять свою постройку и поставить её в другое место: бесплатно, с уровнем и вещами.</summary>
+        public void Move(Building b)
+        {
+            Open(b.Def);
+            Moving = b;
+            Dress(b.Level);
+            _yaw = b.Yaw;
+            _check = 0f;
+        }
+
         public void Open(BuildingDef def)
         {
             if (!Active) { _camera.Zoom = 1.5f; _camera.Pitch = Mathf.Max(_camera.Pitch, 27f); }
@@ -42,15 +55,21 @@ namespace Kotd.Game
             Select(def);
         }
 
+        void Dress(int level)
+        {
+            Drop();
+            _look = null;
+            _ghost = _root.Child(Def.Name).transform;
+            _model = new ModelView(_content.Building(Def.Type, level), _ghost, 2);
+            _model.SetLod(Def.Type == BuildingType.Hut || Def.Type == BuildingType.Storage ? 1 : 0, false);
+            Paint(_content.GhostBad);
+        }
+
         public void Select(BuildingDef def)
         {
             Def = def;
-            Drop();
-            _look = null;
-            _ghost = _root.Child(def.Name).transform;
-            _model = new ModelView(_content.Building(def.Type), _ghost, 2);
-            _model.SetLod(def.Type == BuildingType.Hut || def.Type == BuildingType.Storage ? 1 : 0, false);
-            Paint(_content.GhostBad);
+            Moving = null;
+            Dress(1);
             // Стена поворачивается лицом от игрока, остальное — фасадом к нему.
             _yaw = Mathf.Repeat(_camera.Yaw + (def.IsWall ? 0f : 180f), 360f);
             _check = 0f;
@@ -61,6 +80,7 @@ namespace Kotd.Game
             Active = false;
             _camera.Zoom = 1f;
             Pointed = null;
+            Moving = null;
             Drop();
         }
 
@@ -84,10 +104,11 @@ namespace Kotd.Game
             if (_check <= 0f)
             {
                 _check = 0.1f;
-                Result = _session.CheckPlacement(Def, p, _yaw, _map);
+                if (Moving != null && !_session.Buildings.Contains(Moving)) { Close(); return; }
+                Result = Moving != null ? _session.CheckMove(Moving, p, _yaw, _map) : _session.CheckPlacement(Def, p, _yaw, _map);
                 Pointed = null;
                 float best = 0.6f;
-                foreach (var b in _session.Buildings)
+                if (Moving == null) foreach (var b in _session.Buildings)
                 {
                     float d = b.Footprint.Distance(aim);
                     if (b.IsAlive && d < best) { best = d; Pointed = b; }
@@ -111,6 +132,14 @@ namespace Kotd.Game
         {
             problem = null;
             if (!Active) return false;
+            if (Moving != null)
+            {
+                bool moved = _session.Move(Moving, Position, _yaw, _map, out var place);
+                Result = place;
+                _check = 0f;
+                if (moved) Close(); else problem = place.Message;
+                return moved;
+            }
             var built = _session.Build(Def, Position, _yaw, _map, out var result);
             Result = result;
             _check = 0f;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -89,13 +89,15 @@ namespace Kotd.Core
                             string title = MapData.TitleOf(p.Model);
                             if (kind == PropKind.Water) Consider(new Interaction(InteractionKind.Water, title, "Набрать воды", p.Position, p.Elevation, p), d, reach, 0.15f);
                             else if (kind == PropKind.Lamp) Consider(new Interaction(InteractionKind.Lamp, title, s.Opened.Contains(p.Id) ? "Погасить" : "Зажечь", p.Position, p.Elevation, p), d, reach, 0.2f);
+                            else if (kind == PropKind.Blueprint) { if(!s.ResearchTaken(p.Id)) Consider(new Interaction(InteractionKind.Blueprint,ResearchDef.ForProp(p.Id).Title,"Изучить",p.Position,p.Elevation,p),d,reach,.0f); }
+                            else if (kind == PropKind.Inspect) Consider(new Interaction(InteractionKind.Inspect,title,"Осмотреть",p.Position,p.Elevation,p),d,reach,.38f,false);
                             else if (!s.Loot.IsEmptied(p.Id))
                                 Consider(new Interaction(InteractionKind.Loot, title, kind == PropKind.Container ? "Открыть" : "Взять", p.Position, p.Elevation, p), d, reach, 0f);
                         }
 
             var steed = s.Steed;
             // Под другом коня не займёшь.
-            if (steed.Rider == null) Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), Vec2.Distance(steed.Position, hero), Steed.MountReach, -0.1f, lift: 0.8f);
+            if (steed.Rider == null) { float mountDistance=Vec2.Distance(steed.Position,hero); Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), mountDistance, Steed.MountReach, mountDistance<=1.35f ? -1.35f : -0.1f, lift: 0.8f); }
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 
@@ -126,6 +128,7 @@ namespace Kotd.Core
                         // У ворот дверь во всю ширину, у хижины — посередине фасада, и открыть её можно с обеих сторон.
                         if (b.Def.Type == BuildingType.Hut) { at = b.Door; d = Vec2.Distance(at, hero); }
                         Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
+                    case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone:
                     case BuildingType.Chest: case BuildingType.Storage: case BuildingType.Mine:
                         Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Well:
@@ -163,11 +166,32 @@ namespace Kotd.Core
             return best;
         }
 
+        /// <summary>Постройка рядом, которой можно управлять: та, что перед лицом, важнее той, что ближе.</summary>
+        public Building FindOwn(GameSession s)
+        {
+            Building best = null;
+            float bestScore = float.MaxValue;
+            if (!s.Hero.Alive || s.Steed.Ridden) return null;
+            var hero = s.Hero.Position;
+            foreach (var b in s.Buildings)
+            {
+                if (!b.IsAlive) continue;
+                float d = b.Footprint.Distance(hero);
+                if (d > 2.6f) continue;
+                float turn = d < 0.05f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (b.Footprint.Closest(hero) - hero).Yaw)) / 180f;
+                float score = d / 2.6f + turn * 1.4f;
+                if (score < bestScore) { bestScore = score; best = b; }
+            }
+            return best;
+        }
+
         /// <summary>Мгновенные действия. false — нужен экран: хранилище, верстак, сердце.</summary>
         public bool Use(GameSession s, in Interaction i)
         {
             switch (i.Kind)
             {
+                case InteractionKind.Blueprint: if(!s.StudyResearch(i.Prop.Id,out string researchProblem))s.Say(researchProblem);return true;
+                case InteractionKind.Inspect: s.Say(MapData.StoryClue(i.Prop.Model)); return true;
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
                 case InteractionKind.Water: if (i.Building == null || i.Building.IsAlive) s.DrawWater(); return true;

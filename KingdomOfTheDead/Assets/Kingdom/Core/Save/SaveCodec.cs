@@ -21,7 +21,7 @@ namespace Kotd.Core
                 buildings.Add(new Map
                 {
                     ["id"] = b.Id, ["type"] = (int)b.Def.Type, ["x"] = b.Position.X, ["z"] = b.Position.Z, ["y"] = b.Elevation, ["yaw"] = b.Yaw,
-                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["items"] = b.Storage != null ? Slots(b.Storage) : null
+                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["workProgress"]=b.WorkProgress,["workCycles"]=b.WorkCycles,["wardDay"]=b.WardDay, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["items"] = b.Storage != null ? Slots(b.Storage) : null
                 });
             var enemies = new List<object>();
             foreach (var e in s.Enemies)
@@ -59,7 +59,7 @@ namespace Kotd.Core
             var steed = s.Steed;
             return Json.Write(new Map
             {
-                ["version"] = Version, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
+                ["version"] = Version, ["research"]=s.ResearchMask, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
                 ["nextBuilding"] = s.NextBuilding, ["nextEnemy"] = s.NextEnemy, ["nextPile"] = s.NextPile,
                 ["day"] = new Map { ["n"] = s.Cycle.Day, ["phase"] = (int)s.Cycle.Phase, ["t"] = s.Cycle.PhaseTime, ["len"] = s.Config.DayLength },
                 ["wave"] = new Map { ["active"] = s.Wave.Active, ["night"] = s.Wave.Night, ["spawned"] = s.Wave.Spawned, ["killed"] = s.Wave.Killed },
@@ -89,7 +89,7 @@ namespace Kotd.Core
             {
                 var type = (BuildingType)n["type"].Int;
                 if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка " + (int)type);
-                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false) };
+                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), WorkProgress=n["workProgress"].FloatOr(0f), WorkCycles=n["workCycles"].IntOr(0), WardDay=n["wardDay"].IntOr(0), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false) };
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
@@ -166,6 +166,7 @@ namespace Kotd.Core
             }
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
             s.RestoreCore((SessionStatus)Num.Clamp(root["status"].Int, 0, 2), root["kills"].Int, root["time"].Double, root["nextBuilding"].Int, root["nextEnemy"].Int, root["nextPile"].Int);
+            s.RestoreResearch(root["research"].IntOr(0));
             return s;
         }
 

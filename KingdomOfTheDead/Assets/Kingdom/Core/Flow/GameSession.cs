@@ -95,6 +95,8 @@ namespace Kotd.Core
         public event Action<string> Message;
         public event Action<SessionStatus> StatusChanged;
         public event Action<Building> BuildingAdded, BuildingHurt, BuildingRemoved;
+        /// <summary>Постройку переставили; второе — где она стояла.</summary>
+        public event Action<Building, Obb> BuildingMoved;
         public event Action<Enemy> EnemySpawned, EnemyDied;
         public event Action<ItemStack> ItemGained;
         public event Action<Pile> PileAdded, PileRemoved;
@@ -141,6 +143,7 @@ namespace Kotd.Core
             HutTick(dt);
             Folk.Tick(dt);
             MineTick(dt);
+            WorkshopTick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -327,6 +330,7 @@ namespace Kotd.Core
         public float DamageBuilding(Building b, float amount)
         {
             if (!b.IsAlive) return 0f;
+            if (b == Heart && amount > 0 && WardActive(b.Position)) amount *= .75f;
             float dealt = MathF.Min(b.Health, amount);
             b.Health -= dealt;
             if (b.IsAlive) { BuildingHurt?.Invoke(b); return dealt; }
@@ -383,7 +387,7 @@ namespace Kotd.Core
                 if (wait <= 0f)
                 {
                     Enemy target = null;
-                    float range = Config.TowerRange + (b.Level - 1) * 3f;
+                    float range = Config.TowerRange + (b.Level - 1) * 3f + (HasOperatingNear(BuildingType.SignalPost,b.Position,24f)?3f:0f);
                     float rangeSquared = range * range, best = float.MaxValue;
                     foreach (var e in Enemies)
                     {
@@ -421,7 +425,7 @@ namespace Kotd.Core
         public ResourcePool Resources()
         {
             var list = new List<Inventory> { Bag };
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) list.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) list.Add(b.Storage);
             return new ResourcePool(list, Loose, TakeLoose);
         }
 
@@ -457,6 +461,9 @@ namespace Kotd.Core
         /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
         PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
+            string why=ResearchProblem(def.Type);
+            if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
+            if(why!=null)return new PlacementResult(PlacementError.Locked,world.Elevation(position),why);
             if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
             _taken.Clear();
             _taken.AddRange(Buildings);
@@ -549,20 +556,24 @@ namespace Kotd.Core
             BuildingRemoved?.Invoke(b);
         }
 
+        /// <summary>С какого расстояния управляют постройкой: видно её целиком, а бегать к каждой стене не надо.</summary>
+        public const float ManageRange = 14f;
+
         public ResourcePool UpgradeResources(bool includeBag = true)
         {
             var stores = new List<Inventory>();
             if (includeBag) stores.Add(Bag);
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) stores.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) stores.Add(b.Storage);
             return new ResourcePool(stores, Loose, TakeLoose);
         }
 
         public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
         {
             if (b == null || !b.IsAlive || !Buildings.Contains(b) || Status == SessionStatus.Defeat) return "Постройки больше нет";
-            if (b.Footprint.Distance(at) > 3f) return "Подойди ближе";
+            if (b.Footprint.Distance(at) > ManageRange) return "Подойди ближе";
             var next = b.NextTier;
             if (next == null) return "Максимальный уровень";
+            string research=ResearchProblem(b.Def.Type,b.Level+1);if(research!=null)return research;
             int unlock = b.Def.Type == BuildingType.Palisade ? (b.Level >= 4 ? 3 : b.Level >= 2 ? 2 : 1) : b.Level + 1;
             if (b != Heart && (Heart == null || Heart.Level < unlock)) return "Сначала улучши сердце поселения";
             var pool = UpgradeResources(includeBag);
@@ -575,6 +586,24 @@ namespace Kotd.Core
             if (problem != null) return false;
             if (Owner != null) { Owner.Upgrade(b, b.Level); return true; }
             return UpgradeFor(b, b.Level, Hero.Position, true, out problem);
+        }
+
+        /// <summary>Такие же постройки того же уровня рядом, вместе с самой b: стену улучшают целиком, а не по бревну.</summary>
+        public List<Building> Twins(Building b)
+        {
+            var found = new List<Building>();
+            foreach (var o in Buildings) if (o.IsAlive && o.Def == b.Def && o.Level == b.Level && o.Footprint.Distance(Hero.Position) <= ManageRange) found.Add(o);
+            found.Sort((x, y) => Vec2.SqrDistance(x.Position, b.Position).CompareTo(Vec2.SqrDistance(y.Position, b.Position)));
+            return found;
+        }
+
+        /// <summary>Улучшить всех таких же, на сколько хватит материала. Возвращает, сколько получилось.</summary>
+        public int UpgradeTwins(Building b, out string problem)
+        {
+            problem = null;
+            int done = 0;
+            foreach (var o in Twins(b)) { if (!Upgrade(o, out problem)) break; done++; }
+            return done;
         }
 
         internal bool UpgradeFor(Building b, int expected, Vec2 at, bool includeBag, out string problem)
@@ -657,12 +686,63 @@ namespace Kotd.Core
         {
             problem = null;
             if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
-            if (b.Storage != null && !b.Storage.IsEmpty) { problem = "Сначала забери вещи"; return false; }
+            if (!b.IsAlive || !Buildings.Contains(b)) { problem = "Постройки больше нет"; return false; }
+            if (Topped(b)) { problem = "Сначала убери постройки сверху"; return false; }
             if (Owner != null) { Owner.Demolish(b); return true; }
-            var refund = b.Invested.Scaled(0.5f * b.Health / b.MaxHealth, false);
+            var refund = Refund(b);
+            var kept = b.Storage?.Snapshot();
             Remove(b);
             foreach (var p in refund.Parts) Gain(p);
+            // Вещи из сундука не пропадают: в сумку, в другие хранилища, остальное на землю.
+            if (kept != null) foreach (var s in kept) if (!s.IsEmpty) Gain(s);
             return true;
+        }
+
+        /// <summary>Сколько вернёт снос прямо сейчас.</summary>
+        public static Cost Refund(Building b) => b.Invested.Scaled(0.5f * b.Health / b.MaxHealth, false);
+
+        /// <summary>На фундаменте что-то стоит: убрать его значило бы оставить постройку в воздухе.</summary>
+        bool Topped(Building b)
+        {
+            if (b.Def.Type != BuildingType.Foundation) return false;
+            foreach (var o in Buildings) if (o != b && o.IsAlive && o.Def.Type != BuildingType.Foundation && o.Elevation > b.Elevation + 0.1f && b.Footprint.Grow(0.05f).Contains(o.Position)) return true;
+            return false;
+        }
+
+        /// <summary>Можно ли переставить постройку сюда. Сама себе она не мешает, платить второй раз не нужно.</summary>
+        public PlacementResult CheckMove(Building b, Vec2 position, float yaw, IPlacementWorld world)
+        {
+            if (b == null || !b.IsAlive || !Buildings.Contains(b)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Постройки больше нет");
+            if (b == Heart) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сердце нельзя переставить");
+            // Иначе стену можно было бы переставлять прямо перед мертвецами.
+            if (Cycle.Phase == DayPhase.Night) return new PlacementResult(PlacementError.Locked, b.Elevation, "Ночью не переставить: дождись утра");
+            if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки сверху");
+            foreach (var v in Folk.People) if (v.Inside == b) return new PlacementResult(PlacementError.Locked, b.Elevation, "Внутри люди: подожди, пока выйдут");
+            if (b.Def.Type == BuildingType.FishRack && !NearFishingWater(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Нужна пресная вода в 120 м");
+            _taken.Clear();
+            foreach (var o in Buildings) if (o != b) _taken.Add(o);
+            foreach (var p in Folk.Plans) _taken.Add(p.Site);
+            var result = PlacementRules.Check(b.Def, position, yaw, world, _taken, _scratch);
+            return result.Ok && Occupied(b.Def, position, yaw) ? new PlacementResult(PlacementError.Creature, result.Elevation) : result;
+        }
+
+        /// <summary>Переставить постройку бесплатно, со всем, что в ней есть.</summary>
+        public bool Move(Building b, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
+        {
+            result = Status == SessionStatus.Defeat ? new PlacementResult(PlacementError.Locked, 0f) : CheckMove(b, position, yaw, world);
+            if (result.Error == PlacementError.Creature) Folk.MakeWay(new Obb(position, b.Def.Width, b.Def.Depth, yaw));
+            if (!result.Ok) return false;
+            if (Owner != null) { Owner.Move(b, position, yaw); return true; }
+            Shift(b, position, result.Elevation, yaw);
+            return true;
+        }
+
+        internal void Shift(Building b, Vec2 position, float elevation, float yaw)
+        {
+            var was = b.Footprint;
+            b.Shift(position, elevation, yaw);
+            BuildingsVersion++;
+            BuildingMoved?.Invoke(b, was);
         }
 
         public void ToggleDoor(Building b)
@@ -711,6 +791,7 @@ namespace Kotd.Core
             float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
             var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
             if (!result.Hit) return result;
+            if(!rock && result.Finished && result.State==HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp,r.Position,35f))Gain(new ItemStack(ItemId.Wood,2));
             if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position); else OnWorked(r, rock, damage, Hero.Position);
             return result;
         }
@@ -755,7 +836,7 @@ namespace Kotd.Core
             if (Receiver != null) { Receiver(s); return; }
             int left = Bag.Add(s.Item, s.Count);
             // То, что не влезло в сумку, уходит в хранилища поселения.
-            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null) left = b.Storage.Add(s.Item, left);
+            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) left = b.Storage.Add(s.Item, left);
             if (s.Count - left > 0) ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
             if (left <= 0) return;
             Drop(new ItemStack(s.Item, left), Hero.Position, Hero.Elevation);

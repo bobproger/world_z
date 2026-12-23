@@ -12,15 +12,15 @@ namespace Kotd.Game
         static public float Duck = 1f;
         static float Loud => Master * Duck;
         readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
-        readonly AudioSource[] _pool = new AudioSource[16];
+        readonly AudioSource[] _pool = new AudioSource[22];
         readonly Queue<AudioClip> _dialogue = new Queue<AudioClip>();
         AudioSource _voice, _forest, _stream, _birds, _fire, _stinger;
         GameSession _s; MapData _map;
-        Vec2 _last; float _step, _ambWait, _zombieWait, _water, _forestLevel, _birdLevel;
+        float _wild=12f, _ambWait, _zombieWait, _water, _forestLevel, _birdLevel;
         int _variation; int _duskDay = -1; DayPhase _phase;
         public void Init(GameSession s, MapData map)
         {
-            _s=s; _map=map; _last=s.Hero.Position; _phase=s.Cycle.Phase;
+            _s=s; _map=map; _phase=s.Cycle.Phase;
             for(int i=0;i<_pool.Length;i++) _pool[i]=Make("Foley "+i, true);
             _voice=Make("Речь",false); _forest=Make("Лес",false); _stream=Make("Ручей",false);
             _birds=Make("Птицы",false); _fire=Make("Огонь сердца",true); _stinger=Make("Событие",false);
@@ -55,7 +55,7 @@ namespace Kotd.Game
             ["Flesh_Hit"] = "Sword_Hit", ["Shield_Block"] = "Sword_Hit", ["Zombie_Attack"] = "Zombie_Grunt", ["Zombie_Death"] = "Zombie_Grunt", ["Body_Fall"] = "Land",
             ["Tree_Crack"] = "Wood_Impact", ["Tree_Land"] = "Build_Impact", ["Rock_Break"] = "Stone_Impact", ["Hoof_Walk"] = "Hoof_Ground", ["Axe_Swing"] = "Sword_Swing",
             ["Arrow_Shot"] = "Sword_Swing", ["Hammer"] = "Wood_Impact", ["Dig"] = "Footstep_Ground", ["Chest_Open"] = "Door_Open", ["Building_Collapse"] = "Build_Impact",
-            ["Villager_Hurt"] = "Hero_Hurt", ["Hero_Death"] = "Hero_Hurt", ["Footstep_Water"] = "Footstep_Ground"
+            ["Villager_Hurt"] = "Hero_Hurt", ["Hero_Death"] = "Hero_Hurt", ["Footstep_Water"] = "Footstep_Ground", ["Footstep_Soil"] = "Footstep_Ground", ["Footstep_Wood"] = "Footstep_Ground", ["Footstep_Stone"] = "Footstep_Ground", ["Hoof_Hard"] = "Hoof_Walk"
         };
         readonly Dictionary<string, AudioClip[]> _takes = new Dictionary<string, AudioClip[]>();
         /// <summary>Все записи одного звука: имя_01, имя_02 и дальше, сколько есть.</summary>
@@ -67,23 +67,31 @@ namespace Kotd.Game
             var takes = found.Count == 0 && Instead.TryGetValue(stem, out string other) ? Takes(other) : found.ToArray();
             return _takes[stem] = takes;
         }
-        public void Effect(string stem,Vector3 at,float volume=.7f,float pitch=1f)
+        /// <summary>keep — сколько источников этот звук обязан оставить свободными: чужие шаги не глушат удары.</summary>
+        public void Effect(string stem,Vector3 at,float volume=.7f,float pitch=1f,int keep=0)
         {
             if(_s==null || Master<=0 || Vec2.Distance(at.ToMap(),_s.Hero.Position)>Far(stem)) return;
+            // Два одинаковых звука в один миг сливаются в один слишком громкий.
+            if(_when.TryGetValue(stem,out float when) && Time.unscaledTime-when<.045f) return;
+            _when[stem]=Time.unscaledTime;
             var takes=Takes(stem);
             Played?.Invoke(stem,takes.Length>0 && takes[0].name.StartsWith(stem));
             if(takes.Length==0) return;
             AudioSource a=null; int free=0;
             foreach(var candidate in _pool) if(!candidate.isPlaying) { free++; a=candidate; }
             // Источников ограниченное число: тихие шаги не занимают последние, они нужны ударам и падениям.
-            if(a==null || free<4 && volume<.5f) return;
+            if(a==null || free<=keep || free<4 && volume<.5f) return;
             // Подряд одна и та же запись не звучит.
-            _variation+=takes.Length>2?1+Random.Range(0,takes.Length-1):1;
+            _last.TryGetValue(stem,out int last);
+            int take=takes.Length<2?0:(last+1+Random.Range(0,takes.Length-1))%takes.Length;
+            _last[stem]=take;
             a.transform.position=at; a.pitch=pitch*Random.Range(.94f,1.06f);
-            a.maxDistance=Far(stem); a.volume=Loud*volume; a.clip=takes[(_variation & 0x7fffffff)%takes.Length]; a.Play();
+            a.maxDistance=Far(stem); a.volume=Loud*volume; a.clip=takes[take]; a.Play();
         }
-        /// <summary>Падение дерева и ржание слышны издалека.</summary>
-        static float Far(string stem) => stem=="Tree_Crack" || stem=="Tree_Land" || stem=="Building_Collapse" || stem=="Horse_Neigh" ? 60f : 25f;
+        readonly Dictionary<string, float> _when = new Dictionary<string, float>();
+        readonly Dictionary<string, int> _last = new Dictionary<string, int>();
+        /// <summary>Падение дерева, ржание и лесные голоса слышны издалека.</summary>
+        static float Far(string stem) => stem=="Tree_Crack" || stem=="Tree_Land" || stem=="Building_Collapse" || stem=="Horse_Neigh" || stem.StartsWith("Wild_") ? 60f : 25f;
         /// <summary>Большой звук без места на сцене: рог ночи, рассвет, победа.</summary>
         public void Stinger(string stem,float volume=.8f)
         {
@@ -145,13 +153,20 @@ namespace Kotd.Game
             if(_s.Heart!=null) _fire.transform.position=_s.Heart.Position.ToWorld(_s.Heart.Elevation+1f);
             _stream.volume=Mathf.MoveTowards(_stream.volume,Loud*_water,Time.unscaledDeltaTime*.35f);
         }
-        public void WorldTick(float dt,bool footsteps)
+        /// <summary>Голоса леса поодиночке и с разных сторон: днём дятел и вороны, ночью сова и волки, у воды лягушки.</summary>
+        void Wild(Vec2 p)
+        {
+            _wild=Random.Range(9f,24f);
+            bool night=_s.Cycle.Daylight<.35f; float roll=Random.value;
+            string stem=_water>.25f && roll<.45f ? "Wild_Frog" : night ? (roll<.7f ? "Wild_Owl" : "Wild_Wolf") : roll<.6f ? "Wild_Woodpecker" : "Wild_Crow";
+            float away=stem=="Wild_Wolf" ? 46f : stem=="Wild_Frog" ? 14f : Random.Range(18f,32f);
+            var from=p+Vec2.FromYaw(Random.Range(0f,360f))*away;
+            Effect(stem,from.ToWorld(_s.Hero.Elevation+(stem=="Wild_Frog"?0f:5f)),stem=="Wild_Wolf"?.9f:.6f,1f,6);
+        }
+        public void WorldTick(float dt)
         {
             if(_s==null)return;
             var p=_s.Hero.Position;
-            float d=Vec2.Distance(_last,p); _last=p;
-            if(footsteps && d<3f) { float stride=Mathf.Lerp(.68f,1.25f,Mathf.Clamp01((d/Mathf.Max(dt,.001f)-1.5f)/4f)); _step+=d; if(_step>stride) { _step%=stride; Effect(_map.IsFreshWater(p)?"Footstep_Water":"Footstep_Ground",p.ToWorld(_s.Hero.Elevation),.48f); } }
-            else _step=0;
             var phase=_s.Cycle.Phase;
             if(phase!=_phase)
             {
@@ -161,7 +176,8 @@ namespace Kotd.Game
             }
             if(phase==DayPhase.Day && _s.Cycle.IsDusk && _duskDay!=_s.Cycle.Day)
             { _duskDay=_s.Cycle.Day; Narrate("Dusk"); }
-            _ambWait-=dt; _zombieWait-=dt;
+            _ambWait-=dt; _zombieWait-=dt; _wild-=dt;
+            if(_wild<=0f) Wild(p);
             if(_ambWait<=0)
             {
                 _ambWait=.5f;

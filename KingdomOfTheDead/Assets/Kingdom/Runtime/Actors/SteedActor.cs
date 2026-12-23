@@ -50,6 +50,7 @@ namespace Kotd.Game
         AnimationClip _act;
         float _speed, _vy, _air, _wet, _pitch, _lift, _scan, _slide, _swing, _leap = -1f, _ask, _fidget = 5f, _hoof;
         int _beat = -1;
+        bool _afloat;
         bool _saddled, _flying, _shown = true;
         /// <summary>Где конь был в прошлом кадре: NavMeshAgent двигает его между кадрами игры.</summary>
         Vec2 _was;
@@ -295,14 +296,19 @@ namespace Kotd.Game
         {
             // Вниз по склону прижимает сильнее, чем быстрее конь идёт, иначе он отрывался бы от земли.
             float vy = _vy;
-            if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f - Steed.Speed * 0.6f;
+            if (_afloat && _vy <= 0f) vy = _vy = 0f;
+            else if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f - Steed.Speed * 0.6f;
             else _vy -= HeroMotion.Gravity * dt;
-            var move = Footing.Dry(_map, from.ToMap(), step);
+            var move = Footing.Dry(_map, from.ToMap(), step, MapData.SwimDepth);
             _controller.Move(new Vector3(move.X, (vy + _vy) * 0.5f * dt, move.Z));
             var at = Transform.position;
+            // Конь переплывает глубокое: над водой остаются спина, шея и всадник.
+            float? held = Footing.Afloat(_map, at.ToMap(), MapData.FloatDepth);
+            _afloat = held.HasValue && at.y <= held.Value + (_afloat ? 0.12f : 0.02f);
+            if (_afloat) { _controller.Move(Vector3.up * Mathf.Clamp(held.Value - at.y, -1.6f * dt, 1.6f * dt)); at = Transform.position; }
             float ground = _map.Elevation(at.ToMap());
             if (at.y < ground - 1.5f) { Move(at = new Vector3(at.x, ground + 0.1f, at.z)); _vy = 0f; }
-            _air = _controller.isGrounded ? 0f : _air + dt;
+            _air = _controller.isGrounded || _afloat ? 0f : _air + dt;
             float real = new Vector2(at.x - from.x, at.z - from.z).magnitude / dt;
             // Упёрся во что-то: набранной скорости больше нет. Шаг остаётся: иначе, коснувшись предмета боком, конь не смог бы отойти.
             if (real < Steed.Speed * 0.75f && Steed.Speed > SteedMotion.Walk) Steed.Speed = Mathf.Max(SteedMotion.Walk, Mathf.MoveTowards(Steed.Speed, real, 26f * dt));
@@ -430,7 +436,7 @@ namespace Kotd.Game
             float pitch = 0f;
             var at = Transform.position;
             var half = Transform.forward * 0.7f;
-            if (_air < 0.15f && Footing.Under(at + half, 1.1f, 1.3f, out float front) && Footing.Under(at - half, 1.1f, 1.3f, out float back))
+            if (_air < 0.15f && !_afloat && Footing.Under(at + half, 1.1f, 1.3f, out float front) && Footing.Under(at - half, 1.1f, 1.3f, out float back))
             {
                 pitch = Mathf.Clamp(Mathf.Atan2(front - back, 1.4f) * Mathf.Rad2Deg, -22f, 22f);
                 lift = Mathf.Clamp((front + back) * 0.5f - at.y, -0.4f, 0.4f);

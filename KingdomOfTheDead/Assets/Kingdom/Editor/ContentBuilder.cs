@@ -100,6 +100,9 @@ namespace Kotd.EditorTools
             }
             foreach (string name in new[] { "KD_RaidCart", "KD_RaidBarricade", "KD_RaidDoor", "KD_RaidSupplies", "KD_RaidRemains" })
                 list.Add(Simple(name, "prop", _materials.SettlementPalette, Paths.Structures + name + "_Body.fbx"));
+            foreach (string name in new[] { "KD_ShrineRuin", "KD_GraveCross", "KD_GraveSlab", "KD_BurnedWall", "KD_WaySign", "KD_CampAshes" })
+                list.Add(Simple(name, "prop", _materials.WeatheredStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx"));
+            foreach(string name in new[]{"KD_BlueprintScroll","KD_BlueprintLedger","KD_BlueprintTablet"}) list.Add(Simple(name,"prop",_materials.DevelopmentAtlas,Paths.Structures+name+"_Body.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
             foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));
@@ -171,6 +174,7 @@ namespace Kotd.EditorTools
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
                     case BuildingType.Tower: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Tower_Tier1_Body.fbx")); break;
                     case BuildingType.Mine: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Mine_Body.fbx")); break;
+                    case BuildingType.SignalPost: case BuildingType.LumberCamp: case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone: list.Add(Simple(name,"building",_materials.DevelopmentAtlas,Paths.Structures+"KD_"+name+"_Body.fbx",Paths.Structures+"KD_"+name+"_LOD1.fbx"));break;
                     case BuildingType.Well: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Well_Body.fbx")); break;
                     case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
                     case BuildingType.Gate:
