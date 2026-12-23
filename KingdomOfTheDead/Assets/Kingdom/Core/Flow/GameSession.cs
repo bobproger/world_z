@@ -141,6 +141,7 @@ namespace Kotd.Core
             HutTick(dt);
             Folk.Tick(dt);
             MineTick(dt);
+            WorkshopTick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -327,6 +328,7 @@ namespace Kotd.Core
         public float DamageBuilding(Building b, float amount)
         {
             if (!b.IsAlive) return 0f;
+            if (b == Heart && amount > 0 && WardActive(b.Position)) amount *= .75f;
             float dealt = MathF.Min(b.Health, amount);
             b.Health -= dealt;
             if (b.IsAlive) { BuildingHurt?.Invoke(b); return dealt; }
@@ -383,7 +385,7 @@ namespace Kotd.Core
                 if (wait <= 0f)
                 {
                     Enemy target = null;
-                    float range = Config.TowerRange + (b.Level - 1) * 3f;
+                    float range = Config.TowerRange + (b.Level - 1) * 3f + (HasOperatingNear(BuildingType.SignalPost,b.Position,24f)?3f:0f);
                     float rangeSquared = range * range, best = float.MaxValue;
                     foreach (var e in Enemies)
                     {
@@ -421,7 +423,7 @@ namespace Kotd.Core
         public ResourcePool Resources()
         {
             var list = new List<Inventory> { Bag };
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) list.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) list.Add(b.Storage);
             return new ResourcePool(list, Loose, TakeLoose);
         }
 
@@ -457,6 +459,9 @@ namespace Kotd.Core
         /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
         PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
+            string why=ResearchProblem(def.Type);
+            if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
+            if(why!=null)return new PlacementResult(PlacementError.Locked,world.Elevation(position),why);
             if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
             _taken.Clear();
             _taken.AddRange(Buildings);
@@ -553,7 +558,7 @@ namespace Kotd.Core
         {
             var stores = new List<Inventory>();
             if (includeBag) stores.Add(Bag);
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) stores.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) stores.Add(b.Storage);
             return new ResourcePool(stores, Loose, TakeLoose);
         }
 
@@ -563,6 +568,7 @@ namespace Kotd.Core
             if (b.Footprint.Distance(at) > 3f) return "Подойди ближе";
             var next = b.NextTier;
             if (next == null) return "Максимальный уровень";
+            string research=ResearchProblem(b.Def.Type,b.Level+1);if(research!=null)return research;
             int unlock = b.Def.Type == BuildingType.Palisade ? (b.Level >= 4 ? 3 : b.Level >= 2 ? 2 : 1) : b.Level + 1;
             if (b != Heart && (Heart == null || Heart.Level < unlock)) return "Сначала улучши сердце поселения";
             var pool = UpgradeResources(includeBag);
@@ -711,6 +717,7 @@ namespace Kotd.Core
             float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
             var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
             if (!result.Hit) return result;
+            if(!rock && result.Finished && result.State==HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp,r.Position,35f))Gain(new ItemStack(ItemId.Wood,2));
             if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position); else OnWorked(r, rock, damage, Hero.Position);
             return result;
         }
@@ -755,7 +762,7 @@ namespace Kotd.Core
             if (Receiver != null) { Receiver(s); return; }
             int left = Bag.Add(s.Item, s.Count);
             // То, что не влезло в сумку, уходит в хранилища поселения.
-            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null) left = b.Storage.Add(s.Item, left);
+            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) left = b.Storage.Add(s.Item, left);
             if (s.Count - left > 0) ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
             if (left <= 0) return;
             Drop(new ItemStack(s.Item, left), Hero.Position, Hero.Elevation);

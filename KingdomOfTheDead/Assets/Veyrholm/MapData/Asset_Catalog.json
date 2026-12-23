@@ -1072,5 +1072,47 @@
     ],
     "height_m": 0.236,
     "radius_m": 1.1401747673054339
+  },
+  {
+    "kind": "prop",
+    "name": "KD_BlueprintScroll",
+    "category": "Research",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_BlueprintScroll_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/KD_DevelopmentAtlas.png",
+    "triangles": [
+      268
+    ],
+    "height_m": 0.18,
+    "radius_m": 0.4650268809434569
+  },
+  {
+    "kind": "prop",
+    "name": "KD_BlueprintLedger",
+    "category": "Research",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_BlueprintLedger_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/KD_DevelopmentAtlas.png",
+    "triangles": [
+      336
+    ],
+    "height_m": 0.22,
+    "radius_m": 0.45453272709454046
+  },
+  {
+    "kind": "prop",
+    "name": "KD_BlueprintTablet",
+    "category": "Research",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_BlueprintTablet_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/KD_DevelopmentAtlas.png",
+    "triangles": [
+      176
+    ],
+    "height_m": 0.17,
+    "radius_m": 0.48166378315169184
   }
 ]

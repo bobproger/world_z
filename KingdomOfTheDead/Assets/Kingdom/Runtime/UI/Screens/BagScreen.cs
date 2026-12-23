@@ -122,7 +122,7 @@ namespace Kotd.Game
 
         public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
-        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : "Коснись стопки, чтобы переложить её"; }
+        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : play.Session.WorkshopHint(storage); }
 
         public override void Refresh()
         {

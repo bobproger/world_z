@@ -84,6 +84,23 @@ namespace Kotd.Tests
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
 
+        [Test] public void GuestBlueprintIsSharedAndCannotBeDuplicated()
+        {
+            var p=new Pair();p.Enter();
+            var r=ResearchDef.All[0]; var prop=p.There.Props.Find(x=>x.Id==r.PropId);
+            int guest=p.G.Bag.Count(r.Reward.Item), host=p.H.Bag.Count(r.Reward.Item);
+            p.G.Owner.Study(r.PropId);p.Run(1f);
+            Assert.IsFalse(p.H.HasResearch(r),"out of reach");
+            p.G.Hero.Position=prop.Position;p.G.Hero.Elevation=prop.Elevation;p.Run(1f);
+            Assert.IsTrue(p.G.StudyResearch(r.PropId,out var why),why);
+            p.G.Owner.Study(r.PropId);p.Run(1.5f);
+            Assert.IsTrue(p.H.HasResearch(r));Assert.IsTrue(p.G.HasResearch(r));
+            Assert.AreEqual(guest+r.Reward.Count,p.G.Bag.Count(r.Reward.Item));
+            Assert.AreEqual(host,p.H.Bag.Count(r.Reward.Item));
+            p.G.Owner.Study(r.PropId);p.Run(1f);
+            Assert.AreEqual(guest+r.Reward.Count,p.G.Bag.Count(r.Reward.Item));
+        }
+
         [Test] public void GuestUpgradeIsHostAuthoritative()
         {
             var p = new Pair();

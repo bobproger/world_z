@@ -45,7 +45,7 @@ namespace Kotd.Core
     }
 
     /// <summary>Как ведёт себя реквизит при взаимодействии.</summary>
-    public enum PropKind { Decor, Container, Pickup, Water, Lamp, Inspect }
+    public enum PropKind { Decor, Container, Pickup, Water, Lamp, Inspect, Blueprint }
 
     /// <summary>
     /// Карта Вейрхольм: чанки читаются по мере приближения, деревня и точки — сразу. Источник препятствий для стройки.
@@ -353,6 +353,7 @@ namespace Kotd.Core
         /// <summary>Сундуки и ящики открываются и остаются; мелкую добычу герой забирает вместе с предметом.</summary>
         public static PropKind KindOf(PropPlacement p)
         {
+            if (ResearchDef.ForProp(p.Id)!=null)return PropKind.Blueprint;
             if (p.Model == "Lantern_01" && !p.HasLoot) return PropKind.Lamp;
             if (p.Model == "Well_01" || p.Model == "Trough_01") return PropKind.Water;
             if (!p.HasLoot) return IsStoryRuin(p.Model) ? PropKind.Inspect : PropKind.Decor;
@@ -380,6 +381,9 @@ namespace Kotd.Core
         {
             switch (model)
             {
+                case "KD_BlueprintScroll": return "Чертёж";
+                case "KD_BlueprintLedger": return "Записки";
+                case "KD_BlueprintTablet": return "Каменная табличка";
                 case "Chest_01": return "Сундук";
                 case "Coffer_Linen": return "Ларь";
                 case "Crate_01": case "Crate_Open_01": return "Ящик";

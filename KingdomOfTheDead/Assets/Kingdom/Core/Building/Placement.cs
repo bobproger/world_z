@@ -13,13 +13,15 @@ namespace Kotd.Core
         public readonly PlacementError Error;
         /// <summary>Высота, на которую встанет постройка.</summary>
         public readonly float Elevation;
-        public PlacementResult(PlacementError error, float elevation) { Error = error; Elevation = elevation; }
+        public readonly string Detail;
+        public PlacementResult(PlacementError error, float elevation, string detail=null) { Error = error; Elevation = elevation; Detail=detail; }
         public bool Ok => Error == PlacementError.None;
 
         public string Message
         {
             get
             {
+                if (Detail != null) return Detail;
                 switch (Error)
                 {
                     case PlacementError.None: return "Можно строить";

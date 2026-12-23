@@ -39,7 +39,7 @@ namespace Kotd.Game
             for (int i = 0; i < BuildingDef.All.Length; i++)
             {
                 var def = BuildingDef.All[i];
-                var b = ui.TextButton(content, "", () => { if (def.Locked != null) hud.Say(def.Locked); else _play.Build.Select(def); });
+                var b = ui.TextButton(content, "", () => { var why=def.Locked ?? _play?.Session.ResearchProblem(def.Type);if (why != null) hud.Say(why); else _play.Build.Select(def); });
                 UiKit.Top(b, i * CardWidth, 0f, CardWidth - 10f, 204f);
                 var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
@@ -126,10 +126,12 @@ namespace Kotd.Game
             var pool = _play.Session.Resources();
             foreach (var c in _cards)
             {
+                bool locked = c.Def.Locked != null || _play.Session.ResearchProblem(c.Def.Type)!=null;
                 bool affordable = pool.Has(c.Def.Cost);
+                c.Icon.color=locked?new Color(.4f,.4f,.4f,.7f):Color.white;
                 c.Back.color = c.Def == build.Def ? new Color(1f, 0.82f, 0.52f) : Color.white;
-                UiKit.Set(c.Cost, c.Def.Locked != null ? "позже" : Short(c.Def.Cost));
-                c.Cost.color = c.Def.Locked != null ? UiKit.Dim : affordable ? UiKit.Green : UiKit.Red;
+                UiKit.Set(c.Cost, locked ? "чертёж" : Short(c.Def.Cost));
+                c.Cost.color = locked ? UiKit.Dim : affordable ? UiKit.Green : UiKit.Red;
             }
             UiKit.Set(_title, $"{build.Def.Name}: {build.Def.Cost}");
             var pointed = build.Pointed;

@@ -89,6 +89,7 @@ namespace Kotd.Tests
                 foreach (var p in list)
                 {
                     if (!p.Interactive) continue;
+                    if(MapData.KindOf(p)==PropKind.Blueprint) { Assert.NotNull(ResearchDef.ForProp(p.Id));continue; }
                     loot++;
                     Assert.IsTrue(LootTables.IsKnown(p.LootTable), p.Id + ": " + p.LootTable);
                     var kind = MapData.KindOf(p);

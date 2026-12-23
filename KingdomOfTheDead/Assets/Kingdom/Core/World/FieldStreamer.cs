@@ -183,7 +183,8 @@ namespace Kotd.Core
         {
             var p = PropTable[index];
             byte state = FieldItem.Normal;
-            if (_session != null && p.HasLoot)
+            if (_session != null && _session.ResearchTaken(p.Id))state=FieldItem.Hidden;
+            else if (_session != null && p.HasLoot)
             {
                 if (MapData.KindOf(p) == PropKind.Pickup) { if (_session.Loot.IsEmptied(p.Id)) state = FieldItem.Hidden; }
                 else if (_session.Loot.IsOpened(p.Id)) state = FieldItem.Changed;
@@ -194,6 +195,6 @@ namespace Kotd.Core
         public void RefreshProp(PropPlacement p) { int i = PropTable.IndexOf(p); if (i >= 0) RefreshProp(i); }
 
         /// <summary>Свободно ли место, где лежал предмет: взятое не мешает стройке и проходу.</summary>
-        public static bool IsTaken(GameSession s, PropPlacement p) => p.HasLoot && MapData.KindOf(p) == PropKind.Pickup && s.Loot.IsEmptied(p.Id);
+        public static bool IsTaken(GameSession s, PropPlacement p) => s.ResearchTaken(p.Id) || p.HasLoot && MapData.KindOf(p) == PropKind.Pickup && s.Loot.IsEmptied(p.Id);
     }
 }

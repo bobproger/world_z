@@ -165,7 +165,7 @@ namespace Kotd.Core
         /// <summary>Одна порция из запасов: сначала хранилища, потом куча у сердца, и только потом сумка героя.</summary>
         internal bool Consume(ItemId item)
         {
-            foreach (var b in _s.Buildings) if (b.IsAlive && b.Storage != null && b.Storage.Remove(item, 1)) return true;
+            foreach (var b in _s.Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type) && b.Storage.Remove(item, 1)) return true;
             if (_s.Heart != null)
                 foreach (var p in _s.Piles) if (Vec2.Distance(p.Position, _s.Heart.Position) < 6f && _s.TakeFromPile(p, item, 1) > 0) return true;
             return _s.Bag.Remove(item, 1);
@@ -518,7 +518,7 @@ namespace Kotd.Core
             float nearest = float.MaxValue;
             foreach (var b in _s.Buildings)
             {
-                if (!b.IsAlive || b.Storage == null || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
+                if (!b.IsAlive || b.Storage == null || ResearchDef.ReservedStorage(b.Def.Type) || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
                 float d = Vec2.Distance(b.Position, v.Position);
                 if (d < nearest) { nearest = d; best = b; }
             }

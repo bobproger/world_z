@@ -285,7 +285,7 @@ namespace Kotd.Game
             if (!i.Exists || Hero.Busy) return;
             if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
             if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { ScreenWanted?.Invoke(i); return; }
-            bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
+            bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }
 

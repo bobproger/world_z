@@ -25,6 +25,7 @@ namespace Kotd.Core
         void Assign(Villager v, Job job);
         void Mounted(bool on);
         void CallSteed();
+        void Study(string id);
     }
 
     /// <summary>Один мир на несколько игроков: кто здесь ещё есть и что из общего меняют они.</summary>

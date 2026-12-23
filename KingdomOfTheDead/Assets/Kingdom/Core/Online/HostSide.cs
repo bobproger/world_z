@@ -9,13 +9,13 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 4; // Absolute sparse poses + shared map revision check. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261223-map2"; // Increment whenever shared model/map assets change.
+        public const int Version = 5; // Absolute sparse poses + shared map revision check. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261223-research"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -379,6 +379,7 @@ namespace Kotd.Core
             string problem = null;
             switch (deed)
             {
+                case Deed.Study: { string id=r.Text(); if(g.Who.Alive && g.Who.Here && !_s.StudyFor(id,g.Who.Position,g.Who.Elevation,out problem))Tell(g,problem);break; }
                 case Deed.Struck:
                 {
                     var e = FindEnemy((int)r.UInt());
