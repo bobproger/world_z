@@ -23,17 +23,17 @@ namespace Kotd.Game
 
         readonly Dictionary<int, Watch> _watched = new Dictionary<int, Watch>();
 
-        /// <summary>Очередь построек: что и где ставится вокруг сердца, по дням.</summary>
+        /// <summary>Очередь построек вокруг сердца: башни и замкнутый частокол 18 × 18 м с воротами. Стороны растут по порядку.</summary>
         static List<(BuildingType type, Vec2 at, float yaw)> Fortress()
         {
-            var list = new List<(BuildingType, Vec2, float)> { (BuildingType.Tower, new Vec2(5f, 5f), 0f) };
-            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(i * 3f, 9f), 0f));
-            list.Add((BuildingType.Tower, new Vec2(-5f, -5f), 0f));
-            for (int i = -2; i <= 2; i++) list.Add((i == 0 ? BuildingType.Gate : BuildingType.Palisade, new Vec2(i * 3f, -9f), 180f));
-            list.Add((BuildingType.Tower, new Vec2(-5f, 5f), 0f));
-            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(9f, i * 3f), 90f));
-            for (int i = -2; i <= 2; i++) list.Add((BuildingType.Palisade, new Vec2(-9f, i * 3f), 90f));
-            list.Add((BuildingType.Tower, new Vec2(5f, -5f), 0f));
+            var list = new List<(BuildingType, Vec2, float)>();
+            for (int side = 0; side < 4; side++)
+            {
+                float yaw = side * 90f;
+                Vec2 outward = Vec2.FromYaw(yaw), along = Vec2.FromYaw(yaw + 90f);
+                list.Add((BuildingType.Tower, (outward + along) * 5f, 0f));
+                for (int i = 0; i < 6; i++) list.Add((side == 1 && i == 2 ? BuildingType.Gate : BuildingType.Palisade, outward * 9f + along * (i * 3f - 7.5f), yaw));
+            }
             return list;
         }
 
@@ -58,7 +58,7 @@ namespace Kotd.Game
                 Supply();
                 Stand(camp + new Vec2(3.2f, 0f));
                 int built = 0;
-                for (int i = 0; i < 4 && next < plan.Count; i++, next++)
+                for (int i = 0; i < 5 && next < plan.Count; i++, next++)
                     if (S.Build(BuildingDef.Get(plan[next].type), camp + plan[next].at, plan[next].yaw, Map, out _) != null) built++;
                 foreach (var b in S.Buildings) while (b.Health < b.Def.MaxHealth && S.Repair(b, out _)) { }
                 H.Heal(HeroState.MaxHealth);
