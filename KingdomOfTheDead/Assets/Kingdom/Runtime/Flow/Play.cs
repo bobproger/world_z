@@ -14,6 +14,8 @@ namespace Kotd.Game
         public readonly GameSession Session;
         public readonly HeroActor Hero;
         public readonly Crowd Crowd;
+        public readonly People People;
+        public readonly PlanView Plans;
         public readonly NavWorld Nav;
         public readonly SettlementView Settlement;
         public readonly BuildMode Build;
@@ -22,7 +24,7 @@ namespace Kotd.Game
         public Interaction Current { get; private set; }
         public Building Damaged { get; private set; }
 
-        /// <summary>Нужен экран: хранилище, верстак, сердце.</summary>
+        /// <summary>Нужен экран: хранилище, верстак, сердце, жители.</summary>
         public event Action<Interaction> ScreenWanted;
         public event Action<string> Notice;
         /// <summary>Герой получил удар: сила 0–1, заблокирован ли.</summary>
@@ -39,6 +41,7 @@ namespace Kotd.Game
             Session = session;
             var map = world.Map;
             map.Bind(session);
+            session.Folk.Enter(map);
             world.Stream.Bind(session);
             world.Effects.Clear();
             world.Near.Dirty = true;
@@ -48,6 +51,9 @@ namespace Kotd.Game
             Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
             Hero = new HeroActor(world.Content, map, session, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
+            People = new People(world.Content, map, session, Nav, root);
+            Settlement.Passing = People.Passing;
+            Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);
             new PileViews(world.Field, map, session, root);
@@ -69,16 +75,15 @@ namespace Kotd.Game
                 World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
                 EnemyHurt?.Invoke(actor);
             };
-            Hero.Chopped += OnChopped;
+            Hero.Chopped += (record, rock, r) => { OnStruck(record, rock, r, Session.Hero.Position); World.Camera.Shake(r.Finished ? 0.36f : 0.2f); };
             Hero.Tired += () => Notice?.Invoke("Нет сил");
-            Crowd.Struck += (actor, r, building) =>
+            Crowd.BuildingStruck += (actor, building) =>
             {
-                if (building != null)
-                {
-                    var at = building.Footprint.Closest(actor.Enemy.Position).ToWorld(building.Elevation + 0.9f);
-                    fx.Chips(at, (actor.Enemy.Position - building.Position).Normalized.ToWorld(0.3f), building.Def.Type == BuildingType.Heart ? Effects.Rock : Effects.Wood);
-                    return;
-                }
+                var at = building.Footprint.Closest(actor.Enemy.Position).ToWorld(building.Elevation + 0.9f);
+                fx.Chips(at, (actor.Enemy.Position - building.Position).Normalized.ToWorld(0.3f), building.Def.Type == BuildingType.Heart ? Effects.Rock : Effects.Wood);
+            };
+            Crowd.HeroStruck += (actor, r) =>
+            {
                 if (Build.Active) Build.Close();
                 Hero.OnStruck(r, actor.Enemy.Position);
                 if (r.Blocked) fx.Clang(Hero.Chest + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * 0.45f);
@@ -93,6 +98,29 @@ namespace Kotd.Game
                 actor.Flash();
                 EnemyHurt?.Invoke(actor);
             };
+            var folk = Session.Folk;
+            folk.TreeStruck += (v, tree, r) => OnStruck(tree, false, r, v.Position);
+            folk.GuardStruck += (v, enemy, r) =>
+            {
+                var actor = Crowd.Find(enemy);
+                if (actor == null || !r.Landed) return;
+                actor.Flash();
+                fx.Hit(actor.Chest, (enemy.Position - v.Position).Normalized.ToWorld(0.2f));
+                EnemyHurt?.Invoke(actor);
+            };
+            folk.Hurt += v =>
+            {
+                var actor = People.Find(v);
+                if (actor == null) return;
+                actor.Flinch();
+                fx.Hit(actor.Chest, Vector3.up * 0.3f);
+            };
+            People.Worked += (actor, act) =>
+            {
+                var at = actor.Transform.position + actor.Transform.forward * 0.75f;
+                if (act == VillagerAct.Hammer) fx.Chips(at + Vector3.up * 1.0f, actor.Transform.forward * -0.3f, Effects.Wood);
+                else if (act == VillagerAct.Dig) fx.Chips(at + Vector3.up * 0.1f, Vector3.up * 0.4f, Effects.Dust);
+            };
             Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); };
             Session.BuildingRemoved += b => { World.Stream.OnBuildingsChanged(b); Near(); };
             Session.HeroRespawned += () => { Hero.Place(); World.Camera.Snap(World.Camera.Yaw); };
@@ -100,14 +128,13 @@ namespace Kotd.Game
 
         void Near() => World.Near.Dirty = true;
 
-        void OnChopped(VhmpRecord record, bool rock, HarvestResult r)
+        /// <summary>Топор героя или лесоруба дошёл до дерева. from — где стоит тот, кто ударил.</summary>
+        void OnStruck(VhmpRecord record, bool rock, HarvestResult r, Vec2 from)
         {
-            var hero = Session.Hero.Position;
-            var away = (record.Position - hero).Normalized;
+            var away = (record.Position - from).Normalized;
             float size = rock ? 0.35f : 1.0f;
             var at = (record.Position - away * (rock ? 0.3f : World.Map.SpeciesOf(record).Trunk * record.Scale * 0.8f)).ToWorld(record.Elevation + size);
             World.Effects.Chips(at, (away * -1f).ToWorld(0.35f), rock ? Effects.Rock : Effects.Wood);
-            World.Camera.Shake(r.Finished ? 0.36f : 0.2f);
             if (!r.Finished) return;
             World.Stream.OnHarvest(record.Id, r.State);
             World.Near.Dirty = true;
@@ -129,6 +156,7 @@ namespace Kotd.Game
             Nav.Tick(dt);
             Hero.Tick(dt, c, World.Camera.Yaw);
             Crowd.Tick(dt);
+            People.Tick(dt);
             World.Near.Tick(Session.Hero.Position, Session);
             if (!Session.Hero.Alive && Build.Active) Build.Close();
             Build.Tick(dt);
@@ -159,6 +187,8 @@ namespace Kotd.Game
             camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f);
             var eye = camera.Camera.transform.position;
             Settlement.Tick(dt, eye, World.Profile, Time.time);
+            People.Show(eye, World.Profile, dt);
+            Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
             World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.Def.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
         }
@@ -169,7 +199,7 @@ namespace Kotd.Game
         {
             var i = Current;
             if (!i.Exists || Hero.Busy) return;
-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart) { ScreenWanted?.Invoke(i); return; }
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }
@@ -207,6 +237,7 @@ namespace Kotd.Game
         {
             Hero.Dispose();
             Crowd.Dispose();
+            People.Dispose();
             Nav.Dispose();
         }
 

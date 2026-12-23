@@ -72,6 +72,7 @@ namespace Kotd.Core
             new HudSlot("RotateLeft", HudCorner.BottomRight, 330, 498, 132, 132, HudMode.Build),
             new HudSlot("RotateRight", HudCorner.BottomRight, 160, 560, 132, 132, HudMode.Build),
             new HudSlot("Demolish", HudCorner.BottomRight, 530, 330, 124, 124, HudMode.Build),
+            new HudSlot("Plan", HudCorner.BottomRight, 512, 484, 132, 132, HudMode.Build),
             new HudSlot("Palette", HudCorner.Bottom, 210, 122, 940, 204, HudMode.Build, true, false)
         };
 

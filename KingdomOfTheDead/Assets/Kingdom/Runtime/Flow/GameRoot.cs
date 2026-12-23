@@ -38,6 +38,7 @@ namespace Kotd.Game
         BagScreen _bag;
         MapScreen _map;
         HeartScreen _heart;
+        FolkScreen _folk;
         Stage _stage = Stage.Loading;
         Vec2 _view;
         float _autosave, _ending;
@@ -100,8 +101,9 @@ namespace Kotd.Game
             _confirm = new ConfirmScreen(_ui);
             _bag = new BagScreen(_ui);
             _map = new MapScreen(_ui);
-            _heart = new HeartScreen(_ui);
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart }) { var modal = m; m.Closed = () => Close(modal); }
+            _heart = new HeartScreen(_ui, () => OpenFolk(null));
+            _folk = new FolkScreen(_ui);
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -234,6 +236,7 @@ namespace Kotd.Game
 
         void OpenBag() { _bag.OpenBag(Play); Open(_bag); }
         void OpenMap() { _map.Open(Play); Open(_map); }
+        void OpenFolk(Villager who) { _folk.Open(Play, who); Open(_folk); }
 
         void OpenFor(Interaction i)
         {
@@ -242,6 +245,7 @@ namespace Kotd.Game
                 case InteractionKind.Storage: _bag.OpenStorage(Play, i.Building); Open(_bag); break;
                 case InteractionKind.Craft: _bag.OpenCraft(Play); Open(_bag); break;
                 case InteractionKind.Heart: _heart.Open(Play); Open(_heart); break;
+                case InteractionKind.Villager: OpenFolk(i.Person); break;
             }
         }
 

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Kotd.EditorTools
 {
-    /// <summary>Герой и зомби: материалы по именам сеток, клипы, рост и направление взгляда, измеренные по самой модели.</summary>
+    /// <summary>Герой, зомби и жители: материалы по именам сеток, клипы, рост и направление взгляда, измеренные по самой модели.</summary>
     sealed class CharacterBuilder
     {
         /// <summary>Рост героя в игре, м, и множитель, который его даёт: в исходнике герой ростом 0,976 м. Скорости ходьбы и вылет меча измерены при этом росте.</summary>
@@ -26,6 +26,17 @@ namespace Kotd.EditorTools
             foreach (string f in Assets.Files(Paths.Hero + "Animations", ".fbx")) clips.AddRange(Clips(f));
             return Entry("Hero", Paths.Hero + "Hero_Knight.fbx", HeroScale, clips, name =>
                 name == "Hero_Body" ? _materials.Hero : name == "Hero_Axe" || name == "Hero_Pickaxe" ? _materials.Heritage : _materials.Equipment);
+        }
+
+        /// <summary>
+        /// Все двенадцать жителей и их инструменты лежат в одном файле на скелете героя, поэтому ходят и бьются его клипами,
+        /// а рабочие движения берут из своего.
+        /// </summary>
+        public CharacterEntry Villager()
+        {
+            var clips = Clips(Paths.Villagers + "Villagers_Work.fbx");
+            foreach (string f in new[] { "Idle_relaxed", "Walk_InPlace", "Jog_InPlace", "Sprint_InPlace", "Attack_01", "Attack_02", "Shield_Hit_Front" }) clips.AddRange(Clips(Paths.Hero + "Animations/" + f + ".fbx"));
+            return Entry("Villager", Paths.Villagers + "Villagers.fbx", HeroScale, clips, _ => _materials.Villagers);
         }
 
         public CharacterEntry[] Zombies()

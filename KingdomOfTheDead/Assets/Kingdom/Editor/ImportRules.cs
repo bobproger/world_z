@@ -10,7 +10,7 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/");
@@ -70,7 +70,8 @@ namespace Kotd.EditorTools
             return take.Substring(take.LastIndexOf('|') + 1);
         }
 
-        static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Jog" || clip == "Run" || clip == "Sprint";
+        static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
+            clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit";
 
         // ---------------------------------------------------------------- картинки
 
@@ -80,18 +81,20 @@ namespace Kotd.EditorTools
             var t = (TextureImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
+            // Палитра — это готовые краски по клеткам 16 пикселей: мельчать и сжиматься ей нельзя.
+            bool palette = name.EndsWith("_Palette");
             bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
             t.textureShape = TextureImporterShape.Texture2D;
             t.isReadable = t.convertToNormalmap = t.borderMipmap = t.streamingMipmaps = false;
-            t.textureCompression = TextureImporterCompression.Compressed;
+            t.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             t.sRGBTexture = !data;
             t.npotScale = TextureImporterNPOTScale.None;
-            t.mipmapEnabled = !ui && !sky;
+            t.mipmapEnabled = !ui && !sky && !palette;
             t.alphaSource = TextureImporterAlphaSource.FromInput;
             t.alphaIsTransparency = ui || name == "VH_Dried_Stains";
-            t.wrapMode = ui || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
             bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || name.EndsWith("Road_Detail");
@@ -100,7 +103,7 @@ namespace Kotd.EditorTools
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = character && !normal ? TextureImporterFormat.ASTC_6x6 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : character && !normal ? TextureImporterFormat.ASTC_6x6 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
         }

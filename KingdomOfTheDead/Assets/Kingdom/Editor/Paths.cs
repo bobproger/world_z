@@ -4,7 +4,7 @@ namespace Kotd.EditorTools
     static class Paths
     {
         public const string Map = "Assets/Veyrholm/", Data = Map + "MapData/", Kingdom = "Assets/Kingdom/";
-        public const string Structures = Kingdom + "Buildings/FBX/", Hero = Kingdom + "Characters/Hero/", Zombies = Kingdom + "Characters/Zombies/";
+        public const string Structures = Kingdom + "Buildings/FBX/", Hero = Kingdom + "Characters/Hero/", Zombies = Kingdom + "Characters/Zombies/", Villagers = Kingdom + "Characters/Villagers/";
         public const string Terrain = Map + "Terrain/Veyrholm_Terrain_Water_V5.fbx", Roads = Map + "Settlement/Veyrholm_Village_Roads_Foundations_V5.fbx";
         public const string Calibration = Data + "Coordinate_Check.fbx";
 

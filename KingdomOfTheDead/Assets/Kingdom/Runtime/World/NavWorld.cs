@@ -13,6 +13,9 @@ namespace Kotd.Game
     {
         /// <summary>Встроенная область Not Walkable.</summary>
         public const int Blocked = 1;
+        /// <summary>Проём закрытых ворот: житель створку откроет сам, а мертвецу её придётся выломать.</summary>
+        const int Gateway = 3;
+        public const int ZombieAreas = ~(1 << Gateway);
         const float Half = 78f, Shift = 22f;
 
         sealed class Layer
@@ -81,6 +84,9 @@ namespace Kotd.Game
         Layer For(ZombieDef def) => def.Radius > 0.45f ? _large : _small;
         public int AgentType(ZombieDef def) => For(def).Settings.agentTypeID;
         public bool IsReady(ZombieDef def) => For(def).Ready;
+        /// <summary>Жители ходят по той же мелкой сетке, что и обычные зомби.</summary>
+        public int PeopleType => _small.Settings.agentTypeID;
+        public bool PeopleReady => _small.Ready;
         /// <summary>Растёт после каждой перестройки: по нему зомби пересматривают путь.</summary>
         public int Revision { get; private set; }
         public void MarkDirty() => _dirty = true;
@@ -158,7 +164,8 @@ namespace Kotd.Game
             foreach (var b in _session.Buildings)
             {
                 var rotation = Quaternion.Euler(0f, b.Yaw, 0f);
-                if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.4f), rotation, new Vector3(b.Def.Width, b.Def.Height + 0.8f, b.Def.Depth));
+                if (b.Def.Type == BuildingType.Gate) Gate(b, rotation);
+                else if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.4f), rotation, new Vector3(b.Def.Width, b.Def.Height + 0.8f, b.Def.Depth));
                 else if (b.Def.Type == BuildingType.Foundation)
                     _sources.Add(new NavMeshBuildSource
                     {
@@ -167,6 +174,20 @@ namespace Kotd.Game
                     });
             }
             Water();
+        }
+
+        /// <summary>Столбы ворот стоят всегда. Закрытая створка меняет только то, кому можно в проём.</summary>
+        void Gate(Building b, Quaternion rotation)
+        {
+            // Столбы модели: по 0,44 м в 1,32 м от середины, между ними 2,2 м.
+            for (int side = -1; side <= 1; side += 2)
+                Solid(b.Footprint.Point(side * 0.88f, 0f).ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.4f), rotation, new Vector3(0.44f, b.Def.Height + 0.8f, 0.5f));
+            if (!b.BlocksPath) return;
+            _sources.Add(new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.ModifierBox, size = new Vector3(b.Def.Width, 4f, b.Def.Depth + 0.3f), area = Gateway,
+                transform = Matrix4x4.TRS(b.Position.ToWorld(b.Elevation + 0.6f), rotation, Vector3.one)
+            });
         }
 
         void Solid(Vector3 center, Quaternion rotation, Vector3 size) =>
@@ -200,9 +221,16 @@ namespace Kotd.Game
         /// Есть ли полный путь до цели. goal — точка у поверхности цели, slack — насколько далеко от неё путь ещё считается дошедшим:
         /// сердце и герой за сплошной стеной недостижимы, даже если стена стоит вплотную.
         /// </summary>
-        public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point)
+        public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, from, goal, slack, out point);
+        public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, near, distance, out point);
+
+        /// <summary>То же для жителей: закрытые ворота им не преграда.</summary>
+        public bool TryReach(Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(People, from, goal, slack, out point);
+        public bool Sample(Vector3 near, float distance, out Vector3 point) => Sample(People, near, distance, out point);
+        NavMeshQueryFilter People => new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = NavMesh.AllAreas };
+
+        bool Reach(NavMeshQueryFilter filter, Vector3 from, Vector3 goal, float slack, out Vector3 point)
         {
-            var filter = new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = NavMesh.AllAreas };
             point = goal;
             if (!NavMesh.SamplePosition(goal, out var hit, slack + 1.5f, filter)) return false;
             point = hit.position;
@@ -211,9 +239,8 @@ namespace Kotd.Game
             return NavMesh.CalculatePath(from, point, filter, _path) && _path.status == NavMeshPathStatus.PathComplete;
         }
 
-        public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point)
+        static bool Sample(NavMeshQueryFilter filter, Vector3 near, float distance, out Vector3 point)
         {
-            var filter = new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = NavMesh.AllAreas };
             bool ok = NavMesh.SamplePosition(near, out var hit, distance, filter);
             point = ok ? hit.position : near;
             return ok;

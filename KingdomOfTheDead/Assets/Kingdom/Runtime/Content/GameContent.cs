@@ -76,11 +76,11 @@ namespace Kotd.Game
         public GroundPart[] Ground;
         public ModelEntry[] Models, Houses, Buildings;
         [Header("Персонажи")]
-        public CharacterEntry Hero;
+        public CharacterEntry Hero, Villager;
         public CharacterEntry[] Zombies;
         [Header("Материалы")]
         public Material GhostGood;
-        public Material GhostBad, Sky, Particle, Line, Glow;
+        public Material GhostBad, GhostPlan, Sky, Particle, Line, Glow;
         [Header("Интерфейс")]
         public Texture2D UiAtlas;
         public TextAsset UiSprites, FontLicense;

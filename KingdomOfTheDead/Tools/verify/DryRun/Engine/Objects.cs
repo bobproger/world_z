@@ -353,6 +353,7 @@ namespace UnityEngine
         public Quaternion localRotation { get { Alive(); return _rotation; } set { Alive(); Sane(new Vector3(value.x + value.w, value.y, value.z), "localRotation"); _rotation = value; } }
         public Vector3 localScale { get { Alive(); return _scale; } set { Alive(); Sane(value, "localScale"); _scale = value; } }
         public Transform parent { get { Alive(); return Up; } }
+        public Transform root { get { Alive(); var t = this; while (t.Up != null) t = t.Up; return t; } }
         public int childCount => Children.Count;
         public Transform GetChild(int i) { Alive(); return Children[i]; }
         IEnumerator IEnumerable.GetEnumerator() => Children.GetEnumerator();

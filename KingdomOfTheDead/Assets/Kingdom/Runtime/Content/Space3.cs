@@ -37,6 +37,8 @@ namespace Kotd.Game
     public static class Layers
     {
         public const int Ground = 8, Static = 9, Buildings = 10, Creatures = 11, Nature = 12;
+        /// <summary>Прозрачное и ненастоящее: лучи его не видят (встроенный слой Ignore Raycast).</summary>
+        public const int Ghost = 2;
         public const int GroundMask = 1 << Ground;
         /// <summary>Сквозь это не проходит камера и взгляд героя.</summary>
         public const int SolidMask = 1 << Ground | 1 << Static | 1 << Buildings;

@@ -50,8 +50,10 @@ namespace UnityEngine.AI
         public readonly int X0, Z0, W, H;
         public readonly float[] Y;
         public readonly bool[] Free;
-        public readonly int[] Zone;
+        /// <summary>Область клетки: 0 — обычная, остальные доступны только тем, у кого она есть в маске.</summary>
+        public readonly byte[] Area;
         public readonly float Climb;
+        readonly Dictionary<int, int[]> _zones = new Dictionary<int, int[]>();
 
         public Vector3 At(int i) => new Vector3((X0 + i % W + 0.5f) * Cell, Y[i], (Z0 + i / W + 0.5f) * Cell);
         public int Index(Vector3 p) { int x = Mathf.FloorToInt(p.x / Cell) - X0, z = Mathf.FloorToInt(p.z / Cell) - Z0; return x < 0 || z < 0 || x >= W || z >= H ? -1 : z * W + x; }
@@ -80,7 +82,7 @@ namespace UnityEngine.AI
         {
             X0 = Mathf.CeilToInt(area.min.x / Cell); Z0 = Mathf.CeilToInt(area.min.z / Cell);
             W = Mathf.FloorToInt(area.max.x / Cell) - X0; H = Mathf.FloorToInt(area.max.z / Cell) - Z0;
-            Y = new float[W * H]; Free = new bool[W * H]; Zone = new int[W * H];
+            Y = new float[W * H]; Free = new bool[W * H]; Area = new byte[W * H];
             Climb = s.agentClimb;
             var land = new List<Mesh>();
             foreach (var q in sources)
@@ -128,18 +130,30 @@ namespace UnityEngine.AI
                 Over(Physics.Transform(q.transform, new Bounds(Vector3.zero, q.size)), grow, (i, p) =>
                 {
                     if (Flat(q, p) >= grow || q.transform.m13 + q.size.y * 0.5f < p.y + 0.02f || q.transform.m13 - q.size.y * 0.5f > p.y + s.agentHeight) return;
-                    Free[i] = false;
+                    // Как в Unity: из областей побеждает старшая, а «непроходимо» — всегда.
+                    if (q.shape == NavMeshBuildSourceShape.ModifierBox && q.area != 1) Area[i] = Math.Max(Area[i], (byte)q.area);
+                    else Free[i] = false;
                 });
             }
+        }
+
+        public bool Open(int i, int mask) => Free[i] && (mask & 1 << Area[i]) != 0;
+
+        /// <summary>Связные куски сетки для тех, кому открыты эти области.</summary>
+        public int[] Zones(int mask)
+        {
+            if (_zones.TryGetValue(mask, out var zones)) return zones;
+            _zones[mask] = zones = new int[Free.Length];
             int zone = 0;
             var queue = new Queue<int>();
             for (int i = 0; i < Free.Length; i++)
             {
-                if (!Free[i] || Zone[i] != 0) continue;
-                Zone[i] = ++zone;
+                if (!Open(i, mask) || zones[i] != 0) continue;
+                zones[i] = ++zone;
                 queue.Enqueue(i);
-                while (queue.Count > 0) foreach (int n in Around(queue.Dequeue())) if (Zone[n] == 0) { Zone[n] = zone; queue.Enqueue(n); }
+                while (queue.Count > 0) foreach (int n in Around(queue.Dequeue(), mask)) if (zones[n] == 0) { zones[n] = zone; queue.Enqueue(n); }
             }
+            return zones;
         }
 
         /// <summary>Расстояние в плане от точки до прямоугольника источника.</summary>
@@ -150,22 +164,22 @@ namespace UnityEngine.AI
             return d.x <= 0f && d.y <= 0f ? MathF.Max(d.x, d.y) : new Vector2(MathF.Max(0f, d.x), MathF.Max(0f, d.y)).magnitude;
         }
 
-        public bool Linked(int a, int b) => Free[b] && MathF.Abs(Y[a] - Y[b]) <= MathF.Max(Climb, Cell * 1.3f);
-        public IEnumerable<int> Around(int i)
+        public bool Linked(int a, int b, int mask) => Open(b, mask) && MathF.Abs(Y[a] - Y[b]) <= MathF.Max(Climb, Cell * 1.3f);
+        public IEnumerable<int> Around(int i, int mask)
         {
             int x = i % W, z = i / W;
-            bool l = x > 0 && Linked(i, i - 1), r = x < W - 1 && Linked(i, i + 1), d = z > 0 && Linked(i, i - W), u = z < H - 1 && Linked(i, i + W);
+            bool l = x > 0 && Linked(i, i - 1, mask), r = x < W - 1 && Linked(i, i + 1, mask), d = z > 0 && Linked(i, i - W, mask), u = z < H - 1 && Linked(i, i + W, mask);
             if (l) yield return i - 1;
             if (r) yield return i + 1;
             if (d) yield return i - W;
             if (u) yield return i + W;
-            if (l && d && Linked(i, i - W - 1)) yield return i - W - 1;
-            if (r && d && Linked(i, i - W + 1)) yield return i - W + 1;
-            if (l && u && Linked(i, i + W - 1)) yield return i + W - 1;
-            if (r && u && Linked(i, i + W + 1)) yield return i + W + 1;
+            if (l && d && Linked(i, i - W - 1, mask)) yield return i - W - 1;
+            if (r && d && Linked(i, i - W + 1, mask)) yield return i - W + 1;
+            if (l && u && Linked(i, i + W - 1, mask)) yield return i + W - 1;
+            if (r && u && Linked(i, i + W + 1, mask)) yield return i + W + 1;
         }
 
-        public int Nearest(Vector3 p, float range)
+        public int Nearest(Vector3 p, float range, int mask)
         {
             int best = -1, k = Mathf.CeilToInt(range / Cell), cx = Mathf.FloorToInt(p.x / Cell) - X0, cz = Mathf.FloorToInt(p.z / Cell) - Z0;
             float distance = range;
@@ -173,7 +187,7 @@ namespace UnityEngine.AI
                 for (int x = Mathf.Max(0, cx - k); x <= Mathf.Min(W - 1, cx + k); x++)
                 {
                     int i = z * W + x;
-                    if (!Free[i]) continue;
+                    if (!Open(i, mask)) continue;
                     var at = At(i);
                     var d = p - at;
                     // Внутри клетки точка остаётся на месте: у настоящей сетки нет шага.
@@ -189,17 +203,17 @@ namespace UnityEngine.AI
             return new Vector3(Mathf.Clamp(p.x, c.x - Cell * 0.49f, c.x + Cell * 0.49f), Y[i], Mathf.Clamp(p.z, c.z - Cell * 0.49f, c.z + Cell * 0.49f));
         }
 
-        public bool Straight(Vector3 a, Vector3 b)
+        public bool Straight(Vector3 a, Vector3 b, int mask)
         {
             float d = (b - a).magnitude;
             int n = Mathf.CeilToInt(d / (Cell * 0.45f)), last = Index(a);
-            for (int k = 1; k <= n; k++) { int i = Index(Vector3.Lerp(a, b, k / (float)n)); if (i == last) continue; if (i < 0 || last < 0 || !Free[i] || !Linked(last, i)) return false; last = i; }
+            for (int k = 1; k <= n; k++) { int i = Index(Vector3.Lerp(a, b, k / (float)n)); if (i == last) continue; if (i < 0 || last < 0 || !Linked(last, i, mask)) return false; last = i; }
             return true;
         }
 
-        public List<Vector3> Path(Vector3 from, Vector3 to)
+        public List<Vector3> Path(Vector3 from, Vector3 to, int mask)
         {
-            int start = Nearest(from, 2f), goal = Nearest(to, 6f);
+            int start = Nearest(from, 2f, mask), goal = Nearest(to, 6f, mask);
             var result = new List<Vector3>();
             if (start < 0 || goal < 0) return result;
             var cost = new Dictionary<int, float> { [start] = 0f };
@@ -215,7 +229,7 @@ namespace UnityEngine.AI
                 float l = Left(i);
                 if (l < left) { left = l; best = i; }
                 if (i == goal) break;
-                foreach (int n in Around(i))
+                foreach (int n in Around(i, mask))
                 {
                     float c = cost[i] + (At(n) - At(i)).magnitude;
                     if (cost.TryGetValue(n, out float old) && old <= c + 1e-4f) continue;
@@ -231,7 +245,7 @@ namespace UnityEngine.AI
             for (int i = 0; i < cells.Count;)
             {
                 int j = i;
-                while (j + 1 < cells.Count && Straight(at, cells[j + 1])) j++;
+                while (j + 1 < cells.Count && Straight(at, cells[j + 1], mask)) j++;
                 result.Add(at = cells[j]);
                 i = j + 1;
             }
@@ -258,7 +272,7 @@ namespace UnityEngine.AI
         {
             hit = default;
             var g = Of(filter.agentTypeID);
-            int i = g?.Nearest(p, maxDistance) ?? -1;
+            int i = g?.Nearest(p, maxDistance, filter.areaMask) ?? -1;
             if (i < 0) return false;
             var at = g.Inside(i, p);
             hit = new NavMeshHit { position = at, distance = (at - p).magnitude, hit = true };
@@ -270,9 +284,10 @@ namespace UnityEngine.AI
             path.status = NavMeshPathStatus.PathInvalid;
             var g = Of(filter.agentTypeID);
             if (g == null) return false;
-            int i = g.Nearest(a, 2f), j = g.Nearest(b, 2f);
+            int i = g.Nearest(a, 2f, filter.areaMask), j = g.Nearest(b, 2f, filter.areaMask);
+            var zones = g.Zones(filter.areaMask);
             if (i < 0 || j < 0) return false;
-            path.status = g.Zone[i] == g.Zone[j] ? NavMeshPathStatus.PathComplete : NavMeshPathStatus.PathPartial;
+            path.status = zones[i] == zones[j] ? NavMeshPathStatus.PathComplete : NavMeshPathStatus.PathPartial;
             return true;
         }
 
@@ -309,6 +324,8 @@ namespace UnityEngine.AI
         public bool updateRotation { get; set; } = true;
         public bool autoBraking { get; set; } = true;
         public ObstacleAvoidanceType obstacleAvoidanceType { get; set; }
+        public int avoidancePriority { get; set; } = 50;
+        public int areaMask { get; set; } = NavMesh.AllAreas;
         bool _placed, _stopped, _stale;
         Vector3 _velocity, _goal;
         bool _has;
@@ -321,7 +338,7 @@ namespace UnityEngine.AI
             _placed = false; _has = _stopped = false; _velocity = Vector3.zero; _path.Clear();
             if (!on) return;
             var g = NavMesh.Of(agentTypeID);
-            int i = g?.Nearest(Owner.transform.position, radius * 2f) ?? -1;
+            int i = g?.Nearest(Owner.transform.position, radius * 2f, areaMask) ?? -1;
             if (i < 0) { Debug.LogWarning("Failed to create agent because it is not close enough to the NavMesh"); return; }
             _placed = true;
             Owner.transform.position = g.Inside(i, Owner.transform.position);
@@ -346,9 +363,9 @@ namespace UnityEngine.AI
             if (g == null) { _placed = false; return; }
             if (!_placed) return;
             var p = Owner.transform.position;
-            int at = g.Nearest(p, 1.2f);
+            int at = g.Nearest(p, 1.2f, areaMask);
             if (at < 0) { _placed = false; return; }
-            if (_stale && _has) { _path = g.Path(p, _goal); _stale = false; }
+            if (_stale && _has) { _path = g.Path(p, _goal, areaMask); _stale = false; }
             var want = Vector3.zero;
             while (_path.Count > 0)
             {
@@ -369,8 +386,8 @@ namespace UnityEngine.AI
                 if (gap > 0f) next += (d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.right) * gap * 0.5f;
             }
             int i = g.Index(next);
-            if (i >= 0 && g.Free[i] && g.Linked(at, i)) { next.y = g.Y[i]; Owner.transform.position = next; }
-            else { int near = g.Nearest(next, 0.8f); if (near >= 0 && g.Zone[near] == g.Zone[at]) Owner.transform.position = g.Inside(near, next); _stale = true; }
+            if (i >= 0 && g.Linked(at, i, areaMask)) { next.y = g.Y[i]; Owner.transform.position = next; }
+            else { int near = g.Nearest(next, 0.8f, areaMask); if (near >= 0 && g.Zones(areaMask)[near] == g.Zones(areaMask)[at]) Owner.transform.position = g.Inside(near, next); _stale = true; }
         }
     }
 }

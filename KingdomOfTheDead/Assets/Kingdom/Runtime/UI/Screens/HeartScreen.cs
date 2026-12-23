@@ -8,11 +8,11 @@ namespace Kotd.Game
     public sealed class HeartScreen : Modal
     {
         readonly ProgressBar _health;
-        readonly Text _healthText, _night, _note, _repairText;
+        readonly Text _healthText, _night, _note, _repairText, _folkText;
         readonly Button _repair;
         Play _play;
 
-        public HeartScreen(UiKit ui) : base(ui, "Сердце поселения", 960f, 640f)
+        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 750f)
         {
             _health = ui.Bar(Panel, new Color32(236, 128, 56, 255));
             UiKit.Top(_health.Back, 50f, 124f, 860f, 56f);
@@ -21,7 +21,8 @@ namespace Kotd.Game
             _night = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 50f, 206f, 860f, 210f);
             _repair = UiKit.Top(ui.TextButton(Panel, "", Repair, "I_Repair"), 50f, 432f, 860f, 100f);
             _repairText = UiKit.TextOf(_repair);
-            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 548f, 860f, 56f);
+            _folkText = UiKit.TextOf(UiKit.Top(ui.TextButton(Panel, "", folk, "I_Folk"), 50f, 546f, 860f, 100f));
+            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 662f, 860f, 56f);
         }
 
         public void Open(Play play) { _play = play; _note.text = ""; }
@@ -40,6 +41,8 @@ namespace Kotd.Game
             bool damaged = h.Health < h.Def.MaxHealth - 0.5f;
             _repair.interactable = damaged;
             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
+            int idle = s.Folk.Workers(Job.None);
+            _folkText.text = $"Жители: {s.Folk.Count} из {s.Folk.Beds}{(idle > 0 ? $", без работы {idle}" : "")}";
         }
 
         void Repair()

@@ -16,8 +16,10 @@ namespace Kotd.Game
         readonly Dictionary<Enemy, ZombieActor> _active = new Dictionary<Enemy, ZombieActor>();
         readonly Dictionary<ZombieType, Stack<ZombieActor>> _spare = new Dictionary<ZombieType, Stack<ZombieActor>>();
         readonly List<Enemy> _order = new List<Enemy>();
-        /// <summary>Удар дошёл до цели: герой и постройки показывают последствия.</summary>
-        public event Action<ZombieActor, HitReport, Building> Struck;
+        /// <summary>Удар дошёл до героя.</summary>
+        public event Action<ZombieActor, HitReport> HeroStruck;
+        /// <summary>Удар дошёл до постройки или двери.</summary>
+        public event Action<ZombieActor, Building> BuildingStruck;
 
         public Crowd(GameContent content, GameMap map, GameSession session, NavWorld nav, Transform parent)
         {
@@ -62,9 +64,12 @@ namespace Kotd.Game
                 bool gone = actor.Tick(dt, _session, _nav, out var intent);
                 if (intent.Contact)
                 {
-                    var target = e.Brain.Target == TargetKind.Hero ? null : e.Brain.TargetBuilding;
+                    var kind = e.Brain.Target;
+                    var building = e.Brain.TargetBuilding;
                     var report = _session.ResolveEnemyContact(e);
-                    if (report.Landed) Struck?.Invoke(actor, report, target);
+                    // О раненом жителе партия сообщает сама: там его бьют и показывают в одном месте.
+                    if (report.Landed && kind == TargetKind.Hero) HeroStruck?.Invoke(actor, report);
+                    else if (report.Landed && building != null && kind != TargetKind.Villager) BuildingStruck?.Invoke(actor, building);
                 }
                 if (!gone) continue;
                 _active.Remove(e);

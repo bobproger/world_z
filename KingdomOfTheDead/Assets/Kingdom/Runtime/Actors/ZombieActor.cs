@@ -27,6 +27,7 @@ namespace Kotd.Game
         bool _complete = true, _wasHeart;
         int _revision;
         Building _barrier;
+        Villager _prey;
         Vector3 _goal, _set, _mark;
 
         public ZombieActor(CharacterEntry entry, ZombieDef def, GameMap map, Transform parent)
@@ -46,6 +47,7 @@ namespace Kotd.Game
             _agent.acceleration = 9f;
             _agent.angularSpeed = 0f;
             _agent.autoBraking = false;
+            _agent.areaMask = NavWorld.ZombieAreas;
             _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             g.SetActive(true);
 
@@ -78,6 +80,7 @@ namespace Kotd.Game
             _plan = 0f;
             _complete = true;
             _barrier = null;
+            _prey = null;
             _revision = -1;
             _player.Run(true);
             _player.Stop(0.01f);
@@ -104,7 +107,7 @@ namespace Kotd.Game
             Plan(dt, s, nav);
             intent = brain.Tick(dt, new ZombieSenses
             {
-                Self = Enemy.Position, Hero = s.Hero.Position, Yaw = Enemy.Yaw, HeroAlive = s.Hero.Alive, Heart = s.Heart, PathComplete = _complete, Barrier = _barrier
+                Self = Enemy.Position, Hero = s.Hero.Position, Yaw = Enemy.Yaw, HeroAlive = s.Hero.Alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
             });
             Move(dt, s, nav, intent);
             Animate(dt);
@@ -127,16 +130,18 @@ namespace Kotd.Game
         {
             var desired = Enemy.Brain.Desired == TargetKind.None ? s.Heart != null ? TargetKind.Heart : TargetKind.Hero : Enemy.Brain.Desired;
             bool heart = desired == TargetKind.Heart && s.Heart != null;
+            var prey = desired == TargetKind.Villager ? Enemy.Brain.Prey : null;
             _plan -= dt;
-            if (_plan > 0f && heart == _wasHeart && _revision == nav.Revision && (_barrier == null || _barrier.IsAlive)) return;
+            if (_plan > 0f && heart == _wasHeart && prey == _prey && _revision == nav.Revision && (_barrier == null || _barrier.IsAlive)) return;
             _wasHeart = heart;
+            _prey = prey;
             _revision = nav.Revision;
             _plan = heart ? 1.6f : 0.35f;
             var self = Enemy.Position;
-            var target = heart ? s.Heart.Footprint.Closest(self) : s.Hero.Position;
+            var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : s.Hero.Position;
             // Цель у сердца — точка у его края с нашей стороны, а не центр внутри модели.
             var outward = (self - target).Normalized;
-            var goal = heart ? (target + outward * (Def.Radius + 0.12f)).ToWorld(s.Heart.Elevation) : target.ToWorld(s.Hero.Elevation);
+            var goal = heart ? (target + outward * (Def.Radius + 0.12f)).ToWorld(s.Heart.Elevation) : target.ToWorld(prey != null ? prey.Elevation : s.Hero.Elevation);
             if (!_agent.enabled)
             {
                 _complete = true;
@@ -145,7 +150,7 @@ namespace Kotd.Game
                 return;
             }
             _complete = nav.TryReach(Def, Transform.position, goal, 1.1f + Def.Radius, out _goal) && !Walled(s, _goal.ToMap(), target);
-            _barrier = _complete ? null : (heart ? null : s.ShelterDoor(_map.Village)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
+            _barrier = _complete ? null : (heart || prey != null ? null : s.ShelterDoor(_map.Village)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
             if (_barrier == null) return;
             var edge = _barrier.Footprint.Closest(self);
             var near = edge + (self - edge).Normalized * (Def.Radius + 0.12f);
@@ -190,7 +195,7 @@ namespace Kotd.Game
                 var v = _agent.velocity;
                 _speed = new Vector2(v.x, v.z).magnitude;
             }
-            else _speed = intent.Move ? Walk(dt, s, pace) : 0f;
+            else _speed = intent.Move && Footing.Step(_map, s, Transform, _goal.ToMap(), pace * dt, Def.Radius, false) ? pace : 0f;
             WatchStuck(dt, intent.Move);
 
             float yaw = Enemy.Yaw;
@@ -202,32 +207,9 @@ namespace Kotd.Game
             Enemy.Yaw = Mathf.Repeat(yaw, 360f);
             Transform.rotation = Quaternion.Euler(0f, Enemy.Yaw, 0f);
             // NavMesh приблизительный: ступни ставятся на настоящую поверхность под ними.
-            float lift = Physics.Raycast(Transform.position + Vector3.up, Vector3.down, out var ground, 2f, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(ground.point.y - Transform.position.y, -0.4f, 0.4f) : 0f;
+            float lift = Footing.Under(Transform.position, 1f, 1f, out float ground) ? Mathf.Clamp(ground - Transform.position.y, -0.4f, 0.4f) : 0f;
             _lift = Mathf.Lerp(_lift, lift, 1f - Mathf.Exp(-12f * dt));
             _body.Pivot.localPosition = Vector3.up * _lift;
-        }
-
-        /// <summary>Пока сетки под ногами нет: идёт напрямую по рельефу, но никогда не входит в постройки, стволы и глубокую воду.</summary>
-        float Walk(float dt, GameSession s, float pace)
-        {
-            var self = Transform.position.ToMap();
-            var to = _goal.ToMap() - self;
-            if (to.Length < 0.3f) return 0f;
-            foreach (float side in new[] { 0f, 35f, -35f, 80f, -80f })
-            {
-                var next = self + Vec2.FromYaw(to.Yaw + side) * (pace * dt);
-                if (!Free(s, next)) continue;
-                Transform.position = next.ToWorld(_map.Elevation(next));
-                return pace;
-            }
-            return 0f;
-        }
-
-        bool Free(GameSession s, Vec2 p)
-        {
-            if (!PlanningGrid.InBounds(p) || _map.WaterDepth(p) > MapData.WadeDepth) return false;
-            foreach (var b in s.Buildings) if (b.BlocksPath && b.Footprint.Distance(p) < Def.Radius) return false;
-            return !Physics.CheckSphere(p.ToWorld(_map.Elevation(p) + 1f), Def.Radius, 1 << Layers.Static | 1 << Layers.Nature, QueryTriggerInteraction.Ignore);
         }
 
         void Animate(float dt)

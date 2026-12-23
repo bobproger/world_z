@@ -15,9 +15,9 @@ namespace Kotd.EditorTools
 
         public readonly Material Forest, Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
-        public readonly Material Hero, Equipment;
+        public readonly Material Hero, Equipment, Villagers;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, Particle, Line, Glow, Sky;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Line, Glow, Sky;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
@@ -54,6 +54,8 @@ namespace Kotd.EditorTools
             Hero = Metal("Hero", hero + "Hero_BaseColor.jpg", hero + "Hero_MetallicSmoothness.png", hero + "Hero_Normal.png", hero + "Hero_Occlusion.jpg");
             Equipment = Metal("Equipment", hero + "Equipment_BaseColor.jpg", hero + "Equipment_MetallicSmoothness.png", null, null);
 
+            Villagers = Painted("Villagers", Paths.Villagers + "Textures/Villagers_Palette.png");
+
             Zombies = new Material[zombieKinds.Length];
             for (int i = 0; i < zombieKinds.Length; i++)
             {
@@ -68,6 +70,8 @@ namespace Kotd.EditorTools
 
             GhostGood = Ghost("GhostGood", new Color(0.32f, 0.95f, 0.42f, 0.46f));
             GhostBad = Ghost("GhostBad", new Color(1f, 0.26f, 0.2f, 0.46f));
+            // Намеченное для строителей стоит часами: бледнее превью и другого цвета.
+            GhostPlan = Ghost("GhostPlan", new Color(1f, 0.74f, 0.36f, 0.3f));
             // Частицы и стрелы берут цвет из вершин.
             Particle = Store(Create("Particles/Unlit", "Particle", null));
             Line = Store(Create("Particles/Unlit", "Line", null));

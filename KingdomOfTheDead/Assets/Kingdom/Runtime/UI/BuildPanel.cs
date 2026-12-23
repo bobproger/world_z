@@ -17,7 +17,7 @@ namespace Kotd.Game
         readonly Text _title, _reason;
         readonly List<Card> _cards = new List<Card>();
         readonly ActionButton _left, _right;
-        readonly Image _confirm;
+        readonly Image _confirm, _plan;
         Play _play;
         float _turn;
 
@@ -31,6 +31,7 @@ namespace Kotd.Game
             _left = hud.Button("RotateLeft", "I_RotateLeft", () => _play.Build.Rotate(-15f), 0.56f);
             _right = hud.Button("RotateRight", "I_RotateRight", () => _play.Build.Rotate(15f), 0.56f);
             hud.Button("Demolish", "I_Trash", Demolish, 0.52f);
+            _plan = hud.Button("Plan", "I_Folk", Plan, 0.6f).GetComponent<Image>();
 
             var content = ui.Scroll(hud.Root, true, out _frame);
             for (int i = 0; i < BuildingDef.All.Length; i++)
@@ -80,6 +81,13 @@ namespace Kotd.Game
             if (def.Type == BuildingType.Heart) { _play.Build.Close(); _hud.Say("Сердце бьётся. Береги его ночью"); }
         }
 
+        void Plan()
+        {
+            string name = _play.Build.Def.Name;
+            if (_play.Build.Plan(out string problem)) _hud.Say($"Поручено строителю: {name.ToLowerInvariant()}");
+            else _hud.Say(problem);
+        }
+
         void Demolish()
         {
             var b = _play.Build.Pointed;
@@ -110,9 +118,10 @@ namespace Kotd.Game
             }
             UiKit.Set(_title, $"{build.Def.Name}: {build.Def.Cost}");
             var pointed = build.Pointed;
-            UiKit.Set(_reason, build.Result.Ok ? build.Def.Hint : build.Result.Error == PlacementError.NoResources ? "Не хватает: " + pool.Missing(build.Def.Cost)
+            UiKit.Set(_reason, build.Result.Ok ? build.Def.Hint : build.Result.Error == PlacementError.NoResources ? "Не хватает: " + pool.Missing(build.Def.Cost) + (build.CanPlan ? ". Можно поручить строителю" : "")
                 : pointed != null ? $"{pointed.Def.Name}: {pointed.Health:0} из {pointed.Def.MaxHealth:0}" : build.Result.Message);
-            _reason.color = build.Result.Ok ? UiKit.Green : UiKit.Red;
+            _reason.color = build.Result.Ok ? UiKit.Green : build.CanPlan ? UiKit.Amber : UiKit.Red;
+            _plan.color = build.CanPlan ? new Color(1f, 0.86f, 0.55f) : new Color(1f, 0.62f, 0.55f, 0.75f);
             _confirm.color = build.Result.Ok ? new Color(0.72f, 1f, 0.62f) : new Color(1f, 0.62f, 0.55f, 0.75f);
         }
 

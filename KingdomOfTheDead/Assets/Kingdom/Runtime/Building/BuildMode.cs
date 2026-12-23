@@ -18,11 +18,13 @@ namespace Kotd.Game
         Transform _ghost;
         ModelView _model;
         float _check, _yaw;
-        bool _good;
+        Material _look;
 
         public bool Active { get; private set; }
         public BuildingDef Def { get; private set; }
         public PlacementResult Result { get; private set; }
+        /// <summary>Место годится, и есть строитель: поставит сам, даже если материалов пока нет.</summary>
+        public bool CanPlan => _session.Folk.CanPlan && (Result.Ok || Result.Error == PlacementError.NoResources || Result.Error == PlacementError.Creature);
         public Vec2 Position { get; private set; }
         /// <summary>Постройка, на которую смотрит игрок: её можно снести.</summary>
         public Building Pointed { get; private set; }
@@ -44,11 +46,11 @@ namespace Kotd.Game
         {
             Def = def;
             Drop();
+            _look = null;
             _ghost = _root.Child(def.Name).transform;
             _model = new ModelView(_content.Building(def.Type), _ghost, 2);
             _model.SetLod(def.Type == BuildingType.Hut || def.Type == BuildingType.Storage ? 1 : 0, false);
-            _good = false;
-            _model.SetMaterial(_content.GhostBad);
+            Paint(_content.GhostBad);
             // Стена поворачивается лицом от игрока, остальное — фасадом к нему.
             _yaw = Mathf.Repeat(_camera.Yaw + (def.IsWall ? 0f : 180f), 360f);
             _check = 0f;
@@ -62,6 +64,7 @@ namespace Kotd.Game
             Drop();
         }
 
+        void Paint(Material look) { if (_look == look) return; _look = look; _model.SetMaterial(look); }
         void Drop() { if (_ghost != null) Object.Destroy(_ghost.gameObject); _ghost = null; }
         public void Rotate(float degrees) { _yaw = Mathf.Repeat(_yaw + degrees, 360f); _check = 0f; }
 
@@ -90,7 +93,7 @@ namespace Kotd.Game
                     if (b.IsAlive && d < best) { best = d; Pointed = b; }
                 }
             }
-            if (Result.Ok != _good) { _good = Result.Ok; _model.SetMaterial(_good ? _content.GhostGood : _content.GhostBad); }
+            Paint(Result.Ok ? _content.GhostGood : CanPlan ? _content.GhostPlan : _content.GhostBad);
             _ghost.SetPositionAndRotation(Vector3.Lerp(_ghost.position, p.ToWorld(Result.Elevation), _ghost.position == Vector3.zero ? 1f : 1f - Mathf.Exp(-22f * dt)), Space3.Facade(_yaw));
         }
 
@@ -117,6 +120,18 @@ namespace Kotd.Game
                 return false;
             }
             return true;
+        }
+
+        /// <summary>Поручить строителям: место занято сразу, материалы спишутся, когда они возьмутся за дело.</summary>
+        public bool Plan(out string problem)
+        {
+            problem = null;
+            if (!Active) return false;
+            var plan = _session.Mark(Def, Position, _yaw, _map, out var result);
+            _check = 0f;
+            if (plan != null) return true;
+            if (!result.Ok) { Result = result; problem = result.Message; }
+            return false;
         }
     }
 }

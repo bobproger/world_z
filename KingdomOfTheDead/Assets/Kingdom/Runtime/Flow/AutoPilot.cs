@@ -46,7 +46,7 @@ namespace Kotd.Game
                 PlayerPrefs.DeleteKey(Flag);
                 if (asked) return true;
 #endif
-                return Has("-kotdAutopilot") || Has("-kotdNights");
+                return Has("-kotdAutopilot") || Has("-kotdNights") || Has("-kotdFolk");
             }
         }
 
@@ -77,8 +77,8 @@ namespace Kotd.Game
             Application.logMessageReceived += OnLog;
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
-            if (Has("-kotdFast") || Has("-kotdNights")) RunFast();
-            _steps.Push(Has("-kotdNights") ? TenNights() : Scenario());
+            if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk")) RunFast();
+            _steps.Push(Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Scenario());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;

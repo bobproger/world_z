@@ -16,8 +16,8 @@ namespace Kotd.Game
         sealed class Watch
         {
             public Vec2 Last, Mark;
-            public float Idle, Longest, Jump, Life;
-            public string Where = "", Broke = "";
+            public float Idle, Longest, Jump, Life, Seen;
+            public string Where = "", Broke = "", Leap = "";
             public bool Struck;
         }
 
@@ -37,6 +37,32 @@ namespace Kotd.Game
             return list;
         }
 
+        /// <summary>Расчистка под стены: иначе дерево оставило бы в частоколе дыру. Игрок рубит сам, и это проверяет основной сценарий.</summary>
+        void Clear(Vec2 center, float half)
+        {
+            var trees = new List<VhmpRecord>();
+            var rocks = new List<VhmpRecord>();
+            Map.Nearby(center, half * 1.5f, trees, rocks);
+            int n = 0;
+            foreach (var t in trees)
+            {
+                if (Mathf.Abs(t.Position.X - center.X) > half || Mathf.Abs(t.Position.Z - center.Z) > half) continue;
+                while (S.Harvest.StateOf(t.Id) != HarvestState.Removed) S.Harvest.HitTree(t.Id, Map.NameOf(t), t.Scale, 1e6f);
+                Game.World.Stream.OnHarvest(t.Id, HarvestState.Removed);
+                n++;
+            }
+            foreach (var r in rocks)
+            {
+                if (Mathf.Abs(r.Position.X - center.X) > half || Mathf.Abs(r.Position.Z - center.Z) > half) continue;
+                while (S.Harvest.StateOf(r.Id) != HarvestState.Removed) S.Harvest.HitRock(r.Id, r.Scale, Tool.Pickaxe);
+                Game.World.Stream.OnHarvest(r.Id, HarvestState.Removed);
+                n++;
+            }
+            Game.World.Near.Dirty = true;
+            Game.Play.Nav.MarkDirty();
+            Note($"Площадка расчищена: деревьев и камней {n}");
+        }
+
         IEnumerator TenNights()
         {
             yield return Until(() => Game.InMenu, 180f);
@@ -48,7 +74,8 @@ namespace Kotd.Game
             Stand(camp + new Vec2(4f, 0f));
             Supply();
             yield return Wait(1f);
-            Check("Сердце поставлено", S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var how) != null, how.Message ?? "");
+            Clear(camp, 10.5f);
+            Check("Сердце поставлено", Raise(BuildingType.Heart, camp, 0f) != null);
             if (S.Heart == null) yield break;
 
             var plan = Fortress();
@@ -59,7 +86,7 @@ namespace Kotd.Game
                 Stand(camp + new Vec2(3.2f, 0f));
                 int built = 0;
                 for (int i = 0; i < 5 && next < plan.Count; i++, next++)
-                    if (S.Build(BuildingDef.Get(plan[next].type), camp + plan[next].at, plan[next].yaw, Map, out _) != null) built++;
+                    if (Raise(plan[next].type, camp + plan[next].at, plan[next].yaw) != null) built++;
                 foreach (var b in S.Buildings) while (b.Health < b.Def.MaxHealth && S.Repair(b, out _)) { }
                 H.Heal(HeroState.MaxHealth);
                 yield return NightOf(night, built);

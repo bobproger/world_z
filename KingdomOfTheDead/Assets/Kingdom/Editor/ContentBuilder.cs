@@ -35,11 +35,13 @@ namespace Kotd.EditorTools
             var characters = new CharacterBuilder(_report, _materials);
             c.Hero = characters.Hero();
             c.Zombies = characters.Zombies();
+            c.Villager = characters.Villager();
             _report.Progress("Карта и интерфейс", 0.8f);
             MapFiles(c);
             Interface(c);
             c.GhostGood = _materials.GhostGood;
             c.GhostBad = _materials.GhostBad;
+            c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
             c.Particle = _materials.Particle;
             c.Line = _materials.Line;

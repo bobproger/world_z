@@ -21,7 +21,7 @@ namespace UnityEditor
     public enum TextureImporterType { Default, NormalMap, GUI, Sprite = 8 }
     public enum TextureImporterNPOTScale { None, ToNearest, ToLarger, ToSmaller }
     public enum TextureImporterAlphaSource { None, FromInput, FromGrayScale }
-    public enum TextureImporterFormat { ASTC_4x4 = 48, ASTC_5x5, ASTC_6x6 }
+    public enum TextureImporterFormat { RGBA32 = 4, ASTC_4x4 = 48, ASTC_5x5, ASTC_6x6 }
     [Flags] public enum ImportAssetOptions { Default, ForceUpdate }
 
     public class AssetImporter : Object

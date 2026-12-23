@@ -299,6 +299,7 @@ namespace Kotd.Game
                     case "HeartBar": on = s.Heart != null; break;
                     case "Build": on &= s.Status != SessionStatus.Defeat; break;
                     case "Demolish": on &= _play.Build.Pointed != null; break;
+                    case "Plan": on &= s.Folk.CanPlan; break;
                     case "Vitals": case "Objective": case "Cycle": case "Toasts": case "Gains": case "Pause": on = true; break;
                 }
                 UiKit.Show(kv.Value, on);
@@ -359,7 +360,8 @@ namespace Kotd.Game
             if (i.Exists)
             {
                 _prompt.Set($"{i.Verb}: {i.Title}");
-                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : "I_Hand";
+                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" :
+                    i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
             else if (_play.Damaged != null) _prompt.Set("Ремонт: " + _play.Damaged.RepairCost);

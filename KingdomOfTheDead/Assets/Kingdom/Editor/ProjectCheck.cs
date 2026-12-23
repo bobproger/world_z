@@ -37,7 +37,18 @@ namespace Kotd.EditorTools
                 Clip(entry, "Death", def.DeathLength, report);
                 foreach (string clip in new[] { "Idle", "Walk", "Run" }) Clip(entry, clip, 0f, report);
             }
+            Villagers(content.Villager, report);
             Shaders(content, report);
+        }
+
+        /// <summary>У каждого жителя из правил есть своё тело, а рабочие клипы есть все и длятся столько, сколько при них нарисовано.</summary>
+        static void Villagers(CharacterEntry entry, Report report)
+        {
+            foreach (var def in VillagerDef.All) if (Array.IndexOf(entry.MeshNames, VillagerActor.BodyName(def)) < 0) report.Fail("Нет модели жителя " + def.Name);
+            foreach (string mesh in VillagerActor.Gear) if (Array.IndexOf(entry.MeshNames, mesh) < 0) report.Fail("Нет предмета жителей " + mesh);
+            foreach (var (clip, length) in new[] { ("Chop", 2f), ("Hammer", 1.2f), ("Dig", 2.25f), ("Draw", 2f), ("Take", 1.4f), ("Put", 1.4f), ("Carry", 2f), ("Fall", 1.2f), ("Sit", 3f) }) Clip(entry, clip, length, report);
+            foreach (string clip in new[] { "Idle_relaxed", "Walk", "Jog", "Sprint", "Attack_01", "Attack_02", "Shield_Hit_Front" }) Clip(entry, clip, 0f, report);
+            Character(entry, 0f, report);
         }
 
         // ---------------------------------------------------------------- ссылки
@@ -61,13 +72,14 @@ namespace Kotd.EditorTools
             Entries(c.Buildings, "постройки");
             if (c.Ground == null || c.Ground.Length == 0) report.Fail("Нет рельефа");
             else foreach (var g in c.Ground) { Need(g.Mesh, g.Name); Need(g.Material, "материал " + g.Name); }
-            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.Sky, c.Particle, c.Line, c.Glow }) Need(m, "общий материал");
+            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Line, c.Glow }) Need(m, "общий материал");
             Need(c.UiAtlas, "атлас интерфейса");
             Need(c.UiSprites, "таблица атласа");
             Need(c.Font, "шрифт");
             Need(c.FontBold, "жирный шрифт");
             Need(c.FontLicense, "лицензия шрифта");
             Need(c.Hero?.Model, "герой");
+            Need(c.Villager?.Model, "жители");
             foreach (var z in c.Zombies) Need(z.Model, z.Name);
             if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет трёх ассетов URP");
             else foreach (var p in c.Pipelines) Need(p, "ассет URP");
@@ -171,6 +183,7 @@ namespace Kotd.EditorTools
                     }
                 }
                 report.Check(faced, $"{entry.Name}: лицом вперёд (доворот {entry.Yaw:0}°)");
+                if (height <= 0f) { report.Check(high > 1.55f && high < 2.05f && low > -0.25f, $"{entry.Name}: рост самого высокого {high:0.00} м"); return; }
                 report.Check(Mathf.Abs(high - low - height) < 0.12f && Mathf.Abs(low) < 0.08f, $"{entry.Name}: рост {high - low:0.00} м при ожидаемых {height:0.00}, подошвы на {low:0.00} м");
             }
             finally { Object.DestroyImmediate(root); }
@@ -200,9 +213,9 @@ namespace Kotd.EditorTools
             void Take(Material m) { if (m != null && m.shader != null) shaders[m.shader] = m.name; }
             foreach (var g in c.Ground) Take(g.Material);
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
-            foreach (var m in c.Hero.MeshMaterials) Take(m);
+            foreach (var list in new[] { c.Hero, c.Villager }) foreach (var m in list.MeshMaterials) Take(m);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
-            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.Sky, c.Particle, c.Line, c.Glow }) Take(m);
+            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Line, c.Glow }) Take(m);
             int bad = 0;
             foreach (var s in shaders)
             {

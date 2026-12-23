@@ -491,8 +491,8 @@ namespace UnityEngine
         public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float maxDistance, int layerMask, QueryTriggerInteraction q) => Cast(origin, direction, 0f, maxDistance, layerMask, out hit);
         public static bool Raycast(Ray ray, out RaycastHit hit, float maxDistance, int layerMask, QueryTriggerInteraction q) => Cast(ray.origin, ray.direction, 0f, maxDistance, layerMask, out hit);
         public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hit, float maxDistance, int layerMask, QueryTriggerInteraction q) => Cast(origin, direction, radius, maxDistance, layerMask, out hit);
-        public static bool Linecast(Vector3 a, Vector3 b, int layerMask, QueryTriggerInteraction q) => Cast(a, b - a, 0f, (b - a).magnitude, layerMask, out _);
-        public static bool CheckSphere(Vector3 p, float radius, int layerMask, QueryTriggerInteraction q)
+        public static bool Linecast(Vector3 a, Vector3 b, int layerMask, QueryTriggerInteraction q = QueryTriggerInteraction.UseGlobal) => Cast(a, b - a, 0f, (b - a).magnitude, layerMask, out _);
+        public static bool CheckSphere(Vector3 p, float radius, int layerMask, QueryTriggerInteraction q = QueryTriggerInteraction.UseGlobal)
         {
             Queries++;
             var area = new Bounds(p, Vector3.one * radius * 2f);
