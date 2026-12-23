@@ -52,6 +52,7 @@ Unity -batchmode -nographics -projectPath KingdomOfTheDead -buildTarget Android 
 - На телефоне: `adb shell am start -n com.kingdomofthedead.veyrholm/com.unity3d.player.UnityPlayerGameActivity --ez kotdAutopilot true`. Остальные ключи задаются так же, например `--ez kotdNights true`.
 - На компьютере: `Kingdom.x86_64 -kotdAutopilot`. С `-kotdFast` время идёт равными шагами и рисуются только кадры для протокола: так прогон работает и без видеокарты.
 - Десять ночей подряд: `Kingdom.x86_64 -kotdNights`.
+- Жители: `Kingdom.x86_64 -kotdFolk`. Находит выживших в домах, приводит их к сердцу, раздаёт работы касанием, намечает планы и смотрит, как поселение живёт день, ночь и утро.
 
 Протокол `autopilot/log.txt` и кадры лежат рядом с сохранениями. На телефоне это `/sdcard/Android/data/com.kingdomofthedead.veyrholm/files/autopilot`. Версия для компьютера выходит с кодом, равным числу непройденных проверок.
 
