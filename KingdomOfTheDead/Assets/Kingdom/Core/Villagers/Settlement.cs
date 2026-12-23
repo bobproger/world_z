@@ -7,7 +7,8 @@ namespace Kotd.Core
     public sealed class Spring
     {
         public readonly Vec2 Bank, Water;
-        public Spring(Vec2 bank, Vec2 water) { Bank = bank; Water = water; }
+        public readonly Building Well;
+        public Spring(Vec2 bank, Vec2 water, Building well = null) { Bank = bank; Water = water; Well = well; }
     }
 
     /// <summary>
@@ -59,8 +60,8 @@ namespace Kotd.Core
         {
             get
             {
-                int n = _s.Heart != null ? HeartBeds : 0;
-                foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) n += HutBeds;
+                int n = _s.Heart != null ? HeartBeds + _s.Heart.Level - 1 : 0;
+                foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) n += HutBeds + b.Level - 1;
                 return n;
             }
         }
@@ -197,6 +198,7 @@ namespace Kotd.Core
                 case Job.Woodcutter: return Woodcutter(v);
                 case Job.Builder: return Builder(v);
                 case Job.Farmer: return Farmer(v);
+                case Job.Miner: return Miner(v);
                 case Job.WaterCarrier: return v.Carried.IsEmpty ? Water(v) : Bring(v);
                 default: return null;
             }
@@ -410,7 +412,7 @@ namespace Kotd.Core
             if (best != null) return best;
             foreach (var b in _s.Buildings)
             {
-                if (!b.IsAlive || b.Health > b.Def.MaxHealth * 0.92f || v.Brain.Refuses(b) || Taken(b, v)) continue;
+                if (!b.IsAlive || b.Health > b.MaxHealth * 0.92f || v.Brain.Refuses(b) || Taken(b, v)) continue;
                 if (!pool.Has(b.RepairCost)) { lacking ??= pool.Missing(b.RepairCost); continue; }
                 float d = b.Footprint.Distance(v.Position);
                 if (d < nearest) { nearest = d; best = new Mend(_s, v, b); }
@@ -435,6 +437,19 @@ namespace Kotd.Core
             return v.Brain.Excuse(any ? "Нужна ещё одна ферма" : "Нужна ферма");
         }
 
+        Errand Miner(Villager v)
+        {
+            Building mine = null;
+            float best = float.MaxValue;
+            foreach (var b in _s.Buildings)
+            {
+                if (!_s.MineHasRoom(b) || Taken(b, v) || v.Brain.Refuses(b)) continue;
+                float d = Vec2.Distance(v.Position, b.Position);
+                if (d < best) { best = d; mine = b; }
+            }
+            return mine != null ? new DigMine(_s, v, mine) : v.Brain.Excuse("Нет свободного рудника или вагонетка полна");
+        }
+
         Errand Water(Villager v)
         {
             if (_springs == null || Vec2.Distance(_springsFor, _s.Heart.Position) > 1f) FindSprings();
@@ -446,6 +461,15 @@ namespace Kotd.Core
             {
                 float d = Vec2.Distance(w.Bank, home);
                 if (d < best && !v.Brain.Refuses(w)) { best = d; spring = w; }
+            }
+            foreach (var b in _s.Buildings)
+            {
+                if (!b.IsAlive || b.Def.Type != BuildingType.Well) continue;
+                var direction = (home - b.Position).Normalized;
+                if (direction.Length < 0.01f) direction = Vec2.FromYaw(b.Yaw);
+                var bank = b.Position + direction * 1.9f;
+                float d = Vec2.Distance(bank, home);
+                if (d < best && !v.Brain.Refuses(b)) { best = d; spring = new Spring(bank, b.Position, b); }
             }
             if (spring == null) return v.Brain.Excuse(_springs.Count == 0 ? "Вода слишком далеко" : "Нет прохода к воде");
             // Туда и обратно с ведром, с запасом на обходы. Не успевает до ночи — ждёт у сердца, а не встречает её в лесу.
@@ -547,7 +571,7 @@ namespace Kotd.Core
                 int guests = 0;
                 foreach (var o in People) if (o != v && (o.Inside == b || o.Brain.Errand is TakeShelter && o.Brain.Errand.Target == b)) guests++;
                 float d = Vec2.Distance(b.Position, v.Position);
-                if (guests < HutBeds && d < best) { best = d; hut = b; }
+                if (guests < HutBeds + b.Level - 1 && d < best) { best = d; hut = b; }
             }
             return hut;
         }

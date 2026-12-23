@@ -40,6 +40,42 @@ namespace Kotd.Core
         }
 
         public static float SpawnInterval(int night) => Num.Clamp(2.6f - night * 0.17f, 0.8f, 2.6f);
+
+        /// <summary>Первые ночи спокойнее. С третьей — группы, между которыми короткая передышка.</summary>
+        public static int PulseSize(int night) => night < 3 ? 1 : night < 6 ? 3 : night < 9 ? 4 : 5;
+
+        /// <summary>Следующая задержка после spawned-го зомби (счёт с единицы).
+        /// Очередь видов и её seed не меняются, поэтому старые сохранения продолжают ту же волну.</summary>
+        public static float PulseInterval(int night, int spawned)
+        {
+            if (night < 3) return SpawnInterval(night);
+            int group = PulseSize(night);
+            if (spawned % group != 0) return night < 6 ? 1.05f : 0.75f;
+            return night < 6 ? 5.2f : night < 9 ? 4.6f : 4.0f;
+        }
+
+        /// <summary>Улучшенная башня знает, что осадные типы опаснее рядовых.
+        /// Дальность проверяется отдельно; значение ниже — более выгодная цель.</summary>
+        public static float TowerPriority(float distanceSquared, ZombieType type, int level)
+        {
+            if (level <= 1) return distanceSquared;
+            float weight = type == ZombieType.King ? 2.0f : type == ZombieType.Mutant ? 1.75f
+                : type == ZombieType.Knight ? 1.45f : type == ZombieType.Armored ? 1.15f : 1f;
+            return distanceSquared / (weight * weight);
+        }
+
+        /// <summary>Улучшенная башня выпускает стрелы немного чаще.</summary>
+        public static float TowerInterval(float baseInterval, int level) => baseInterval / (1f + 0.22f * (Num.Clamp(level, 1, 3) - 1));
+
+        /// <summary>Ночью 3–6 два фронта, с 7-й три. Зерно меняет их направление;
+        /// группа идёт одним фронтом. Порядок видов остаётся прежним.</summary>
+        public static float FrontYaw(int seed, int night, int index)
+        {
+            int fronts = night < 7 ? 2 : 3;
+            var rng = Rng.For(seed, "wave-front", night);
+            int group = Math.Max(0, index - 1) / PulseSize(night);
+            return rng.Range(0f, 360f) + (group % fronts) * (360f / fronts);
+        }
     }
 
     /// <summary>Выпускает волну порциями и точно знает, когда упал последний зомби.</summary>
@@ -52,7 +88,8 @@ namespace Kotd.Core
         public int Spawned { get; private set; }
         public int Killed { get; private set; }
         /// <summary>Столько мертвецов на острове сразу: остальные выходят, когда падают первые. Больше не тянут слабые телефоны.</summary>
-        public int MaxAlive = 30;
+        public const int ActiveLimit = 30;
+        public int MaxAlive = ActiveLimit;
         public int Alive => Spawned - Killed;
         public int Remaining => Total - Killed;
         public bool Active { get; private set; }
@@ -71,15 +108,24 @@ namespace Kotd.Core
             type = default;
             if (!Active || Spawned >= Total) return false;
             _timer -= dt;
-            if (_timer > 0f || Alive >= MaxAlive) return false;
+            if (_timer > 0f || Alive >= Num.Clamp(MaxAlive, 1, ActiveLimit)) return false;
+            // Финал — последовательные поединки с королями. Все пять остаются в очереди,
+            // но очередной босс не выходит, пока не уничтожена предыдущая группа.
+            if (_queue[Spawned] == ZombieType.King && Alive > 0) return false;
             type = _queue[Spawned++];
-            _timer = WaveTable.SpawnInterval(Night);
+            _timer = WaveTable.PulseInterval(Night, Spawned);
             return true;
         }
 
         /// <summary>Место не нашлось: вернуть зомби в очередь, а не потерять его.</summary>
         public void Postpone() { Spawned--; _timer = 0.5f; }
-        public void OnKilled() { if (Killed < Spawned) Killed++; }
+        public void OnKilled()
+        {
+            if (Killed >= Spawned) return;
+            Killed++;
+            if (Alive == 0 && Spawned < Total && _queue[Spawned] == ZombieType.King)
+                _timer = MathF.Max(_timer, 5f);
+        }
         public void End() { Active = false; }
 
         public void Restore(int night, int seed, int spawned, int killed)
@@ -106,7 +152,12 @@ namespace Kotd.Core
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
                 float radius = rng.Range(MinRadius - Math.Min(widen * 0.5f, 12f), MaxRadius + widen);
-                position = center + Vec2.FromYaw(rng.Range(0f, 360f)) * radius;
+                // Первые попытки — из направления группы; дальше полный круг.
+                // Море, высокие склоны и здания никогда не запирают волну в одном секторе.
+                float yaw = night >= 3 && attempt < 36
+                    ? WaveTable.FrontYaw(seed, night, index) + rng.Range(-38f, 38f)
+                    : rng.Range(0f, 360f);
+                position = center + Vec2.FromYaw(yaw) * radius;
                 if (!PlanningGrid.InBounds(position) || !grid.IsRoute(position) || grid.NearWater(position) || grid.SlopeDegrees(position) > 32f) continue;
                 if (Vec2.Distance(position, hero) < HeroClearance) continue;
                 bool blocked = false;

@@ -15,6 +15,7 @@ namespace Kotd.EditorTools
 
         public readonly Material Forest, Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
+        public readonly Material SettlementPalette;
         public readonly Material Hero, Equipment, Villagers, Horse;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Sky, FreshWood, FreshRock;
@@ -30,6 +31,7 @@ namespace Kotd.EditorTools
             SettlementLeaves = Painted("SettlementLeaves", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", true);
             Indoor = Painted("Indoor", map + "InteriorFurniture/Textures/VH_Indoor_Atlas.png");
             Heritage = Painted("Heritage", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png");
+            SettlementPalette = Painted("SettlementDevelopment", Paths.Kingdom + "Buildings/Textures/Settlement_Palette.png");
             HeritageLeaves = Painted("HeritageLeaves", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", true);
             Undergrowth = Painted("Undergrowth", map + "Shrubs/Textures/VH7_Leaf_Pigments.png");
             Textile = Painted("Textile", map + "Textiles/Textures/VH_WovenTextiles.png");

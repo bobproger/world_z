@@ -1,0 +1,8 @@
+NUnitLite 3.14.0, .NET 9.0.23, current project sources, original Veyrholm MapData.
+OnlineTests: 12 total, 10 passed, 0 failed, 2 ignored (KOTD_ROOM real-server test not configured).
+TrafficFitsAPhone: 7.3 KiB/s, 17 messages/s, maximum packet 636 B.
+Voice: actual binary Opus encode/decode; simultaneous quiet speech, bounded payload, stereo downmix,
+packet loss, duplicate suppression, encoder restart and receiving both game peers all passed.
+Compile: Core and Android-conditional VoiceChat against Unity 6000.3.31f1 API assemblies, PASS.
+Java: KotdMic compiled against Android API 35, AAR validated.
+No Unity Player build, no APK or physical Android test. Editor licensing IPC blocked.

@@ -7,12 +7,12 @@ namespace Kotd.Tests
     public class CycleTests
     {
         [Test]
-        public void DayLastsTenMinutesThenNightFalls()
+        public void DayLastsTwelveMinutesThenNightFalls()
         {
             var s = Game.New();
             float t = 0;
             while (s.Cycle.Phase == DayPhase.Day) { s.Tick(0.1f); t += 0.1f; }
-            Assert.That(t, Is.EqualTo(600).Within(1));
+            Assert.That(t, Is.EqualTo(GameConfig.DefaultDayLength).Within(1));
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase);
             Assert.AreEqual(5, s.Wave.Total, "первая ночь — пятеро");
         }

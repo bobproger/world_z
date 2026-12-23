@@ -10,12 +10,17 @@ namespace Kotd.Game
     {
         const string MutedKey = "online.muted";
         readonly VoiceEncoder _encoder = new VoiceEncoder();
+        readonly Dictionary<int, VoiceDecoder> _decoders = new Dictionary<int, VoiceDecoder>();
         readonly Dictionary<int, VoiceQueue> _voices = new Dictionary<int, VoiceQueue>();
         volatile VoiceQueue[] _mix = Array.Empty<VoiceQueue>();
         readonly float[] _frame = new float[VoiceEncoder.Frame];
         AudioClip _mic;
         float[] _raw;
-        int _read, _rate;
+        int _read, _rate, _rawFrames;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        AndroidJavaObject _native;
+        bool _nativeUnavailable;
+#endif
         float _retry, _talk;
         bool _asked;
 
@@ -31,6 +36,7 @@ namespace Kotd.Game
         {
             Muted = PlayerPrefs.GetInt(MutedKey, 0) == 1;
             _rate = AudioSettings.outputSampleRate;
+            AudioSettings.OnAudioConfigurationChanged += AudioChanged;
             // Тихая дорожка по кругу: пока она играет, Unity отдаёт поток звука, а в него подмешиваются голоса.
             var source = gameObject.AddComponent<AudioSource>();
             source.clip = AudioClip.Create("Тишина", 4800, 1, 48000, false);
@@ -54,40 +60,60 @@ namespace Kotd.Game
                 _voices.Values.CopyTo(all, 0);
                 _mix = all;
             }
-            q.Push(VoiceEncoder.Decode(data));
+            if (!_decoders.TryGetValue(who, out var decoder)) _decoders[who] = decoder = new VoiceDecoder();
+            q.Push(decoder.Decode(data));
         }
 
         public bool Speaking(int who) => _voices.TryGetValue(who, out var q) && q.Speaking;
-        bool Anyone { get { foreach (var q in _mix) if (q.Speaking) return true; return false; } }
+        void AudioChanged(bool changed) { _rate = AudioSettings.outputSampleRate; foreach (var q in _mix) q.Clear(); }
+        void SendFrame()
+        {
+            var packet = _encoder.Encode(_frame); // no remote-speaker gate: two people can speak simultaneously
+            if (packet == null) return;
+            _talk = 0.25f;
+            Spoken?.Invoke(packet);
+        }
 
         /// <summary>live — друг в игре: только тогда микрофон включён.</summary>
         public void Tick(float dt, bool live)
         {
             _talk -= dt;
-            if (!live || Muted) { Hush(); return; }
+            if (!live || Muted) { Hush(); if (!live) ResetIncoming(); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_native != null)
+            {
+                if (!_native.Call<bool>("alive")) { Hush(); _retry = 0.3f; return; }
+                // The Android recording thread retains only the latest few frames.
+                for (int j = 0; j < 5; j++)
+                {
+                    var pcm = _native.Call<short[]>("next");
+                    if (pcm == null || pcm.Length != _frame.Length) break;
+                    for (int i = 0; i < pcm.Length; i++) _frame[i] = pcm[i] / 32768f;
+                    SendFrame();
+                }
+                return;
+            }
+#endif
             if (_mic == null) { _retry -= dt; if (_retry <= 0f) { _retry = 2f; Listen(); } return; }
             int now = Microphone.GetPosition(null);
             if (!Microphone.IsRecording(null)) { Hush(); return; }
             int have = (now - _read + _mic.samples) % _mic.samples;
-            // После долгого кадра старое не нужно: разговор идёт сейчас.
-            if (have > _raw.Length * 8) { _read = (now - _raw.Length + _mic.samples) % _mic.samples; have = _raw.Length; }
-            while (have >= _raw.Length)
+            if (have > _rawFrames * 5) { _read = (now - _rawFrames + _mic.samples) % _mic.samples; have = _rawFrames; }
+            while (have >= _rawFrames)
             {
-                _mic.GetData(_raw, _read);
-                _read = (_read + _raw.Length) % _mic.samples;
-                have -= _raw.Length;
-                float step = (float)_raw.Length / _frame.Length;
-                for (int i = 0; i < _frame.Length; i++)
-                {
-                    float at = i * step;
-                    int k = (int)at;
-                    _frame[i] = Mathf.Lerp(_raw[k], _raw[Mathf.Min(k + 1, _raw.Length - 1)], at - k);
-                }
-                var packet = _encoder.Encode(_frame, Anyone);
-                if (packet == null) continue;
-                _talk = 0.25f;
-                Spoken?.Invoke(packet);
+                if (!_mic.GetData(_raw, _read)) break;
+                _read = (_read + _rawFrames) % _mic.samples;
+                have -= _rawFrames;
+                VoiceCapture.ToMono(_raw, _mic.channels, _frame);
+                SendFrame();
             }
+        }
+
+        void ResetIncoming()
+        {
+            if (_voices.Count == 0) return;
+            foreach (var q in _mix) q.Clear();
+            _mix = Array.Empty<VoiceQueue>(); _voices.Clear(); _decoders.Clear();
         }
 
         static bool Allowed
@@ -115,25 +141,48 @@ namespace Kotd.Game
         void Listen()
         {
             if (!Allowed) { Ask(); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_nativeUnavailable)
+            {
+                try
+                {
+                    _native = new AndroidJavaObject("com.kotd.voice.KotdMic");
+                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    {
+                        if (_native.Call<bool>("start", activity)) { Debug.Log("Voice communication microphone; AEC=" + _native.Call<bool>("echoCancellationEnabled")); return; }
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("Voice communication microphone unavailable: " + e.GetType().Name); }
+                if (_native != null) { try { _native.Call("stop"); } catch (Exception) {} _native.Dispose(); _native = null; }
+                _nativeUnavailable = true;
+            }
+#endif
             if (Microphone.devices.Length == 0) return;
             Microphone.GetDeviceCaps(null, out int low, out int high);
             int rate = high == 0 ? VoiceEncoder.Rate : Mathf.Clamp(VoiceEncoder.Rate, low, high);
             _mic = Microphone.Start(null, true, 2, rate);
             if (_mic == null) return;
-            _raw = new float[VoiceEncoder.Frame * _mic.frequency / VoiceEncoder.Rate];
+            _rawFrames = Mathf.RoundToInt(VoiceEncoder.Frame * (float)_mic.frequency / VoiceEncoder.Rate);
+            _raw = new float[_rawFrames * _mic.channels];
             _read = 0;
         }
 
         void Hush()
         {
+            #if UNITY_ANDROID && !UNITY_EDITOR
+            if (_native != null)
+            {
+                try { _native.Call("stop"); } catch (Exception) {} _native.Dispose(); _native = null;
+                _encoder.Reset();
+            }
+#endif
             if (_mic == null) return;
-            Microphone.End(null);
-            Destroy(_mic);
-            _mic = null;
+            Microphone.End(null); Destroy(_mic); _mic = null; _encoder.Reset();
         }
 
-        void OnApplicationPause(bool paused) { if (paused) Hush(); }
-        void OnDestroy() => Hush();
+        void OnApplicationPause(bool paused) { if (paused) { Hush(); ResetIncoming(); } else { _retry = 0; } }
+        void OnDestroy() { AudioSettings.OnAudioConfigurationChanged -= AudioChanged; Hush(); ResetIncoming(); }
 
         /// <summary>Поток звука.</summary>
         void OnAudioFilterRead(float[] data, int channels)

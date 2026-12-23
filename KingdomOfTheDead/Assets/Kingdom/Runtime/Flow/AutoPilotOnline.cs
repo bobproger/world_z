@@ -95,7 +95,7 @@ namespace Kotd.Game
             Tell("night");
             bool chased = false, hurt = false;
             S.WoundSeen += (e, r, f) => hurt = true;
-            _always = () => { H.Health = 100f; S.Heart.Health = S.Heart.Def.MaxHealth; foreach (var e in S.Enemies) chased |= e.Quarry != null; };
+            _always = () => { H.Health = 100f; S.Heart.Health = S.Heart.MaxHealth; foreach (var e in S.Enemies) chased |= e.Quarry != null; };
             yield return Until(() => Told("fought"), 300f);
             yield return Shot("night");
             _always = null;

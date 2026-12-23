@@ -9,12 +9,13 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 1;
+        public const int Version = 4; // Absolute sparse poses + shared map revision check. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261223-growth"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -42,7 +43,10 @@ namespace Kotd.Core
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
         GameSession _s;
         uint _epoch;
-        float _now = 1f, _frame, _scan;
+        float _now = 1f, _frame, _scan, _nextFull;
+        readonly Dictionary<int, (Snap pose, float at)> _enemySent = new Dictionary<int, (Snap, float)>();
+        readonly Dictionary<int, (Snap pose, float at)> _folkSent = new Dictionary<int, (Snap, float)>();
+        readonly WireWriter _actorRows = new WireWriter();
 
         /// <summary>Кто пришёл и кто ушёл.</summary>
         public event Action<string> Notice;
@@ -76,6 +80,7 @@ namespace Kotd.Core
             _s = s;
             _epoch = _epoch == 0 ? (uint)(DateTime.UtcNow.Ticks & 0x3FFFFFFF) | 1u : _epoch + 1;
             _sections.Reset();
+            _enemySent.Clear(); _folkSent.Clear(); _nextFull = 0f;
             if (s == null) return;
             s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.Told += OnTold;
             foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); s.Friends.Add(g.Who); Welcome(g); }
@@ -150,25 +155,40 @@ namespace Kotd.Core
             _w.Byte(Msg.Frame);
             Online.Time(_w, _now);
             _w.Cm(_s.Cycle.PhaseTime);
-            _w.UInt((uint)(_guests.Count + 1));
-            _w.Byte(0);
-            hero.Write(_w);
-            foreach (var g in _guests.Values) { _w.Byte(g.Who.Number); g.Who.Shown.Write(_w); }
-            _w.UInt((uint)_s.Enemies.Count);
+            bool full = _now >= _nextFull;
+            _w.Bool(full);
+            if (full)
+            {
+                _nextFull = _now + PoseCadence.KeyframeSeconds;
+                _enemySent.Clear(); _folkSent.Clear();
+            }
+            int players = 1;
+            foreach (var g in _guests.Values) if (g.Who.Here) players++;
+            _w.UInt((uint)players);
+            _w.Byte(0); hero.Write(_w);
+            foreach (var g in _guests.Values) if (g.Who.Here) { _w.Byte(g.Who.Number); g.Who.Shown.Write(_w); }
+            int sent = 0;
+            _actorRows.Clear();
             foreach (var e in _s.Enemies)
             {
-                _w.UInt((uint)e.Id);
-                _w.Byte((int)e.Def.Type);
-                new Snap
+                var snap = new Snap
                 {
                     Position = e.Position, Elevation = e.Elevation, Yaw = e.Yaw, Speed = e.Speed, Act = (int)(e.Alive ? e.Brain.State : ZombieState.Dead),
                     Part = e.Brain.AttackIndex + 1, Time = e.Brain.StateTime, Extra = e.Health
-                }.Write(_w);
+                };
+                if (!ShouldSend(_enemySent, e.Id, snap, full, out var old, out bool absolute)) continue;
+                sent++;
+                _actorRows.UInt((uint)e.Id); _actorRows.Byte((int)e.Def.Type); PoseDelta.Write(_actorRows, old, snap, absolute);
             }
-            int folk = 0;
-            foreach (var v in _s.Folk.People) if (v.Stage != VillagerStage.Hidden) folk++;
-            _w.UInt((uint)folk);
-            foreach (var v in _s.Folk.People) if (v.Stage != VillagerStage.Hidden) { _w.UInt((uint)v.Def.Id); v.Shown.Write(_w); }
+            _w.UInt((uint)sent); _w.Append(_actorRows);
+            sent = 0; _actorRows.Clear();
+            foreach (var v in _s.Folk.People)
+            {
+                if (v.Stage == VillagerStage.Hidden || !ShouldSend(_folkSent, v.Def.Id, v.Shown, full, out var old, out bool absolute)) continue;
+                sent++;
+                _actorRows.UInt((uint)v.Def.Id); PoseDelta.Write(_actorRows, old, v.Shown, absolute);
+            }
+            _w.UInt((uint)sent); _w.Append(_actorRows);
             var steed = _s.Steed;
             int rider = steed.Ridden ? 1 : steed.Rider != null ? steed.Rider.Number + 1 : 0;
             _w.Byte(rider);
@@ -176,6 +196,19 @@ namespace Kotd.Core
             horse.Position = steed.Position; horse.Elevation = steed.Elevation; horse.Yaw = steed.Yaw;
             horse.Write(_w);
             _link.Send(_w.ToArray());
+        }
+
+        bool ShouldSend(Dictionary<int, (Snap pose, float at)> last, int id, Snap snap, bool full, out Snap old, out bool absolute)
+        {
+            bool had=last.TryGetValue(id,out var before);
+            old=before.pose; absolute=full || !had;
+            // The host broadcasts a single packet; proximity is measured to every participating player.
+            bool near = Vec2.SqrDistance(_s.Hero.Position, snap.Position) < PoseCadence.NearMetres * PoseCadence.NearMetres;
+            if (!near) foreach(var g in _guests.Values)
+                if (g.Who.Here && Vec2.SqrDistance(g.Who.Position, snap.Position) < PoseCadence.NearMetres * PoseCadence.NearMetres) { near = true; break; }
+            if (!absolute && !PoseCadence.Due(before.pose, before.at, snap, _now, near)) return false;
+            last[id] = (snap, _now);
+            return true;
         }
 
         // ---------------------------------------------------------------- новости
@@ -248,6 +281,13 @@ namespace Kotd.Core
                 return;
             }
             if (device.Length < 8 || device.Length > 64 || _s == null) return;
+            if (r.Text() != Online.ContentRevision + "/" + _map.NetworkFingerprint)
+            {
+                var no = new WireWriter(n, Msg.Refuse);
+                no.Text("Карты игры различаются: установите одинаковую версию APK");
+                _link.Send(no.ToArray());
+                return;
+            }
             // Тот же телефон вернулся под новым номером раньше, чем сервер заметил обрыв.
             foreach (var old in new List<Guest>(_guests.Values)) if (old.Who.Device == device || old.Who.Number == n) Leave(old.Who.Number, true);
             var g = new Guest { Who = new Companion(n, name, device) };
@@ -292,7 +332,7 @@ namespace Kotd.Core
             Online.Time(full, _now);
             _sections.Full(full);
             _link.Send(full.ToArray());
-            _frame = 0f;
+            _frame = _nextFull = 0f;
         }
 
         /// <summary>Свободное место в двух шагах от хозяина.</summary>
@@ -373,6 +413,14 @@ namespace Kotd.Core
                     break;
                 }
                 case Deed.Cancel: { int id = (int)r.UInt(); foreach (var p in _s.Folk.Plans) if (p.Site.Id == id) { _s.Cancel(p); break; } break; }
+                case Deed.Upgrade:
+                {
+                    var b = FindBuilding((int)r.UInt());
+                    int expected = r.Byte();
+                    if (!g.Who.Alive) break;
+                    if (!_s.UpgradeFor(b, expected, g.Who.Position, false, out problem)) Tell(g, problem);
+                    break;
+                }
                 case Deed.Repaired: { var b = FindBuilding((int)r.UInt()); float add = Num.Clamp(r.Cm(), 0f, 1000f); if (b != null) _s.Mend(b, add); break; }
                 case Deed.Demolish: { var b = FindBuilding((int)r.UInt()); if (b != null && !_s.Demolish(b, out problem)) Tell(g, problem); break; }
                 case Deed.Door:
@@ -399,7 +447,7 @@ namespace Kotd.Core
                 }
                 case Deed.Dropped: { var s = r.Stack(); var at = r.Place(); float y = r.Cm(); if (!s.IsEmpty) _s.Drop(s, at, y); break; }
                 case Deed.Call: { var v = _s.Folk.Get((int)r.UInt()); if (v != null && !_s.Folk.Call(v, out problem)) Tell(g, problem); break; }
-                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, 5); if (v != null) _s.Folk.Assign(v, job); break; }
+                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, 6); if (v != null) _s.Folk.Assign(v, job); break; }
                 case Deed.Mounted:
                     if (r.Bool()) { g.Horse.Clear(); if (!_s.Steed.Lend(g.Who)) g.News.Byte((int)News.Unseat); }
                     else if (_s.Steed.Rider == g.Who) _s.Steed.Return();

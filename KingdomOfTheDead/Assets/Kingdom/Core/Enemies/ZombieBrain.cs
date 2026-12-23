@@ -120,6 +120,16 @@ namespace Kotd.Core
             // Житель рядом отвлекает на себя, но далеко за ним от сердца и героя мертвец не уходит.
             float prey = s.Prey != null && s.Prey.Exposed ? Vec2.Distance(s.Self, s.Prey.Position) : float.MaxValue;
             bool villager = prey < (Desired == TargetKind.Villager ? 1f : 0.7f) * Def.Aggro && (!hero || prey < Vec2.Distance(s.Self, s.Hero) * 0.8f);
+            if (heart && (Def.Type == ZombieType.Mutant || Def.Type == ZombieType.King))
+            {
+                // Осадные мертвецы не бросают поселение ради далёкой приманки.
+                // Если герой совсем рядом, он остаётся угрозой. Без сердца обычная логика сохраняется.
+                float reachOfAttack = 0f;
+                foreach (var a in Def.Attacks) reachOfAttack = System.MathF.Max(reachOfAttack, a.Reach);
+                hero = s.HeroAlive && Vec2.SqrDistance(s.Self, s.Hero)
+                    < (reachOfAttack + HeroState.Radius + 2.2f) * (reachOfAttack + HeroState.Radius + 2.2f);
+                villager = !hero && prey < reachOfAttack + Villager.Radius + 0.35f;
+            }
             Prey = villager ? s.Prey : null;
             Desired = villager ? TargetKind.Villager : hero ? TargetKind.Hero : heart ? TargetKind.Heart : TargetKind.None;
             if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }

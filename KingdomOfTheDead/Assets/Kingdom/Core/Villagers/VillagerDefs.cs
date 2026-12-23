@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum Job { None = 0, Woodcutter = 1, Builder = 2, Farmer = 3, WaterCarrier = 4, Guard = 5 }
+    public enum Job { None = 0, Woodcutter = 1, Builder = 2, Farmer = 3, WaterCarrier = 4, Guard = 5, Miner = 6 }
 
     /// <summary>Где житель в своей истории: прячется в доме, идёт в поселение, живёт в нём. Числа в сохранениях: не менять.</summary>
     public enum VillagerStage { Hidden = 0, Travelling = 1, Settled = 2 }
@@ -11,7 +11,7 @@ namespace Kotd.Core
     public static class Jobs
     {
         /// <summary>Порядок кнопок на экране.</summary>
-        public static readonly Job[] All = { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard };
+        public static readonly Job[] All = { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard, Job.Miner };
 
         public static string Name(Job job)
         {
@@ -22,6 +22,7 @@ namespace Kotd.Core
                 case Job.Farmer: return "Фермер";
                 case Job.WaterCarrier: return "Водонос";
                 case Job.Guard: return "Стражник";
+                case Job.Miner: return "Шахтёр";
                 default: return "Помощник";
             }
         }
@@ -35,6 +36,7 @@ namespace Kotd.Core
                 case Job.Farmer: return "Растит еду на ферме, с водой вдвое больше";
                 case Job.WaterCarrier: return "Носит воду с ручья: чем он дальше, тем её меньше";
                 case Job.Guard: return "Ночью бьётся с мертвецами у сердца";
+                case Job.Miner: return "Работает на руднике; ускоряет добычу железа и камня";
                 default: return "Сам видит, чего не хватает: строит, чинит, носит воду, еду и дрова";
             }
         }

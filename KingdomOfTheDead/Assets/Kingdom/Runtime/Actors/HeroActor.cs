@@ -43,6 +43,8 @@ namespace Kotd.Game
         /// <summary>Удар по врагу дошёл: точка, направление, отчёт.</summary>
         public event Action<Enemy, HitReport> Hit;
         public event Action Tired;
+        public event Action<string> Sound;
+        public bool Footsteps => Grounded && _mode == Mode.Move && !_s.Steed.Ridden && _s.Hero.Alive;
 
         public HeroActor(GameContent content, GameMap map, GameSession session, SteedActor horse, Wounds wounds, Transform parent)
         {
@@ -246,6 +248,7 @@ namespace Kotd.Game
             _magnet = 0f;
             if (_target != null) _magnet = Mathf.Clamp(Vec2.Distance(_target.Position, h.Position) - _target.Def.Radius - attack.Windows[0].Reach * 0.8f, 0f, 1.1f);
             _player.Play(_attacks[index], 0.1f, 0f);
+            Sound?.Invoke("Sword_Swing");
             _player.StopUpper(0.1f);
             return true;
         }
@@ -326,7 +329,7 @@ namespace Kotd.Game
         void Jump(float dt, float tilt, Vec2 course)
         {
             _length += dt;
-            if (!_launched && _length >= _jump.Launch) { _launched = true; _vy = HeroMotion.JumpSpeed; }
+            if (!_launched && _length >= _jump.Launch) { _launched = true; _vy = HeroMotion.JumpSpeed; Sound?.Invoke("Jump"); }
             // В воздухе разгон слабый: сохраняется набранная скорость. С места за полёт набирается шаг, не больше.
             float keep = Mathf.Max(_velocity.Length, HeroMotion.LeapFrom);
             var want = tilt > 0.12f ? course * keep : _velocity * 0.98f;
@@ -334,7 +337,7 @@ namespace Kotd.Game
             var d = want - _velocity;
             _velocity = d.Length <= grip ? want : _velocity + d.Normalized * grip;
             if (tilt > 0.12f) _s.Hero.Yaw = Angles.MoveTowards(_s.Hero.Yaw, course.Yaw, 300f * dt);
-            if (_launched && !_landed && _length > _jump.Launch + 0.12f && _controller.isGrounded) { _landed = true; _length = Mathf.Max(_length, _jump.Land); }
+            if (_launched && !_landed && _length > _jump.Launch + 0.12f && _controller.isGrounded) { _landed = true; _length = Mathf.Max(_length, _jump.Land); Sound?.Invoke("Land"); }
             // Спрыгнул с высоты: поза полёта держится до настоящего приземления.
             if (_launched && !_landed) _length = Mathf.Min(_length, _jump.Land - 0.05f);
             if (_landed && tilt < 0.12f) _velocity = _velocity * Mathf.Exp(-9f * dt);

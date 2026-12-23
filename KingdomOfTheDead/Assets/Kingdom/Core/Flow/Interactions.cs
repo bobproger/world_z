@@ -73,7 +73,7 @@ namespace Kotd.Core
                 {
                     if (!b.IsAlive || b.Def.Type != BuildingType.Gate) continue;
                     float d = b.Footprint.Distance(hero);
-                    if (d < 3.4f) Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", b.Footprint.Closest(hero), b.Elevation, building: b), d, 3.4f, 0f, false);
+                    if (d < 3.4f) Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", b.Footprint.Closest(hero), b.Elevation, building: b), d, 3.4f, 0f, false);
                 }
                 return best;
             }
@@ -125,13 +125,15 @@ namespace Kotd.Core
                     case BuildingType.Hut: case BuildingType.Gate:
                         // У ворот дверь во всю ширину, у хижины — посередине фасада, и открыть её можно с обеих сторон.
                         if (b.Def.Type == BuildingType.Hut) { at = b.Door; d = Vec2.Distance(at, hero); }
-                        Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
-                    case BuildingType.Chest: case BuildingType.Storage:
-                        Consider(new Interaction(InteractionKind.Storage, b.Def.Name, "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                        Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
+                    case BuildingType.Chest: case BuildingType.Storage: case BuildingType.Mine:
+                        Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                    case BuildingType.Well:
+                        Consider(new Interaction(InteractionKind.Water, b.Name, "Набрать воды", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Workbench:
                         Consider(new Interaction(InteractionKind.Craft, b.Def.Name, "Работать", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Heart:
-                        Consider(new Interaction(InteractionKind.Heart, b.Def.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f, false); break;
+                        Consider(new Interaction(InteractionKind.Heart, b.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f, false); break;
                 }
             }
 
@@ -154,7 +156,7 @@ namespace Kotd.Core
             if (!s.Hero.Alive) return null;
             foreach (var b in s.Buildings)
             {
-                if (!b.IsAlive || b.Health >= b.Def.MaxHealth - 0.5f) continue;
+                if (!b.IsAlive || b.Health >= b.MaxHealth - 0.5f) continue;
                 float d = b.Footprint.Distance(s.Hero.Position);
                 if (d < bestDistance) { bestDistance = d; best = b; }
             }
@@ -168,7 +170,7 @@ namespace Kotd.Core
             {
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
-                case InteractionKind.Water: s.DrawWater(); return true;
+                case InteractionKind.Water: if (i.Building == null || i.Building.IsAlive) s.DrawWater(); return true;
                 case InteractionKind.Lamp: s.Toggle(i.Prop.Id); return true;
                 case InteractionKind.Survivor: if (!s.Folk.Call(i.Person, out string problem)) s.Say(problem); return true;
                 case InteractionKind.Plan: s.Cancel(i.Plan); return true;

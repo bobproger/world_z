@@ -109,6 +109,7 @@ namespace Kotd.Core
                 w.Cm(b.Elevation);
                 w.Angle(b.Yaw);
                 w.Cm(b.Health);
+                w.Byte(b.Level);
                 w.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0) | (b.Storage != null ? 4 : 0));
                 if (b.Storage != null) w.Stacks(b.Storage.Snapshot());
             }
@@ -118,18 +119,22 @@ namespace Kotd.Core
                 var def = ReadDef(r);
                 var at = r.Place();
                 float y = r.Cm(), yaw = r.Angle(), health = r.Cm();
+                int level = r.Byte();
+                if (level < 1 || level > def.MaxLevel) throw new FormatException("Некорректный уровень постройки");
                 int door = r.Byte();
                 var items = (door & 4) != 0 ? r.Stacks() : null;
                 bool open = (door & 1) != 0, back = (door & 2) != 0;
                 var b = Find(s, id);
                 bool fresh = b == null;
-                if (fresh) b = new Building(id, def, at, y, yaw);
+                if (fresh) b = new Building(id, def, at, y, yaw, level);
+                bool levelChanged = b.Level != level;
+                if (levelChanged) s.MirrorLevel(b, level);
                 float was = b.Health;
-                b.Health = Num.Clamp(health, 0.01f, b.Def.MaxHealth);
+                b.Health = Num.Clamp(health, 0.01f, b.MaxHealth);
                 if (items != null && b.Storage != null) b.Storage.Restore(items);
                 if (fresh) { b.DoorOpen = open; b.DoorBack = back; s.RestoreBuilding(b); return; }
                 if (b.DoorOpen != open) { b.DoorOpen = open; b.DoorBack = back; s.MirrorDoors(); }
-                if (MathF.Abs(was - b.Health) > 0.5f) s.MirrorHurt(b);
+                if (levelChanged || MathF.Abs(was - b.Health) > 0.5f) s.MirrorHurt(b);
             }
 
             protected override void Drop(GameSession s, int id) { var b = Find(s, id); if (b != null) s.MirrorRemove(b); }
@@ -247,7 +252,7 @@ namespace Kotd.Core
             {
                 var v = s.Folk.Get(id) ?? throw new FormatException("Неизвестный житель " + id);
                 v.Stage = (VillagerStage)Num.Clamp(r.Byte(), 1, 2);
-                v.Job = (Job)Num.Clamp(r.Byte(), 0, 5);
+                v.Job = (Job)Num.Clamp(r.Byte(), 0, 6);
                 float was = v.Health;
                 v.Health = Num.Clamp(r.Int(), 0f, v.MaxHealth);
                 v.Carried = r.Stack();

@@ -79,6 +79,8 @@ namespace Kotd.Core
             for (int i = 0; i < 4; i++) if (!PlanningGrid.InBounds(foot.Corner(i))) return new PlacementResult(PlacementError.OutOfMap, ground);
             for (int i = 0; i < 4; i++) if (world.InVillage(foot.Corner(i))) return new PlacementResult(PlacementError.OldVillage, ground);
 
+            if (world is MapData map && map.OverlapsExploration(foot)) return new PlacementResult(PlacementError.OldVillage, ground);
+
             // Пятно целиком на фундаменте стоит на его площадке, рельеф под ним уже не важен.
             Building platform = null;
             Building heart = null;

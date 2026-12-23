@@ -90,7 +90,7 @@ namespace Kotd.Game
                     if (!Standing(plan[i].type, camp + plan[i].at) && Raise(plan[i].type, camp + plan[i].at, plan[i].yaw) != null) built++;
                 for (int i = 0; i < 5 && next < plan.Count; i++, next++)
                     if (Raise(plan[next].type, camp + plan[next].at, plan[next].yaw) != null) built++;
-                foreach (var b in S.Buildings) while (b.Health < b.Def.MaxHealth && S.Repair(b, out _)) { }
+                foreach (var b in S.Buildings) while (b.Health < b.MaxHealth && S.Repair(b, out _)) { }
                 H.Heal(HeroState.MaxHealth);
                 yield return NightOf(night, built);
                 if (S.Status == SessionStatus.Defeat) { Check($"Ночь {night} пережита", false, "сердце разрушено"); yield break; }

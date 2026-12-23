@@ -14,8 +14,25 @@ import { DurableObject } from "cloudflare:workers";
  */
 const PROTOCOL = 1;
 const MAX_GUESTS = 3;
-const MAX_BYTES = 900 * 1024;
-const MAX_PER_SECOND = 80;
+// Only small numerical game messages and compressed voice are relayed. The one large
+// exception is a full world state on join/reconnect; it is never a model or texture.
+const KiB = 1024;
+const HOST_LIMITS = new Map([[2,64*KiB],[3,KiB],[4,900*KiB],[5,128*KiB],[6,64*KiB],[10,KiB]]);
+const GUEST_LIMITS = new Map([[1,512],[7,256],[8,64*KiB],[9,64*KiB],[10,KiB]]);
+const RATE = { host: { bytes:256*KiB, burst:1024*KiB, perSecond:140 }, guest: { bytes:64*KiB, burst:128*KiB, perSecond:90 } };
+export function permitMessage(fromHost, payload, budget, now) {
+  const bytes = new Uint8Array(payload.buffer || payload, payload.byteOffset || 0, payload.byteLength);
+  const kind = bytes[fromHost ? 1 : 0];
+  const limit = (fromHost ? HOST_LIMITS : GUEST_LIMITS).get(kind);
+  if (!limit || bytes.length < (fromHost ? 2 : 1) || (fromHost && bytes[0] > MAX_GUESTS)) return { code:4002 };
+  if (bytes.length > limit) return { code:4008 };
+  const cfg = fromHost ? RATE.host : RATE.guest;
+  const elapsed = Math.max(0, (now - (budget?.at ?? now)) / 1000);
+  const credit = Math.min(cfg.burst, (budget?.credit ?? cfg.burst) + elapsed * cfg.bytes);
+  const packets = Math.min(cfg.perSecond * 1.5, (budget?.packets ?? cfg.perSecond * 1.5) + elapsed * cfg.perSecond);
+  if (credit < bytes.length || packets < 1) return { code:4008 };
+  return { code:0, budget:{ at:now, credit:credit-bytes.length, packets:packets-1 } };
+}
 /** Пустой мир помнится месяц: друг может зайти по прежнему ID. */
 const EMPTY_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 
@@ -24,9 +41,10 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/") return json({ game: "kingdom-online", protocol: PROTOCOL });
+    if (url.pathname === "/") return json({ game: "kingdom-online", protocol: PROTOCOL, relay: "bounded-binary-v2" });
     if (url.pathname === "/rooms/new") {
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket expected" }, 426);
+      if (url.searchParams.get("role") !== "host" || Number(url.searchParams.get("v")) !== PROTOCOL) return json({ error: "invalid host/version" }, 400);
       for (let i = 0; i < 6; i++) {
         const id = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000)), room = env.ROOM.get(env.ROOM.idFromName(id));
         const key = await room.open();
@@ -71,6 +89,7 @@ export class Room extends DurableObject {
     const key = await this.ctx.storage.get("key");
     if (!key) return refuse(4004, "no room");
     if (Number(q.get("v")) !== PROTOCOL) return refuse(4001, "version");
+    if (q.get("role") !== "host" && q.get("role") !== "guest") return refuse(4002, "role");
     const name = (q.get("name") || "").slice(0, 24);
     if (q.get("role") === "host") {
       if (q.get("key") !== key) return refuse(4003, "key");
@@ -101,20 +120,20 @@ export class Room extends DurableObject {
 
   webSocketMessage(ws, data) {
     if (typeof data === "string") return;
-    const now = Math.floor(Date.now() / 1000), r = this.rate.get(ws) || { s: now, n: 0 };
-    if (r.s !== now) { r.s = now; r.n = 0; }
-    r.n++;
-    this.rate.set(ws, r);
-    if (data.byteLength > MAX_BYTES || data.byteLength < 1 || r.n > MAX_PER_SECOND) return ws.close(4008, "too much");
     const from = ws.deserializeAttachment();
+    if (!from) return ws.close(4002, "no session");
+    const result = permitMessage(!!from.host, data, this.rate.get(ws), Date.now());
+    if (result.code) return ws.close(result.code, result.code === 4008 ? "rate or size" : "invalid message");
+    this.rate.set(ws, result.budget);
+    const bytes = new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength);
     if (from.host) {
-      const to = new Uint8Array(data, 0, 1)[0], body = data.slice(1);
+      const to = bytes[0], body = bytes.subarray(1);
       for (const g of this.guests()) if (to === 0 || g.deserializeAttachment().n === to) try { g.send(body); } catch { }
       return;
     }
-    const body = new Uint8Array(data.byteLength + 1);
+    const body = new Uint8Array(bytes.length + 1);
     body[0] = from.n;
-    body.set(new Uint8Array(data), 1);
+    body.set(bytes, 1);
     try { this.host()?.send(body); } catch { }
   }
 

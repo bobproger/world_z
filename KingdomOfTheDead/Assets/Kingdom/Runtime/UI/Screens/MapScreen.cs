@@ -13,6 +13,7 @@ namespace Kotd.Game
         readonly RectTransform _marks;
         readonly System.Collections.Generic.List<UnityEngine.UI.Image> _friends = new System.Collections.Generic.List<UnityEngine.UI.Image>();
         readonly List<RectTransform> _pins = new List<RectTransform>();
+        readonly List<(MapPoint Site, RectTransform Pin)> _exploration = new List<(MapPoint, RectTransform)>();
         readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
         readonly Image _hero, _heart, _steed;
         readonly Text _where;
@@ -55,6 +56,13 @@ namespace Kotd.Game
             Pin(map.VillageCenter, "Старый Брод", "I_Pin", UiKit.Amber, false);
             // Речной плёс рядом с деревней: подпись под меткой легла бы на её значок.
             foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f), Vec2.Distance(c.Position, map.VillageCenter) < 220f);
+            foreach (var site in map.ExplorationSites)
+            {
+                Pin(site.Position, site.Name, "I_Pin", new Color32(214, 168, 116, 255), true);
+                var pin = _pins[_pins.Count - 1];
+                pin.gameObject.SetActive(false);
+                _exploration.Add((site, pin));
+            }
             _heart.transform.SetAsLastSibling();
             _steed.transform.SetAsLastSibling();
             _hero.transform.SetAsLastSibling();
@@ -109,6 +117,8 @@ namespace Kotd.Game
                     pixels[r * ExplorationMap.Columns + c] = new Color32(24, 22, 22, s.Explored.IsSeen(c, r) ? (byte)0 : (byte)226);
             _fogTexture.SetPixels32(pixels);
             _fogTexture.Apply(false);
+            foreach (var item in _exploration)
+                item.Pin.gameObject.SetActive(s.Explored.IsSeen(item.Site.Position));
             Place(_hero.rectTransform, s.Hero.Position, 46f);
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
             while (_friends.Count < s.Friends.Count) _friends.Add(Ui.Picture(_marks, "I_Folk", new Color32(120, 215, 255, 255)));
@@ -126,6 +136,8 @@ namespace Kotd.Game
             if (steed) { Place(_steed.rectTransform, s.Steed.Position, 48f); _steed.rectTransform.anchoredPosition = Aside(OnMap(s.Steed.Position), s); }
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря. Строить можно почти везде";
+            int discovered = _exploration.FindAll(x => s.Explored.IsSeen(x.Site.Position)).Count;
+            if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count}";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
         }
     }

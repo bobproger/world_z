@@ -21,7 +21,7 @@ namespace Kotd.EditorTools
         {
             Assets.Folder(Paths.Pipelines);
             var renderer = LoadOrCreate(Paths.Pipelines + "Renderer.asset", ScriptableObject.CreateInstance<UniversalRendererData>);
-            // Без постобработки: стиль держится на цвете света и тумана, а телефону это бесплатно.
+            // Post processing is camera-selected; weak devices keep the original fast path.
             Apply(renderer, report, ("m_RenderingMode", 0), ("m_IntermediateTextureMode", 0));
             Reload(renderer, report);
 
@@ -31,7 +31,7 @@ namespace Kotd.EditorTools
                 var p = LodProfile.All[i];
                 var asset = LoadOrCreate(Paths.Pipelines + FileNames[i] + ".asset", () => UniversalRenderPipelineAsset.Create(renderer));
                 Apply(asset, report,
-                    ("m_RequireDepthTexture", false), ("m_RequireOpaqueTexture", false), ("m_SupportsHDR", false),
+                    ("m_RequireDepthTexture", false), ("m_RequireOpaqueTexture", false), ("m_SupportsHDR", i == 2),
                     ("m_MSAA", Samples[i]), ("m_RenderScale", p.RenderScale),
                     ("m_MainLightRenderingMode", 1), ("m_MainLightShadowsSupported", true), ("m_MainLightShadowmapResolution", p.ShadowMap),
                     // Шейдеры рельефа, дорог и фундаментов комплекта умеют дополнительный свет только по вершинам (значение 2).
@@ -45,6 +45,27 @@ namespace Kotd.EditorTools
             Quality(list, report);
             report.Line("качество: " + string.Join(", ", Array.ConvertAll(LodProfile.All, p => $"{p.Name} ×{p.RenderScale:0.0}")));
             return list;
+        }
+
+        public static VolumeProfile FilmProfile()
+        {
+            // Serialized references prevent mobile shader stripping from removing used effects.
+            string path = Paths.Pipelines + "FilmProfile.asset";
+            var preset = LoadOrCreate(path, ScriptableObject.CreateInstance<VolumeProfile>);
+            T Ensure<T>() where T : VolumeComponent
+            {
+                if (preset.TryGet<T>(out var old)) return old;
+                var c = preset.Add<T>(true);
+                AssetDatabase.AddObjectToAsset(c, preset);
+                return c;
+            }
+            var tone = Ensure<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
+            var bloom = Ensure<Bloom>(); bloom.intensity.Override(.13f); bloom.threshold.Override(1.15f);
+            Ensure<Vignette>().intensity.Override(.10f);
+            var color = Ensure<ColorAdjustments>(); color.contrast.Override(6f); color.saturation.Override(5f);
+            EditorUtility.SetDirty(preset);
+            foreach (var c in preset.components) EditorUtility.SetDirty(c);
+            return preset;
         }
 
         static T LoadOrCreate<T>(string path, Func<T> create) where T : ScriptableObject

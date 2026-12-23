@@ -81,7 +81,7 @@ namespace Kotd.Game
         readonly System.Collections.Generic.List<Action> _refresh = new System.Collections.Generic.List<Action>();
         float _row = 128f;
 
-        public SettingsScreen(UiKit ui, GameSettings settings, Action apply) : base(ui, "Настройки", 1220f, 790f)
+        public SettingsScreen(UiKit ui, GameSettings settings, Action apply) : base(ui, "Настройки", 1220f, 930f)
         {
             _settings = settings;
             _apply = apply;
@@ -89,6 +89,7 @@ namespace Kotd.Game
             Choice("Кадров в секунду", new[] { "30", "60" }, () => settings.FrameRate <= 30 ? 0 : 1, v => settings.FrameRate = v == 0 ? 30 : 60);
             Choice("Чувствительность", new[] { "0,6", "0,8", "1", "1,3", "1,7" }, () => Index(settings.Sensitivity), v => settings.Sensitivity = Levels[v]);
             Choice("Камера вслед за бегом", new[] { "Нет", "Да" }, () => settings.FollowCamera ? 1 : 0, v => settings.FollowCamera = v == 1);
+            Choice("Звуки и речь", new[] { "Выкл", "Тише", "Норм" }, () => settings.SoundLevel, v => settings.SoundLevel = v);
             Choice("Счётчик кадров", new[] { "Нет", "Да" }, () => settings.ShowFrames ? 1 : 0, v => settings.ShowFrames = v == 1);
         }
 

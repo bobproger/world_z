@@ -94,6 +94,6 @@ namespace Kotd.Core
     public static class Icons
     {
         public static string Of(ItemId id) => "Item_" + id;
-        public static string Of(BuildingType type) => "Build_" + type;
+        public static string Of(BuildingType type) => type == BuildingType.Mine ? "Item_Iron" : type == BuildingType.Well ? "Item_Water" : "Build_" + type;
     }
 }

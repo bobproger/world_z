@@ -44,6 +44,7 @@ namespace Kotd.EditorTools
                 report.Progress("Материалы", 0.12f);
                 var content = ScriptableObject.CreateInstance<GameContent>();
                 content.Pipelines = pipelines;
+                content.FilmProfile = PipelineSetup.FilmProfile();
                 new ContentBuilder(report, baker, new MaterialKit(report, CharacterBuilder.Kinds)).Fill(content);
                 Assets.Save(content, Paths.Content);
                 AssetDatabase.SaveAssets();

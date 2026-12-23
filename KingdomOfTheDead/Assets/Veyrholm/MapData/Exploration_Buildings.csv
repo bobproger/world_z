@@ -1,0 +1,7 @@
+id,model,east_m,north_m,yaw_deg,scale,core_width_m,core_depth_m,role,explorable,variant_index,elevation_m,ground_min_m,ground_max_m,triangles_lod0,triangles_lod1,entry_east_m,entry_north_m,entry_elevation_m,safe_inside_east_m,safe_inside_north_m,safe_inside_elevation_m
+KD-E-NW-B01,CrofterRuin,88.0,527.0,180,1,5,4,abandoned watch house,True,0,78.802,78.233,78.767,1530,686,88.0,529.33,78.953,88.0,527.35,78.964
+KD-E-W-B01,HearthCottage_Wrecked,-818.0,133.0,0,1,6,5,abandoned logging cabin,True,0,57.382,57.163,57.347,2272,962,-818.0,130.17,57.532,-818.0,132.65,57.54
+KD-E-E-B01,HearthCottage_Wrecked,663.0,264.0,0,1,6,5,abandoned farm home,True,0,30.887,30.58,30.852,2272,962,663.0,261.17,31.037,663.0,263.65,31.046
+KD-E-E-B02,ProvisionBarn,673.0,265.0,0,1,6,8,abandoned granary,True,1,31.265,30.845,31.23,2158,1000,673.0,259.7,31.285,673.0,264.65,31.415
+KD-E-S-B01,WaysideChapel,196.0,-423.0,0,1,4.8,8,abandoned wayside chapel,True,0,10.022,9.452,9.987,2268,1112,196.0,-427.33,10.172,196.0,-423.35,10.172
+KD-E-SE-B01,CrofterRuin,888.0,-105.0,180,1,5,4,abandoned fishing shelter,True,0,9.145,8.74,9.11,1530,686,888.0,-102.67,9.295,888.0,-104.65,9.307

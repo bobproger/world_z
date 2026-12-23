@@ -81,7 +81,7 @@ namespace Kotd.Game
         public CharacterEntry Tack;
         public CharacterEntry[] Zombies;
         [Header("Материалы")]
-        public Material GhostGood;
+        public Material GhostGood, SettlementDetails;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas;
@@ -89,12 +89,13 @@ namespace Kotd.Game
         public Font Font, FontBold;
         [Header("Качество: низкое, среднее, высокое")]
         public RenderPipelineAsset[] Pipelines;
+        public VolumeProfile FilmProfile;
 
         public CharacterEntry Zombie(ZombieType type) => Zombies[(int)type - 1];
 
-        public ModelEntry Building(BuildingType type)
+        public ModelEntry Building(BuildingType type, int level = 1)
         {
-            string name = type.ToString();
+            string name = level > 1 && (type == BuildingType.Palisade || type == BuildingType.Tower || type == BuildingType.Hut) ? type + "_" + level : type.ToString();
             foreach (var b in Buildings) if (b.Name == name) return b;
             throw new KeyNotFoundException("Нет модели постройки " + name);
         }

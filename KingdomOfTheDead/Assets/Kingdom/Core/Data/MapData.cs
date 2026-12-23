@@ -61,7 +61,8 @@ namespace Kotd.Core
         public readonly string[] AssetNames;
         public readonly List<SettlementBuilding> Village;
         public readonly List<PropPlacement> Props, Furniture, Stains;
-        public readonly List<MapPoint> Camps, WaterAccess;
+        public readonly List<MapPoint> Camps, WaterAccess, ExplorationSites;
+        readonly List<SettlementBuilding> _explorationBuildings = new List<SettlementBuilding>();
         public readonly MapPoint Start;
         public readonly Vec2 StartLook, VillageCenter;
         /// <summary>Состояние вырубки: срубленное дерево оставляет пень, убранное место свободно. Подключает партия.</summary>
@@ -69,6 +70,35 @@ namespace Kotd.Core
         public Func<string, bool> IsPropTaken;
 
         readonly IMapFiles _files;
+        string _networkFingerprint;
+        public string NetworkFingerprint => _networkFingerprint ??= Fingerprint();
+
+        string Fingerprint()
+        {
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            void Add(string name, byte[] data)
+            {
+                byte[] label = System.Text.Encoding.UTF8.GetBytes(name + "\n" + (data?.Length ?? -1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n");
+                hash.TransformBlock(label, 0, label.Length, label, 0);
+                if (data != null && data.Length > 0) hash.TransformBlock(data, 0, data.Length, data, 0);
+            }
+            foreach (var name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes" }) Add(name, _files.Bytes(name));
+            void Text(string name)
+            {
+                string data = _files.Text(name);
+                Add(name, data == null ? null : System.Text.Encoding.UTF8.GetBytes(data));
+            }
+            foreach (var name in new[] { "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv", "Interior_Placements.csv", "Horror_Stains.csv",
+                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Text(name);
+            for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
+            {
+                string name=VhmpChunk.Name(e,n);
+                Add("Chunks/"+name+".bytes",_files.Bytes("Chunks/"+name+".bytes"));
+                Text("ShrubChunks/"+name+".csv");
+            }
+            hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            return BitConverter.ToString(hash.Hash).Replace("-", "").ToLowerInvariant();
+        }
         readonly bool[] _treeAsset, _rockAsset;
         readonly Dictionary<int, MapChunk> _chunks = new Dictionary<int, MapChunk>();
         readonly Dictionary<int, List<PropPlacement>> _solidProps = new Dictionary<int, List<PropPlacement>>();
@@ -109,6 +139,15 @@ namespace Kotd.Core
             var sum = new Vec2(0, 0);
             foreach (var v in Village) sum += v.Position;
             VillageCenter = sum * (1f / Village.Count);
+            // Старый Брод остаётся на прежнем месте; новые места не меняют его центр или старт.
+            string houses = files.Text("Exploration_Buildings.csv");
+            if (houses != null) { _explorationBuildings.AddRange(SettlementBuilding.Parse(houses)); Village.AddRange(_explorationBuildings); }
+            string props = files.Text("Exploration_Props.csv");
+            if (props != null) Props.AddRange(PropPlacement.Parse(props));
+            string stains = files.Text("Exploration_Stains.csv");
+            if (stains != null) Stains.AddRange(PropPlacement.Parse(stains));
+            string points = files.Text("Exploration_Points.csv");
+            ExplorationSites = points == null ? new List<MapPoint>() : MapPoint.Parse(points);
 
             foreach (var p in Props)
                 if (SolidRadius(p.Model) > 0f)
@@ -219,7 +258,20 @@ namespace Kotd.Core
             return false;
         }
 
-        public bool InVillage(Vec2 p) => Vec2.SqrDistance(p, VillageCenter) < VillageRadius * VillageRadius;
+        public bool InVillage(Vec2 p)
+        {
+            if (Vec2.SqrDistance(p, VillageCenter) < VillageRadius * VillageRadius) return true;
+            foreach (var house in _explorationBuildings)
+                if (house.Footprint.Grow(0.8f).Contains(p)) return true;
+            return false;
+        }
+
+        public bool OverlapsExploration(in Obb footprint)
+        {
+            foreach (var house in _explorationBuildings)
+                if (footprint.Overlaps(house.Footprint.Grow(0.8f))) return true;
+            return false;
+        }
 
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
 
@@ -265,6 +317,10 @@ namespace Kotd.Core
         {
             switch (model)
             {
+                case "KD_RaidCart": return 1.45f;
+                case "KD_RaidBarricade": return 1.15f;
+                case "KD_RaidDoor": return 0f; // лежит на земле, не невидимая стена
+                case "KD_RaidSupplies": return 0.55f;
                 case "Fallen_Log_01": case "Cart_Broken_01": return 1.0f;
                 case "Fence_01": case "Gate_Broken_01": return 0.9f;
                 case "Well_01": return 0.85f;
@@ -294,7 +350,7 @@ namespace Kotd.Core
             if (!p.HasLoot) return PropKind.Decor;
             switch (p.Model)
             {
-                case "Chest_01": case "Crate_01": case "Crate_Open_01": case "Coffer_Linen": case "Barrel_01": case "Barrel_Fallen_01": case "Cart_Broken_01": return PropKind.Container;
+                case "KD_RaidCart": case "Chest_01": case "Crate_01": case "Crate_Open_01": case "Coffer_Linen": case "Barrel_01": case "Barrel_Fallen_01": case "Cart_Broken_01": return PropKind.Container;
                 default: return PropKind.Pickup;
             }
         }
@@ -307,7 +363,11 @@ namespace Kotd.Core
                 case "Coffer_Linen": return "Ларь";
                 case "Crate_01": case "Crate_Open_01": return "Ящик";
                 case "Barrel_01": case "Barrel_Fallen_01": return "Бочка";
-                case "Cart_Broken_01": return "Сломанная телега";
+                case "KD_RaidCart": case "Cart_Broken_01": return "Разбитая телега";
+                case "KD_RaidSupplies": return "Брошенные припасы";
+                case "KD_RaidBarricade": return "Разрушенная баррикада";
+                case "KD_RaidDoor": return "Выбитая дверь";
+                case "KD_RaidRemains": return "Останки";
                 case "Fallen_Log_01": return "Поваленное бревно";
                 case "Stump_01": return "Старый пень";
                 case "Sack_01": case "Sacks_01": return "Мешок";

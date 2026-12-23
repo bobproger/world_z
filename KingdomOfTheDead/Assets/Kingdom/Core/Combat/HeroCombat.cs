@@ -101,6 +101,8 @@ namespace Kotd.Core
         float _sinceDamage = 100f, _sinceEffort = 100f;
 
         public bool Alive => Health > 0f;
+        /// <summary>После ранения отдых не лечит мгновенно в бою.</summary>
+        public bool CanRest => Alive && _sinceDamage >= 6f;
         public Tool ActiveTool => Items.ToolOf(Tool);
 
         public bool TrySpend(float stamina)
@@ -126,7 +128,9 @@ namespace Kotd.Core
             _sinceDamage += dt;
             _sinceEffort += dt;
             if (_sinceEffort > 0.7f) Stamina = MathF.Min(MaxStamina, Stamina + (Blocking ? 9f : 24f) * dt);
-            if (_sinceDamage > 10f) Health = MathF.Min(MaxHealth, Health + 1.2f * dt);
+            // Медленное естественное восстановление только после спокойной паузы.
+            // Еда, бинты и безопасный отдых ценнее простого бега от врагов.
+            if (_sinceDamage > 18f) Health = MathF.Min(MaxHealth, Health + 0.6f * dt);
         }
 
         public float Hurt(float amount)

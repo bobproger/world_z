@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Net.WebSockets;
 using System.Text;
@@ -30,6 +32,53 @@ namespace Kotd.Core
         void Send(byte[] message);
     }
 
+    // Voice is disposable live media, not game state. A delayed sound is worse than silence.
+    // This queue never stores gameplay events or world deltas.
+    sealed class LiveVoiceQueue<T>
+    {
+        readonly struct Entry
+        {
+            public readonly long At;
+            public readonly T Value;
+            public Entry(long at, T value) { At = at; Value = value; }
+        }
+        readonly Queue<Entry> _q = new Queue<Entry>();
+        readonly int _capacity;
+        readonly long _ageTicks;
+        readonly Func<long> _clock;
+        public LiveVoiceQueue(int capacity, int milliseconds, Func<long> clock = null)
+        {
+            _capacity = capacity;
+            _ageTicks = Math.Max(1L, Stopwatch.Frequency * milliseconds / 1000);
+            _clock = clock ?? Stopwatch.GetTimestamp;
+        }
+        void Expire(long now)
+        {
+            while (_q.Count > 0 && now - _q.Peek().At >= _ageTicks) _q.Dequeue();
+        }
+        public void Enqueue(T value)
+        {
+            lock (_q)
+            {
+                long now = _clock();
+                Expire(now);
+                if (_q.Count >= _capacity) _q.Dequeue();
+                _q.Enqueue(new Entry(now, value));
+            }
+        }
+        public bool TryDequeue(out T value)
+        {
+            lock (_q)
+            {
+                Expire(_clock());
+                if (_q.Count > 0) { value = _q.Dequeue().Value; return true; }
+                value = default;
+                return false;
+            }
+        }
+        public void Clear() { lock (_q) _q.Clear(); }
+    }
+
     public enum LinkState { Connecting, Open, Lost, Refused, Closed }
 
     /// <summary>Комната на сервере Cloudflare. Обрыв чинит сама: возвращается с тем же ID.</summary>
@@ -41,7 +90,12 @@ namespace Kotd.Core
         readonly bool _host;
         readonly ConcurrentQueue<Packet> _in = new ConcurrentQueue<Packet>();
         readonly ConcurrentQueue<byte[]> _out = new ConcurrentQueue<byte[]>();
-        readonly SemaphoreSlim _wake = new SemaphoreSlim(0);
+        // A wake-up is a signal, not a count of queued messages.
+        readonly SemaphoreSlim _wake = new SemaphoreSlim(0, 1);
+        readonly LiveVoiceQueue<Packet> _inVoice = new LiveVoiceQueue<Packet>(12, 240);
+        readonly LiveVoiceQueue<byte[]> _outVoice = new LiveVoiceQueue<byte[]>(12, 240);
+        void Signal() { try { _wake.Release(); } catch (SemaphoreFullException) { } }
+        bool IsVoice(byte[] message) { int i = _host ? 1 : 0; return message.Length > i && message[i] == Msg.Voice; }
         readonly CancellationTokenSource _stop = new CancellationTokenSource();
         volatile string _id, _key, _problem;
         volatile int _state, _number;
@@ -60,7 +114,7 @@ namespace Kotd.Core
             _failures = 0;
             if (!Open) { _problem = null; _woken = true; var a = _attempt; try { a?.Cancel(); } catch (ObjectDisposedException) { } }
             Interlocked.Exchange(ref _probe, DateTime.UtcNow.Ticks);
-            _wake.Release();
+            Signal();
             _hurry.Release();
         }
 
@@ -82,10 +136,16 @@ namespace Kotd.Core
         /// <summary>Почему не вышло, словами для игрока.</summary>
         public string Problem => _problem;
 
-        public bool TryTake(out Packet packet) => _in.TryDequeue(out packet);
-        public void Send(byte[] message) { if (!Open) return; _out.Enqueue(message); _wake.Release(); }
+        public bool TryTake(out Packet packet) => _in.TryDequeue(out packet) || _inVoice.TryDequeue(out packet);
+        public void Send(byte[] message)
+        {
+            if (!Open) return;
+            if (IsVoice(message)) _outVoice.Enqueue(message);
+            else _out.Enqueue(message);
+            Signal();
+        }
         /// <summary>Уходит, дав уже написанному долететь.</summary>
-        public void Dispose() { if (State == LinkState.Closed) return; _state = (int)LinkState.Closed; _stop.CancelAfter(1200); _wake.Release(); }
+        public void Dispose() { if (State == LinkState.Closed) return; _state = (int)LinkState.Closed; _stop.CancelAfter(1200); _outVoice.Clear(); Signal(); }
 
         Uri Address()
         {
@@ -128,6 +188,7 @@ namespace Kotd.Core
                 if (State == LinkState.Open) _in.Enqueue(new Packet(PacketKind.Lost));
                 _state = (int)LinkState.Lost;
                 while (_out.TryDequeue(out _)) { }
+                _outVoice.Clear(); _inVoice.Clear();
                 try
                 {
                     await _hurry.WaitAsync(Math.Min(4000, 400 << Math.Min(4, _failures++)), _stop.Token).ConfigureAwait(false);
@@ -148,6 +209,8 @@ namespace Kotd.Core
                 case 4004: Refuse("Такой игры нет. Проверь ID"); return;
                 case 4003: _id = _key = null; return;
                 case 4001: Refuse("Версии игры разные: обновите её оба"); return;
+                case 4002: Refuse("Сервер отклонил неверный пакет: обновите игру"); return;
+                case 4008: _problem = "Слишком много данных; восстанавливаю связь"; return;
                 case 4005: Refuse("В этом мире уже нет мест"); return;
                 case 4000: Refuse("Этот мир открыт на другом телефоне"); return;
             }
@@ -170,7 +233,14 @@ namespace Kotd.Core
                         if (whole.Length > MaxMessage) return;
                     } while (!r.EndOfMessage);
                     Interlocked.Exchange(ref _heard, DateTime.UtcNow.Ticks);
-                    if (r.MessageType == WebSocketMessageType.Binary) { if (whole.Length > 0) _in.Enqueue(new Packet(PacketKind.Data, _host ? whole.GetBuffer()[0] : 0, false, whole.ToArray())); }
+                    if (r.MessageType == WebSocketMessageType.Binary)
+                    {
+                        if (whole.Length == 0) continue;
+                        var data = whole.ToArray();
+                        var packet = new Packet(PacketKind.Data, _host ? data[0] : 0, false, data);
+                        if (IsVoice(data)) _inVoice.Enqueue(packet);
+                        else _in.Enqueue(packet);
+                    }
                     else Service(Encoding.UTF8.GetString(whole.GetBuffer(), 0, (int)whole.Length));
                 }
         }
@@ -191,8 +261,8 @@ namespace Kotd.Core
                     _state = (int)LinkState.Open;
                     break;
                 case "peer": _in.Enqueue(new Packet(PacketKind.Peer, n["n"].Int)); break;
-                case "left": _in.Enqueue(new Packet(PacketKind.Left, n["n"].Int)); break;
-                case "host": _in.Enqueue(new Packet(PacketKind.Host, 0, n["on"].Bool)); break;
+                case "left": _inVoice.Clear(); _in.Enqueue(new Packet(PacketKind.Left, n["n"].Int)); break;
+                case "host": _inVoice.Clear(); _in.Enqueue(new Packet(PacketKind.Host, 0, n["on"].Bool)); break;
             }
         }
 
@@ -205,7 +275,10 @@ namespace Kotd.Core
             while (ws.State == WebSocketState.Open)
             {
                 await _wake.WaitAsync(1000, stop).ConfigureAwait(false);
-                while (_out.TryDequeue(out var m)) await ws.SendAsync(new ArraySegment<byte>(m), WebSocketMessageType.Binary, true, stop).ConfigureAwait(false);
+                // Always deliver the next gameplay message first. Voice may be dropped
+                // during congestion, but it cannot delay the whole reliable game queue.
+                while (_out.TryDequeue(out var m) || _outVoice.TryDequeue(out m))
+                    await ws.SendAsync(new ArraySegment<byte>(m), WebSocketMessageType.Binary, true, stop).ConfigureAwait(false);
                 if (State == LinkState.Closed) { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", stop).ConfigureAwait(false); return; }
                 var now = DateTime.UtcNow;
                 long wanted = Interlocked.Read(ref _probe);

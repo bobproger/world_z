@@ -37,7 +37,7 @@ namespace Kotd.Tests
         sealed class Pair
         {
             public readonly HeadlessGame Game;
-            public readonly MapData There = TestMap.Fresh();
+            public readonly MapData There;
             public readonly HostSide Host;
             public readonly GuestSide Guest;
             public GameSession H => Game.S;
@@ -45,8 +45,9 @@ namespace Kotd.Tests
             public readonly Wire Wire;
             readonly ILink _host, _guest;
 
-            public Pair(ILink host = null, ILink guest = null)
+            public Pair(ILink host = null, ILink guest = null, MapData guestMap = null)
             {
+                There = guestMap ?? TestMap.Fresh();
                 Game = new HeadlessGame(TestMap.Fresh(), 11, new GameConfig { DayLength = 600f }) { Bot = null };
                 H.Folk.Enter(Game.Map);
                 var camp = Game.Map.Camps[0].Position;
@@ -82,6 +83,26 @@ namespace Kotd.Tests
         }
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
+
+        [Test] public void GuestUpgradeIsHostAuthoritative()
+        {
+            var p = new Pair();
+            var h = p.H.Heart;
+            var chest = new Building(444, BuildingDef.Get(BuildingType.Storage), h.Position + new Vec2(10f,0f), h.Elevation, 0f);
+            p.H.Buildings.Add(chest);
+            foreach (var part in h.NextTier.Cost.Parts) chest.Storage.Add(part.Item, part.Count);
+            p.Enter();
+            p.G.Hero.Position = h.Position + new Vec2(2.5f,0f);
+            p.Run(0.8f);
+            Assert.IsTrue(p.G.Upgrade(p.G.Heart, out string reason), reason);
+            // Send duplicate request before world snapshot arrives; only expected level 1 can be applied.
+            Assert.IsTrue(p.G.Upgrade(p.G.Heart, out _));
+            p.Run(2f);
+            Assert.AreEqual(2,p.H.Heart.Level);
+            Assert.AreEqual(2,p.G.Heart.Level);
+            Assert.AreEqual(p.H.Heart.MaxHealth,p.G.Heart.MaxHealth);
+            Assert.True(chest.Storage.IsEmpty);
+        }
 
         [Test] public void GuestSeesTheWorldAndTheHost()
         {
@@ -252,6 +273,94 @@ namespace Kotd.Tests
             Assert.IsFalse(p.G.Steed.Mount());
         }
 
+        [Test] public void PoseDeltasNeverAccumulateCentimetreError()
+        {
+            var old=new Snap { Position=new Vec2(850.267f,-500.125f), Elevation=41.512f, Yaw=359.8f, Extra=100f, Speed=1.5f };
+            Snap wire=default;
+            int total=0, complete=0;
+            for(int i=0;i<500;i++)
+            {
+                var next=old;
+                next.Position+=new Vec2(.034f,-.073f);
+                next.Yaw=(next.Yaw+1.7f)%360f;
+                next.Time+=.0833f;
+                if(i%50==0){next.Part++;next.Extra-=3.25f;}
+                var w=new WireWriter(); PoseDelta.Write(w,old,next,i%12==0);
+                var full=new WireWriter(); next.Write(full);
+                total+=w.Length;complete+=full.Length;
+                var r=new WireReader(w.ToArray());
+                wire=PoseDelta.Read(r,wire,i,i!=0,out bool valid);
+                Assert.IsTrue(valid); Assert.IsTrue(r.End);
+                Assert.That(Vec2.Distance(next.Position,wire.Position),Is.LessThan(.009f));
+                Assert.That(MathF.Abs(Angles.Delta(next.Yaw,wire.Yaw)),Is.LessThan(.006f));
+                Assert.AreEqual(next.Part,wire.Part);Assert.That(wire.Extra,Is.EqualTo(next.Extra).Within(.01f));
+                old=next;
+            }
+            TestContext.WriteLine($"500 поз: {total} Б вместо {complete} Б");
+            Assert.That(total,Is.LessThan(complete*.65f));
+        }
+
+        [Test] public void CadencePreservesActionAndThrottlesDistantMotion()
+        {
+            var old = new Snap { Position = new Vec2(10, 20), Yaw = 359, Extra = 100, Flags = 1 };
+            var move = old; move.Position += new Vec2(0.3f, 0); move.Yaw = 1;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, true));
+            Assert.IsFalse(PoseCadence.Due(old, 0, move, 0.09f, false));
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.31f, false));
+            move.Act = 1;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, false), "атака передаётся немедленно");
+            move = old; move.Extra = 95;
+            Assert.IsTrue(PoseCadence.Due(old, 0, move, 0.09f, false), "ранение передаётся немедленно");
+            Assert.IsFalse(PoseCadence.Due(old, 0, old, 0.1f, true));
+            Assert.IsTrue(PoseCadence.Due(old, 0, old, 0.36f, true), "периодический абсолютный кадр");
+        }
+
+        [Test] public void SparseFramesDoNotDeleteIdleOrFarEnemies()
+        {
+            var p = new Pair();
+            p.Enter();
+            var at = p.H.Hero.Position + new Vec2(200f, 0f);
+            var def=ZombieDef.Get(ZombieType.Ordinary);
+            for(int i=0;i<30;i++) p.H.Enemies.Add(new Enemy { Id=9000+i, Def=def, Brain=new ZombieBrain(def,(ulong)i+1),
+                Position=at+new Vec2(i,0f), Elevation=10f, Health=100f });
+            p.Run(1.5f, true);
+            Assert.AreEqual(30,p.G.Enemies.FindAll(e=>e.Alive).Count);
+            int hostBefore=p.Wire.Host.Bytes, guestBefore=p.Wire.Guest.Bytes;
+            p.Run(6f, true);
+            float down=(p.Wire.Host.Bytes-hostBefore)/6f, up=(p.Wire.Guest.Bytes-guestBefore)/6f;
+            TestContext.WriteLine($"30 неподвижных врагов: хозяин {down:0} Б/с, гость {up:0} Б/с");
+            Assert.That(down,Is.LessThan(4000f));
+            Assert.That(up,Is.LessThan(250f));
+            Assert.AreEqual(30,p.G.Enemies.FindAll(e=>e.Alive).Count,"пропущенная поза не удаляет врага");
+            var e0=p.H.Enemies.Find(e=>e.Id==9000);
+            e0.Position += new Vec2(2f,0);
+            p.Run(1.4f,true);
+            var mirrored=p.G.Enemies.Find(e=>e.Id==9000);
+            Assert.That(Vec2.Distance(e0.Position,mirrored.Position),Is.LessThan(.1f));
+            p.H.Enemies.Remove(e0);
+            p.Run(1.5f,true);
+            Assert.IsFalse(p.G.Enemies.Exists(e=>e.Id==9000 && e.Alive),"полный кадр удаляет ушедший объект");
+        }
+
+        sealed class EditedMap : IMapFiles
+        {
+            readonly string _root=TestMap.Folder;
+            public byte[] Bytes(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllBytes(p):null; }
+            public string Text(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p)+(name=="Asset_Catalog.json"?"\n":""):null; }
+        }
+
+        [Test] public void MismatchedMapIsRefusedBeforeGuestEnters()
+        {
+            var same=TestMap.Fresh();
+            Assert.AreEqual(same.NetworkFingerprint,TestMap.Fresh().NetworkFingerprint);
+            var changed=new MapData(new EditedMap());
+            Assert.AreNotEqual(same.NetworkFingerprint,changed.NetworkFingerprint);
+            var p=new Pair(guestMap:changed);
+            p.Run(2f);
+            Assert.IsFalse(p.Guest.Ready);
+            StringAssert.Contains("Карты игры различаются",p.Guest.Refused);
+        }
+
         [Test] public void TrafficFitsAPhone()
         {
             var p = new Pair();
@@ -273,24 +382,27 @@ namespace Kotd.Tests
             p.Enter();
             var pcm = new float[VoiceEncoder.Frame];
             float[] fromGuest = null, fromHost = null;
-            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = VoiceEncoder.Decode(d); };
-            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = VoiceEncoder.Decode(d); };
+            var guestDecoder = new VoiceDecoder(); var hostDecoder = new VoiceDecoder();
+            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = guestDecoder.Decode(d); };
+            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = hostDecoder.Decode(d); };
             VoiceEncoder a = new VoiceEncoder(), b = new VoiceEncoder();
             Assert.IsNull(a.Encode(pcm, false), "тишина не передаётся");
             for (int k = 0; k < 20; k++)
             {
                 for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * MathF.Sin((k * pcm.Length + i) * 0.13f);
-                p.Guest.Speak(a.Encode(pcm, false));
-                p.Host.Speak(b.Encode(pcm, false));
-                p.Run(0.06f);
+                p.Guest.Speak(a.Encode(pcm, true));
+                p.Host.Speak(b.Encode(pcm, true));
+                p.Run(0.04f);
             }
             p.Run(0.5f);
             foreach (var heard in new[] { fromGuest, fromHost })
             {
                 Assert.IsNotNull(heard);
-                double same = 0, x = 0, y = 0;
-                for (int i = 0; i < pcm.Length; i++) { same += heard[i] * pcm[i]; x += heard[i] * heard[i]; y += pcm[i] * pcm[i]; }
-                Assert.That(same / Math.Sqrt(x * y), Is.GreaterThan(0.98), "речь узнаваема");
+                Assert.AreEqual(VoiceEncoder.Frame, heard.Length);
+                // Opus has algorithmic delay: an unshifted waveform comparison would be incorrect.
+                float max = 0;
+                for (int i = 0; i < heard.Length; i++) max = MathF.Max(max, MathF.Abs(heard[i]));
+                Assert.That(max, Is.GreaterThan(0.03f), "оба голоса декодированы");
             }
             var q = new VoiceQueue();
             for (int i = 0; i < 4; i++) q.Push(fromHost);
@@ -300,6 +412,55 @@ namespace Kotd.Tests
             Assert.That(Array.Exists(sound, f => MathF.Abs(f) > 0.05f), "голос попал в звук");
             for (int i = 0; i < 20; i++) q.Mix(new float[2048], 2, 48000);
             Assert.IsFalse(q.Speaking);
+        }
+
+        [Test] public void FullDuplexQuietSpeechAndSmallPackets()
+        {
+            var a = new VoiceEncoder(); var b = new VoiceEncoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            Assert.IsNull(a.Encode(pcm, true));
+            int bytes = 0;
+            var decode = new VoiceDecoder();
+            byte[] previous = null;
+            for (int k = 0; k < 25; k++)
+            {
+                for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.012f * MathF.Sin((k * pcm.Length + i) * 0.1f);
+                var packet = a.Encode(pcm, true);
+                Assert.IsNotNull(packet, "собеседник не должен отключать тихий голос");
+                Assert.IsNotNull(b.Encode(pcm, true));
+                bytes += packet.Length;
+                var samples = decode.Decode(packet);
+                Assert.AreEqual(VoiceEncoder.Frame, samples.Length);
+                if (previous != null) Assert.AreEqual(0, decode.Decode(previous).Length, "дубликат не проигрывается");
+                previous = packet;
+            }
+            Assert.That(bytes, Is.LessThan(2600), "меньше 2,6 КБ за секунду речи без транспорта");
+        }
+
+        [Test] public void StereoMicrophoneDownmixIsNotInterleavedAsMono()
+        {
+            var raw = new float[VoiceEncoder.Frame * 2];
+            var mono = new float[VoiceEncoder.Frame];
+            for (int i = 0; i < mono.Length; i++) { raw[2*i] = 0.2f; raw[2*i+1] = 0.4f; }
+            VoiceCapture.ToMono(raw, 2, mono);
+            foreach (float f in mono) Assert.That(f, Is.EqualTo(0.3f).Within(1e-6f));
+        }
+
+        [Test] public void VoiceLossAndRestartDoNotBuildALongQueue()
+        {
+            var e = new VoiceEncoder(); var d = new VoiceDecoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.1f * MathF.Sin(i * 0.17f);
+            var first = e.Encode(pcm);
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(first).Length);
+            e.Encode(pcm); // deliberately drop a frame
+            var next = e.Encode(pcm);
+            Assert.AreEqual(2 * VoiceEncoder.Frame, d.Decode(next).Length);
+            Assert.AreEqual(0, d.Decode(next).Length);
+            for (int i = 0; i < 8; i++) e.Encode(pcm);
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "длинный провал не проигрывается заново");
+            e.Reset();
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "новая сессия после mute/reconnect");
         }
 
         /// <summary>Тот же сервер, что в Cloudflare, запущенный рядом. Без него тест пропускается: KOTD_ROOM=ws://127.0.0.1:8787.</summary>
@@ -336,7 +497,7 @@ namespace Kotd.Tests
         {
             string server = Environment.GetEnvironmentVariable("KOTD_ROOM");
             if (string.IsNullOrEmpty(server)) Assert.Ignore("сервер не запущен");
-            void Opened(RoomLink l) { for (int i = 0; i < 80 && !l.Open; i++) Thread.Sleep(100); Assert.IsTrue(l.Open, l.Problem); }
+            void Opened(RoomLink l) { for (int i = 0; i < 180 && !l.Open; i++) Thread.Sleep(100); Assert.IsTrue(l.Open, l.State + ": " + l.Problem); }
             string id, key;
             using (var host = RoomLink.Host(server, "Хозяин")) { Opened(host); id = host.Id; key = host.Key; }
             for (int k = 0; k < 3; k++)

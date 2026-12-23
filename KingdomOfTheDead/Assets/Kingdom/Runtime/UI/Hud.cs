@@ -377,7 +377,7 @@ namespace Kotd.Game
 
             if (s.Heart != null)
             {
-                _heart.Set(s.Heart.Health / s.Heart.Def.MaxHealth);
+                _heart.Set(s.Heart.Health / s.Heart.MaxHealth);
                 float d = Vec2.Distance(s.Heart.Position, h.Position);
                 UiKit.Set(_heartText, d > 30f ? $"Сердце — {d:0} м" : "Сердце");
                 UiKit.Show(_arrow, d > 30f);

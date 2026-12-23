@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/Kingdom/Core/**/*.cs" />
+    <Reference Include="Concentus"><HintPath>../../../Assets/Kingdom/Plugins/Audio/Concentus.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

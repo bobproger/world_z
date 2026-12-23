@@ -4,7 +4,17 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12 }
+    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14 }
+
+    public sealed class BuildingTier
+    {
+        public readonly string Name, Gain;
+        public readonly float Health;
+        public readonly Cost Cost;
+        public readonly int Slots;
+        public BuildingTier(string name, string gain, float health, Cost cost, int slots = 0)
+        { Name = name; Gain = gain; Health = health; Cost = cost; Slots = slots; }
+    }
 
     public sealed class BuildingDef
     {
@@ -26,33 +36,42 @@ namespace Kotd.Core
         public bool IsWall;
         /// <summary>Причина, по которой постройка пока закрыта; null — доступна.</summary>
         public string Locked;
+        public BuildingTier[] Upgrades = Array.Empty<BuildingTier>();
+        public int MaxLevel => Upgrades.Length + 1;
+        public BuildingTier Next(int level) => level >= 1 && level <= Upgrades.Length ? Upgrades[level - 1] : null;
 
         public static readonly BuildingDef[] All =
         {
             new BuildingDef { Type = BuildingType.Heart, Name = "Сердце поселения", Hint = "Защищай его: разрушено — поражение", Width = 3.0f, Depth = 3.0f, Height = 2.5f, MaxHealth = 1200,
-                Cost = Cost.Of(ItemId.Wood, 12, ItemId.Stone, 6), MaxDrop = 0.6f },
+                Cost = Cost.Of(ItemId.Wood, 12, ItemId.Stone, 6), MaxDrop = 0.6f, Upgrades = new[] { new BuildingTier("Сердце деревни", "Уровень 2 построек, +1 место", 2000f, Cost.Of(ItemId.Wood, 40, ItemId.Stone, 30, ItemId.Cloth, 4)), new BuildingTier("Сердце крепости", "Уровень 3 построек, +1 место", 3200f, Cost.Of(ItemId.Wood, 70, ItemId.Stone, 90, ItemId.Iron, 20)) } },
             new BuildingDef { Type = BuildingType.Palisade, Name = "Частокол", Hint = "Держит зомби снаружи", Width = 3.0f, Depth = 0.5f, Height = 2.4f, MaxHealth = 260,
-                Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 1.1f, IsWall = true },
+                Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 1.1f, IsWall = true, Upgrades = new[] { new BuildingTier("Усиленный частокол", "Двойные деревянные связи", 420f, Cost.Of(ItemId.Wood, 10)), new BuildingTier("Частокол на цоколе", "Каменная опора под брёвнами", 720f, Cost.Of(ItemId.Wood, 6, ItemId.Stone, 10)), new BuildingTier("Каменная стена", "Сплошная каменная кладка", 1100f, Cost.Of(ItemId.Stone, 24)), new BuildingTier("Крепостная стена", "Массивная кладка и зубцы", 1800f, Cost.Of(ItemId.Stone, 36)) } },
             new BuildingDef { Type = BuildingType.Gate, Name = "Ворота", Hint = "Открываются и закрываются", Width = 3.0f, Depth = 0.6f, Height = 2.7f, MaxHealth = 320,
-                Cost = Cost.Of(ItemId.Wood, 14), MaxDrop = 0.6f, IsWall = true, HasDoor = true },
+                Cost = Cost.Of(ItemId.Wood, 14), MaxDrop = 0.6f, IsWall = true, HasDoor = true, Upgrades = new[] { new BuildingTier("Окованные ворота", "Усиленные столбы", 800f, Cost.Of(ItemId.Wood, 10, ItemId.Stone, 10, ItemId.Iron, 4)), new BuildingTier("Крепостные ворота", "Больше защиты", 1700f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 26, ItemId.Iron, 8)) } },
             new BuildingDef { Type = BuildingType.Fence, Name = "Ограда", Hint = "Дешёвая преграда", Width = 2.2f, Depth = 0.25f, Height = 0.95f, MaxHealth = 80,
                 Cost = Cost.Of(ItemId.Wood, 3), MaxDrop = 0.8f, IsWall = true },
             new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Стреляет по зомби в 18 м", Width = 3.0f, Depth = 3.0f, Height = 6.3f, MaxHealth = 450,
-                Cost = Cost.Of(ItemId.Wood, 24, ItemId.Stone, 8, ItemId.Iron, 2), MaxDrop = 0.8f },
+                Cost = Cost.Of(ItemId.Wood, 24, ItemId.Stone, 8, ItemId.Iron, 2), MaxDrop = 0.8f, Upgrades = new[] { new BuildingTier("Каменная башня", "Дальность и урон увеличены", 800f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 24, ItemId.Iron, 4)), new BuildingTier("Крепостная башня", "Ещё выше урон и дальность", 1400f, Cost.Of(ItemId.Stone, 38, ItemId.Iron, 9)) } },
             new BuildingDef { Type = BuildingType.Foundation, Name = "Фундамент", Hint = "Ровная площадка для построек", Width = 4.0f, Depth = 4.0f, Height = 0.36f, MaxHealth = 400,
                 Cost = Cost.Of(ItemId.Wood, 8, ItemId.Stone, 8), MaxDrop = 0.65f, Blocks = false },
             new BuildingDef { Type = BuildingType.Chest, Name = "Сундук", Hint = "12 ячеек, участвует в стройке", Width = 1.05f, Depth = 0.7f, Height = 0.65f, MaxHealth = 120,
-                Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 0.25f, StorageSlots = 12 },
+                Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 0.25f, StorageSlots = 12, Upgrades = new[] { new BuildingTier("Окованный сундук", "20 ячеек", 360f, Cost.Of(ItemId.Wood, 8, ItemId.Iron, 2), 20), new BuildingTier("Сундук казначея", "30 ячеек", 800f, Cost.Of(ItemId.Wood, 10, ItemId.Iron, 6), 30) } },
             new BuildingDef { Type = BuildingType.Workbench, Name = "Верстак", Hint = "Топор и кирка", Width = 1.9f, Depth = 0.9f, Height = 0.95f, MaxHealth = 150,
                 Cost = Cost.Of(ItemId.Wood, 10), MaxDrop = 0.3f },
             new BuildingDef { Type = BuildingType.Hut, Name = "Хижина", Hint = "Отдых: лечит у порога", Width = 6.6f, Depth = 6.2f, Height = 5.6f, MaxHealth = 600,
-                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 0.7f, HasDoor = true, DoorOffset = 2.37f },
+                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 10, ItemId.Cloth, 4), MaxDrop = 0.7f, HasDoor = true, DoorOffset = 2.37f, Upgrades = new[] { new BuildingTier("Дом семьи", "+1 место жителя", 950f, Cost.Of(ItemId.Wood, 20, ItemId.Stone, 12, ItemId.Cloth, 4)), new BuildingTier("Каменный дом", "+2 места всего", 1550f, Cost.Of(ItemId.Wood, 20, ItemId.Stone, 26, ItemId.Iron, 3)) } },
             new BuildingDef { Type = BuildingType.Farm, Name = "Ферма", Hint = "Еда каждое утро", Width = 4.8f, Depth = 3.8f, Height = 0.9f, MaxHealth = 150,
-                Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.45f, Blocks = false },
+                Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.45f, Blocks = false, Upgrades = new[] { new BuildingTier("Большой огород", "Урожай x2", 300f, Cost.Of(ItemId.Wood, 18, ItemId.Water, 4, ItemId.Cloth, 1)), new BuildingTier("Укреплённый огород", "Урожай x3", 520f, Cost.Of(ItemId.Wood, 24, ItemId.Stone, 14, ItemId.Iron, 3)) } },
             new BuildingDef { Type = BuildingType.Storage, Name = "Амбар", Hint = "40 ячеек, участвует в стройке", Width = 6.4f, Depth = 8.6f, Height = 6.0f, MaxHealth = 700,
-                Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40 },
+                Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40, Upgrades = new[] { new BuildingTier("Большой амбар", "60 ячеек", 1100f, Cost.Of(ItemId.Wood, 30, ItemId.Stone, 24, ItemId.Iron, 4), 60), new BuildingTier("Королевские закрома", "80 ячеек", 1800f, Cost.Of(ItemId.Wood, 30, ItemId.Stone, 44, ItemId.Iron, 9), 80) } },
             new BuildingDef { Type = BuildingType.Stable, Name = "Конюшня", Hint = "Конь ночует дома и слышит зов отовсюду", Width = 5.4f, Depth = 3.6f, Height = 3.1f, MaxHealth = 350,
-                Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f }
+                Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f },
+            new BuildingDef { Type = BuildingType.Mine, Name = "Рудник", Hint = "Днём добывает железо и камень; забери руду из вагонетки", Width = 4.6f, Depth = 4.2f, Height = 3.4f, MaxHealth = 420,
+                Cost = Cost.Of(ItemId.Wood, 20, ItemId.Stone, 14), MaxDrop = 1.0f, StorageSlots = 4,
+                Upgrades = new[] { new BuildingTier("Глубокий рудник", "Добыча ускорена, ёмкость x2", 800, Cost.Of(ItemId.Wood, 26, ItemId.Stone, 24, ItemId.Iron, 6), 6),
+                    new BuildingTier("Большая шахта", "Два железа за цикл, редкая добыча", 1400, Cost.Of(ItemId.Wood, 34, ItemId.Stone, 50, ItemId.Iron, 16), 8) } },
+            new BuildingDef { Type = BuildingType.Well, Name = "Колодец", Hint = "Набирай воду рядом с домом; жители тоже используют", Width = 2f, Depth = 2f, Height = 2.8f, MaxHealth = 350,
+                Cost = Cost.Of(ItemId.Wood, 8, ItemId.Stone, 16), MaxDrop = 0.45f }
         };
 
         /// <summary>Дверь дома Старого Брода: её не строят, но мертвецы бьют по ней, как по стене.</summary>
@@ -82,13 +101,30 @@ namespace Kotd.Core
         /// <summary>Ворота открыты от того, кто стоял с фасада: створка ушла назад. Иначе она ушла вперёд.</summary>
         public bool DoorBack;
         public readonly Inventory Storage;
+        public int Level { get; private set; } = 1;
+        public float MineProgress;
+        public int MineCycles;
+        public BuildingTier NextTier => Def.Next(Level);
+        public string Name => Level == 1 ? Def.Name : Def.Upgrades[Level - 2].Name;
+        public float MaxHealth => Level == 1 ? Def.MaxHealth : Def.Upgrades[Level - 2].Health;
+
+        // Preserve the inventory object and every item, even while a storage UI is open.
+        internal void SetLevel(int level, bool addHealth)
+        {
+            float old = MaxHealth;
+            Level = Num.Clamp(level, 1, Def.MaxLevel);
+            if (Storage != null && Level > 1)
+                Storage.Expand(Def.Upgrades[Level - 2].Slots);
+            if (addHealth) Health = MathF.Min(MaxHealth, Health + MathF.Max(0f, MaxHealth - old));
+        }
         /// <summary>Не null — это дверь дома из деревни, а не постройка игрока.</summary>
         public string HouseId;
 
-        public Building(int id, BuildingDef def, Vec2 position, float elevation, float yaw)
+        public Building(int id, BuildingDef def, Vec2 position, float elevation, float yaw, int level = 1)
         {
             Id = id; Def = def; Position = position; Elevation = elevation; Yaw = yaw; Health = def.MaxHealth;
             Storage = def.StorageSlots > 0 ? new Inventory(def.StorageSlots) : null;
+            SetLevel(level, false); Health = MaxHealth;
         }
 
         public Obb Footprint => new Obb(Position, Def.Width, Def.Depth, Yaw);
@@ -100,8 +136,22 @@ namespace Kotd.Core
         public bool BlocksPath => IsAlive && Def.Blocks && !(Def.Type == BuildingType.Gate && DoorOpen);
 
         /// <summary>Сколько прочности вернёт один ремонт: не больше четверти полной.</summary>
-        public float RepairStep => MathF.Min(Def.MaxHealth * 0.25f, Def.MaxHealth - Health);
+        public float RepairStep => MathF.Min(MaxHealth * 0.25f, MaxHealth - Health);
         /// <summary>Цена одного ремонта: 60% материалов на восстановленную долю.</summary>
-        public Cost RepairCost => RepairStep <= 0f ? Cost.Free : Def.Cost.Scaled(0.6f * RepairStep / Def.MaxHealth, true);
+        public Cost Invested
+        {
+            get
+            {
+                var amounts = new Dictionary<ItemId, int>();
+                void Sum(Cost c) { foreach (var x in c.Parts) { amounts.TryGetValue(x.Item, out int n); amounts[x.Item] = n + x.Count; } }
+                Sum(Def.Cost);
+                for (int i = 0; i < Level - 1; i++) Sum(Def.Upgrades[i].Cost);
+                var parts = new List<ItemStack>();
+                foreach (var p in amounts) parts.Add(new ItemStack(p.Key, p.Value));
+                return new Cost(parts.ToArray());
+            }
+        }
+
+        public Cost RepairCost => RepairStep <= 0f ? Cost.Free : (Level == 1 ? Def.Cost : Def.Upgrades[Level - 2].Cost).Scaled(0.6f * RepairStep / MaxHealth, true);
     }
 }

@@ -14,6 +14,7 @@ namespace Kotd.Core
         void Mark(BuildingDef def, Vec2 position, float yaw);
         void Cancel(Plan plan);
         void Repaired(Building b, float add);
+        void Upgrade(Building b, int expectedLevel);
         void Demolish(Building b);
         void Door(Building b);
         void Toggled(string id, bool on);
@@ -125,6 +126,7 @@ namespace Kotd.Core
 
         void Reveal()
         {
+            // Метки открываются только после разведки. Состояние уже сохраняется в тумане войны.
             Explored.Reveal(Hero.Position);
             foreach (var f in Friends) if (f.Here) Explored.Reveal(f.Position);
         }
@@ -140,6 +142,7 @@ namespace Kotd.Core
         }
 
         internal void MirrorCore(SessionStatus status, int kills) { Kills = kills; SetStatus(status); }
+        internal void MirrorLevel(Building b, int level) { if (b.Level != level) { b.SetLevel(level, false); BuildingsVersion++; } }
         internal void MirrorHurt(Building b) => BuildingHurt?.Invoke(b);
         internal void MirrorRemove(Building b) { Remove(b); if (b == Heart) Heart = null; }
         internal void MirrorDoors() => BuildingsVersion++;
@@ -169,7 +172,7 @@ namespace Kotd.Core
             return b;
         }
 
-        internal void Mend(Building b, float add) { if (!b.IsAlive) return; b.Health = MathF.Min(b.Def.MaxHealth, b.Health + add); BuildingHurt?.Invoke(b); }
+        internal void Mend(Building b, float add) { if (!b.IsAlive) return; b.Health = MathF.Min(b.MaxHealth, b.Health + add); BuildingHurt?.Invoke(b); }
 
         /// <summary>Удар дошёл, когда на экране гостя мертвец доставал до него: решает то, что игрок видел сам.</summary>
         internal void TakeBlow(Enemy enemy, int attack)

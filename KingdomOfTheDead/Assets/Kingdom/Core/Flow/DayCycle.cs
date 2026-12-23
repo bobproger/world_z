@@ -7,8 +7,9 @@ namespace Kotd.Core
 
     public sealed class GameConfig
     {
-        /// <summary>День 10 минут, меняется в настройках проекта. В версиях до 0.4 он длился 20.</summary>
-        public float DayLength = 600f;
+        /// <summary>День 12 минут: немного больше времени для дальних маршрутов и строительства. Старые сохранения масштабируют время дня.</summary>
+        public const float DefaultDayLength = 720f;
+        public float DayLength = DefaultDayLength;
         public const float FormerDayLength = 1200f;
         public float DuskWarning = 120f, AftermathLength = 5f, DawnLength = 20f;
         public float RespawnDelay = 8f, RespawnHealth = 0.5f;
