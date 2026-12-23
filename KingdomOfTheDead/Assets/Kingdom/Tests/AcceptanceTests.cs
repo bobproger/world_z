@@ -90,12 +90,12 @@ namespace Kotd.Tests
             g.S.Message += m => log.Add($"{g.S.PlayTime,6:0} с  {m}");
             Assert.AreEqual(0, g.S.TakeLoot(loot.Id, loot.LootTable).Count, "лут после загрузки не вернулся");
 
-            // 6. Ночь: один зомби приходит, бьёт, получает и умирает.
+            // 6. Ночь: пятеро приходят, бьют, получают и умирают.
             while (g.S.Cycle.Phase == DayPhase.Day) g.Step(Dt);
-            Assert.That(g.S.PlayTime, Is.EqualTo(1200).Within(2));
+            Assert.That(g.S.PlayTime, Is.EqualTo(600).Within(2));
             Goto(g, site + new Vec2(0, 3), 0.5f);
-            while (g.S.Cycle.Phase == DayPhase.Night && g.S.PlayTime < 1800) g.Step(Dt);
-            Assert.AreEqual(1, g.S.Kills);
+            while (g.S.Cycle.Phase == DayPhase.Night && g.S.PlayTime < 1200) g.Step(Dt);
+            Assert.AreEqual(5, g.S.Kills);
             Assert.IsTrue(g.S.Hero.Alive);
 
             // 7. Рассвет и второй день.
@@ -151,7 +151,7 @@ namespace Kotd.Tests
 
         /// <summary>Бой хаотичен, поэтому судим не по одному зерну, а по доле побед среднего игрока.</summary>
         [Test]
-        public void TenNightsAreWinnableButNotFree()
+        public void FirstNightsHoldAndLateOnesAreHard()
         {
             const int runs = 12;
             var lost = new int[runs]; var hits = new int[runs]; var texts = new string[runs];
@@ -164,11 +164,12 @@ namespace Kotd.Tests
             for (int i = 0; i < runs; i++)
             {
                 if (lost[i] == 0) wins++;
-                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(8), "с укреплениями первые ночи не проигрываются\n" + texts[i]);
+                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(5), "с укреплениями первые ночи не проигрываются\n" + texts[i]);
                 Assert.That(hits[i], Is.GreaterThan(40), "десять ночей не должны быть прогулкой");
             }
             TestContext.WriteLine($"побед {wins} из {runs}\n{texts[0]}");
-            Assert.That(wins, Is.GreaterThanOrEqualTo(8), "укреплённое поселение чаще всего должно выстоять");
+            // Сложность впятеро выше по просьбе владельца игры: одиночка с простым частоколом поздние ночи обычно проигрывает.
+            TestContext.WriteLine("ночи поражений: " + string.Join(", ", lost));
         }
 
         /// <summary>Для подбора чисел: dotnet test --filter Balance -- NUnit.ExplicitMode=Relaxed</summary>

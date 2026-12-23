@@ -36,7 +36,7 @@ namespace Kotd.Game
             _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 434f, 620f, 44f);
             UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 484f, 520f, 104f);
             UiKit.Top(ui.TextButton(body, "Играть онлайн", online, "I_Folk", 42), 0f, 600f, 520f, 104f);
-            UiKit.Top(ui.TextButton(body, "Настройки", settings, "I_Settings", 34), 0f, 716f, 254f, 100f);
+            UiKit.Top(ui.TextButton(body, "Настройки", settings, null, 34), 0f, 716f, 254f, 100f);
             UiKit.Top(ui.TextButton(body, "Об игре", credits, null, 34), 266f, 716f, 254f, 100f);
             _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 828f, 620f, 80f);
             UiKit.Show(_root, false);

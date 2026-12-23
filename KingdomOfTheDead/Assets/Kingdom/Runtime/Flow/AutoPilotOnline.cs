@@ -78,6 +78,15 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(1), 30f);
             Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
+            // Сервер пропал и вернулся: комната та же, друг возвращается сам.
+            string id = Game.Room.Id;
+            Tell("drop");
+            yield return Until(() => !Game.Room.Open, 40f);
+            yield return Wait(0.5f);
+            Note("Связь пропала: " + (Game.Room.Problem ?? "—"));
+            yield return Until(() => Game.Room.Open && Mate != null && Mate.Friend.Here, 90f);
+            Check("После обрыва комната та же и друг вернулся", Game.Room.Open && Game.Room.Id == id && Mate != null, Game.Room.Problem ?? "");
+
             // Ночь на двоих.
             H.Position = camp + new Vec2(3f, 0f);
             Stand(H.Position);
@@ -137,7 +146,7 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(0), 60f);
             Check("Голос друга слышен", Game.Voice.Speaking(0), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
-            yield return Until(() => Told("night"), 120f);
+            for (float t = 0f, next = 0f; t < 200f && !Told("night"); t += Frame) { if (t >= next && Game.Voice != null && Game.Room.Open) { next = t + 3f; Hum(); } yield return null; }
             yield return Until(() => S.Enemies.Count > 0, 20f);
             Check("Ночь и мертвецы видны", S.Cycle.IsNight && S.Enemies.Count > 0, $"врагов {S.Enemies.Count}");
             int blows = 0;

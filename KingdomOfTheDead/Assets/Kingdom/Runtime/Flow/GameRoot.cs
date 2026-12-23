@@ -324,7 +324,7 @@ namespace Kotd.Game
         {
             if (Room.State == LinkState.Refused) return Room.Problem;
             if (_guest?.Refused != null) return _guest.Refused;
-            if (Room.State != LinkState.Open) return Room.Problem ?? "Подключаюсь к серверу…";
+            if (Room.State != LinkState.Open) return Room.Problem ?? (Room.State == LinkState.Lost ? "Возвращаюсь в комнату…" : "Подключаюсь к серверу…");
             if (_host != null) return _host.Count > 0 ? "Друг в игре" : _stage == Stage.Playing ? "Комната открыта: друг может входить" : "Отправь ID другу и заходи в мир";
             return !_guest.HostHere ? "Друга сейчас нет в комнате. Жду его…" : "Комната найдена. Жду, пока друг зайдёт в мир…";
         }
@@ -347,7 +347,7 @@ namespace Kotd.Game
             _stuck = quiet ? _stuck + dt : 0f;
             if (_stuck > 0.6f)
             {
-                _wait.Set(_guest.Ready ? "Друг свернул игру. Жду, когда он вернётся…" : !Room.Open && Room.State != LinkState.Refused ? "Связь пропала. Возвращаюсь…" : RoomState());
+                _wait.Set(_guest.Ready ? "Друг свернул игру. Жду, когда он вернётся…" : !Room.Open && Room.State != LinkState.Refused ? (Room.Problem ?? "Связь пропала. Возвращаюсь…") : RoomState());
                 if (!_open.Contains(_wait)) Open(_wait);
             }
             else if (!quiet && _open.Contains(_wait)) Close(_wait);
@@ -436,7 +436,8 @@ namespace Kotd.Game
 
         void OnApplicationPause(bool paused)
         {
-            if (!paused || _stage != Stage.Playing) return;
+            if (!paused) { Room?.Wake(); return; }
+            if (_stage != Stage.Playing) return;
             SaveNow();
             if (Top == null && _ending <= 0f) Open(_pause);
         }

@@ -7,14 +7,14 @@ namespace Kotd.Tests
     public class CycleTests
     {
         [Test]
-        public void DayLastsTwentyMinutesThenNightFalls()
+        public void DayLastsTenMinutesThenNightFalls()
         {
             var s = Game.New();
             float t = 0;
             while (s.Cycle.Phase == DayPhase.Day) { s.Tick(0.1f); t += 0.1f; }
-            Assert.That(t, Is.EqualTo(1200).Within(1));
+            Assert.That(t, Is.EqualTo(600).Within(1));
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase);
-            Assert.AreEqual(1, s.Wave.Total, "первая ночь — один враг");
+            Assert.AreEqual(5, s.Wave.Total, "первая ночь — пятеро");
         }
 
         [Test]
@@ -26,7 +26,8 @@ namespace Kotd.Tests
             Assert.AreEqual(ZombieType.Ordinary, e.Def.Type);
             for (int i = 0; i < 40000; i++) s.Tick(0.1f);
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase, "час прошёл, враг жив — рассвета нет");
-            s.StrikeEnemy(e, 999, s.Hero.Position);
+            Assert.AreEqual(5, s.Enemies.Count);
+            foreach (var each in s.Enemies.ToArray()) s.StrikeEnemy(each, 999, s.Hero.Position);
             float pause = 0;
             while (s.Cycle.Phase != DayPhase.Dawn) { s.Tick(0.05f); pause += 0.05f; }
             Assert.That(pause, Is.EqualTo(s.Config.AftermathLength).Within(0.3f), "короткая пауза");
@@ -57,7 +58,7 @@ namespace Kotd.Tests
                 CollectionAssert.AreEqual(wave, WaveTable.Compose(night, 5), "состав повторяем");
             }
             Assert.AreEqual(6, seen.Count, "за десять ночей выходят все шесть видов");
-            CollectionAssert.AreEqual(new[] { ZombieType.Ordinary }, WaveTable.Compose(1, 99));
+            CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, 5), WaveTable.Compose(1, 99));
             var last = WaveTable.Compose(10, 5);
             Assert.AreEqual(ZombieType.King, last[last.Count - 1], "король выходит последним");
             Assert.That(WaveTable.Compose(12, 5).Count, Is.GreaterThan(last.Count), "после победы ночи продолжают расти");

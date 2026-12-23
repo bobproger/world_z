@@ -28,7 +28,7 @@ namespace Kotd.Game
             _opened = UiKit.Top(UiKit.Rect(Panel, "Комната"), 50f, 176f, 650f, 740f);
             UiKit.Top(ui.Label(_opened, "ID комнаты", 30, TextAnchor.UpperLeft, UiKit.Dim), 0f, 0f, 630f, 44f);
             _id = UiKit.Top(ui.Label(_opened, "", 92, TextAnchor.MiddleLeft, UiKit.Ink, true, true), 0f, 40f, 640f, 116f);
-            _state = UiKit.Top(ui.Label(_opened, "", 31, TextAnchor.UpperLeft, UiKit.Amber), 0f, 162f, 630f, 84f);
+            _state = UiKit.Top(ui.Label(_opened, "", 27, TextAnchor.UpperLeft, UiKit.Amber), 0f, 162f, 636f, 92f);
             UiKit.Top(ui.TextButton(_opened, "Скопировать ID", Copy, "I_Save", 38), 0f, 254f, 620f, 106f);
             _resume = UiKit.Top(ui.TextButton(_opened, "Продолжить мир", () => Resume(), "I_Arrow", 38), 0f, 374f, 620f, 106f);
             _fresh = UiKit.Top(ui.TextButton(_opened, "Новый мир", () => Fresh(), "I_Heart", 38), 0f, 494f, 620f, 106f);
@@ -46,7 +46,7 @@ namespace Kotd.Game
                 UiKit.Top(ui.TextButton(_join, key, () => Press(key), null, key.Length > 1 ? 32 : 44), i % 3 * 224f, 180f + i / 3 * 108f, 212f, 98f);
             }
             _enter = UiKit.Top(ui.TextButton(_join, "Войти к другу", () => { PlayerPrefs.SetString(Last, _digits); Enter(_digits); Refresh(); }, "I_Door", 40), 0f, 618f, 660f, 110f);
-            _entering = UiKit.Top(ui.Label(_join, "", 30, TextAnchor.UpperCenter, UiKit.Amber), 0f, 738f, 660f, 80f);
+            _entering = UiKit.Top(ui.Label(_join, "", 27, TextAnchor.UpperCenter, UiKit.Amber), 0f, 738f, 660f, 80f);
             _digits = PlayerPrefs.GetString(Last, "");
         }
 

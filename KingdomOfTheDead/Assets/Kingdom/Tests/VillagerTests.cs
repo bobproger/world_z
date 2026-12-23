@@ -473,8 +473,7 @@ namespace Kotd.Tests
             Assert.AreEqual(at, v.Position, "раненый не ходит");
             Game.ToNight(g.S);
             Run(g, 5f);
-            foreach (var e in g.S.Enemies.ToArray()) g.S.StrikeEnemy(e, 1e6f, e.Position);
-            Run(g, 60f, () => g.S.Cycle.Phase == DayPhase.Day);
+            Run(g, 90f, () => { foreach (var e in g.S.Enemies.ToArray()) if (e.Alive) g.S.StrikeEnemy(e, 1e6f, e.Position); return g.S.Cycle.Phase == DayPhase.Day; });
             Assert.IsFalse(v.Wounded);
             Assert.AreEqual(12, g.S.Folk.People.Count);
         }

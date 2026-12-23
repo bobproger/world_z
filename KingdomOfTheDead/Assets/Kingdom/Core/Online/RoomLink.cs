@@ -45,7 +45,24 @@ namespace Kotd.Core
         readonly CancellationTokenSource _stop = new CancellationTokenSource();
         volatile string _id, _key, _problem;
         volatile int _state, _number;
-        long _heard;
+        long _heard, _probe;
+        volatile CancellationTokenSource _attempt;
+        volatile bool _woken;
+        int _failures;
+        readonly SemaphoreSlim _hurry = new SemaphoreSlim(0);
+
+        /// <summary>
+        /// Игру развернули. У свёрнутой Android рвёт связь и не даёт новую, поэтому сразу после возвращения прежнее соединение
+        /// проверяется, а новое открывается без ожидания.
+        /// </summary>
+        public void Wake()
+        {
+            _failures = 0;
+            if (!Open) { _problem = null; _woken = true; var a = _attempt; try { a?.Cancel(); } catch (ObjectDisposedException) { } }
+            Interlocked.Exchange(ref _probe, DateTime.UtcNow.Ticks);
+            _wake.Release();
+            _hurry.Release();
+        }
 
         RoomLink(string server, bool host, string id, string key, string name)
         {
@@ -78,7 +95,6 @@ namespace Kotd.Core
 
         async Task Run()
         {
-            int failures = 0;
             while (!_stop.IsCancellationRequested && State != LinkState.Refused && State != LinkState.Closed)
             {
                 using (var ws = new ClientWebSocket())
@@ -89,6 +105,8 @@ namespace Kotd.Core
                         using (var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
                         {
                             limit.CancelAfter(12000);
+                            _woken = false;
+                            _attempt = limit;
                             await ws.ConnectAsync(Address(), limit.Token).ConfigureAwait(false);
                         }
                         Interlocked.Exchange(ref _heard, DateTime.UtcNow.Ticks);
@@ -97,24 +115,28 @@ namespace Kotd.Core
                             var hear = Hear(ws, session.Token);
                             var say = Say(ws, session.Token);
                             await Task.WhenAny(hear, say).ConfigureAwait(false);
-                            if (State == LinkState.Open) failures = 0;
+                            if (State == LinkState.Open) _failures = 0;
                             session.Cancel();
                             try { await Task.WhenAll(hear, say).ConfigureAwait(false); } catch (Exception) { }
                         }
                         Judge(ws.CloseStatus.HasValue ? (int)ws.CloseStatus.Value : 0);
                     }
-                    catch (Exception e) { if (State != LinkState.Closed) _problem = "Нет связи с сервером" + (failures > 2 ? ": " + Short(e) : ""); }
+                    catch (Exception e) { if (State != LinkState.Closed && !_woken) _problem = $"Нет связи с сервером. Попытка {_failures + 1}: {Short(e)}"; }
                     try { ws.Abort(); } catch (Exception) { }
                 }
                 if (State == LinkState.Closed || State == LinkState.Refused) break;
                 if (State == LinkState.Open) _in.Enqueue(new Packet(PacketKind.Lost));
                 _state = (int)LinkState.Lost;
                 while (_out.TryDequeue(out _)) { }
-                try { await Task.Delay(Math.Min(5000, 400 << Math.Min(4, failures++)), _stop.Token).ConfigureAwait(false); } catch (OperationCanceledException) { }
+                try
+                {
+                    await _hurry.WaitAsync(Math.Min(4000, 400 << Math.Min(4, _failures++)), _stop.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { }
             }
         }
 
-        static string Short(Exception e) { while (e.InnerException != null) e = e.InnerException; return e.Message.Length > 90 ? e.Message.Substring(0, 90) : e.Message; }
+        static string Short(Exception e) { while (e.InnerException != null) e = e.InnerException; string s = e is OperationCanceledException ? "сервер не ответил за 12 секунд" : e.GetType().Name + ", " + e.Message; return s.Length > 120 ? s.Substring(0, 120) : s; }
 
         /// <summary>Сервер закрыл разговор сам и сказал почему.</summary>
         void Judge(int code)
@@ -178,12 +200,18 @@ namespace Kotd.Core
         {
             var ping = new ArraySegment<byte>(Encoding.ASCII.GetBytes("ping"));
             var beat = DateTime.UtcNow;
+            long probe = Interlocked.Read(ref _probe);
+            var asked = DateTime.MaxValue;
             while (ws.State == WebSocketState.Open)
             {
                 await _wake.WaitAsync(1000, stop).ConfigureAwait(false);
                 while (_out.TryDequeue(out var m)) await ws.SendAsync(new ArraySegment<byte>(m), WebSocketMessageType.Binary, true, stop).ConfigureAwait(false);
                 if (State == LinkState.Closed) { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", stop).ConfigureAwait(false); return; }
                 var now = DateTime.UtcNow;
+                long wanted = Interlocked.Read(ref _probe);
+                if (wanted != probe) { probe = wanted; beat = DateTime.MinValue; asked = now; }
+                if (asked != DateTime.MaxValue && Interlocked.Read(ref _heard) > asked.Ticks) asked = DateTime.MaxValue;
+                if (asked != DateTime.MaxValue && (now - asked).TotalSeconds > 4) return;
                 if ((now - beat).TotalSeconds > 6) { beat = now; await ws.SendAsync(ping, WebSocketMessageType.Text, true, stop).ConfigureAwait(false); }
                 // Сеть могла пропасть молча: сервер отвечает на каждый удар пульса.
                 if (now.Ticks - Interlocked.Read(ref _heard) > TimeSpan.TicksPerSecond * 20) return;

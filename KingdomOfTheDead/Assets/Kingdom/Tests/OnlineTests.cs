@@ -267,6 +267,41 @@ namespace Kotd.Tests
             Assert.That(messages, Is.LessThan(40f));
         }
 
+        [Test] public void VoiceReachesTheOtherSide()
+        {
+            var p = new Pair();
+            p.Enter();
+            var pcm = new float[VoiceEncoder.Frame];
+            float[] fromGuest = null, fromHost = null;
+            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = VoiceEncoder.Decode(d); };
+            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = VoiceEncoder.Decode(d); };
+            VoiceEncoder a = new VoiceEncoder(), b = new VoiceEncoder();
+            Assert.IsNull(a.Encode(pcm, false), "тишина не передаётся");
+            for (int k = 0; k < 20; k++)
+            {
+                for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * MathF.Sin((k * pcm.Length + i) * 0.13f);
+                p.Guest.Speak(a.Encode(pcm, false));
+                p.Host.Speak(b.Encode(pcm, false));
+                p.Run(0.06f);
+            }
+            p.Run(0.5f);
+            foreach (var heard in new[] { fromGuest, fromHost })
+            {
+                Assert.IsNotNull(heard);
+                double same = 0, x = 0, y = 0;
+                for (int i = 0; i < pcm.Length; i++) { same += heard[i] * pcm[i]; x += heard[i] * heard[i]; y += pcm[i] * pcm[i]; }
+                Assert.That(same / Math.Sqrt(x * y), Is.GreaterThan(0.98), "речь узнаваема");
+            }
+            var q = new VoiceQueue();
+            for (int i = 0; i < 4; i++) q.Push(fromHost);
+            var sound = new float[2048];
+            q.Mix(sound, 2, 48000);
+            Assert.IsTrue(q.Speaking);
+            Assert.That(Array.Exists(sound, f => MathF.Abs(f) > 0.05f), "голос попал в звук");
+            for (int i = 0; i < 20; i++) q.Mix(new float[2048], 2, 48000);
+            Assert.IsFalse(q.Speaking);
+        }
+
         /// <summary>Тот же сервер, что в Cloudflare, запущенный рядом. Без него тест пропускается: KOTD_ROOM=ws://127.0.0.1:8787.</summary>
         [Test] public void RealRoomCarriesTheGame()
         {
@@ -294,6 +329,18 @@ namespace Kotd.Tests
                 Assert.AreEqual(LinkState.Refused, stray.State);
                 StringAssert.Contains("ID", stray.Problem);
             }
+        }
+
+        /// <summary>Хозяин возвращается в ту же комнату: после обрыва и после перезапуска игры.</summary>
+        [Test] public void HostReturnsToHisRoom()
+        {
+            string server = Environment.GetEnvironmentVariable("KOTD_ROOM");
+            if (string.IsNullOrEmpty(server)) Assert.Ignore("сервер не запущен");
+            void Opened(RoomLink l) { for (int i = 0; i < 80 && !l.Open; i++) Thread.Sleep(100); Assert.IsTrue(l.Open, l.Problem); }
+            string id, key;
+            using (var host = RoomLink.Host(server, "Хозяин")) { Opened(host); id = host.Id; key = host.Key; }
+            for (int k = 0; k < 3; k++)
+                using (var again = RoomLink.Host(server, "Хозяин", id, key)) { Opened(again); Assert.AreEqual(id, again.Id); if (k == 1) Thread.Sleep(9000); Assert.IsTrue(again.Open, "связь держится: " + again.Problem); }
         }
     }
 }
