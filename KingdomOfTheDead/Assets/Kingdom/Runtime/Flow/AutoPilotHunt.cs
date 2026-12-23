@@ -46,12 +46,14 @@ namespace Kotd.Game
                 if (def.Kind == BeastKind.Boar)
                 {
                     // Раненый кабан бьёт в ответ.
-                    Near(b, 1.2f);
+                    Stand(b.Position + Vec2.FromYaw(b.Yaw) * (def.Radius + 1.2f));
+                    before = gored;
+                    bool drawn = false;
                     S.HeroStrike(b, 5f, H.Position);
                     for (float t = 0f; t < 14f && gored == before && b.Alive; t += Frame)
                     {
                         if (Vec2.Distance(b.Position, H.Position) > 9f) Near(b, 3f);
-                        if (b.State == BeastState.Attack && b.StateTime > 0.3f) { yield return Snapshot(b, "Boar_attack", false); break; }
+                        if (!drawn && b.State == BeastState.Attack && b.StateTime < 0.3f) { drawn = true; yield return Snapshot(b, "Boar_attack", true); }
                         yield return null;
                     }
                     yield return Wait(0.6f);
@@ -86,8 +88,8 @@ namespace Kotd.Game
                 meat += got;
             }
 
-            yield return Cookout(middle, meat);
             yield return Fishing(middle);
+            yield return Cookout(middle, meat);
         }
 
         void Near(Beast b, float gap) => Stand(b.Position + Vec2.FromYaw(b.Yaw + 180f) * (b.Def.Radius + gap));
@@ -204,8 +206,6 @@ namespace Kotd.Game
             yield return Wait(0.8f);
             Stand(trap.Position + Vec2.FromYaw(trap.Yaw) * 2.6f);
             yield return Side(trap, "trap_empty");
-            S.Cycle.SkipTo(300f);
-            if (S.Cycle.Phase != DayPhase.Day) { Note("  ночь: улов кладём сами"); trap.Storage.Add(ItemId.Food, 3); }
             yield return Until(() => trap.Storage.Count(ItemId.Food) > 0, 60f);
             Check("Рыба поймалась сама", trap.Storage.Count(ItemId.Food) > 0, $"улов {trap.Storage.Count(ItemId.Food)}");
             yield return Side(trap, "trap_catch");
@@ -222,7 +222,7 @@ namespace Kotd.Game
         {
             var eye = Game.World.Camera;
             var was = eye.Watch;
-            eye.Watch = () => ((b.Position + Vec2.FromYaw(b.Yaw + 55f) * 4.6f).ToWorld(b.Elevation + 2.4f), b.Position.ToWorld(b.Elevation + 0.6f));
+            eye.Watch = () => ((b.Position + Vec2.FromYaw(b.Yaw + 28f) * 4.9f).ToWorld(b.Elevation + 2.4f), b.Position.ToWorld(b.Elevation + 0.6f));
             yield return Wait(0.6f);
             yield return Shot(name);
             eye.Watch = was;

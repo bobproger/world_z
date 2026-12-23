@@ -257,14 +257,14 @@ namespace Kotd.Game
             float far = (at - camera).sqrMagnitude;
             if (far > 60f * 60f) return;
             // Издали огоньков меньше, но они крупнее: рисовать их всё равно некому считать.
-            float rate = far < 20f * 20f ? 30f : 14f;
+            float rate = far < 20f * 20f ? 26f : 13f;
             // Последнее полено догорает низким пламенем.
             float strength = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(Hearth.Fuel(b) / 30f));
             for (v.Flame += dt * rate; v.Flame >= 1f; v.Flame--)
             {
                 _effects.Flame(at + Vector3.up * 0.12f, strength, rate < 20f ? 1.35f : 1f);
                 if (Random.value < 0.07f) _effects.Smoke(at + Vector3.up * 1.05f);
-                if (Random.value < 0.05f) _effects.Embers(at + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f);
+                if (Random.value < 0.05f) _effects.Spark(at + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f);
             }
         }
 

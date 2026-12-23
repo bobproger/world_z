@@ -66,6 +66,9 @@ namespace Kotd.Core
 
     public static class PlacementRules
     {
+        /// <summary>Мешает подойти: через площадку лагеря ходят, но её палатка и ограда стоят вплотную к краю.</summary>
+        static bool Crowds(BuildingDef def) => def.Blocks || def.Type == BuildingType.Camp;
+
         public const float HeartRadius = 60f, ShoreRadius = 260f, MinSampleStep = 0.5f;
 
         /// <summary>
@@ -131,8 +134,8 @@ namespace Kotd.Core
                 if (!b.IsAlive || b == platform || b.Host != null) continue;
                 var other = b.Footprint;
                 // К лестнице башни должен оставаться подход, иначе на неё никто не поднимется.
-                if (station && b.Def.Blocks && other.Distance(entry) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Вход перекрыт: поверни или отодвинь");
-                if (def.Blocks && SiegeRules.Station(b) && foot.Distance(SiegeRules.Entry(b.Def.Type, b.Position, b.Yaw)) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Здесь закроет вход: " + b.Name);
+                if (station && Crowds(b.Def) && other.Distance(entry) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Вход перекрыт: поверни или отодвинь");
+                if (Crowds(def) && SiegeRules.Station(b) && foot.Distance(SiegeRules.Entry(b.Def.Type, b.Position, b.Yaw)) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Здесь закроет вход: " + b.Name);
                 // Соседние секции стен стыкуются и под углом: разрешено касание концов на 0,35 м.
                 if (def.IsWall && b.Def.IsWall)
                 {

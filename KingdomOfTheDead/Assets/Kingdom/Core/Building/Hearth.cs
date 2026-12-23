@@ -23,10 +23,13 @@ namespace Kotd.Core
         /// <summary>Строка над кнопкой: что в костре и на сколько хватит дров.</summary>
         public static string State(Building b)
         {
-            string text = Lit(b) ? Raw(b) > 0 ? $"жарится {Raw(b)} · {(int)(Num.Clamp01(b.WorkProgress) * 100f)}%" : "горит" : Raw(b) > 0 ? $"не горит, сырого {Raw(b)}" : "не горит";
-            if (Ready(b) > 0) text += $" · готово {Ready(b)}";
-            if (Lit(b)) { int s = (int)MathF.Ceiling(Fuel(b) / 5f) * 5; text += $" · дров на {s / 60}:{s % 60:00}"; }
-            return "Костёр: " + text;
+            int raw = Raw(b), ready = Ready(b);
+            string text = raw == 0 ? "" : Lit(b) ? $"жарится {raw} ({(int)(Num.Clamp01(b.WorkProgress) * 100f)}%)" : $"сырого {raw}";
+            if (ready > 0) text += (text.Length > 0 ? ", " : "") + $"готово {ready}";
+            if (text.Length > 0) text += ", ";
+            if (!Lit(b)) return text + "огонь не горит";
+            int s = (int)MathF.Ceiling(Fuel(b) / 5f) * 5;
+            return text + $"огонь {s / 60}:{s % 60:00}";
         }
 
         public static string Verb(HearthStep step)
@@ -86,7 +89,7 @@ namespace Kotd.Core
                     if (Stoke(b, 1)) return true;
                     problem = "Нет дров";
                     return false;
-                default: Say(Hearth.State(b)); return true;
+                default: Say("Костёр: " + Hearth.State(b)); return true;
             }
         }
 

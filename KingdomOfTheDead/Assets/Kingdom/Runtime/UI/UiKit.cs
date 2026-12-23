@@ -252,6 +252,7 @@ namespace Kotd.Game
         readonly Text _text;
         readonly int _size;
         readonly float _width, _height;
+        string _said = "";
 
         public Caption(UiKit ui, Transform parent, int size, float width, float height, bool centered, bool bold)
         {
@@ -270,13 +271,23 @@ namespace Kotd.Game
 
         public void Set(string text)
         {
-            if (_text.text == text) return;
-            _text.text = text;
+            if (_said == text) return;
+            _text.text = _said = text;
             UiKit.Show(_back, text.Length > 0);
             _text.fontSize = _size;
             float wide = _text.preferredWidth, room = _width - Pad * 2f;
+            float high = _height;
+            int cut = text.IndexOf(": ", System.StringComparison.Ordinal);
+            if (wide > room * 1.15f && cut > 0)
+            {
+                // Длинная подсказка идёт в две строки, вверх от кнопки, а не мельчит.
+                _text.text = text.Substring(0, cut + 1) + "\n" + text.Substring(cut + 2);
+                wide = _text.preferredWidth;
+                high = _height * 1.72f;
+            }
             if (wide > room) { _text.fontSize = Mathf.FloorToInt(_size * room / wide); wide = room; }
-            _back.rectTransform.sizeDelta = new Vector2(wide + Pad * 2f, _height);
+            _back.rectTransform.sizeDelta = new Vector2(wide + Pad * 2f, high);
+            _back.rectTransform.anchoredPosition = new Vector2(0f, (high - _height) * 0.5f);
         }
 
         public float Alpha

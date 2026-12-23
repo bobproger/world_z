@@ -48,16 +48,19 @@ namespace Kotd.Game
             var spread = _stains.sizeOverLifetime;
             spread.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.25f), new Keyframe(0.05f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
             var soft = Puff();
-            _flame = Particles("Пламя", new Material(content.Glow) { mainTexture = soft }, 0f, null, false);
-            _flame.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+            _flame = Particles("Пламя", new Material(content.Mist) { mainTexture = Tongue() }, 0f, null, false);
+            // Языки стоят прямо и растут от дров вверх.
+            var blaze = _flame.GetComponent<ParticleSystemRenderer>();
+            blaze.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            blaze.pivot = new Vector3(0f, 0.42f, 0f);
             // Язык пламени у дров жёлтый и широкий, кверху сужается и краснеет.
             var tongue = _flame.sizeOverLifetime;
-            tongue.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.22f, 1f), new Keyframe(1f, 0.12f)));
+            tongue.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.1f)));
             var heat = _flame.colorOverLifetime;
             heat.enabled = true;
             var warm = new Gradient();
-            warm.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.78f, 0.32f), 0f), new GradientColorKey(new Color(1f, 0.46f, 0.1f), 0.4f), new GradientColorKey(new Color(0.85f, 0.14f, 0.03f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.12f), new GradientAlphaKey(0.6f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            warm.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.42f), 0f), new GradientColorKey(new Color(1f, 0.58f, 0.14f), 0.4f), new GradientColorKey(new Color(0.9f, 0.2f, 0.04f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
             heat.color = warm;
             _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = soft }, -0.02f, null, false);
             var puff = _mist.GetComponent<ParticleSystemRenderer>();
@@ -88,6 +91,27 @@ namespace Kotd.Game
                 {
                     float r = Mathf.Clamp01(1f - new Vector2((x + 0.5f) / N * 2f - 1f, (y + 0.5f) / N * 2f - 1f).magnitude);
                     c[y * N + x] = new Color32(255, 255, 255, (byte)(255f * r * r * (3f - 2f * r)));
+                }
+            t.SetPixels32(c);
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>Язык пламени: широкий снизу, острый сверху, посередине светлее.</summary>
+        static Texture2D Tongue()
+        {
+            const int W = 32, H = 64;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "Язык пламени", wrapMode = TextureWrapMode.Clamp };
+            var c = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float v = (y + 0.5f) / H, u = (x + 0.5f) / W * 2f - 1f;
+                    // Кончик чуть отклонён, иначе все языки были бы одинаковыми каплями.
+                    u += Mathf.Sin(v * 5f) * 0.12f * v;
+                    float half = v < 0.28f ? Mathf.Sqrt(v / 0.28f) * 0.78f : 0.78f * Mathf.Pow(1f - (v - 0.28f) / 0.72f, 0.85f);
+                    float edge = Mathf.Clamp01((half - Mathf.Abs(u)) / 0.2f), heart = Mathf.Clamp01(1f - Mathf.Abs(u) / Mathf.Max(0.01f, half) - v * 0.45f);
+                    c[y * W + x] = new Color32(255, (byte)Mathf.Lerp(205f, 255f, heart), (byte)Mathf.Lerp(120f, 255f, heart), (byte)(255f * edge * Mathf.Clamp01(v * 9f)));
                 }
             t.SetPixels32(c);
             t.Apply(false, true);
@@ -268,15 +292,18 @@ namespace Kotd.Game
         /// <summary>Один язык пламени костра.</summary>
         public void Flame(Vector3 at, float strength, float size)
         {
-            var flat = Random.insideUnitCircle * 0.17f;
-            // У середины пламя выше, по краям ниже: вместе выходит язык, а не столб.
-            float high = strength * Mathf.Lerp(1f, 0.55f, flat.magnitude / 0.17f);
+            var flat = Random.insideUnitCircle * 0.2f;
+            // У середины пламя выше, по краям ниже: вместе выходит костёр, а не столб.
+            float high = strength * Mathf.Lerp(1f, 0.55f, flat.magnitude / 0.2f);
             _flame.Emit(new ParticleSystem.EmitParams
             {
-                position = at + new Vector3(flat.x, Random.value * 0.05f, flat.y), velocity = new Vector3(-flat.x * 0.7f, Random.Range(0.75f, 1.25f) * high, -flat.y * 0.7f),
-                startLifetime = Random.Range(0.42f, 0.72f), startSize = Random.Range(0.26f, 0.4f) * size * Mathf.Lerp(0.8f, 1f, strength), startColor = Color.white
+                position = at + new Vector3(flat.x, Random.value * 0.05f, flat.y), velocity = new Vector3(-flat.x * 0.5f, Random.Range(0.35f, 0.7f) * high, -flat.y * 0.5f),
+                startLifetime = Random.Range(0.4f, 0.7f), startSize = Random.Range(0.42f, 0.72f) * size * Mathf.Lerp(0.6f, 1f, high), startColor = Color.white
             }, 1);
         }
+
+        /// <summary>Уголёк, взлетевший над костром.</summary>
+        public void Spark(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.8f, Fire, 1, 0.3f, 1f, 0.016f);
 
         /// <summary>Дымок над костром: редкий и светлый, готовку не закрывает.</summary>
         public void Smoke(Vector3 at) => _mist.Emit(new ParticleSystem.EmitParams
