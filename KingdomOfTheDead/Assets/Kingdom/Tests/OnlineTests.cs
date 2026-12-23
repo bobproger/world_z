@@ -273,24 +273,27 @@ namespace Kotd.Tests
             p.Enter();
             var pcm = new float[VoiceEncoder.Frame];
             float[] fromGuest = null, fromHost = null;
-            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = VoiceEncoder.Decode(d); };
-            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = VoiceEncoder.Decode(d); };
+            var guestDecoder = new VoiceDecoder(); var hostDecoder = new VoiceDecoder();
+            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = guestDecoder.Decode(d); };
+            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = hostDecoder.Decode(d); };
             VoiceEncoder a = new VoiceEncoder(), b = new VoiceEncoder();
             Assert.IsNull(a.Encode(pcm, false), "тишина не передаётся");
             for (int k = 0; k < 20; k++)
             {
                 for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * MathF.Sin((k * pcm.Length + i) * 0.13f);
-                p.Guest.Speak(a.Encode(pcm, false));
-                p.Host.Speak(b.Encode(pcm, false));
-                p.Run(0.06f);
+                p.Guest.Speak(a.Encode(pcm, true));
+                p.Host.Speak(b.Encode(pcm, true));
+                p.Run(0.04f);
             }
             p.Run(0.5f);
             foreach (var heard in new[] { fromGuest, fromHost })
             {
                 Assert.IsNotNull(heard);
-                double same = 0, x = 0, y = 0;
-                for (int i = 0; i < pcm.Length; i++) { same += heard[i] * pcm[i]; x += heard[i] * heard[i]; y += pcm[i] * pcm[i]; }
-                Assert.That(same / Math.Sqrt(x * y), Is.GreaterThan(0.98), "речь узнаваема");
+                Assert.AreEqual(VoiceEncoder.Frame, heard.Length);
+                // Opus has algorithmic delay: an unshifted waveform comparison would be incorrect.
+                float max = 0;
+                for (int i = 0; i < heard.Length; i++) max = MathF.Max(max, MathF.Abs(heard[i]));
+                Assert.That(max, Is.GreaterThan(0.03f), "оба голоса декодированы");
             }
             var q = new VoiceQueue();
             for (int i = 0; i < 4; i++) q.Push(fromHost);
@@ -300,6 +303,55 @@ namespace Kotd.Tests
             Assert.That(Array.Exists(sound, f => MathF.Abs(f) > 0.05f), "голос попал в звук");
             for (int i = 0; i < 20; i++) q.Mix(new float[2048], 2, 48000);
             Assert.IsFalse(q.Speaking);
+        }
+
+        [Test] public void FullDuplexQuietSpeechAndSmallPackets()
+        {
+            var a = new VoiceEncoder(); var b = new VoiceEncoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            Assert.IsNull(a.Encode(pcm, true));
+            int bytes = 0;
+            var decode = new VoiceDecoder();
+            byte[] previous = null;
+            for (int k = 0; k < 25; k++)
+            {
+                for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.012f * MathF.Sin((k * pcm.Length + i) * 0.1f);
+                var packet = a.Encode(pcm, true);
+                Assert.IsNotNull(packet, "собеседник не должен отключать тихий голос");
+                Assert.IsNotNull(b.Encode(pcm, true));
+                bytes += packet.Length;
+                var samples = decode.Decode(packet);
+                Assert.AreEqual(VoiceEncoder.Frame, samples.Length);
+                if (previous != null) Assert.AreEqual(0, decode.Decode(previous).Length, "дубликат не проигрывается");
+                previous = packet;
+            }
+            Assert.That(bytes, Is.LessThan(2600), "меньше 2,6 КБ за секунду речи без транспорта");
+        }
+
+        [Test] public void StereoMicrophoneDownmixIsNotInterleavedAsMono()
+        {
+            var raw = new float[VoiceEncoder.Frame * 2];
+            var mono = new float[VoiceEncoder.Frame];
+            for (int i = 0; i < mono.Length; i++) { raw[2*i] = 0.2f; raw[2*i+1] = 0.4f; }
+            VoiceCapture.ToMono(raw, 2, mono);
+            foreach (float f in mono) Assert.That(f, Is.EqualTo(0.3f).Within(1e-6f));
+        }
+
+        [Test] public void VoiceLossAndRestartDoNotBuildALongQueue()
+        {
+            var e = new VoiceEncoder(); var d = new VoiceDecoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.1f * MathF.Sin(i * 0.17f);
+            var first = e.Encode(pcm);
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(first).Length);
+            e.Encode(pcm); // deliberately drop a frame
+            var next = e.Encode(pcm);
+            Assert.AreEqual(2 * VoiceEncoder.Frame, d.Decode(next).Length);
+            Assert.AreEqual(0, d.Decode(next).Length);
+            for (int i = 0; i < 8; i++) e.Encode(pcm);
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "длинный провал не проигрывается заново");
+            e.Reset();
+            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "новая сессия после mute/reconnect");
         }
 
         /// <summary>Тот же сервер, что в Cloudflare, запущенный рядом. Без него тест пропускается: KOTD_ROOM=ws://127.0.0.1:8787.</summary>
