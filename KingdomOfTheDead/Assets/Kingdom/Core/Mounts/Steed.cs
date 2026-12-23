@@ -279,7 +279,7 @@ namespace Kotd.Core
         {
             var c = _s.Cycle;
             float hero = _s.NearestHero(Position, out var near, out _) ? Vec2.Distance(Position, near) : 99f;
-            bool evening = c.Phase != DayPhase.Day || c.TimeToNight < 70f;
+            bool evening = c.Phase != DayPhase.Day || c.Evening(70f);
             // Вечером уходит домой сам, если хозяин его оставил: или далеко, или уже дома.
             if (Owned && stable != null && evening && _refused <= 0f && (hero > 25f || _s.Heart != null && Vec2.Distance(_s.Hero.Position, _s.Heart.Position) < 30f)) { GoHome(); return Stand(dt, intent); }
             if (_strolling)

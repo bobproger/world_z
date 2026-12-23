@@ -130,7 +130,25 @@ namespace Kotd.Core
             s.Hero.Elevation = map.Start.Elevation;
             s.Hero.Yaw = (map.StartLook - map.Start.Position).Yaw;
             s.Folk.Enter(map);
+            if (config.Endless) foreach (var item in new[] { ItemId.Axe, ItemId.Pickaxe, ItemId.Bow, ItemId.Crossbow }) s.Bag.Add(item, 1);
+            if (config.Endless) s.Replenish();
             return s;
+        }
+
+        float _replenish = 1f;
+        static readonly (ItemId Item, int Count)[] Supplies =
+        {
+            (ItemId.Wood, 50), (ItemId.Stone, 50), (ItemId.Iron, 30), (ItemId.Cloth, 30), (ItemId.Gold, 20), (ItemId.Crystal, 10),
+            (ItemId.Food, 10), (ItemId.Water, 10), (ItemId.Bandage, 5), (ItemId.HealPotion, 3), (ItemId.Arrow, 30), (ItemId.Bolt, 30)
+        };
+        /// <summary>Проба: истраченное тут же возвращается в сумку.</summary>
+        void Replenish()
+        {
+            foreach (var (item, count) in Supplies)
+            {
+                int lack = count - Bag.Count(item);
+                if (lack > 0) Bag.Add(item, lack);
+            }
         }
 
         // ---------------------------------------------------------------- время
@@ -142,6 +160,7 @@ namespace Kotd.Core
             PlayTime += dt;
             Hero.Tick(dt);
             Cycle.Tick(dt, Wave.Cleared);
+            if (Config.Endless && (_replenish -= dt) <= 0f) { _replenish = 1f; Replenish(); }
             TickArmory(dt);
             Reveal();
             SpawnTick(dt);
@@ -443,7 +462,7 @@ namespace Kotd.Core
         {
             var list = new List<Inventory> { Bag };
             foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) list.Add(b.Storage);
-            return new ResourcePool(list, Loose, TakeLoose);
+            return new ResourcePool(list, Loose, TakeLoose, Config.Endless);
         }
 
         /// <summary>Кучи у самого сердца — общий запас, хотя сундука ещё нет: жители складывают туда дрова и воду.</summary>
@@ -475,10 +494,14 @@ namespace Kotd.Core
             return Resources().Has(def.Cost) ? result : new PlacementResult(PlacementError.NoResources, result.Elevation);
         }
 
+        /// <summary>Дом изнутри обустраивают сами жители: герой туда ничего не ставит, а мебель — только их дело.</summary>
+        string Homemade(BuildingDef def, Vec2 position) =>
+            def.Furniture || def.FitsIndoors && HutRoom.Around(position, Buildings) != null ? "Дом внутри обустраивают сами жители" : null;
+
         /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
         PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
-            string why=ResearchProblem(def.Type);
+            string why=Homemade(def, position) ?? ResearchProblem(def.Type);
             if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
             if(why!=null)return new PlacementResult(PlacementError.Locked,world.Elevation(position),why);
             if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
@@ -505,7 +528,7 @@ namespace Kotd.Core
         public PlacementResult CheckPlan(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
             var result = CheckSite(def, position, yaw, world);
-            return result.Ok && def.FitsIndoors && HutRoom.Around(position, Buildings) != null ? new PlacementResult(PlacementError.Locked, result.Elevation, "Внутри дома ставь сам: галочка") : result;
+            return result;
         }
 
         public Plan Mark(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
@@ -609,7 +632,7 @@ namespace Kotd.Core
             var stores = new List<Inventory>();
             if (includeBag) stores.Add(Bag);
             foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) stores.Add(b.Storage);
-            return new ResourcePool(stores, Loose, TakeLoose);
+            return new ResourcePool(stores, Loose, TakeLoose, Config.Endless);
         }
 
         public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
@@ -767,6 +790,7 @@ namespace Kotd.Core
             if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки сверху");
             foreach (var v in Folk.People) if (v.Inside == b) return new PlacementResult(PlacementError.Locked, b.Elevation, "Внутри люди: подожди, пока выйдут");
             foreach (var v in Folk.People) if (v.Bunk == b && v.Inside != null) return new PlacementResult(PlacementError.Locked, b.Elevation, "Здесь спят");
+            if (Homemade(b.Def, position) is string home) return new PlacementResult(PlacementError.Locked, b.Elevation, home);
             if (b.Def.Type == BuildingType.FishRack && !NearFishingWater(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Нужна пресная вода в 120 м");
             _taken.Clear();
             foreach (var o in Buildings) if (o != b) _taken.Add(o);

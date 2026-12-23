@@ -177,7 +177,7 @@ namespace Kotd.Core
 
             if (_v.Stage == VillagerStage.Travelling) return Travel(s, senses);
 
-            bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Phase == DayPhase.Day && s.Cycle.TimeToNight < Settlement.HideBefore;
+            bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Evening(Settlement.HideBefore);
             if (_v.Inside != null)
             {
                 if (_craft != null && !night && !s.Folk.Threatened(_v)) return Craft(dt, s);

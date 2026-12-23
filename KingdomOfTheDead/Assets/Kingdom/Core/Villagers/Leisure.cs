@@ -18,7 +18,7 @@ namespace Kotd.Core
         public override float Beat => 3f;
         public override bool Strike() => ++_beat >= _beats;
         public override string Going => "Идёт к сердцу";
-        public override string Doing => !_sit ? "Греется у сердца" : S.Cycle.Phase == DayPhase.Day && S.Cycle.TimeToNight > Settlement.HideBefore ? "Отдыхает у сердца" : "Прячется у сердца";
+        public override string Doing => !_sit ? "Греется у сердца" : S.Cycle.Phase == DayPhase.Day && !S.Cycle.Evening(Settlement.HideBefore) ? "Отдыхает у сердца" : "Прячется у сердца";
     }
 
     /// <summary>

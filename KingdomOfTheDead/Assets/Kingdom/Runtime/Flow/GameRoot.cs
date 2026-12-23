@@ -104,7 +104,7 @@ namespace Kotd.Game
             yield return null;
 
             Hud = new Hud(_ui, Controls, _settings) { PausePressed = () => Open(_pause), BagPressed = OpenBag, MapPressed = OpenMap };
-            _menu = new MenuScreen(_ui, Continue, AskNew, () => Open(_online), () => Open(_options), () => Open(_credits));
+            _menu = new MenuScreen(_ui, Continue, AskNew, StartTrial, () => Open(_online), () => Open(_options), () => Open(_credits));
             _pause = new PauseScreen(_ui, () => Close(_pause), SaveNow, () => Open(_online), () => Open(_options), LeaveToMenu);
             _options = new SettingsScreen(_ui, _settings, () => _settings.Apply(Content, _world));
             _credits = new CreditsScreen(_ui, Application.version);
@@ -164,6 +164,14 @@ namespace Kotd.Game
             StartCoroutine(Enter(GameSession.Begin(_config, seed, _world.Map), true));
         }
 
+        /// <summary>Быстрая проба идёт отдельно: сохранение прежней партии не трогает и сама не сохраняется.</summary>
+        public void StartTrial()
+        {
+            CloseRoom();
+            StartCoroutine(Enter(GameSession.Begin(GameConfig.Trial(), NewSeed(), _world.Map), true));
+        }
+        bool Trial => Play != null && Play.Session.Config.Endless;
+
         public void Continue()
         {
             if (_saves.Load(out var session, out string problem)) StartCoroutine(Enter(session, false));
@@ -187,6 +195,7 @@ namespace Kotd.Game
             Play.CardWanted += OpenCard;
             session.StatusChanged += OnStatus;
             _pause.Guest = _guest != null;
+            _pause.Trial = Trial;
             _host?.Bind(session);
             Hud.Bind(Play);
             yield return _world.Fill(session.Hero.Position, _loading.Set);
@@ -197,7 +206,8 @@ namespace Kotd.Game
             _loading.Show(false);
             _stage = Stage.Playing;
             _stuck = 0f;
-            if (fresh) SaveNow();
+            if (Trial) Hud.Say("Проба: припасы бесконечны, ночь через минуту");
+            else if (fresh) SaveNow();
         }
 
         public void LeaveToMenu()
@@ -207,7 +217,7 @@ namespace Kotd.Game
             CloseRoom();
             if (Play == null) { ShowMenu(); return; }
             string problem = null;
-            if (!guest && Play.Session.Status != SessionStatus.Defeat) _saves.Save(Play.Session, out problem);
+            if (!guest && !Trial && Play.Session.Status != SessionStatus.Defeat) _saves.Save(Play.Session, out problem);
             _view = Play.Session.Hero.Position;
             _world.Camera.Snap(_world.Camera.Yaw);
             Hud.Bind(null);
@@ -220,6 +230,7 @@ namespace Kotd.Game
         {
             if (Play == null || Play.Session.Status == SessionStatus.Defeat) return "";
             if (_guest != null) return "Мир сохраняет друг";
+            if (Trial) return "Проба не сохраняется";
             _autosave = 0f;
             return _saves.Save(Play.Session, out string problem) ? "Сохранено в " + DateTime.Now.ToString("HH:mm") : "Не удалось сохранить: " + problem;
         }
@@ -229,12 +240,12 @@ namespace Kotd.Game
             if (status == SessionStatus.Playing) return;
             _ending = status == SessionStatus.Defeat ? 3.5f : 2.5f;
             // Проигранная ночь не остаётся в сохранении: продолжить можно с вечера перед ней.
-            if (status == SessionStatus.Defeat && _guest == null) _saves.ReturnToEvening();
+            if (status == SessionStatus.Defeat && _guest == null && !Trial) _saves.ReturnToEvening();
         }
 
         void AfterResult()
         {
-            if (Play.Session.Status != SessionStatus.Victory) { Continue(); return; }
+            if (Play.Session.Status != SessionStatus.Victory) { if (Trial) StartTrial(); else Continue(); return; }
             if (_guest == null) Play.Session.ContinueAfterVictory();
             Close(_result);
         }
@@ -424,14 +435,14 @@ namespace Kotd.Game
             if (_ending <= 0f) return;
             _ending -= dt;
             if (_ending > 0f) return;
-            _result.Set(Play.Session, _saves.Exists, _guest != null);
+            _result.Set(Play.Session, Trial || _saves.Exists, _guest != null);
             Open(_result);
         }
 
         void Keep(float dt)
         {
             var s = Play.Session;
-            if (s.Status == SessionStatus.Defeat || _guest != null) return;
+            if (s.Status == SessionStatus.Defeat || _guest != null || Trial) return;
             if (s.Cycle.IsDusk && _eveningDay != s.Cycle.Day && s.Hero.Alive) { _eveningDay = s.Cycle.Day; _saves.SaveEvening(s); }
             _autosave += dt;
             if (_autosave < _config.AutosaveInterval) return;

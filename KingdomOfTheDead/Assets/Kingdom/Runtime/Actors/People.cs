@@ -67,9 +67,16 @@ namespace Kotd.Game
             foreach (var a in _active.Values)
             {
                 var v = a.Villager;
-                if (gate ? a.Moving && v.Inside == null && b.Footprint.Distance(v.Position) < 1.2f : v.Brain.InDoorway && Vec2.Distance(v.Position, b.Door) < 1.7f) return b.SideOf(v.Position);
+                if (gate ? a.Moving && v.Inside == null && b.Footprint.Distance(v.Position) < 1.2f : Through(a, b) && Vec2.Distance(v.Position, b.Door) < 1.7f) return b.SideOf(v.Position);
             }
             return 0;
+        }
+
+        /// <summary>Идёт ли житель сквозь дверь хижины: домой, обставлять её или к полке, которая стоит внутри.</summary>
+        static bool Through(VillagerActor a, Building hut)
+        {
+            var v = a.Villager;
+            return v.Brain.InDoorway || a.Moving && (v.Brain.Errand?.Target is Building t && t.Host == hut || hut.Footprint.Contains(v.Position));
         }
 
         public void Show(Vector3 camera, LodProfile profile, float dt)

@@ -14,7 +14,7 @@ namespace Kotd.Game
         readonly UiKit _ui;
         readonly RectTransform _body;
 
-        public MenuScreen(UiKit ui, Action resume, Action fresh, Action online, Action settings, Action credits)
+        public MenuScreen(UiKit ui, Action resume, Action fresh, Action trial, Action online, Action settings, Action credits)
         {
             _ui = ui;
             _root = UiKit.Rect(ui.Canvas, "Главное меню");
@@ -32,13 +32,14 @@ namespace Kotd.Game
             body.sizeDelta = new Vector2(560f, 900f);
             UiKit.Top(ui.Label(body, "KINGDOM\nOF THE DEAD", 86, TextAnchor.UpperLeft, UiKit.Ink, true, true), 0f, 0f, 640f, 220f).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 54f);
-            _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 322f, 520f, 106f);
-            _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 434f, 620f, 44f);
-            UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 484f, 520f, 104f);
-            UiKit.Top(ui.TextButton(body, "Играть онлайн", online, "I_Folk", 42), 0f, 600f, 520f, 104f);
-            UiKit.Top(ui.TextButton(body, "Настройки", settings, null, 34), 0f, 716f, 254f, 100f);
-            UiKit.Top(ui.TextButton(body, "Об игре", credits, null, 34), 266f, 716f, 254f, 100f);
-            _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 828f, 620f, 80f);
+            _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 306f, 520f, 92f);
+            _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 402f, 620f, 40f);
+            UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 446f, 520f, 92f);
+            UiKit.Top(ui.TextButton(body, "Быстрая проба", trial, "I_Craft", 42), 0f, 550f, 520f, 92f);
+            UiKit.Top(ui.TextButton(body, "Играть онлайн", online, "I_Folk", 42), 0f, 654f, 520f, 92f);
+            UiKit.Top(ui.TextButton(body, "Настройки", settings, null, 34), 0f, 758f, 254f, 88f);
+            UiKit.Top(ui.TextButton(body, "Об игре", credits, null, 34), 266f, 758f, 254f, 88f);
+            _error = UiKit.Top(ui.Label(body, "", 28, TextAnchor.UpperLeft, UiKit.Red), 6f, 854f, 620f, 60f);
             UiKit.Show(_root, false);
         }
 
@@ -60,6 +61,8 @@ namespace Kotd.Game
         readonly Button _online;
         /// <summary>В мире друга: сохраняет он, и звать некого.</summary>
         public bool Guest;
+        /// <summary>Быстрая проба: не сохраняется, звать в неё нельзя.</summary>
+        public bool Trial;
 
         public PauseScreen(UiKit ui, Action resume, Func<string> save, Action online, Action settings, Action menu) : base(ui, "Пауза", 700f, 830f)
         {
@@ -71,7 +74,7 @@ namespace Kotd.Game
             _saved = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.MiddleCenter, UiKit.Dim), 60f, 708f, 580f, 90f);
         }
 
-        public override void Refresh() { _online.interactable = !Guest; _saved.text = Guest ? "Мир хранится у друга, твоя сумка тоже" : "Игра сохраняется сама каждую минуту"; }
+        public override void Refresh() { _online.interactable = !Guest && !Trial; _saved.text = Trial ? "Проба не сохраняется" : Guest ? "Мир хранится у друга, твоя сумка тоже" : "Игра сохраняется сама каждую минуту"; }
     }
 
     public sealed class SettingsScreen : Modal
@@ -178,13 +181,13 @@ namespace Kotd.Game
             var time = TimeSpan.FromSeconds(s.PlayTime);
             string reason = win ? "Вейрхольм снова принадлежит живым." : s.Hero.Alive ? "Сердце поселения разрушено." : "Герой пал, и возвращаться ему некуда.";
             _text.text = $"{reason}\n\nПережито ночей: {nights}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
-            _firstText.text = win ? "Играть дальше" : "Вернуться к вечеру";
+            _firstText.text = win ? "Играть дальше" : s.Config.Endless ? "Ещё раз" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
             // Чужой мир возвращает к вечеру его хозяин.
             if (guest && !win) _text.text += "\n\nПодожди: друг может вернуться к вечеру.";
             UiKit.Show(_first, win || !guest);
-            UiKit.Show(_second, !win && !guest);
-            UiKit.Top(_menu, 170f, win ? 496f : 608f, 600f, 98f);
+            UiKit.Show(_second, !win && !guest && !s.Config.Endless);
+            UiKit.Top(_menu, 170f, win || s.Config.Endless ? 496f : 608f, 600f, 98f);
         }
     }
 }

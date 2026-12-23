@@ -404,7 +404,7 @@ namespace Kotd.Game
             float bestDistance = hit.collider.gameObject.layer == Layers.Buildings ? 0.8f : 0.35f;
             foreach (var b in Session.Buildings)
             {
-                if (!b.IsAlive || b.Footprint.Distance(Session.Hero.Position) > GameSession.ManageRange) continue;
+                if (!b.IsAlive || b.Def.Furniture || b.Footprint.Distance(Session.Hero.Position) > GameSession.ManageRange) continue;
                 float d = b.Footprint.Distance(at) + (b.Def.Type == BuildingType.Foundation ? 0.05f : b.Host != null ? -0.05f : 0f);
                 if (d < bestDistance) { bestDistance = d; best = b; }
             }

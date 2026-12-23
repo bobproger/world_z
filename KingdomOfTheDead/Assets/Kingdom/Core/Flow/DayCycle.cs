@@ -18,6 +18,13 @@ namespace Kotd.Core
         public float HutHealPerSecond = 4f, HutDistance = 2f;
         public int FarmFood = 3, BagSlots = 25;
         public float AutosaveInterval = 60f;
+        /// <summary>Бесконечные припасы: всё бесплатно, расходное в сумке пополняется само, люди приходят сами.</summary>
+        public bool Endless;
+        /// <summary>Во сколько раз короче вечерние сроки: за сколько до ночи темнеет и люди бросают работу.</summary>
+        public float Haste = 1f;
+
+        /// <summary>Быстрая проба: посмотреть, как идёт игра. Ночь через минуту, припасы бесконечны.</summary>
+        public static GameConfig Trial() => new GameConfig { DayLength = 60f, DawnLength = 8f, AftermathLength = 3f, Haste = 0.2f, Endless = true };
     }
 
     /// <summary>День → ночь (пока жив последний зомби) → короткая пауза → плавный рассвет → следующий день.</summary>
@@ -32,7 +39,9 @@ namespace Kotd.Core
         public DayCycle(GameConfig config) { _config = config; }
 
         public float TimeToNight => Phase == DayPhase.Day ? MathF.Max(0f, _config.DayLength - PhaseTime) : 0f;
-        public bool IsDusk => Phase == DayPhase.Day && TimeToNight <= _config.DuskWarning;
+        public bool IsDusk => Phase == DayPhase.Day && TimeToNight <= _config.DuskWarning * _config.Haste;
+        /// <summary>Идёт день, и до ночи меньше стольких секунд.</summary>
+        public bool Evening(float seconds) => Phase == DayPhase.Day && TimeToNight < seconds * _config.Haste;
         public bool IsNight => Phase == DayPhase.Night || Phase == DayPhase.Aftermath;
 
         /// <summary>0 — глубокая ночь, 1 — день. На закате и рассвете меняется плавно.</summary>
@@ -42,7 +51,7 @@ namespace Kotd.Core
             {
                 switch (Phase)
                 {
-                    case DayPhase.Day: return Num.SmoothStep(0f, 75f, TimeToNight);
+                    case DayPhase.Day: return Num.SmoothStep(0f, 75f * _config.Haste, TimeToNight);
                     case DayPhase.Dawn: return Num.SmoothStep(0f, _config.DawnLength, PhaseTime);
                     default: return 0f;
                 }

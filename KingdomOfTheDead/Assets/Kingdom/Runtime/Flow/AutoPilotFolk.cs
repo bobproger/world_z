@@ -468,7 +468,7 @@ namespace Kotd.Game
                 if (!idle) { w.Mark = v.Position; w.Idle = 0f; }
                 else if ((w.Idle += Frame) > w.Longest) { w.Longest = w.Idle; w.Where = $"({v.Name} {v.Position}, {v.Status})"; }
                 if (w.Broke.Length > 0 || v.Brain.InDoorway || v.Inside != null || v.Landing != null) continue;
-                foreach (var b in S.Buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Grow(-0.15f).Contains(v.Position)) w.Broke = $"; {v.Name} внутри «{b.Def.Name}» {v.Position}, {v.Status}";
+                foreach (var b in S.Buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Grow(-0.15f).Contains(v.Position) && !Indoors(v, b)) w.Broke = $"; {v.Name} внутри «{b.Def.Name}» {v.Position}, {v.Status}";
                 foreach (var h in Map.Village) if (h.Id != v.Def.House && h.Footprint.Grow(-0.3f).Contains(v.Position)) w.Broke = $"; {v.Name} сквозь дом {h.Id} {v.Position}, {v.Status}";
                 _trunks.Clear();
                 Map.Nearby(v.Position, 1.5f, _trunks, null);
@@ -477,6 +477,9 @@ namespace Kotd.Game
                 _broken += w.Broke;
             }
         }
+
+        /// <summary>В комнате или в проёме двери: к полке в доме ходят ногами, это не сквозь стену.</summary>
+        bool Indoors(Villager v, Building hut) => hut.Def.Type == BuildingType.Hut && (HutRoom.Around(v.Position, S.Buildings) == hut || Vec2.Distance(v.Position, hut.Door) < 0.8f);
 
         void Walkers(string when)
         {

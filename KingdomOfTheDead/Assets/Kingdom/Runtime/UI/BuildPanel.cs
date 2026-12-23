@@ -13,7 +13,7 @@ namespace Kotd.Game
         const float CardWidth = 188f;
         readonly UiKit _ui;
         readonly Hud _hud;
-        readonly RectTransform _frame, _info, _content;
+        readonly RectTransform _frame, _info;
         readonly Text _title, _reason;
         readonly Button _upgrade;
         readonly Text _upgradeText;
@@ -35,12 +35,14 @@ namespace Kotd.Game
             hud.Button("Edit", "I_Settings", () => _play.Manage(), 0.54f);
             _plan = hud.Button("Plan", "I_Folk", Plan, 0.6f).GetComponent<Image>();
 
-            var content = _content = ui.Scroll(hud.Root, true, out _frame);
-            for (int i = 0; i < BuildingDef.All.Length; i++)
+            var content = ui.Scroll(hud.Root, true, out _frame);
+            int shown = 0;
+            foreach (var def in BuildingDef.All)
             {
-                var def = BuildingDef.All[i];
+                // Мебель мастерят жители, в списке героя её нет.
+                if (def.Furniture) continue;
                 var b = ui.TextButton(content, "", () => { var why=def.Locked ?? _play?.Session.ResearchProblem(def.Type);if (why != null) hud.Say(why); else _play.Build.Select(def); });
-                UiKit.Top(b, i * CardWidth, 0f, CardWidth - 10f, 204f);
+                UiKit.Top(b, shown++ * CardWidth, 0f, CardWidth - 10f, 204f);
                 var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
                 var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
@@ -49,7 +51,7 @@ namespace Kotd.Game
                 cost.horizontalOverflow = HorizontalWrapMode.Overflow;
                 _cards.Add(new Card { Def = def, Back = b.GetComponent<Image>(), Icon = icon, Cost = cost });
             }
-            Arrange(false);
+            content.sizeDelta = new Vector2(shown * CardWidth, 0f);
 
             _info = UiKit.Rect(hud.Root, "Строка стройки");
             var back = ui.Picture(_info, "P_White", UiKit.Shade);
@@ -77,23 +79,7 @@ namespace Kotd.Game
         public void Open()
         {
             if (_play == null || !_play.Session.Hero.Alive) return;
-            bool indoors = HutRoom.Around(_play.Session.Hero.Position, _play.Session.Buildings) != null;
-            Arrange(indoors);
-            _play.Build.Open(BuildingDef.Get(_play.Session.Heart == null ? BuildingType.Heart : indoors ? BuildingType.Bed : BuildingType.Palisade));
-        }
-
-        /// <summary>В хижине видны только вещи для дома, снаружи — всё, мебель в конце.</summary>
-        void Arrange(bool indoors)
-        {
-            int n = 0;
-            foreach (var c in _cards)
-            {
-                bool shown = !indoors || c.Def.FitsIndoors;
-                UiKit.Show(c.Back, shown);
-                if (shown) UiKit.Top(c.Back.rectTransform, n++ * CardWidth, 0f, CardWidth - 10f, 204f);
-            }
-            _content.sizeDelta = new Vector2(n * CardWidth, 0f);
-            _content.anchoredPosition = new Vector2(0f, _content.anchoredPosition.y);
+            _play.Build.Open(BuildingDef.Get(_play.Session.Heart == null ? BuildingType.Heart : BuildingType.Palisade));
         }
 
         void Confirm()

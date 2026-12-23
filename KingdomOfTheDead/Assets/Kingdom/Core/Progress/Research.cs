@@ -39,7 +39,7 @@ namespace Kotd.Core
         public string ResearchProblem(BuildingType type,int level=1)
         {
             var r=ResearchDef.ForBuilding(type,level);
-            if(r==null || HasResearch(r))return null;
+            if(r==null || HasResearch(r) || Config.Endless)return null;
             string where=r.SiteId;
             if(Folk.Map!=null)foreach(var site in Folk.Map.ExplorationSites)if(site.Id==r.SiteId){where=site.Name;break;}
             return "Найди чертёж: "+where;

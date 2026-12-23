@@ -190,7 +190,7 @@ namespace Kotd.Core
             var room = HutRoom.Around(hero, s.Buildings);
             foreach (var b in s.Buildings)
             {
-                if (!b.IsAlive || b != room && b.Host != room) continue;
+                if (!b.IsAlive || b.Def.Furniture || b != room && b.Host != room) continue;
                 float d = b.Footprint.Distance(hero);
                 if (d > 2.6f) continue;
                 float turn = d < 0.05f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (b.Footprint.Closest(hero) - hero).Yaw)) / 180f;

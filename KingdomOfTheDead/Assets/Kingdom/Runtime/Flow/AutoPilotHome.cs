@@ -7,14 +7,15 @@ using UnityEngine.UI;
 namespace Kotd.Game
 {
     /// <summary>
-    /// Дом и хозяйство на настоящей сборке, ключ -kotdHome: цоколи на склоне, огород за плетнём, мебель в хижине,
+    /// Дом и хозяйство на настоящей сборке, ключ -kotdHome: цоколи на склоне, огород за плетнём, дом, который обставляют жители,
     /// ночёвка в кроватях, разделы ремесла, лук и баллиста, окружение героя толпой. Материалы выданы, герой переносится.
-    /// С ключом -kotdYard — двор: склоны, огород, верстак, лук, баллиста, башня; без него — хижина, жители, ночь.
+    /// С ключом -kotdYard — двор: склоны, огород, верстак, лук, баллиста, башня; без него — хижина, жители, ночь. С ключом -kotdTrial — «Быстрая проба» из меню.
     /// </summary>
     public sealed partial class AutoPilot
     {
         IEnumerator HomeStory()
         {
+            if (Has("-kotdTrial")) { yield return TrialStory(); yield break; }
             yield return Until(() => Game.InMenu, 240f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 120f);
@@ -179,24 +180,78 @@ namespace Kotd.Game
             Game.World.Camera.Snap(H.Yaw);
             yield return Wait(0.5f);
             Check("Герой в хижине", HutRoom.Around(H.Position, S.Buildings) == hut);
+            // Внутри хозяйничают жители: герою отказано и в мебели, и в сундуке с верстаком.
             var build = Game.Play.Build;
-            string wrong = "";
-            foreach (var (type, x, z, turn) in new[] { (BuildingType.Bed, -2.38f, -1.18f, 0f), (BuildingType.Table, 0.88f, -0.46f, 0f), (BuildingType.Chest, 1.42f, 1.86f, 180f) })
+            string allowed = "", why = "";
+            foreach (var type in new[] { BuildingType.Bed, BuildingType.Table, BuildingType.Chest, BuildingType.Workbench })
             {
                 build.Open(BuildingDef.Get(type));
-                build.Override = HutRoom.Place(hut, new Vec2(x, z));
-                build.Yaw = hut.Yaw + turn;
-                yield return Wait(0.4f);
-                if (type == BuildingType.Bed) yield return Shot("furniture_ghost");
-                if (!build.Confirm(out string problem)) wrong += $" {type}: {problem};";
+                build.Override = HutRoom.Place(hut, new Vec2(1.42f, 1.86f));
+                build.Yaw = hut.Yaw + 180f;
+                yield return Wait(0.3f);
+                if (type == BuildingType.Chest) yield return Shot("indoors_refused");
+                if (build.Confirm(out string problem)) allowed += " " + type; else why = problem;
                 build.Override = null;
                 build.Close();
-                yield return Wait(0.3f);
+                yield return Wait(0.2f);
             }
-            Check("Герой ставит кровать, стол и сундук внутри", wrong.Length == 0, wrong);
-            yield return Wait(0.6f);
-            yield return Shot("room");
-            Check("Снаружи кровать не ставится", !S.CheckPlacement(BuildingDef.Get(BuildingType.Bed), hut.Door + Vec2.FromYaw(hut.Yaw) * 4f, hut.Yaw, Map).Ok);
+            Check("Герой внутри дома ничего не ставит", allowed.Length == 0 && S.Inner(hut).Count == 0, allowed.Length > 0 ? allowed : why);
+        }
+
+        /// <summary>Быстрая проба из меню: бесконечные припасы, люди приходят сами, ночь через минуту.</summary>
+        IEnumerator TrialStory()
+        {
+            yield return Until(() => Game.InMenu, 240f);
+            yield return Wait(0.5f);
+            yield return Shot("menu");
+            Tap(b => UiKit.TextOf(b) != null && UiKit.TextOf(b).text == "Быстрая проба");
+            yield return Until(() => Game.InGame, 120f);
+            yield return Wait(1f);
+            yield return Shot("trial_start");
+            var camp = Map.Camps[0].Position;
+            Stand(camp + new Vec2(3f, 0f));
+            yield return Wait(0.5f);
+            Raise(BuildingType.Heart, camp, 0f);
+            var hut = Put(BuildingType.Hut, camp, 9f, 200f);
+            Put(BuildingType.Farm, camp, 9f, 60f);
+            var tower = Put(BuildingType.Tower, camp, 9f, 320f);
+            Check("Сердце, хижина и башня без добычи материалов", S.Heart != null && hut != null && tower != null, $"дерева в сумке {S.Bag.Count(ItemId.Wood)}");
+            if (hut == null) yield break;
+            string stuck = null;
+            Check("Улучшение без материалов и чертежей", S.Upgrade(S.Heart, out stuck) && S.Upgrade(hut, out stuck) && S.Upgrade(tower, out stuck), stuck);
+            Stand(hut.Door + Vec2.FromYaw(hut.Yaw) * 5f);
+            H.Yaw = hut.Yaw + 180f;
+            Game.World.Camera.Snap(H.Yaw);
+            bool shot = false;
+            float first = 0f;
+            for (float t = 0f; t < 70f && S.Cycle.Phase == DayPhase.Day; t += Frame)
+            {
+                if (first == 0f && S.Inner(hut).Count > 0) first = (float)S.PlayTime;
+                if (!shot && S.PlayTime > 20f) { shot = true; yield return Shot("trial_people"); }
+                yield return null;
+            }
+            Check("Ночь через минуту", S.Cycle.Phase == DayPhase.Night && S.PlayTime > 58f && S.PlayTime < 63f, $"{S.PlayTime:0} с");
+            Check("Люди пришли сами", S.Folk.Settled == S.Folk.Beds, $"{S.Folk.Settled} из {S.Folk.Beds}");
+            Check("Жители обставляют дом", S.Inner(hut).Count > 0, $"вещей {S.Inner(hut).Count}, первая на {first:0} с");
+            Stand(HutRoom.Place(hut, new Vec2(0f, 1.1f)));
+            H.Yaw = hut.Yaw + 180f;
+            Game.World.Camera.Snap(H.Yaw);
+            yield return Wait(1f);
+            yield return Shot("trial_room");
+            Stand(S.Heart.Position + new Vec2(3f, 0f));
+            for (float t = 0f; t < 60f && S.Enemies.FindAll(e => e.Alive && Vec2.Distance(e.Position, H.Position) < 14f).Count < 3; t += Frame) yield return null;
+            yield return Shot("trial_night");
+            Check("Мертвецы пришли", S.Enemies.Count > 0, $"рядом {S.Enemies.FindAll(e => e.Alive && Vec2.Distance(e.Position, H.Position) < 14f).Count}");
+            S.Hero.Heal(1000f);
+            foreach (var e in S.Enemies.ToArray()) if (e.Alive) S.StrikeEnemy(e, 99999f, H.Position);
+            for (float t = 0f; t < 120f && S.Cycle.Day < 2; t += Frame)
+            {
+                foreach (var e in S.Enemies.ToArray()) if (e.Alive) S.StrikeEnemy(e, 99999f, H.Position);
+                yield return null;
+            }
+            Check("Наступил второй день", S.Cycle.Day == 2 && S.Status == SessionStatus.Playing, $"день {S.Cycle.Day}, {S.Status}");
+            string saved = Game.SaveNow();
+            Check("Проба не трогает сохранение", saved.Contains("не сохраняется"), saved);
         }
 
         IEnumerator Residents(Building hut)

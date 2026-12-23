@@ -139,8 +139,34 @@ namespace Kotd.Core
 
         internal void Tick(float dt)
         {
+            if (_s.Config.Endless) Gather(dt);
             if (_s.Cycle.Phase != DayPhase.Day) return;
             foreach (var v in People) if (v.Settled && !v.Wounded && v.Health < v.MaxHealth) v.Health = MathF.Min(v.MaxHealth, v.Health + dt * 0.4f);
+        }
+
+        static readonly Job[] Trades = { Job.Builder, Job.Farmer, Job.Woodcutter, Job.Guard, Job.WaterCarrier };
+        float _gather = 2f;
+        /// <summary>В пробе искать выживших некогда: пока есть места, люди по одному приходят к сердцу сами.</summary>
+        void Gather(float dt)
+        {
+            if (_s.Heart == null || _s.Cycle.Phase != DayPhase.Day || Map == null || Count >= Beds || (_gather -= dt) > 0f) return;
+            _gather = 3f;
+            foreach (var v in People)
+            {
+                if (v.Stage != VillagerStage.Hidden) continue;
+                for (int i = 0; i < 24; i++)
+                {
+                    var at = _s.Heart.Position + Vec2.FromYaw(v.Def.Id * 137.5f + i * 47f) * (9f + i * 0.2f);
+                    if (Map.IsWater(at) || Array.Exists(_s.Buildings.ToArray(), b => b.Footprint.Distance(at) < 0.8f)) continue;
+                    v.Position = at;
+                    v.Elevation = Map.Elevation(at);
+                    v.Yaw = (_s.Heart.Position - at).Yaw;
+                    v.Job = Trades[Count % Trades.Length];
+                    Arrive(v);
+                    return;
+                }
+                return;
+            }
         }
 
         /// <summary>Утро: раненые встают, каждый съедает порцию еды и выпивает порцию воды.</summary>
@@ -165,6 +191,7 @@ namespace Kotd.Core
         /// <summary>Одна порция из запасов: сначала хранилища, потом куча у сердца, и только потом сумка героя.</summary>
         internal bool Consume(ItemId item)
         {
+            if (_s.Config.Endless) return true;
             foreach (var b in _s.Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type) && b.Storage.Remove(item, 1)) return true;
             if (_s.Heart != null)
                 foreach (var p in _s.Piles) if (Vec2.Distance(p.Position, _s.Heart.Position) < 6f && _s.TakeFromPile(p, item, 1) > 0) return true;
@@ -569,7 +596,7 @@ namespace Kotd.Core
         /// <summary>Днём между делами люди обставляют свои хижины: кровати, стол, полка, ковёр.</summary>
         Errand Homely(Villager v)
         {
-            if (!v.Carried.IsEmpty || _s.Cycle.Phase != DayPhase.Day || _s.Cycle.TimeToNight < HideBefore + 40f) return null;
+            if (!v.Carried.IsEmpty || _s.Cycle.Phase != DayPhase.Day || _s.Cycle.Evening(HideBefore + 40f)) return null;
             int huts = 0, people = 0;
             foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) huts++;
             if (huts == 0) return null;
@@ -577,7 +604,7 @@ namespace Kotd.Core
             foreach (var b in _s.Buildings)
             {
                 if (!b.IsAlive || b.Def.Type != BuildingType.Hut || v.Brain.Refuses(b) || Vec2.Distance(b.Position, v.Position) > 30f) continue;
-                if (_furnished.TryGetValue(b, out double last) && _s.PlayTime - last < HomelyEvery) continue;
+                if (_furnished.TryGetValue(b, out double last) && _s.PlayTime - last < HomelyEvery * _s.Config.Haste) continue;
                 int living = Math.Min(HutBeds + b.Level - 1, Math.Max(1, (people + huts - 1) / huts));
                 if (!HutRoom.Next(b, living, _s.Buildings, out var def, out var at, out float yaw)) continue;
                 _furnished[b] = _s.PlayTime;

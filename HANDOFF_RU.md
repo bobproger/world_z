@@ -14,7 +14,7 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 ## Команды
 - Проверки: `cd KingdomOfTheDead/Tools/verify && dotnet test Tests`. Для проверки через сервер: запустить `worker.js` в miniflare 4 на порту 8787 и задать `KOTD_ROOM=ws://127.0.0.1:8787`.
 - APK: Unity `-batchmode -buildTarget Android -executeMethod Kotd.EditorTools.ProjectBuilder.BuildAll`, итог в `Builds/`. Настольная сборка: `ProjectBuilder.BuildDesktop`.
-- Автопрогон на сборке: ключи `-kotdAutopilot -kotdNights -kotdFolk -kotdWork -kotdSteed`, показ всех построек и новых мест `-kotdTour`, речка и карточка постройки `-kotdBuild`, хижина и ночь `-kotdHome`, двор (склоны, огород, верстак, лук, баллиста) `-kotdHome -kotdYard`, башни всех уровней `-kotdHome -kotdTower`; двое: `-kotdHost файл` и `-kotdJoin файл`, плюс `-kotdServer ws://…`.
+- Автопрогон на сборке: ключи `-kotdAutopilot -kotdNights -kotdFolk -kotdWork -kotdSteed`, показ всех построек и новых мест `-kotdTour`, речка и карточка постройки `-kotdBuild`, хижина и ночь `-kotdHome`, двор (склоны, огород, верстак, лук, баллиста) `-kotdHome -kotdYard`, башни всех уровней `-kotdHome -kotdTower`, быстрая проба `-kotdHome -kotdTrial`; двое: `-kotdHost файл` и `-kotdJoin файл`, плюс `-kotdServer ws://…`.
 - После новых файлов в Assets: `Tools/assets/build_assets.py --metas-only`, затем `check_guids.py`.
 - APK подписан отладочным ключом владельца (файл у него). С другим ключом новая версия не встанет поверх старой.
 
@@ -38,11 +38,12 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 - Переставить можно бесплатно, но не ночью и не сердце. Гость шлёт `Deed.Move`, место проверяет хозяин. Проверка в игре: ключ `-kotdBuild`.
 
 ## Дом, огород, цоколи, толпа, верстак (0.7.0)
-- Мебель — обычные постройки с `Furniture` и `Building.Host` (хижина). Правила места `HutRoom` (`Core/Building/HutRoom.cs`): внутри хижины ставятся только `FitsIndoors`. Жители обставляют дом сами (`FurnishHome`, `Settlement.Homely`), ночью спят в кроватях (`VillagerAct.Sleep`).
+- Мебель — обычные постройки с `Furniture` и `Building.Host` (хижина). Правила места `HutRoom` (`Core/Building/HutRoom.cs`): внутри хижины стоят только `FitsIndoors`. **Правило владельца: внутри дома строят только жители**, герою отказывает `GameSession.Homemade`, мебели в его списке построек нет. Жители обставляют дом сами (`FurnishHome`, `Settlement.Homely` → `GameSession.Furnish`), ночью спят в кроватях (`VillagerAct.Sleep`).
 - Огород: `GardenPlot` описывает плетень, пол и калитки, один и тот же для столкновений и `NavWorld` (зона Garden дорогая, Wattle — только для больших мертвецов). Модель строит `Tools/assets/build_structures.py`.
 - Щели на склонах закрывает `Plinth` (каменный цоколь от земли до низа постройки), допустимый перепад — `MaxDrop` в `BuildingDefs`.
 - `Pack` расставляет мертвецов кольцом вокруг героя и обводит вокруг щита, `WeakSpot` выбирает секцию стены.
 - Снаряжение `Core/Items/Gear.cs`: лучший меч и доспех действуют из сумки. Рецепты разложены по `RecipeKind`, это же — разделы `BagScreen`.
+- «Быстрая проба» в главном меню: `GameConfig.Trial()` — день 60 с, `Endless` (стройка, ремесло и улучшения бесплатны, чертежи не нужны, расходное пополняется, жители приходят к сердцу сами), `Haste` сжимает вечерние сроки. Не сохраняется и сохранение не трогает. Проверка: `-kotdHome -kotdTrial`.
 - ВАЖНО: `Hero_Knight.fbx` и все движения героя хранить в метрах (`UnitScaleFactor` 100, корень с масштабом 1). Сохранённые в сантиметрах сжимают тело к костям. Проверка и починка: `Tools/assets/hero_units.py <папка героя> [--check]`; сборка без этого падает.
 - Крыша башен поднята скриптом `Tools/assets/raise_tower.py`: до потолка 3,2 м.
 

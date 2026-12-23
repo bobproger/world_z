@@ -118,10 +118,14 @@ namespace Kotd.Core
         /// <summary>Сложенное на земле: сколько там предметов и как их забрать.</summary>
         readonly Func<ItemId, int> _loose;
         readonly Action<ItemId, int> _take;
-        public ResourcePool(IEnumerable<Inventory> sources, Func<ItemId, int> loose = null, Action<ItemId, int> take = null) { _sources.AddRange(sources); _loose = loose; _take = take; }
+        /// <summary>Бесконечный запас: всего вдоволь, и ничего не убывает.</summary>
+        readonly bool _endless;
+        const int Plenty = 999;
+        public ResourcePool(IEnumerable<Inventory> sources, Func<ItemId, int> loose = null, Action<ItemId, int> take = null, bool endless = false) { _endless = endless; _sources.AddRange(sources); _loose = loose; _take = take; }
 
         public int Count(ItemId item)
         {
+            if (_endless) return Plenty;
             int n = 0;
             foreach (var s in _sources) n += s.Count(item);
             return n + (_loose?.Invoke(item) ?? 0);
@@ -137,6 +141,7 @@ namespace Kotd.Core
         public bool Spend(Cost cost)
         {
             if (!Has(cost)) return false;
+            if (_endless) return true;
             foreach (var p in cost.Parts)
             {
                 // Сначала то, что лежит на земле: сумка героя остаётся полной дольше.

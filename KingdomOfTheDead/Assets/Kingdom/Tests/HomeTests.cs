@@ -40,44 +40,68 @@ namespace Kotd.Tests
             return (g, hut);
         }
 
+        /// <summary>Вещь в дом ставят только его жители.</summary>
         static Building Place(HeadlessGame g, Building hut, BuildingType type, Vec2 at, float turn = 0f)
         {
-            var def = BuildingDef.Get(type);
-            foreach (var p in def.Cost.Parts) g.S.Bag.Add(p.Item, p.Count);
-            var b = g.S.Build(def, HutRoom.Place(hut, at), hut.Yaw + turn, g.Map, out var result);
-            Assert.IsNotNull(b, def.Name + ": " + result.Message);
+            var b = g.S.Furnish(hut, BuildingDef.Get(type), HutRoom.Place(hut, at), hut.Yaw + turn);
+            Assert.IsNotNull(b, type.ToString());
             return b;
-        }
-
-        static bool Fits(HeadlessGame g, Building hut, BuildingType type, Vec2 at)
-        {
-            var def = BuildingDef.Get(type);
-            foreach (var p in def.Cost.Parts) g.S.Bag.Add(p.Item, p.Count);
-            return g.S.CheckPlacement(def, HutRoom.Place(hut, at), hut.Yaw, g.Map).Ok;
         }
 
         static int next = 5000;
         static Enemy Dead(HeadlessGame g, ZombieType type, Vec2 at) => g.S.RestoreEnemy(type, at, g.Map.Elevation(at), 180f, ZombieDef.Get(type).Health, next++);
 
         [Test]
-        public void FurnitureStandsOnlyInsideHut()
+        public void OnlyResidentsFurnishTheHome()
         {
             var (g, hut) = Home();
             var s = g.S;
-            var outside = s.CheckPlacement(BuildingDef.Get(BuildingType.Bed), hut.Door + Vec2.FromYaw(hut.Yaw) * 3f, 0f, g.Map);
-            Assert.IsFalse(outside.Ok, "кровать на улице");
-            StringAssert.Contains("хижине", outside.Message);
-
             var corner = new Vec2(-2.38f, -1.18f);
-            var bed = Place(g, hut, BuildingType.Bed, corner);
+            foreach (var def in BuildingDef.All)
+            {
+                foreach (var p in def.Cost.Parts) s.Bag.Add(p.Item, p.Count);
+                if (def.FitsIndoors)
+                {
+                    var inside = s.CheckPlacement(def, HutRoom.Place(hut, new Vec2(1.42f, 1.86f)), hut.Yaw, g.Map);
+                    Assert.IsFalse(inside.Ok, "герой поставил в доме: " + def.Name);
+                    StringAssert.Contains("сами жители", inside.Message);
+                    Assert.IsFalse(s.CheckPlan(def, HutRoom.Place(hut, new Vec2(1.42f, 1.86f)), hut.Yaw, g.Map).Ok, "намечено в доме: " + def.Name);
+                }
+                if (def.Furniture) Assert.IsFalse(s.CheckPlacement(def, hut.Door + Vec2.FromYaw(hut.Yaw) * 3f, 0f, g.Map).Ok, "мебель на улице: " + def.Name);
+            }
+            var bed = s.Furnish(hut, BuildingDef.Get(BuildingType.Bed), HutRoom.Place(hut, corner), hut.Yaw);
             Assert.AreSame(hut, bed.Host);
             Assert.IsFalse(bed.BlocksPath, "мертвец ломает дом, а не кровать в нём");
             Assert.AreEqual(HutRoom.Floor(hut), bed.Elevation, 0.001f);
-            Assert.IsFalse(Fits(g, hut, BuildingType.Bed, corner), "вторая кровать поверх первой");
-            Assert.IsFalse(Fits(g, hut, BuildingType.Chest, new Vec2(0f, 1.7f)), "сундук в проходе");
-            Assert.IsFalse(Fits(g, hut, BuildingType.Table, new Vec2(1.8f, -1.7f)), "стол в очаге");
-            Place(g, hut, BuildingType.Chest, new Vec2(1.42f, 1.86f), 180f);
-            Place(g, hut, BuildingType.Workbench, new Vec2(0.3f, -0.6f));
+            Assert.IsNull(s.Furnish(hut, BuildingDef.Get(BuildingType.Bed), HutRoom.Place(hut, corner), hut.Yaw), "вторая кровать поверх первой");
+            Assert.IsNull(s.Furnish(hut, BuildingDef.Get(BuildingType.Table), HutRoom.Place(hut, new Vec2(1.8f, -1.7f)), hut.Yaw), "стол в очаге");
+        }
+
+        [Test]
+        public void TrialHasEndlessSuppliesFastNightsAndPeople()
+        {
+            var g = new HeadlessGame(TestMap.Fresh(), 7, GameConfig.Trial()) { Bot = null };
+            g.S.Folk.Enter(g.Map);
+            var s = g.S;
+            var camp = g.Map.Camps[0].Position;
+            s.Hero.Position = camp + new Vec2(3f, 0f);
+            Assert.IsNotNull(s.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, g.Map, out var heart), heart.Message);
+            Building hut = null;
+            for (int i = 0; i < 60 && hut == null; i++) hut = s.Build(BuildingDef.Get(BuildingType.Hut), camp + Vec2.FromYaw(i * 24f) * (8f + i * 0.1f), i * 24f, g.Map, out _);
+            Assert.IsNotNull(hut, "хижина");
+            s.Bag.Remove(ItemId.Arrow, 30);
+            float night = 0f, first = 0f;
+            for (; s.Cycle.Phase == DayPhase.Day && night < 90f; night += 0.05f)
+            {
+                g.Step(0.05f);
+                if (first == 0f && s.Inner(hut).Count > 0) first = night;
+            }
+            TestContext.WriteLine($"Ночь на {night:0} с, людей {s.Folk.Settled}, вещей в доме {s.Inner(hut).Count}, первая на {first:0} с");
+            Assert.That(night, Is.InRange(58f, 62f));
+            Assert.AreEqual(30, s.Bag.Count(ItemId.Arrow), "стрелы вернулись");
+            Assert.AreEqual(s.Folk.Beds, s.Folk.Settled, "все места заняты");
+            Assert.GreaterOrEqual(s.Inner(hut).Count, 1, "жители начали обставлять дом");
+            Assert.IsNull(s.ResearchProblem(BuildingType.Farm, 4));
         }
 
         [Test]
