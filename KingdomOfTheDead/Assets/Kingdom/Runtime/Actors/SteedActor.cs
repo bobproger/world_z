@@ -262,9 +262,11 @@ namespace Kotd.Game
         void Step(float dt, Vector3 from, Vec2 step)
         {
             // Вниз по склону прижимает сильнее, чем быстрее конь идёт, иначе он отрывался бы от земли.
-            _vy = _controller.isGrounded && _vy <= 0f ? -4.5f - Steed.Speed * 0.6f : _vy - HeroMotion.Gravity * dt;
+            float vy = _vy;
+            if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f - Steed.Speed * 0.6f;
+            else _vy -= HeroMotion.Gravity * dt;
             var move = Footing.Dry(_map, from.ToMap(), step);
-            _controller.Move(new Vector3(move.X, _vy * dt, move.Z));
+            _controller.Move(new Vector3(move.X, (vy + _vy) * 0.5f * dt, move.Z));
             var at = Transform.position;
             float ground = _map.Elevation(at.ToMap());
             if (at.y < ground - 1.5f) { Move(at = new Vector3(at.x, ground + 0.1f, at.z)); _vy = 0f; }

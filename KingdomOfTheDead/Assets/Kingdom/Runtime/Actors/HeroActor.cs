@@ -207,11 +207,14 @@ namespace Kotd.Game
 
         void Step(float dt)
         {
-            _vy = _controller.isGrounded && _vy <= 0f ? -4.5f : _vy - (_mode == Mode.Jump ? HeroMotion.JumpGravity : HeroMotion.Gravity) * dt;
+            // Сдвиг — по средней скорости за шаг: иначе высота прыжка зависела бы от частоты кадров.
+            float vy = _vy;
+            if (_controller.isGrounded && _vy <= 0f) vy = _vy = -4.5f;
+            else _vy -= (_mode == Mode.Jump ? HeroMotion.JumpGravity : HeroMotion.Gravity) * dt;
             var move = Footing.Dry(_map, _s.Hero.Position, _velocity * dt + _push);
             _push = new Vec2(0f, 0f);
             var before = Transform.position;
-            _controller.Move(new Vector3(move.X, _vy * dt, move.Z));
+            _controller.Move(new Vector3(move.X, (vy + _vy) * 0.5f * dt, move.Z));
             var at = Transform.position;
             // Страховка от провала под рельеф на стыке кусков.
             float ground = _map.Elevation(at.ToMap());
