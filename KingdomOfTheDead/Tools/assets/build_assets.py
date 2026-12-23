@@ -8,8 +8,9 @@
 3. Герой: Hero_Knight.fbx и клипы «на месте» (hero_convert.py, hero_inplace.py; нужен Blender 4.5 / модуль bpy).
 4. Зомби: актуальные FBX V2 и текстуры.
 5. Текстуры ORM/MetalRough -> MetallicSmoothness для URP Lit.
-6. Недостающие в комплекте постройки, снимки моделей для иконок, атлас интерфейса и значок приложения.
-7. .meta с постоянными GUID (md5 пути) там, где комплект их не содержит.
+6. Конь из комплекта без изменений; к нему сбруя и движения всадника (build_rider.py), жители с рабочими движениями (build_villagers.py).
+7. Недостающие в комплекте постройки, снимки моделей для иконок, атлас интерфейса и значок приложения.
+8. .meta с постоянными GUID (md5 пути) там, где комплект их не содержит.
 """
 import argparse, hashlib, json, os, shutil, struct, subprocess, sys, zipfile
 from PIL import Image
@@ -26,6 +27,7 @@ ARCHIVES = {
             'Veyrholm_FINAL_05_Map_Layout_Refined', 'Veyrholm_FINAL_06_Streamable_Chunks', 'Veyrholm_V7_Interiors_Horror', 'Veyrholm_V7_Shrubs'],
     'Hero': ['Knight_Four_Separate_Attacks_FBX', 'Knight_Ready_Movement_Interactions', 'Knight_Shield_Hit_Reactions_FBX'],
     'Enemies/Zombies': ['02_Fast', '03_Armored', '04_Mutant', '05_Knight', '06_King'],
+    'Mounts': ['Horse_FBX_Unity', 'Horse_Unity_MetallicSmoothness'],
 }
 ZOMBIES = {'Ordinary': (None, 'Ordinary_Zombie.fbx'), 'Fast': ('02_Fast', 'Fast_Zombie.fbx'), 'Armored': ('03_Armored', 'ArmoredZombie.fbx'),
            'Mutant': ('04_Mutant', 'Giant_Mutant.fbx'), 'Knight': ('05_Knight', 'InfectedKnight.fbx'), 'King': ('06_King', 'Undead_King.fbx')}
@@ -178,6 +180,23 @@ def main():
         else:
             tex = [f for r, _, fs in os.walk(src) for f in fs if f.lower().endswith('basecolor.png')][0]
             copy(find(src, tex), f'{Z}/{kind}/Zombie_{kind}_BaseColor.png')
+    # Жители раньше всадника: сбруя красится их палитрой.
+    folk, ride = f'{a.work}/villagers', f'{a.work}/rider'
+    V, R = f'{ASSETS}/Kingdom/Characters/Villagers', f'{ASSETS}/Kingdom/Characters/Horse'
+    if not a.skip_blender:
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_villagers.py', REPO, x, folk, 'model,clips'])
+    for f in ('Villagers.fbx', 'Villagers_Work.fbx', 'Textures/Villagers_Palette.png'):
+        copy(f'{folk}/{os.path.basename(f)}', f'{V}/{f}')
+    if not a.skip_blender:
+        subprocess.check_call([sys.executable, '-I', f'{HERE}/build_rider.py', REPO, x, ride, 'clips,tack'])
+    steed = f'{x}/Mounts__Horse_FBX_Unity'
+    copy(f'{steed}/RidingHorse.fbx', f'{R}/RidingHorse.fbx')
+    copy(f'{steed}/RidingHorse.fbm/Color.jpg', f'{R}/Textures/Horse_BaseColor.jpg')
+    copy(f'{steed}/RidingHorse.fbm/NormalGL.png', f'{R}/Textures/Horse_Normal.png')
+    copy(f'{x}/Mounts__Horse_Unity_MetallicSmoothness/Horse_MetallicSmoothness.png', f'{R}/Textures/Horse_MetallicSmoothness.png')
+    copy(f'{ride}/Horse_Tack.fbx', f'{R}/Horse_Tack.fbx')
+    copy(f'{ride}/Hero_Ride.fbx', f'{H}/Animations/Hero_Ride.fbx')
+
     if not a.skip_blender:
         # Иконки снимаются с уже собранных моделей, поэтому идут последними.
         shots = f'{a.work}/icons'

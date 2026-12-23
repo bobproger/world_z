@@ -26,7 +26,7 @@ namespace Kotd.Game
         readonly ProgressBar _health, _stamina, _heart;
         readonly Text _healthText, _day, _dayHint, _heartText, _healCount, _frames;
         readonly Caption _objective, _prompt;
-        readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
+        readonly Image _dayIcon, _interactIcon, _healIcon, _dodgeIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
         Play _play;
         float _slow, _hurtPower, _tired, _frameTime = 0.02f, _worst;
@@ -90,6 +90,7 @@ namespace Kotd.Game
             Button("Pause", "I_Pause", () => PausePressed?.Invoke(), 0.5f);
             Button("Bag", "I_Bag", () => BagPressed?.Invoke(), 0.56f);
             Button("Map", "I_Map", () => MapPressed?.Invoke(), 0.56f);
+            Button("Steed", "I_Horse", () => _controls.CallSteed = true, 0.62f);
 
             var attack = Button("Attack", "I_Attack", () => _controls.Attack = true, 0.52f);
             attack.Holding = on => _controls.AttackHeld = on;
@@ -98,7 +99,7 @@ namespace Kotd.Game
             block.Holding = on => _controls.Block = on;
             block.Look = d => Look(d, 0.8f);
             Button("Jump", "I_Jump", () => _controls.Jump = true, 0.5f);
-            Button("Dodge", "I_Dodge", () => _controls.Dodge = true, 0.56f);
+            _dodgeIcon = Button("Dodge", "I_Dodge", () => _controls.Dodge = true, 0.56f).transform.GetChild(0).GetComponent<Image>();
             Button("Build", "I_Build", () => Build.Open(), 0.56f);
             _interactIcon = Button("Interact", "I_Hand", () => _controls.Interact = true, 0.54f).transform.GetChild(0).GetComponent<Image>();
             _healIcon = Button("Heal", "Item_Food", () => _controls.Heal = true, 0.66f).transform.GetChild(0).GetComponent<Image>();
@@ -280,7 +281,7 @@ namespace Kotd.Game
             if (_play == null) return;
             var s = _play.Session;
             var h = s.Hero;
-            bool building = _play.Build.Active;
+            bool building = _play.Build.Active, riding = s.Steed.Ridden;
             _health.Set(h.Health / HeroState.MaxHealth);
             _stamina.Set(h.Stamina / HeroState.MaxStamina);
             _tired = Mathf.Max(0f, _tired - dt * 1.8f);
@@ -297,7 +298,9 @@ namespace Kotd.Game
                     case "Repair": on &= _play.Damaged != null; break;
                     case "Heal": on &= s.BestHeal() != ItemId.None; break;
                     case "HeartBar": on = s.Heart != null; break;
-                    case "Build": on &= s.Status != SessionStatus.Defeat; break;
+                    case "Build": on &= s.Status != SessionStatus.Defeat && !riding; break;
+                    case "Block": on &= !riding; break;
+                    case "Steed": on &= s.Steed.Owned && !riding && s.Steed.Errand != SteedErrand.Come && Vec2.Distance(s.Steed.Position, h.Position) > 4f; break;
                     case "Demolish": on &= _play.Build.Pointed != null; break;
                     case "Plan": on &= s.Folk.CanPlan; break;
                     case "Vitals": case "Objective": case "Cycle": case "Toasts": case "Gains": case "Pause": on = true; break;
@@ -346,6 +349,8 @@ namespace Kotd.Game
             else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "тишина");
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
             _objective.Set(s.Objective);
+            // В седле уклоняться нечем: та же кнопка спешивает.
+            _dodgeIcon.sprite = _ui.Sprite(s.Steed.Ridden ? "I_Dismount" : "I_Dodge");
 
             if (s.Heart != null)
             {
@@ -361,7 +366,7 @@ namespace Kotd.Game
             {
                 _prompt.Set($"{i.Verb}: {i.Title}");
                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" :
-                    i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : "I_Hand";
+                    i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
             else if (_play.Damaged != null) _prompt.Set("Ремонт: " + _play.Damaged.RepairCost);

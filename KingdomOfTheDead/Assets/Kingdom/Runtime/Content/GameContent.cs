@@ -76,7 +76,9 @@ namespace Kotd.Game
         public GroundPart[] Ground;
         public ModelEntry[] Models, Houses, Buildings;
         [Header("Персонажи")]
-        public CharacterEntry Hero, Villager;
+        public CharacterEntry Hero, Villager, Horse;
+        /// <summary>Седло и уздечка в осях модели коня: отдельные детали без костей и клипов.</summary>
+        public CharacterEntry Tack;
         public CharacterEntry[] Zombies;
         [Header("Материалы")]
         public Material GhostGood;

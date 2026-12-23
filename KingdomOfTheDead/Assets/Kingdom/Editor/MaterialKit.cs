@@ -15,7 +15,7 @@ namespace Kotd.EditorTools
 
         public readonly Material Forest, Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
-        public readonly Material Hero, Equipment, Villagers;
+        public readonly Material Hero, Equipment, Villagers, Horse;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Line, Glow, Sky;
 
@@ -55,6 +55,8 @@ namespace Kotd.EditorTools
             Equipment = Metal("Equipment", hero + "Equipment_BaseColor.jpg", hero + "Equipment_MetallicSmoothness.png", null, null);
 
             Villagers = Painted("Villagers", Paths.Villagers + "Textures/Villagers_Palette.png");
+            const string horse = Paths.Horse + "Textures/Horse_";
+            Horse = Metal("Horse", horse + "BaseColor.jpg", horse + "MetallicSmoothness.png", horse + "Normal.png", null);
 
             Zombies = new Material[zombieKinds.Length];
             for (int i = 0; i < zombieKinds.Length; i++)

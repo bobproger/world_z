@@ -61,7 +61,15 @@ namespace Kotd.Game
                 var body = h.View.Entry.Part("Body");
                 sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = body.Lod(1), transform = h.View.Root.localToWorldMatrix, area = 0 });
                 if (h.Ramp != null) sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = h.Ramp.size, transform = h.Ramp.transform.localToWorldMatrix, area = 0 });
-                if (!h.View.HasDoor || h.View.DoorOpen > 0.5f) continue;
+                if (!h.View.HasDoor) continue;
+                // Пол внутри дома помечен отдельно: коню туда нельзя. Крыльцо остаётся снаружи.
+                var room = h.Data.Footprint;
+                sources.Add(new NavMeshBuildSource
+                {
+                    shape = NavMeshBuildSourceShape.ModifierBox, size = new Vector3(room.HalfWidth * 2f - 0.3f, 6f, room.HalfDepth * 2f - 0.3f), area = NavWorld.Indoors,
+                    transform = Matrix4x4.TRS(room.Center.ToWorld(h.Data.Elevation + 1.5f), Quaternion.Euler(0f, room.Yaw, 0f), Vector3.one)
+                });
+                if (h.View.DoorOpen > 0.5f) continue;
                 var door = h.View.Entry.Part("Door");
                 var leaf = h.View.Renderer("Door").transform;
                 var b = door.Lods[0].bounds;

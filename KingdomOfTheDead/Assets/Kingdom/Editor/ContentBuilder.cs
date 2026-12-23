@@ -36,6 +36,8 @@ namespace Kotd.EditorTools
             c.Hero = characters.Hero();
             c.Zombies = characters.Zombies();
             c.Villager = characters.Villager();
+            c.Horse = characters.Horse();
+            c.Tack = characters.Tack(c.Horse);
             _report.Progress("Карта и интерфейс", 0.8f);
             MapFiles(c);
             Interface(c);

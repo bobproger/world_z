@@ -107,7 +107,7 @@ namespace Kotd.Game
             Plan(dt, s, nav);
             intent = brain.Tick(dt, new ZombieSenses
             {
-                Self = Enemy.Position, Hero = s.Hero.Position, Yaw = Enemy.Yaw, HeroAlive = s.Hero.Alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
+                Self = Enemy.Position, Hero = s.HeroSpot(Enemy.Position), Yaw = Enemy.Yaw, HeroAlive = s.Hero.Alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
             });
             Move(dt, s, nav, intent);
             Animate(dt);
@@ -138,7 +138,7 @@ namespace Kotd.Game
             _revision = nav.Revision;
             _plan = heart ? 1.6f : 0.35f;
             var self = Enemy.Position;
-            var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : s.Hero.Position;
+            var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : s.HeroSpot(self);
             // Цель у сердца — точка у его края с нашей стороны, а не центр внутри модели.
             var outward = (self - target).Normalized;
             var goal = heart ? (target + outward * (Def.Radius + 0.12f)).ToWorld(s.Heart.Elevation) : target.ToWorld(prey != null ? prey.Elevation : s.Hero.Elevation);

@@ -80,7 +80,7 @@ namespace Kotd.EditorTools
             var tags = Singleton("ProjectSettings/TagManager.asset");
             var layers = tags?.FindProperty("layers");
             if (layers == null) { report.Warn("Имена слоёв не записаны: игра от них не зависит"); return; }
-            foreach (var (index, name) in new[] { (Game.Layers.Ground, "Рельеф"), (Game.Layers.Static, "Дома"), (Game.Layers.Buildings, "Постройки"), (Game.Layers.Creatures, "Персонажи"), (Game.Layers.Nature, "Природа") })
+            foreach (var (index, name) in new[] { (Game.Layers.Ground, "Рельеф"), (Game.Layers.Static, "Дома"), (Game.Layers.Buildings, "Постройки"), (Game.Layers.Creatures, "Персонажи"), (Game.Layers.Nature, "Природа"), (Game.Layers.Rider, "Всадник") })
                 layers.GetArrayElementAtIndex(index).stringValue = name;
             tags.ApplyModifiedPropertiesWithoutUndo();
         }

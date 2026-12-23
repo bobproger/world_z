@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using Kotd.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace Kotd.Game
 {
     /// <summary>
-    /// Житель на сцене. Решения принимает мозг из ядра, а здесь тело идёт и работает: у сердца — по NavMesh, дальше — по тропе,
-    /// в дверях — по прямой. Время рабочих клипов задаёт ядро, поэтому топор на экране и в правилах бьёт в один миг.
+    /// Житель на сцене. Решения принимает мозг из ядра, дорогу находит Walker, а здесь тело, руки и предметы.
+    /// Время рабочих клипов задаёт ядро, поэтому топор на экране и в правилах бьёт в один миг.
     /// </summary>
     public sealed class VillagerActor
     {
@@ -23,9 +22,8 @@ namespace Kotd.Game
         public readonly Transform Transform;
         readonly CharacterBody _body;
         readonly ClipPlayer _player;
-        readonly NavMeshAgent _agent;
+        readonly Walker _walker;
         readonly GameMap _map;
-        readonly Journey _way;
         readonly Transform _left, _right;
         readonly Dictionary<string, Renderer> _gear = new Dictionary<string, Renderer>();
         /// <summary>Поворот предмета относительно тела в позе покоя: ровно и лицом вперёд.</summary>
@@ -36,11 +34,11 @@ namespace Kotd.Game
 
         VillagerAct _act;
         AnimationClip _pose;
-        float _beat, _speed, _phase, _plan, _stuck, _direct, _lift, _hitTime, _poseTime;
-        int _revision = -1, _cut;
-        bool _blocked, _arrived, _shown = true;
-        Vec2 _goalFor;
-        Vector3 _goal, _set, _mark;
+        float _beat, _speed, _phase, _hitTime, _poseTime;
+        /// <summary>Где тело было в прошлом кадре. NavMeshAgent двигает его между кадрами игры, поэтому скорость меряется от кадра к кадру, а не внутри шага.</summary>
+        Vec2 _was;
+        int _cut;
+        bool _shown = true;
 
         /// <summary>Идёт, а не стоит: перед ним открывают створку.</summary>
         public bool Moving { get; private set; }
@@ -56,21 +54,11 @@ namespace Kotd.Game
         {
             Villager = v;
             _map = map;
-            _way = new Journey(map, session.Buildings);
             var g = parent.Child(v.Name);
             g.layer = Layers.Creatures;
             Transform = g.transform;
-            // Как у зомби: агент на включённом объекте сразу искал бы сетку под собой.
             g.SetActive(false);
-            _agent = g.AddComponent<NavMeshAgent>();
-            _agent.enabled = false;
-            _agent.radius = Villager.Radius;
-            _agent.height = Height;
-            _agent.updateRotation = false;
-            _agent.acceleration = 12f;
-            _agent.angularSpeed = 0f;
-            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
-            _agent.avoidancePriority = 40 + v.Def.Id;
+            _walker = new Walker(g, map, session, Villager.Radius, Height, 40 + v.Def.Id, NavWorld.PeopleAreas);
             g.SetActive(true);
 
             _body = new CharacterBody(entry, Transform);
@@ -101,7 +89,8 @@ namespace Kotd.Game
                 new[] { _chop, _hammer, _dig, _draw, _take, _put, _fall, _sit, _hit, _cuts[0], _cuts[1] }, new[] { _carry }, ClipPlayer.UpperBody(_body.Animator.transform, _body.Bone("Spine")));
 
             Transform.SetPositionAndRotation(v.Position.ToWorld(Floor()), Quaternion.Euler(0f, v.Yaw, 0f));
-            _mark = Transform.position;
+            _walker.Place();
+            _was = v.Position;
             _phase = v.Def.Id * 0.29f % 1f;
             _poseTime = v.Def.Id * 0.7f;
         }
@@ -127,23 +116,25 @@ namespace Kotd.Game
             var intent = default(VillagerIntent);
             if (v.Stage != VillagerStage.Hidden)
             {
-                intent = v.Brain.Tick(dt, s, new VillagerSenses { Blocked = _blocked, Arrived = _arrived });
-                _blocked = _arrived = false;
-                var before = Transform.position.ToMap();
-                if (intent.Move) Go(dt, s, nav, intent);
-                else Stand(dt, nav);
-                Ground(dt);
+                _walker.Take(out bool blocked, out bool arrived);
+                intent = v.Brain.Tick(dt, s, new VillagerSenses { Blocked = blocked, Arrived = arrived });
+                // Поселение кончилось вместе с сердцем: идти некуда, пока его не поставят снова.
+                if (intent.Move && (intent.Straight || s.Heart != null)) _walker.Go(dt, s, nav, intent.Destination, intent.Slack, intent.Run ? Villager.RunPace : Villager.WalkPace, intent.Straight);
+                else _walker.Stand(dt);
+                _walker.Ground(dt);
+                _body.Pivot.localPosition = Vector3.up * _walker.Lift;
                 var now = Transform.position.ToMap();
-                Watch(dt, intent.Move && !intent.Straight);
+                _walker.Watch(dt, intent.Move && !intent.Straight);
                 v.Position = now;
-                v.Elevation = Transform.position.y + _lift;
+                v.Elevation = Transform.position.y + _walker.Lift;
 
-                float moved = Vec2.Distance(before, now) / dt;
+                float moved = Vec2.Distance(_was, now) / dt;
                 Wants = intent.Move;
-                Moving = intent.Move && moved > 0.15f;
+                Moving = moved > 0.15f;
                 _speed = Mathf.MoveTowards(_speed, Moving ? Mathf.Min(moved, Villager.RunPace) : 0f, 9f * dt);
-                if (Moving) v.Yaw = Angles.MoveTowards(v.Yaw, (now - before).Yaw, 420f * dt);
+                if (Moving) v.Yaw = Angles.MoveTowards(v.Yaw, (now - _was).Yaw, 420f * dt);
                 else if (intent.Turn) v.Yaw = Angles.MoveTowards(v.Yaw, intent.FaceYaw, 360f * dt);
+                _was = now;
                 v.Yaw = Mathf.Repeat(v.Yaw, 360f);
                 Transform.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
             }
@@ -151,116 +142,6 @@ namespace Kotd.Game
             Animate(dt, intent);
             Hold(intent);
             return intent;
-        }
-
-        void Go(float dt, GameSession s, NavWorld nav, in VillagerIntent intent)
-        {
-            float pace = intent.Run ? Villager.RunPace : Villager.WalkPace;
-            var self = Transform.position.ToMap();
-            if (intent.Straight)
-            {
-                _agent.enabled = false;
-                var to = intent.Destination - self;
-                float step = pace * dt;
-                Put(to.Length <= step ? intent.Destination : self + to * (step / to.Length));
-                return;
-            }
-            if (s.Heart == null) { Stand(dt, nav); return; }
-            if (!_way.Choose(self, intent.Destination, s.Heart.Position)) { _blocked = _way.Trail.Failed; Stand(dt, nav); return; }
-            if (_way.ByTrail)
-            {
-                _agent.enabled = false;
-                Put(_way.Trail.Walk(self, pace * dt));
-                _arrived = _way.Arrived;
-                return;
-            }
-            ByMesh(dt, s, nav, intent, pace);
-        }
-
-        void ByMesh(float dt, GameSession s, NavWorld nav, in VillagerIntent intent, float pace)
-        {
-            bool last = Vec2.Distance(_way.Target, intent.Destination) < 0.1f;
-            Mount(nav);
-            if (!_agent.enabled)
-            {
-                Footing.Step(_map, s, Transform, _way.Target, pace * dt, Villager.Radius, true, 0.05f);
-                _arrived = last && Close(_way.Target.ToWorld(0f), intent.Slack);
-                return;
-            }
-            _plan -= dt;
-            if (_plan <= 0f || _revision != nav.Revision || Vec2.Distance(_goalFor, _way.Target) > 0.3f)
-            {
-                _plan = 1.4f;
-                _revision = nav.Revision;
-                _goalFor = _way.Target;
-                var goal = _way.Target.ToWorld(Mathf.Max(_map.Elevation(_way.Target), last && s.Heart != null && Vec2.Distance(_way.Target, s.Heart.Position) < 4f ? s.Heart.Elevation : float.MinValue));
-                if (!nav.TryReach(Transform.position, goal, last ? Mathf.Max(0.3f, intent.Slack) : 2f, out _goal)) { _blocked = true; Stand(dt, nav); return; }
-            }
-            if ((_goal - _set).sqrMagnitude > 0.01f) { _set = _goal; _agent.SetDestination(_goal); }
-            _agent.isStopped = false;
-            _agent.speed = pace;
-            _arrived = last && Close(_goal, intent.Slack);
-        }
-
-        /// <summary>Дошёл: стоит на месте или уже полсекунды не может подойти ближе, а дело отсюда достаёт.</summary>
-        bool Close(Vector3 goal, float slack)
-        {
-            var rest = goal - Transform.position;
-            float far = rest.x * rest.x + rest.z * rest.z;
-            return far < 0.02f || _stuck > 0.5f && far < slack * slack;
-        }
-
-        void Stand(float dt, NavWorld nav)
-        {
-            if (!_agent.enabled || !_agent.isOnNavMesh) return;
-            _agent.isStopped = true;
-            _agent.velocity = Vector3.MoveTowards(_agent.velocity, Vector3.zero, 14f * dt);
-        }
-
-        /// <summary>Встаёт на NavMesh, когда он готов под ногами.</summary>
-        void Mount(NavWorld nav)
-        {
-            if (_agent.enabled && !_agent.isOnNavMesh) _agent.enabled = false;
-            if (_direct > 0f) { _agent.enabled = false; return; }
-            if (_agent.enabled || !nav.PeopleReady || !nav.Sample(Transform.position + Vector3.up * _lift, 0.7f, out var at)) return;
-            Transform.position = at;
-            _agent.agentTypeID = nav.PeopleType;
-            _agent.enabled = true;
-            _agent.velocity = Vector3.zero;
-            _set = Vector3.one * 99999f;
-            _plan = 0f;
-        }
-
-        void Put(Vec2 p) => Transform.position = new Vector3(p.X, Transform.position.y, p.Z);
-
-        /// <summary>Ступни на настоящей поверхности: полу дома, крыльце, фундаменте, земле.</summary>
-        void Ground(float dt)
-        {
-            var at = Transform.position;
-            bool found = Footing.Under(at, 1f, 1.2f, out float y);
-            if (_agent.enabled)
-            {
-                _lift = Mathf.Lerp(_lift, found ? Mathf.Clamp(y - at.y, -0.4f, 0.4f) : 0f, 1f - Mathf.Exp(-12f * dt));
-                _body.Pivot.localPosition = Vector3.up * _lift;
-                return;
-            }
-            if (!found) y = _map.Elevation(at.ToMap());
-            at.y = Mathf.Lerp(at.y + _lift, y, 1f - Mathf.Exp(-14f * dt));
-            _lift = 0f;
-            Transform.position = at;
-            _body.Pivot.localPosition = Vector3.zero;
-        }
-
-        /// <summary>Должен идти, но стоит: сперва несколько секунд обходит напрямую, а если не вышло, говорит мозгу, что прохода нет.</summary>
-        void Watch(float dt, bool wants)
-        {
-            _direct = Mathf.Max(0f, _direct - dt);
-            if (!wants || _arrived || (Transform.position - _mark).sqrMagnitude > 0.2f) { _mark = Transform.position; _stuck = 0f; return; }
-            _stuck += dt;
-            if (_stuck > 3f && _stuck - dt <= 3f) _direct = 2f;
-            if (_stuck < 7f) return;
-            _stuck = 0f;
-            _blocked = true;
         }
 
         // ---------------------------------------------------------------- движения

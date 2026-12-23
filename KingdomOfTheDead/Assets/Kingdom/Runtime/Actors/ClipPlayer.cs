@@ -106,10 +106,10 @@ namespace Kotd.Game
             _body.Active = i;
             _body.Time[i] = start;
             _body.Speed = speed;
-            _body.Rate = 1f / Mathf.Max(0.01f, fade);
+            _body.Rate = 1f / Mathf.Max(0.001f, fade);
         }
 
-        public void Stop(float fade) { _body.Active = -1; _body.Rate = 1f / Mathf.Max(0.01f, fade); }
+        public void Stop(float fade) { _body.Active = -1; _body.Rate = 1f / Mathf.Max(0.001f, fade); }
 
         public void PlayUpper(AnimationClip clip, float fade, float speed, float start = 0f)
         {
@@ -117,10 +117,10 @@ namespace Kotd.Game
             if (_upper.Active != i || speed > 0f) _upper.Time[i] = start;
             _upper.Active = i;
             _upper.Speed = speed;
-            _upper.Rate = 1f / Mathf.Max(0.01f, fade);
+            _upper.Rate = 1f / Mathf.Max(0.001f, fade);
         }
 
-        public void StopUpper(float fade) { if (_upper == null) return; _upper.Active = -1; _upper.Rate = 1f / Mathf.Max(0.01f, fade); }
+        public void StopUpper(float fade) { if (_upper == null) return; _upper.Active = -1; _upper.Rate = 1f / Mathf.Max(0.001f, fade); }
 
         /// <summary>Время активного разового клипа. Правила задают его сами, когда поза обязана совпасть с окном удара.</summary>
         public float Time

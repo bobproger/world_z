@@ -37,11 +37,15 @@ namespace Kotd.Game
     public static class Layers
     {
         public const int Ground = 8, Static = 9, Buildings = 10, Creatures = 11, Nature = 12;
+        /// <summary>Конь под седлом: мертвецы ему не стена, поэтому с существами он не сталкивается. Кого он сбил и кто его держит, решают правила.</summary>
+        public const int Rider = 13;
         /// <summary>Прозрачное и ненастоящее: лучи его не видят (встроенный слой Ignore Raycast).</summary>
         public const int Ghost = 2;
         public const int GroundMask = 1 << Ground;
         /// <summary>Сквозь это не проходит камера и взгляд героя.</summary>
         public const int SolidMask = 1 << Ground | 1 << Static | 1 << Buildings;
+        /// <summary>Во что упираются грудью: стены, ограды, стволы, камни, но не склон.</summary>
+        public const int BarrierMask = 1 << Static | 1 << Buildings | 1 << Nature;
     }
 
     /// <summary>Карта с точной высотой: луч в коллайдер рельефа вместо планировочной сетки 2 м.</summary>

@@ -13,6 +13,7 @@ namespace Kotd.Game
         public readonly World World;
         public readonly GameSession Session;
         public readonly HeroActor Hero;
+        public readonly SteedActor Steed;
         public readonly Crowd Crowd;
         public readonly People People;
         public readonly PlanView Plans;
@@ -49,10 +50,11 @@ namespace Kotd.Game
             var root = _root.transform;
             Nav = new NavWorld(map, world.Ground, world.Village, session);
             Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
-            Hero = new HeroActor(world.Content, map, session, root);
+            Steed = new SteedActor(world.Content, map, session, root);
+            Hero = new HeroActor(world.Content, map, session, Steed, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             People = new People(world.Content, map, session, Nav, root);
-            Settlement.Passing = People.Passing;
+            Settlement.Passing = b => People.Passing(b) || Steed.Passing(b);
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);
@@ -64,17 +66,11 @@ namespace Kotd.Game
         void Wire()
         {
             var fx = World.Effects;
-            Hero.Hit += (enemy, r) =>
-            {
-                var actor = Crowd.Find(enemy);
-                if (actor == null || !r.Landed) return;
-                var away = (enemy.Position - Session.Hero.Position).Normalized;
-                actor.Flash();
-                fx.Hit(actor.Chest, away.ToWorld(0.2f));
-                if (enemy.Def.Armor > 0.2f) fx.Clang(actor.Chest);
-                World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
-                EnemyHurt?.Invoke(actor);
-            };
+            Hero.Hit += OnHit;
+            Session.Steed.Trampled += OnHit;
+            Steed.Hoof += at => fx.Chips(at, Vector3.up * 0.25f, Effects.Dust);
+            Steed.Refused += text => Notice?.Invoke(text);
+            Hero.Refused += text => Notice?.Invoke(text);
             Hero.Chopped += (record, rock, r) => { OnStruck(record, rock, r, Session.Hero.Position); World.Camera.Shake(r.Finished ? 0.36f : 0.2f); };
             Hero.Tired += () => Notice?.Invoke("Нет сил");
             Crowd.BuildingStruck += (actor, building) =>
@@ -128,6 +124,18 @@ namespace Kotd.Game
 
         void Near() => World.Near.Dirty = true;
 
+        /// <summary>Клинок героя или грудь коня дошли до мертвеца.</summary>
+        void OnHit(Enemy enemy, HitReport r)
+        {
+            var actor = Crowd.Find(enemy);
+            if (actor == null || !r.Landed) return;
+            actor.Flash();
+            World.Effects.Hit(actor.Chest, (enemy.Position - Session.Hero.Position).Normalized.ToWorld(0.2f));
+            if (enemy.Def.Armor > 0.2f) World.Effects.Clang(actor.Chest);
+            World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
+            EnemyHurt?.Invoke(actor);
+        }
+
         /// <summary>Топор героя или лесоруба дошёл до дерева. from — где стоит тот, кто ударил.</summary>
         void OnStruck(VhmpRecord record, bool rock, HarvestResult r, Vec2 from)
         {
@@ -154,6 +162,7 @@ namespace Kotd.Game
             if (dt <= 0f) return;
             Session.Tick(dt);
             Nav.Tick(dt);
+            Steed.Tick(dt, Nav);
             Hero.Tick(dt, c, World.Camera.Yaw);
             Crowd.Tick(dt);
             People.Tick(dt);
@@ -166,7 +175,7 @@ namespace Kotd.Game
             {
                 _look = 0.12f;
                 Current = Build.Active || Hero.Attacking ? default : Interactor.Find(Session, Hero.Sees);
-                Damaged = Build.Active ? null : Interactor.FindDamaged(Session);
+                Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
             }
             _prepare -= dt;
             if (_prepare <= 0f)
@@ -178,14 +187,19 @@ namespace Kotd.Game
             if (c.Interact) Interact();
             if (c.Repair) Repair();
             if (c.Heal) Heal();
+            if (c.CallSteed) CallSteed();
         }
 
         /// <summary>После движения: камера, постройки, дома, лес и свет.</summary>
         public void Show(float dt, Controls c, bool follow)
         {
+            // Кости коня уже на местах этого кадра: сперва на них садится всадник, потом повод тянется к его руке.
+            Hero.Settle();
+            Steed.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
-            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f);
+            camera.Tick(dt, Hero.Position, c.Look, c.Move.x, follow && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
+            Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);
             People.Show(eye, World.Profile, dt);
             Plans.Tick(dt, eye, World.Profile);
@@ -199,6 +213,7 @@ namespace Kotd.Game
         {
             var i = Current;
             if (!i.Exists || Hero.Busy) return;
+            if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
             if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
@@ -232,10 +247,13 @@ namespace Kotd.Game
             if (!Session.Use(item, out string problem) && problem != null) Notice?.Invoke(problem);
         }
 
+        public void CallSteed() { if (!Session.Steed.Call(out string problem)) Notice?.Invoke(problem); }
+
         /// <summary>Графы анимации и NavMesh сами не освобождаются: Unity держит их, пока их не удалят. При закрытии игры сцены уже может не быть.</summary>
         public void Release()
         {
             Hero.Dispose();
+            Steed.Dispose();
             Crowd.Dispose();
             People.Dispose();
             Nav.Dispose();

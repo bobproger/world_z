@@ -6,6 +6,8 @@ namespace Kotd.Game
     public sealed class OrbitCamera
     {
         const float Distance = 4.7f, Shoulder = 0.35f, Radius = 0.2f;
+        /// <summary>Верхом: взгляд выше, камера дальше и быстрее доворачивает вслед.</summary>
+        const float SaddleRise = 0.55f, SaddleFar = 0.36f, FollowOnFoot = 38f, FollowOnHorse = 54f;
         public readonly Camera Camera;
         public float Yaw, Pitch = 13f;
         /// <summary>Множитель отдаления: стройке нужен обзор шире.</summary>
@@ -21,15 +23,16 @@ namespace Kotd.Game
 
         public void Shake(float power) => _shake = Mathf.Max(_shake, power);
 
-        public void Tick(float dt, Vector3 feet, Vector2 look, float strafe, bool follow)
+        /// <summary>mounted — насколько герой уже на коне, 0–1.</summary>
+        public void Tick(float dt, Vector3 feet, Vector2 look, float strafe, bool follow, float mounted = 0f)
         {
             _sinceLook = look.sqrMagnitude > 0.0001f ? 0f : _sinceLook + dt;
             Yaw = Mathf.Repeat(Yaw + look.x, 360f);
             Pitch = Mathf.Clamp(Pitch + look.y, -32f, 68f);
             // Мягкий доворот вслед за бегом вбок: одной рукой можно идти и поворачивать.
-            if (follow && _sinceLook > 0.6f) Yaw = Mathf.Repeat(Yaw + strafe * 38f * dt, 360f);
+            if (follow && _sinceLook > 0.6f) Yaw = Mathf.Repeat(Yaw + strafe * Mathf.Lerp(FollowOnFoot, FollowOnHorse, mounted) * dt, 360f);
 
-            var focus = feet + Vector3.up * 1.52f;
+            var focus = feet + Vector3.up * (1.52f + SaddleRise * mounted);
             // По горизонтали камера идёт точно за героем, по высоте сглаживает ступени и прыжки.
             if (!_placed) { _focus = focus; _distance = Distance; _placed = true; }
             else _focus = new Vector3(focus.x, Mathf.Lerp(_focus.y, focus.y, 1f - Mathf.Exp(-9f * dt)), focus.z);
@@ -41,7 +44,7 @@ namespace Kotd.Game
             if (!Physics.SphereCast(origin, Radius, side.normalized, out _, Shoulder, Layers.SolidMask, QueryTriggerInteraction.Ignore)) origin += side;
 
             var back = rotation * Vector3.back;
-            float want = Distance * _zoom * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, -32f, Pitch));
+            float want = Distance * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, -32f, Pitch));
             float free = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? hit.distance : want;
             // К стене камера прижимается мгновенно, назад отходит плавно.
             _distance = free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp(-6f * dt));

@@ -7,11 +7,11 @@ namespace Kotd.Game
 {
     /// <summary>
     /// Герой на сцене. Здоровье, силы и урон считает партия, здесь — движение с коллизиями, клипы и выбор цели.
-    /// Клипы идут на месте: перемещает героя только CharacterController.
+    /// Клипы идут на месте: перемещает героя только CharacterController. Всё, что касается коня, — в HeroActor.Saddle.cs.
     /// </summary>
-    public sealed class HeroActor
+    public sealed partial class HeroActor
     {
-        enum Mode { Move, Attack, Jump, Dodge, Use, Flinch, Dead }
+        enum Mode { Move, Attack, Jump, Dodge, Use, Flinch, Saddle, Dead }
 
         /// <summary>Дерево, пень или камень под удар.</summary>
         struct HarvestTarget { public bool Exists, Rock; public VhmpRecord Record; public Vec2 Position; public float Radius; }
@@ -26,6 +26,7 @@ namespace Kotd.Game
         readonly HeroAttackRun _run = new HeroAttackRun();
         readonly float[] _gait = new float[4];
         readonly Renderer _sword, _axe, _pickaxe;
+        readonly float _rideLength;
         readonly AnimationClip _jump, _pick, _use, _guard;
         readonly AnimationClip[] _attacks, _shield;
         readonly List<Enemy> _enemies = new List<Enemy>();
@@ -45,10 +46,11 @@ namespace Kotd.Game
         public event Action<VhmpRecord, bool, HarvestResult> Chopped;
         public event Action Tired;
 
-        public HeroActor(GameContent content, GameMap map, GameSession session, Transform parent)
+        public HeroActor(GameContent content, GameMap map, GameSession session, SteedActor horse, Transform parent)
         {
             _map = map;
             _s = session;
+            _horse = horse;
             var entry = content.Hero;
             var g = parent.Child("Герой");
             g.layer = Layers.Creatures;
@@ -74,11 +76,16 @@ namespace Kotd.Game
             _guard = _shield[0];
             _attacks = new AnimationClip[HeroAttack.All.Length];
             for (int i = 0; i < _attacks.Length; i++) _attacks[i] = entry.Clip(HeroAttack.All[i].Clip);
-            var actions = new List<AnimationClip>(_attacks) { _jump, _pick, _use };
+            _mountLeft = entry.Clip("Mount_Left"); _mountRight = entry.Clip("Mount_Right");
+            _slashLeft = entry.Clip("Ride_Slash_Left"); _slashRight = entry.Clip("Ride_Slash_Right");
+            _palm = _visual.Bone("Left_MiddleProximal");
+            var actions = new List<AnimationClip>(_attacks) { _jump, _pick, _use, _mountLeft, _mountRight };
             actions.AddRange(_shield);
             var spine = _visual.Bone("Spine");
-            _player = new ClipPlayer(_visual.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint") },
-                actions.ToArray(), new[] { _guard }, ClipPlayer.UpperBody(_visual.Animator.transform, spine));
+            var ride = entry.Clip("Ride");
+            _rideLength = ride.length;
+            _player = new ClipPlayer(_visual.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint"), ride, entry.Clip("Ride_Walk"), entry.Clip("Ride_Gallop") },
+                actions.ToArray(), new[] { _guard, _slashLeft, _slashRight }, ClipPlayer.UpperBody(_visual.Animator.transform, spine));
             Place();
         }
 
@@ -86,8 +93,8 @@ namespace Kotd.Game
         public void Dispose() => _player.Dispose();
 
         public Vector3 Position => Transform.position;
-        public Vector3 Chest => Transform.position + Vector3.up * 1.15f;
-        public bool Busy => _mode != Mode.Move;
+        public Vector3 Chest => Transform.position + Vector3.up * (1.15f + 0.75f * Mounted);
+        public bool Busy => _mode != Mode.Move && !Riding;
         public bool Attacking => _mode == Mode.Attack;
         public float Speed => _shownSpeed;
         public bool InFight { get; private set; }
@@ -96,6 +103,8 @@ namespace Kotd.Game
         public void Place()
         {
             var h = _s.Hero;
+            for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
+            if (_s.Steed.Ridden) { SitAtOnce(); return; }
             float ground = _map.Elevation(h.Position);
             // На площадке фундамента высота больше рельефа — верим сохранению, если оно не под землёй.
             float y = Mathf.Max(ground, h.Elevation < ground + 6f ? h.Elevation : ground) + 0.06f;
@@ -134,6 +143,11 @@ namespace Kotd.Game
             var input = Vector2.ClampMagnitude(c.Move, 1f);
             var course = Vec2.FromYaw(cameraYaw + Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg);
             h.Blocking = false;
+            if (_mode == Mode.Saddle)
+            {
+                Saddle(dt, c, input.magnitude, course);
+                if (_mode == Mode.Saddle) return;
+            }
             switch (_mode)
             {
                 case Mode.Move: Walk(dt, c, input.magnitude, course, cameraYaw); break;
@@ -183,7 +197,7 @@ namespace Kotd.Game
         void Step(float dt)
         {
             _vy = _controller.isGrounded && _vy <= 0f ? -4.5f : _vy - HeroMotion.Gravity * dt;
-            var move = Dry(_velocity * dt + _push);
+            var move = Footing.Dry(_map, _s.Hero.Position, _velocity * dt + _push);
             _push = new Vec2(0f, 0f);
             var before = Transform.position;
             _controller.Move(new Vector3(move.X, _vy * dt, move.Z));
@@ -200,29 +214,9 @@ namespace Kotd.Game
             var h = _s.Hero;
             h.Position = at.ToMap();
             h.Elevation = at.y;
-            _depth = _map.Grid.NearWater(h.Position) ? Mathf.Clamp(_map.WaterDepth(h.Position) - Mathf.Max(0f, at.y - ground), 0f, 2f) : 0f;
+            _depth = Footing.Wet(_map, h.Position, at.y);
             float real = dt > 0f ? new Vector2(at.x - before.x, at.z - before.z).magnitude / dt : 0f;
             _shownSpeed = Mathf.Lerp(_shownSpeed, Mathf.Min(real, HeroMotion.Sprint * 1.1f), 1f - Mathf.Exp(-14f * dt));
-        }
-
-        /// <summary>Не пускает на глубину и за край карты: вдоль берега герой скользит, а не упирается.</summary>
-        Vec2 Dry(Vec2 d)
-        {
-            if (d.SqrLength < 1e-9f) return d;
-            var p = _s.Hero.Position;
-            if (Passable(p + d)) return d;
-            var x = new Vec2(d.X, 0f);
-            if (Passable(p + x)) return x;
-            var z = new Vec2(0f, d.Z);
-            return Passable(p + z) ? z : new Vec2(0f, 0f);
-        }
-
-        bool Passable(Vec2 p)
-        {
-            if (!PlanningGrid.InBounds(p)) return false;
-            if (!_map.Grid.NearWater(p)) return true;
-            float depth = _map.WaterDepth(p);
-            return depth <= MapData.WadeDepth || depth <= _map.WaterDepth(_s.Hero.Position) - 1e-4f;
         }
 
         // ---------------------------------------------------------------- удар
@@ -410,6 +404,8 @@ namespace Kotd.Game
         /// <summary>Начинает действие у предмета. Само действие срабатывает, когда рука дошла до него.</summary>
         public bool StartUse(Vec2 at, bool pickUp, Action action)
         {
+            // Из седла дотягивается сразу: конь подвёз вплотную.
+            if (Riding) { action(); return true; }
             if (_mode != Mode.Move || !Grounded || !_s.Hero.Alive) return false;
             _mode = Mode.Use;
             _length = 0f;
@@ -435,7 +431,8 @@ namespace Kotd.Game
         {
             if (!_s.Hero.Alive) return;
             if (!r.Blocked) _visual.Flash();
-            if (_flinchImmune > 0f && !r.Blocked) return;
+            // В седле не шатается: держат стремена.
+            if (_mode == Mode.Saddle || _flinchImmune > 0f && !r.Blocked) return;
             var away = (_s.Hero.Position - from).Normalized;
             _push += away * (r.Blocked ? 0.16f : 0.1f);
             if (_mode == Mode.Jump || _mode == Mode.Dodge) return;
@@ -468,6 +465,8 @@ namespace Kotd.Game
         {
             if (_mode != Mode.Dead)
             {
+                _falling = false;
+                if (_mode == Mode.Saddle) Thrown();
                 _mode = Mode.Dead;
                 _fall = 0f;
                 _run.Cancel();
@@ -480,6 +479,13 @@ namespace Kotd.Game
             float a = _fall * _fall * (1f + 0.12f * Mathf.Sin(_fall * Mathf.PI));
             _visual.Pivot.localRotation = Quaternion.Euler(-87f * Mathf.Min(1.02f, a), _s.Hero.Yaw, 0f);
             _visual.Pivot.localPosition = Vector3.up * 0.12f * a;
+            if (_falling)
+            {
+                // Из седла сперва съезжает вбок, потом летит вниз.
+                float k = Mathf.Min(1f, _fall * 1.25f);
+                var low = Transform.position + Vector3.up * 0.12f * a;
+                _visual.Pivot.position = new Vector3(Mathf.Lerp(_thrown.x, low.x, k), Mathf.Lerp(_thrown.y, low.y, k * k), Mathf.Lerp(_thrown.z, low.z, k));
+            }
             _player.Tick(dt);
         }
 
@@ -488,14 +494,8 @@ namespace Kotd.Game
         void Show(float dt)
         {
             var h = _s.Hero;
-            HeroMotion.Blend(_shownSpeed, _gait, out float cycles);
             // Со щитом герой пятится лицом к врагу: шаги идут в обратную сторону.
-            float sign = h.Blocking && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f;
-            _phase = Mathf.Repeat(_phase + cycles * sign * dt, 1f);
-            _player.Move(0, _gait[0], _time / 2.5f);
-            _player.Move(1, _gait[1], _phase + HeroMotion.Walk.LeftFoot);
-            _player.Move(2, _gait[2], _phase + HeroMotion.Jog.LeftFoot);
-            _player.Move(3, _gait[3], _phase + HeroMotion.Dash.LeftFoot);
+            Gaits(dt, h.Blocking && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f);
             if (h.Blocking && _mode == Mode.Move) _player.PlayUpper(_guard, 0.12f, 0f);
             else _player.StopUpper(0.16f);
             if (_mode == Mode.Move)
@@ -504,12 +504,29 @@ namespace Kotd.Game
                 if (_airTime > 0.35f) { if (!_player.Playing) _player.Play(_jump, 0.2f, 0f, 0.62f); }
                 else if (_player.Playing) _player.Stop(0.18f);
             }
-            var tool = h.ActiveTool;
+            Tools();
+            _visual.Pivot.localRotation = Quaternion.Euler(0f, h.Yaw, 0f);
+            _player.Tick(dt);
+        }
+
+        /// <summary>Шаг, бег и рывок с общей фазой: ступни не скользят при смене скорости.</summary>
+        void Gaits(float dt, float sign)
+        {
+            HeroMotion.Blend(_shownSpeed, _gait, out float cycles);
+            _phase = Mathf.Repeat(_phase + cycles * sign * dt, 1f);
+            _player.Move(0, _gait[0], _time / 2.5f);
+            _player.Move(1, _gait[1], _phase + HeroMotion.Walk.LeftFoot);
+            _player.Move(2, _gait[2], _phase + HeroMotion.Jog.LeftFoot);
+            _player.Move(3, _gait[3], _phase + HeroMotion.Dash.LeftFoot);
+            for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
+        }
+
+        void Tools()
+        {
+            var tool = _s.Hero.ActiveTool;
             Set(_sword, tool == Tool.Sword);
             Set(_axe, tool == Tool.Axe);
             Set(_pickaxe, tool == Tool.Pickaxe);
-            _visual.Pivot.localRotation = Quaternion.Euler(0f, h.Yaw, 0f);
-            _player.Tick(dt);
         }
 
         static void Set(Renderer r, bool on) { if (r != null && r.enabled != on) r.enabled = on; }

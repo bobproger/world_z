@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Kotd.Game
 {
     /// <summary>
-    /// Ходьба без NavMesh: пока сетки под ногами нет или на ней застряли. По рельефу, но никогда не сквозь постройки, стволы и глубокую воду.
+    /// Опора под ногами героя, коня, жителей и зомби: что под ступнёй, куда нельзя по воде и как идти там, где NavMesh нет или на нём застряли.
     /// </summary>
     static class Footing
     {
@@ -33,6 +33,27 @@ namespace Kotd.Game
             foreach (var b in s.Buildings) if (b.BlocksPath && !(gates && b.Def.Type == BuildingType.Gate) && b.Footprint.Distance(p) < radius) return false;
             return !Physics.CheckSphere(p.ToWorld(map.Elevation(p) + 1f), radius, 1 << Layers.Static | 1 << Layers.Nature, QueryTriggerInteraction.Ignore);
         }
+
+        /// <summary>Не пускает на глубину и за край карты: вдоль берега скользят, а не упираются.</summary>
+        public static Vec2 Dry(GameMap map, Vec2 at, Vec2 step)
+        {
+            if (step.SqrLength < 1e-9f || Passable(map, at, at + step)) return step;
+            var x = new Vec2(step.X, 0f);
+            if (Passable(map, at, at + x)) return x;
+            var z = new Vec2(0f, step.Z);
+            return Passable(map, at, at + z) ? z : new Vec2(0f, 0f);
+        }
+
+        static bool Passable(GameMap map, Vec2 at, Vec2 p)
+        {
+            if (!PlanningGrid.InBounds(p)) return false;
+            if (!map.Grid.NearWater(p)) return true;
+            float depth = map.WaterDepth(p);
+            return depth <= MapData.WadeDepth || depth <= map.WaterDepth(at) - 1e-4f;
+        }
+
+        /// <summary>Сколько воды вокруг ног, м. y — высота ступней: на мостках и камнях мельче, чем рядом.</summary>
+        public static float Wet(GameMap map, Vec2 at, float y) => map.Grid.NearWater(at) ? Mathf.Clamp(map.WaterDepth(at) - Mathf.Max(0f, y - map.Elevation(at)), 0f, 2f) : 0f;
 
         /// <summary>Высота настоящей поверхности под ногами: пол дома, крыльцо, фундамент или земля.</summary>
         public static bool Under(Vector3 at, float above, float below, out float y)

@@ -135,7 +135,8 @@ namespace Kotd.Game
             "<b>Движения</b>\n" +
             "The 100STYLE Dataset — Ian Mason (Mason, Starke, Komura, 2022): ходьба и бег мертвецов. Лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Источник: https://www.ianxmason.com/100style/. Циклы обрезаны, перенесены на модели игры и обработаны.\n" +
             "Quaternius, Universal Animation Library 1 и 2: все движения героя, удары и гибель мертвецов, шаг короля. CC0 1.0, https://quaternius.com/\n" +
-            "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n\n" +
+            "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n" +
+            "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n\n" +
             "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1, https://openfontlicense.org/\n\n" +
             "<b>Управление</b>\n" +
             "Левый палец — движение; потяни дальше края, чтобы бежать изо всех сил. Правый палец — камера. " +

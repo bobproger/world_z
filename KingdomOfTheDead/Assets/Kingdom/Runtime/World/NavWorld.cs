@@ -15,7 +15,9 @@ namespace Kotd.Game
         public const int Blocked = 1;
         /// <summary>Проём закрытых ворот: житель створку откроет сам, а мертвецу её придётся выломать.</summary>
         const int Gateway = 3;
-        public const int ZombieAreas = ~(1 << Gateway);
+        /// <summary>Внутри домов: людям и мертвецам можно, коню — нет.</summary>
+        public const int Indoors = 4;
+        public const int ZombieAreas = ~(1 << Gateway), PeopleAreas = -1, SteedAreas = ~(1 << Indoors);
         const float Half = 78f, Shift = 22f;
 
         sealed class Layer
@@ -224,10 +226,9 @@ namespace Kotd.Game
         public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, from, goal, slack, out point);
         public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, near, distance, out point);
 
-        /// <summary>То же для жителей: закрытые ворота им не преграда.</summary>
-        public bool TryReach(Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(People, from, goal, slack, out point);
-        public bool Sample(Vector3 near, float distance, out Vector3 point) => Sample(People, near, distance, out point);
-        NavMeshQueryFilter People => new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = NavMesh.AllAreas };
+        /// <summary>То же для жителей и коня: закрытые ворота им не преграда. areas — PeopleAreas или SteedAreas.</summary>
+        public bool TryReach(int areas, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = areas }, from, goal, slack, out point);
+        public bool Sample(int areas, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = areas }, near, distance, out point);
 
         bool Reach(NavMeshQueryFilter filter, Vector3 from, Vector3 goal, float slack, out Vector3 point)
         {

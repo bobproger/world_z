@@ -1,0 +1,446 @@
+using System;
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Конь на сцене. Без всадника им правит мозг из ядра, а дорогу находит Walker. Под седлом его ведёт CharacterController:
+    /// конь сам огибает стволы, осаживает перед стеной, наклоняется по склону и берёт низкие преграды в прыжке.
+    /// </summary>
+    public sealed class SteedActor
+    {
+        public const float Height = 1.85f;
+        /// <summary>Деталь сбруи и кость, на которой она едет. Точки Rein — пустые, по ним тянется повод.</summary>
+        public static readonly (string Piece, string Bone)[] Straps =
+        {
+            ("Tack_Saddle", "Torso2"), ("Tack_Bridle", "Head"), ("Tack_Bit_L", "Head"), ("Tack_Bit_R", "Head"),
+            ("Rein_Bit_L", "Head"), ("Rein_Bit_R", "Head"), ("Rein_Neck_L", "Neck2"), ("Rein_Neck_R", "Neck2"), ("Rein_Rest", "Torso2")
+        };
+
+        /// <summary>Щуп перед мордой. Ограду в 0,95 м он ещё задевает, порог и кочку — уже нет.</summary>
+        const float ProbeHeight = 1.15f, ProbeRadius = 0.28f;
+        /// <summary>Ниже этого щупа преграда посильна для прыжка: его нижний край на высоте 1,05 м.</summary>
+        const float OverHeight = 1.25f, OverRadius = 0.2f;
+        /// <summary>Капсула под седлом выше дверных проёмов: в дома верхом не въехать.</summary>
+        const float Radius = 0.42f, Tall = 2.0f, Middle = 1.05f;
+
+        public readonly Steed Steed;
+        public readonly Transform Transform;
+        readonly GameMap _map;
+        readonly GameSession _s;
+        readonly Walker _walker;
+        readonly CharacterController _controller;
+        readonly CapsuleCollider _capsule;
+        readonly CharacterBody _body;
+        readonly ClipPlayer _player;
+        readonly Transform _socket;
+        readonly Quaternion _level;
+        readonly Reins _reins;
+        readonly AnimationClip _eat, _rest, _low, _jump;
+        readonly float _breath;
+        readonly float[] _weight = { 1f, 0f, 0f }, _phase = new float[3];
+        readonly List<Obstacle> _near = new List<Obstacle>();
+        readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
+
+        SteedGait _gait;
+        AnimationClip _act;
+        float _speed, _vy, _air, _wet, _pitch, _lift, _scan, _slide, _swing, _leap = -1f, _ask, _fidget = 5f, _hoof;
+        bool _saddled, _flying, _shown = true;
+        /// <summary>Где конь был в прошлом кадре: NavMeshAgent двигает его между кадрами игры.</summary>
+        Vec2 _was;
+
+        /// <summary>Копыто ударило о землю на галопе: место для пыли.</summary>
+        public event Action<Vector3> Hoof;
+        /// <summary>Почему конь не послушался.</summary>
+        public event Action<string> Refused;
+
+        public SteedActor(GameContent content, GameMap map, GameSession session, Transform parent)
+        {
+            _map = map;
+            _s = session;
+            Steed = session.Steed;
+            var g = parent.Child("Конь");
+            Transform = g.transform;
+            g.SetActive(false);
+            _walker = new Walker(g, map, session, Steed.Radius, Height, 30, NavWorld.SteedAreas);
+            // Сам по себе — преграда для пешего героя, вдоль тела.
+            _capsule = g.AddComponent<CapsuleCollider>();
+            _capsule.direction = 2;
+            _capsule.radius = 0.3f;
+            _capsule.height = 1.9f;
+            _capsule.center = new Vector3(0f, 1.05f, 0.05f);
+            // Под седлом — обычная капсула, как у героя.
+            _controller = g.AddComponent<CharacterController>();
+            _controller.enabled = false;
+            _controller.slopeLimit = 46f;
+            _controller.stepOffset = 0.42f;
+            _controller.skinWidth = 0.04f;
+            _controller.minMoveDistance = 0f;
+            _controller.height = Tall;
+            Shape(0f);
+            Physics.IgnoreLayerCollision(Layers.Rider, Layers.Creatures, true);
+            g.layer = Layers.Creatures;
+            g.SetActive(true);
+
+            var entry = content.Horse;
+            _body = new CharacterBody(entry, Transform);
+            _socket = _body.Bone("RiderSocket");
+            _level = Quaternion.Inverse(Transform.rotation) * _socket.rotation;
+            _reins = Harness(content.Tack);
+            _eat = entry.Clip("Eating");
+            _rest = entry.Clip("Idle_2");
+            _low = entry.Clip("Idle_Headlow");
+            _jump = entry.Clip("Gallop_Jump");
+            var idle = entry.Clip("Idle");
+            _breath = idle.length;
+            _player = new ClipPlayer(_body.Animator, new[] { idle, entry.Clip("Walk"), entry.Clip("Gallop") }, new[] { _eat, _rest, _low, _jump });
+            Place();
+        }
+
+        /// <summary>Сбруя сделана в осях модели и надевается в позе покоя: она совпадает с привязкой костей. Дальше каждая деталь ездит со своей костью.</summary>
+        Reins Harness(CharacterEntry tack)
+        {
+            var gear = Object.Instantiate(tack.Model, _body.Pivot).transform;
+            gear.localPosition = Vector3.zero;
+            gear.localRotation = Quaternion.Euler(0f, tack.Yaw, 0f) * tack.Model.transform.localRotation;
+            gear.localScale = tack.Model.transform.localScale * tack.Scale;
+            var pieces = new Dictionary<string, Transform>();
+            foreach (var t in gear.GetComponentsInChildren<Transform>(true)) pieces[t.name] = t;
+            Material leather = null;
+            foreach (var (piece, bone) in Straps)
+            {
+                var t = pieces[piece];
+                t.SetParent(_body.Bone(bone), true);
+                var r = t.GetComponent<Renderer>();
+                if (r == null) continue;
+                r.gameObject.layer = Layers.Creatures;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                r.sharedMaterial = leather = tack.MeshMaterials[Array.IndexOf(tack.MeshNames, r.name)];
+                _body.Renderers.Add(r);
+            }
+            Object.Destroy(gear.gameObject);
+            return new Reins(Transform, leather, pieces["Rein_Bit_L"], pieces["Rein_Bit_R"], pieces["Rein_Neck_L"], pieces["Rein_Neck_R"], pieces["Rein_Rest"]);
+        }
+
+        /// <summary>Сам объект удаляется вместе с партией.</summary>
+        public void Dispose() => _player.Dispose();
+
+        public Vector3 Chest => Transform.position + Vector3.up * 1.2f;
+        /// <summary>Скорость на экране, м/с. Когда пятится, меньше нуля.</summary>
+        public float Speed => _speed;
+        public bool Jumping => _leap >= 0f;
+        public bool Flying => _flying;
+        /// <summary>Сколько воды вокруг ног, м.</summary>
+        public float Wet => _wet;
+        /// <summary>Вес и фаза хода: всадник качается вместе с конём.</summary>
+        public float Weight(SteedGait gait) => _weight[(int)gait];
+        public float Phase(SteedGait gait) => _phase[(int)gait];
+
+        /// <summary>Место всадника: точка гнезда и поворот вместе со спиной.</summary>
+        public void Seat(out Vector3 position, out Quaternion rotation) { position = _socket.position; rotation = _socket.rotation * Quaternion.Inverse(_level); }
+
+        /// <summary>Ставит туда, где он по состоянию партии.</summary>
+        void Place()
+        {
+            float ground = _map.Elevation(Steed.Position);
+            float y = Steed.Elevation > ground - 0.1f && Steed.Elevation < ground + 4f ? Steed.Elevation : ground;
+            Transform.SetPositionAndRotation(Steed.Position.ToWorld(y), Quaternion.Euler(0f, Steed.Yaw, 0f));
+            _walker.Place();
+            Saddle(Steed.Ridden);
+        }
+
+        /// <summary>Идёт ли он сейчас через эти ворота: створку для него открывают и закрывают следом.</summary>
+        public bool Passing(Building b) => !_saddled && b.Def.Type == BuildingType.Gate && Mathf.Abs(_speed) > 0.15f && b.Footprint.Distance(Steed.Position) < 2f;
+
+        void Saddle(bool on)
+        {
+            _saddled = on;
+            _was = Transform.position.ToMap();
+            _walker.Place();
+            _capsule.enabled = !on;
+            Transform.gameObject.layer = on ? Layers.Rider : Layers.Creatures;
+            _controller.enabled = on;
+            _vy = _air = _ask = _slide = _swing = 0f;
+            _leap = -1f;
+            _flying = false;
+            _fidget = 6f;
+            Shape(0f);
+            Calm(0.2f);
+        }
+
+        // ---------------------------------------------------------------- без всадника
+
+        public void Tick(float dt, NavWorld nav)
+        {
+            _body.Tick(dt);
+            if (Steed.Ridden != _saddled) Saddle(Steed.Ridden);
+            if (_saddled) return;
+            _walker.Take(out bool blocked, out bool arrived);
+            var intent = Steed.Tick(dt, blocked, arrived);
+            // Тело тяжёлое: пока оно не повернулось к новому курсу, конь почти не идёт.
+            if (intent.Move) _walker.Go(dt, _s, nav, intent.Destination, intent.Slack, intent.Pace * Mathf.Lerp(1f, 0.25f, (_swing - 15f) / 60f), intent.Straight);
+            else _walker.Stand(dt);
+            _walker.Ground(dt);
+            _walker.Watch(dt, intent.Move && !intent.Straight);
+            var now = Transform.position.ToMap();
+            float moved = Vec2.Distance(_was, now) / dt;
+            _swing = 0f;
+            if (intent.Turn) Steed.Yaw = Angles.MoveTowards(Steed.Yaw, intent.FaceYaw, 90f * dt);
+            else if (intent.Move && moved > 0.08f)
+            {
+                float course = (now - _was).Yaw;
+                _swing = Mathf.Abs(Angles.Delta(Steed.Yaw, course));
+                Steed.Yaw = Angles.MoveTowards(Steed.Yaw, course, SteedMotion.TurnAt(moved) * dt);
+            }
+            Steed.Yaw = Mathf.Repeat(Steed.Yaw, 360f);
+            Transform.rotation = Quaternion.Euler(0f, Steed.Yaw, 0f);
+            _was = now;
+            Steed.Carry(now, Transform.position.y + _walker.Lift);
+            _speed = Mathf.Lerp(_speed, moved * (intent.Back ? -1f : 1f), 1f - Mathf.Exp(-10f * dt));
+            _wet = Footing.Wet(_map, now, Transform.position.y);
+            if (!_shown) return;
+            Idle(dt, !intent.Move, intent.Eat);
+            Lean(dt, _walker.Lift);
+            Animate(dt);
+        }
+
+        // ---------------------------------------------------------------- под седлом
+
+        /// <summary>Кадр езды. tilt и course — джойстик и его направление на карте, jump — нажатие прыжка.</summary>
+        public void Ride(float dt, float tilt, bool sprint, float course, bool jump)
+        {
+            if (!_saddled) Saddle(true);
+            var at = Transform.position;
+            var here = at.ToMap();
+            if (jump) Ask();
+
+            _scan -= dt;
+            if (_scan <= 0f) { _scan = 0.18f; Trail.Gather(_map, here, 13f, _trees, _near); }
+            float was = Steed.Yaw;
+            if (_leap >= 0f) { if (tilt >= 0.12f) Steed.Yaw = Angles.MoveTowards(Steed.Yaw, course, 26f * dt); }
+            else
+            {
+                float bend = _slide != 0f ? _slide : SteedMotion.Avoid(here, Steed.Yaw, Steed.Speed, _near);
+                // Обходит только то, что лежит на пути: если всадник сам отворачивает, поправка не нужна.
+                if (bend != 0f && Mathf.Abs(Angles.Delta(Steed.Yaw, course)) < 60f) course = Steed.Yaw + bend;
+                SteedMotion.Ride(ref Steed.Speed, ref Steed.Yaw, tilt, sprint, course, dt);
+            }
+
+            var forward = Vec2.FromYaw(Steed.Yaw);
+            float free = Ahead(at, forward, out bool low), push = 0f;
+            bool over = low && (_ask > 0f || _leap >= 0f);
+            float limit = Mathf.Min(Steed.Held(), Mathf.Lerp(SteedMotion.Gallop, 2.6f, Mathf.InverseLerp(0.15f, 0.7f, _wet)));
+            if (!over)
+            {
+                float stop = Mathf.Sqrt(2f * SteedMotion.Braking * Mathf.Max(0f, free));
+                limit = Mathf.Min(limit, _slide != 0f ? Mathf.Max(stop, 2.2f) : stop);
+                // Морда не проходит сквозь стену: на развороте конь отступает.
+                if (free < 0f) push = Mathf.Max(free, -1.6f * dt);
+            }
+            if (Steed.Yaw != was || push < 0f)
+            {
+                float behind = Gap(at, forward * -1f, SteedMotion.Rump);
+                if (behind < 0f && free < 0.05f) { Steed.Yaw = was; forward = Vec2.FromYaw(was); push = 0f; }
+                else if (behind < 0f) push = Mathf.Min(-behind, 1.6f * dt);
+            }
+            if (Steed.Speed > limit) Steed.Speed = Mathf.Max(limit, Steed.Speed - 14f * dt);
+
+            if (_ask > 0f && _leap < 0f && _air < 0.12f) Approach(dt, at, forward);
+            if (_leap >= 0f) Leap(dt);
+            Step(dt, at, forward * (Steed.Speed * dt + push));
+
+            if (_leap < 0f) Idle(dt, tilt < 0.12f && Steed.Speed < 0.1f, false);
+            Lean(dt, 0f);
+            Animate(dt);
+        }
+
+        void Step(float dt, Vector3 from, Vec2 step)
+        {
+            // Вниз по склону прижимает сильнее, чем быстрее конь идёт, иначе он отрывался бы от земли.
+            _vy = _controller.isGrounded && _vy <= 0f ? -4.5f - Steed.Speed * 0.6f : _vy - HeroMotion.Gravity * dt;
+            var move = Footing.Dry(_map, from.ToMap(), step);
+            _controller.Move(new Vector3(move.X, _vy * dt, move.Z));
+            var at = Transform.position;
+            float ground = _map.Elevation(at.ToMap());
+            if (at.y < ground - 1.5f) { Move(at = new Vector3(at.x, ground + 0.1f, at.z)); _vy = 0f; }
+            _air = _controller.isGrounded ? 0f : _air + dt;
+            float real = new Vector2(at.x - from.x, at.z - from.z).magnitude / dt;
+            // Упёрся во что-то: набранной скорости больше нет.
+            if (real < Steed.Speed * 0.75f) Steed.Speed = Mathf.MoveTowards(Steed.Speed, real, 26f * dt);
+            _speed = Mathf.Lerp(_speed, Mathf.Min(real, SteedMotion.Gallop * 1.1f), 1f - Mathf.Exp(-12f * dt));
+            Steed.Yaw = Mathf.Repeat(Steed.Yaw, 360f);
+            Transform.rotation = Quaternion.Euler(0f, Steed.Yaw, 0f);
+            Steed.Carry(at.ToMap(), at.y);
+            _wet = Footing.Wet(_map, at.ToMap(), at.y);
+        }
+
+        /// <summary>Контроллер помнит своё место сам: переставить его можно только выключенным.</summary>
+        void Move(Vector3 to) { _controller.enabled = false; Transform.position = to; _controller.enabled = true; }
+
+        Vector3 Along(Vec2 forward) => forward.ToWorld(Mathf.Tan(_pitch * Mathf.Deg2Rad)).normalized;
+
+        /// <summary>
+        /// Сколько метров до преграды перед мордой, меньше нуля — уже задевает. Смотрит на длину тормозного пути. low — преграда по силам для прыжка.
+        /// Если стена идёт наискось, _slide поворачивает вдоль неё.
+        /// </summary>
+        float Ahead(Vector3 at, Vec2 forward, out bool low)
+        {
+            low = false;
+            _slide = 0f;
+            var direction = Along(forward);
+            float reach = SteedMotion.Nose - ProbeRadius + 0.3f + Steed.Speed * Steed.Speed / (2f * SteedMotion.Braking);
+            if (!Physics.SphereCast(at + Vector3.up * ProbeHeight, ProbeRadius, direction, out var hit, reach, Layers.BarrierMask, QueryTriggerInteraction.Ignore)) return 99f;
+            low = !Physics.SphereCast(at + Vector3.up * OverHeight, OverRadius, direction, out _, hit.distance + 1.2f, Layers.BarrierMask, QueryTriggerInteraction.Ignore);
+            var normal = new Vec2(hit.normal.x, hit.normal.z);
+            if (normal.Length > 0.3f)
+            {
+                var along = new Vec2(normal.Z, -normal.X);
+                if (Vec2.Dot(along, forward) < 0f) along = along * -1f;
+                float turn = Angles.Delta(Steed.Yaw, along.Yaw);
+                if (Mathf.Abs(turn) < 50f) _slide = turn + Mathf.Sign(turn) * 6f;
+            }
+            return hit.distance + ProbeRadius - SteedMotion.Nose - 0.08f;
+        }
+
+        float Gap(Vector3 at, Vec2 direction, float length) =>
+            Physics.SphereCast(at + Vector3.up * ProbeHeight, ProbeRadius, direction.ToWorld(0f), out var hit, length - ProbeRadius, Layers.BarrierMask, QueryTriggerInteraction.Ignore) ? hit.distance + ProbeRadius - length : 1f;
+
+        // ---------------------------------------------------------------- прыжок
+
+        /// <summary>Просьба прыгнуть. Перед оградой конь толкается сам в нужный миг, поэтому нажать можно и раньше.</summary>
+        void Ask()
+        {
+            if (_leap >= 0f || _ask > 0f) return;
+            if (Steed.Speed < SteedMotion.JumpMinSpeed) { Refused?.Invoke("Для прыжка коню нужен разбег"); return; }
+            _ask = 1.1f;
+        }
+
+        void Approach(float dt, Vector3 at, Vec2 forward)
+        {
+            _ask -= dt;
+            var direction = Along(forward);
+            float start = SteedMotion.JumpFrom;
+            if (Physics.SphereCast(at + Vector3.up * 0.7f, 0.22f, direction, out var hit, Steed.Speed * 1.15f + 1f, Layers.BarrierMask, QueryTriggerInteraction.Ignore))
+            {
+                // Стену не перепрыгнуть: конь осадит перед ней сам.
+                if (Physics.SphereCast(at + Vector3.up * OverHeight, OverRadius, direction, out _, hit.distance + 1.4f, Layers.BarrierMask, QueryTriggerInteraction.Ignore)) { _ask = 0f; return; }
+                start = SteedMotion.JumpStart(hit.distance + 0.22f + 0.12f, Steed.Speed);
+                if (start < 0f) { _ask = Mathf.Max(_ask, 0.15f); return; }
+                if (start > SteedMotion.JumpLaunch - 0.03f) { _ask = 0f; return; }
+            }
+            _ask = 0f;
+            _leap = start;
+            _act = null;
+            Steed.Speed = Mathf.Max(Steed.Speed, SteedMotion.JumpCarry);
+            _player.Play(_jump, 0.1f, 0f, start);
+        }
+
+        void Leap(float dt)
+        {
+            float before = _leap;
+            _leap += dt;
+            if (before < SteedMotion.JumpLaunch && _leap >= SteedMotion.JumpLaunch) { _vy = SteedMotion.JumpSpeed; _flying = true; }
+            else if (_flying && _leap > SteedMotion.JumpLaunch + 0.15f && _controller.isGrounded)
+            {
+                _flying = false;
+                // Клип ещё держал копыта над корнем: корень встаёт туда, где они коснулись земли.
+                Move(Transform.position + Vector3.up * SteedMotion.HoofLift(before));
+                _leap = Mathf.Max(_leap, 1.10f);
+            }
+            // С горки летит дольше: поза полёта держится до земли.
+            if (_flying) _leap = Mathf.Min(_leap, 1.08f);
+            Shape(_flying ? SteedMotion.HoofLift(_leap) : 0f);
+            _player.Time = _leap;
+            if (_leap < SteedMotion.JumpLength - 0.03f) return;
+            _leap = -1f;
+            _phase[(int)SteedGait.Gallop] = 0f;
+            _player.Stop(0.1f);
+        }
+
+        /// <summary>В прыжке копыта поджаты, и капсула поднимается вместе с ними.</summary>
+        void Shape(float lift)
+        {
+            _controller.radius = _flying ? 0.3f : Radius;
+            _controller.center = new Vector3(0f, Middle + lift, 0f);
+        }
+
+        // ---------------------------------------------------------------- движения
+
+        /// <summary>На месте конь щиплет траву, переминается, опускает голову. Все эти клипы начинаются и кончаются в позе покоя.</summary>
+        void Idle(float dt, bool still, bool eat)
+        {
+            if (_act != null)
+            {
+                if (still && _player.Time < _act.length - 0.35f) return;
+                Calm(still ? 0.35f : 0.25f);
+                return;
+            }
+            if (!still) return;
+            if (eat) { Act(_eat); return; }
+            _fidget -= dt;
+            if (_fidget <= 0f) Act(Random.value < 0.5f ? _rest : _low);
+        }
+
+        void Act(AnimationClip clip) { _act = clip; _player.Play(clip, 0.3f); }
+
+        void Calm(float fade) { _act = null; _player?.Stop(fade); _fidget = Random.Range(5f, 12f); }
+
+        /// <summary>Тело ложится по склону: опора под передними и задними ногами своя.</summary>
+        void Lean(float dt, float lift)
+        {
+            float pitch = 0f;
+            var at = Transform.position;
+            var half = Transform.forward * 0.7f;
+            if (_air < 0.15f && Footing.Under(at + half, 1.1f, 1.3f, out float front) && Footing.Under(at - half, 1.1f, 1.3f, out float back))
+            {
+                pitch = Mathf.Clamp(Mathf.Atan2(front - back, 1.4f) * Mathf.Rad2Deg, -22f, 22f);
+                lift = Mathf.Clamp((front + back) * 0.5f - at.y, -0.4f, 0.4f);
+            }
+            float k = 1f - Mathf.Exp(-9f * dt);
+            _pitch = Mathf.Lerp(_pitch, pitch, k);
+            _lift = Mathf.Lerp(_lift, lift, k);
+            _body.Pivot.localPosition = Vector3.up * _lift;
+            _body.Pivot.localRotation = Quaternion.Euler(-_pitch, 0f, 0f);
+        }
+
+        void Animate(float dt)
+        {
+            float pace = Mathf.Abs(_speed);
+            _gait = SteedMotion.GaitFor(pace, _gait);
+            for (int i = 0; i < 3; i++) _weight[i] = Mathf.MoveTowards(_weight[i], i == (int)_gait ? 1f : 0f, 4.5f * dt);
+            _phase[0] = Mathf.Repeat(_phase[0] + dt / _breath, 1f);
+            _phase[1] = Mathf.Repeat(_phase[1] + SteedMotion.Cycles(SteedGait.Walk, pace) * Mathf.Sign(_speed) * dt, 1f);
+            if (_leap < 0f) _phase[2] = Mathf.Repeat(_phase[2] + SteedMotion.Cycles(SteedGait.Gallop, Mathf.Max(pace, 2.4f)) * dt, 1f);
+            for (int i = 0; i < 3; i++) _player.Move(i, _weight[i], _phase[i]);
+            _player.Tick(dt);
+            if (_gait != SteedGait.Gallop || _flying || _wet > 0.02f || pace < Steed.ChargeSpeed) return;
+            _hoof -= dt;
+            if (_hoof > 0f) return;
+            _hoof = 0.17f;
+            Hoof?.Invoke(Transform.position + Transform.forward * Random.Range(-0.7f, 0.5f) + Transform.right * Random.Range(-0.2f, 0.2f));
+        }
+
+        /// <summary>После анимации: повод тянется за головой. held — насколько он уже в руке всадника.</summary>
+        public void Show(Vector3 hand, float held) { if (_shown) _reins.Show(hand, held); }
+
+        /// <summary>Вдали не рисуется и не считает анимацию, но ходить продолжает. Под седлом виден всегда.</summary>
+        public void Detail(float distance, LodProfile profile)
+        {
+            bool on = _saddled || distance < profile.BuildingFar * 0.7f;
+            if (on != _shown)
+            {
+                _shown = on;
+                foreach (var r in _body.Renderers) r.enabled = on;
+                _reins.Renderer.enabled = on;
+                _player.Run(on);
+            }
+            var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
+        }
+    }
+}

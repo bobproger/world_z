@@ -38,6 +38,7 @@ namespace Kotd.EditorTools
                 foreach (string clip in new[] { "Idle", "Walk", "Run" }) Clip(entry, clip, 0f, report);
             }
             Villagers(content.Villager, report);
+            Steed(content, report);
             Shaders(content, report);
         }
 
@@ -49,6 +50,29 @@ namespace Kotd.EditorTools
             foreach (var (clip, length) in new[] { ("Chop", 2f), ("Hammer", 1.2f), ("Dig", 2.25f), ("Draw", 2f), ("Take", 1.4f), ("Put", 1.4f), ("Carry", 2f), ("Fall", 1.2f), ("Sit", 3f) }) Clip(entry, clip, length, report);
             foreach (string clip in new[] { "Idle_relaxed", "Walk", "Jog", "Sprint", "Attack_01", "Attack_02", "Shield_Hit_Front" }) Clip(entry, clip, 0f, report);
             Character(entry, 0f, report);
+        }
+
+        /// <summary>
+        /// Конь, его сбруя и клипы всадника сделаны друг под друга: гнездо обязано быть на той высоте, от которой нарисованы посадка и езда,
+        /// а у каждой детали сбруи — своя кость.
+        /// </summary>
+        static void Steed(GameContent c, Report report)
+        {
+            Character(c.Horse, SteedActor.Height, report);
+            foreach (var (clip, length) in new[] { ("Idle", 3.333f), ("Idle_2", 3.333f), ("Idle_Headlow", 3.333f), ("Eating", 6f), ("Walk", 1.167f), ("Gallop", 0.583f), ("Gallop_Jump", SteedMotion.JumpLength) }) Clip(c.Horse, clip, length, report);
+            foreach (var (clip, length) in new[] { ("Ride", 3.3f), ("Ride_Walk", 1.167f), ("Ride_Gallop", 0.6f), ("Ride_Slash_Left", SaddleStrike.Length), ("Ride_Slash_Right", SaddleStrike.Length), ("Mount_Left", HeroActor.MountLength), ("Mount_Right", HeroActor.MountLength) }) Clip(c.Hero, clip, length, report);
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in c.Horse.Model.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+            var pieces = new HashSet<string>();
+            foreach (var t in c.Tack.Model.GetComponentsInChildren<Transform>(true)) pieces.Add(t.name);
+            foreach (var (piece, bone) in SteedActor.Straps)
+            {
+                if (!pieces.Contains(piece)) report.Fail("Нет детали сбруи " + piece);
+                if (!bones.ContainsKey(bone)) report.Fail("У коня нет кости " + bone);
+            }
+            if (!bones.TryGetValue("RiderSocket", out var socket)) { report.Fail("У коня нет гнезда всадника RiderSocket"); return; }
+            var at = Quaternion.Euler(0f, c.Horse.Yaw, 0f) * socket.position;
+            report.Check(Mathf.Abs(at.y - HeroActor.MountDrop) < 0.02f && Mathf.Abs(at.x) < 0.01f && Mathf.Abs(at.z) < 0.12f, $"гнездо всадника на высоте {at.y:0.000} м, вбок {at.x:0.000}, вперёд {at.z:0.000}");
         }
 
         // ---------------------------------------------------------------- ссылки
@@ -80,6 +104,8 @@ namespace Kotd.EditorTools
             Need(c.FontLicense, "лицензия шрифта");
             Need(c.Hero?.Model, "герой");
             Need(c.Villager?.Model, "жители");
+            Need(c.Horse?.Model, "конь");
+            Need(c.Tack?.Model, "сбруя");
             foreach (var z in c.Zombies) Need(z.Model, z.Name);
             if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет трёх ассетов URP");
             else foreach (var p in c.Pipelines) Need(p, "ассет URP");
@@ -213,7 +239,7 @@ namespace Kotd.EditorTools
             void Take(Material m) { if (m != null && m.shader != null) shaders[m.shader] = m.name; }
             foreach (var g in c.Ground) Take(g.Material);
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
-            foreach (var list in new[] { c.Hero, c.Villager }) foreach (var m in list.MeshMaterials) Take(m);
+            foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack }) foreach (var m in list.MeshMaterials) Take(m);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Line, c.Glow }) Take(m);
             int bad = 0;

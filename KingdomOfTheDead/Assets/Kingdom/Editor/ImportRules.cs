@@ -10,7 +10,7 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/");
@@ -71,7 +71,8 @@ namespace Kotd.EditorTools
         }
 
         static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
-            clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit";
+            clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit" ||
+            clip == "Gallop" || clip == "Idle_2" || clip == "Idle_Headlow" || clip == "Ride" || clip == "Ride_Walk" || clip == "Ride_Gallop";
 
         // ---------------------------------------------------------------- картинки
 

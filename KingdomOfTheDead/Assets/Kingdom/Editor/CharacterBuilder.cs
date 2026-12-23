@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Kotd.EditorTools
 {
-    /// <summary>Герой, зомби и жители: материалы по именам сеток, клипы, рост и направление взгляда, измеренные по самой модели.</summary>
+    /// <summary>Герой, зомби, жители и конь: материалы по именам сеток, клипы, рост и направление взгляда, измеренные по самой модели.</summary>
     sealed class CharacterBuilder
     {
         /// <summary>Рост героя в игре, м, и множитель, который его даёт: в исходнике герой ростом 0,976 м. Скорости ходьбы и вылет меча измерены при этом росте.</summary>
@@ -52,7 +52,31 @@ namespace Kotd.EditorTools
             return list;
         }
 
+        public CharacterEntry Horse()
+        {
+            string file = Paths.Horse + "RidingHorse.fbx";
+            return Entry("Horse", file, 1f, Clips(file), _ => _materials.Horse);
+        }
+
+        /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
+        public CharacterEntry Tack(CharacterEntry horse)
+        {
+            var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", 1f, new List<AnimationClip>(), _ => _materials.Villagers);
+            tack.Yaw = horse.Yaw;
+            return tack;
+        }
+
         CharacterEntry Entry(string name, string file, float scale, List<AnimationClip> clips, System.Func<string, Material> material)
+        {
+            var entry = Parts(name, file, scale, clips, material);
+            if (entry.Model == null) return entry;
+            if (clips.Count == 0) _report.Fail("У персонажа нет клипов: " + file);
+            if (TryFacing(entry.Model.transform, out float facing)) entry.Yaw = -facing;
+            else _report.Fail($"{name}: не нашлись кости, по которым видно, куда он смотрит");
+            return entry;
+        }
+
+        CharacterEntry Parts(string name, string file, float scale, List<AnimationClip> clips, System.Func<string, Material> material)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(file);
             var entry = new CharacterEntry { Name = name, Model = model, Scale = scale, Clips = clips.ToArray(), MeshNames = new string[0], MeshMaterials = new Material[0] };
@@ -63,9 +87,6 @@ namespace Kotd.EditorTools
             entry.MeshNames = names.ToArray();
             entry.MeshMaterials = materials.ToArray();
             if (names.Count == 0) _report.Fail("У персонажа нет сеток: " + file);
-            if (clips.Count == 0) _report.Fail("У персонажа нет клипов: " + file);
-            if (TryFacing(model.transform, out float facing)) entry.Yaw = -facing;
-            else _report.Fail($"{name}: не нашлись кости бёдер, направление взгляда неизвестно");
             return entry;
         }
 
@@ -77,18 +98,22 @@ namespace Kotd.EditorTools
             return list;
         }
 
-        /// <summary>Куда смотрит модель: направление от левого бедра к правому, повёрнутое к груди. 0 — вдоль +Z.</summary>
+        /// <summary>Куда смотрит модель: у людей — направление от левого бедра к правому, повёрнутое к груди, у коня — от хвоста к голове. 0 — вдоль +Z.</summary>
         public static bool TryFacing(Transform model, out float yaw)
         {
-            Transform left = null, right = null;
+            Transform left = null, right = null, tail = null, head = null;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "LeftUpperLeg" || t.name == "Left_UpperLeg") left = t;
                 if (t.name == "RightUpperLeg" || t.name == "Right_UpperLeg") right = t;
+                if (t.name == "Tail1") tail = t;
+                if (t.name == "Head") head = t;
             }
             yaw = 0f;
-            if (left == null || right == null) return false;
-            var forward = Vector3.Cross(right.position - left.position, Vector3.up);
+            Vector3 forward;
+            if (left != null && right != null) forward = Vector3.Cross(right.position - left.position, Vector3.up);
+            else if (tail != null && head != null) forward = Vector3.ProjectOnPlane(head.position - tail.position, Vector3.up);
+            else return false;
             // Модели смотрят вдоль осей, а несколько градусов сверху даёт поза, в которой сохранён скелет.
             yaw = Mathf.Round(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg / 45f) * 45f;
             return forward.sqrMagnitude > 1e-6f;

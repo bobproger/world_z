@@ -5,14 +5,14 @@ using UnityEngine.UI;
 
 namespace Kotd.Game
 {
-    /// <summary>Карта острова: рисуется из высот, неразведанное скрыто, метки — герой, сердце, деревня и места для лагеря.</summary>
+    /// <summary>Карта острова: рисуется из высот, неразведанное скрыто, метки — герой, сердце, конь, деревня и места для лагеря.</summary>
     public sealed class MapScreen : Modal
     {
         const float Width = 1080f, Height = 810f;
         readonly RawImage _land, _fog;
         readonly RectTransform _marks;
         readonly List<RectTransform> _pins = new List<RectTransform>();
-        readonly Image _hero, _heart;
+        readonly Image _hero, _heart, _steed;
         readonly Text _where;
         Texture2D _landTexture, _fogTexture;
         Play _play;
@@ -30,6 +30,7 @@ namespace Kotd.Game
             _marks = UiKit.Rect(frame, "Метки");
             UiKit.Stretch(_marks);
             _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
+            _steed = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
             _where = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Dim), 55f, 934f, Width, 48f);
         }
@@ -53,6 +54,7 @@ namespace Kotd.Game
             // Речной плёс рядом с деревней: подпись под меткой легла бы на её значок.
             foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f), Vec2.Distance(c.Position, map.VillageCenter) < 220f);
             _heart.transform.SetAsLastSibling();
+            _steed.transform.SetAsLastSibling();
             _hero.transform.SetAsLastSibling();
         }
 
@@ -88,8 +90,13 @@ namespace Kotd.Game
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
-            _where.text = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
+            // Своего коня видно всегда, чужого — только там, где герой уже был. Под седлом его метка легла бы под героя.
+            bool steed = !s.Steed.Ridden && (s.Steed.Owned || s.Explored.IsSeen(s.Steed.Position));
+            UiKit.Show(_steed, steed);
+            if (steed) Place(_steed.rectTransform, s.Steed.Position, 48f);
+            string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря. Строить можно почти везде";
+            _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
         }
     }
 }
