@@ -103,7 +103,7 @@ namespace Kotd.Game
             while (Settled() < 5 && _clock - start < 260f)
             {
                 Observe();
-                if (!shown && _clock - start > 16f) { shown = true; yield return See(S.Folk.Get(3), "travel"); }
+                if (!shown && _clock - start > 16f) { shown = true; yield return See(S.Folk.Get(3), "travel"); yield return Stroll(S.Folk.Get(3), "walk_travel"); }
                 yield return null;
             }
             Check("Все дошли до сердца", Settled() == 5, $"{Settled()} из 5 за {_clock - start:0} с");
@@ -236,7 +236,41 @@ namespace Kotd.Game
             Roll();
             Walkers("работа");
             yield return See(S.Folk.Get(4), "carrier");
+            // Походка у самого поселения: здесь людей ведёт NavMesh, а не тропа.
+            foreach (var v in S.Folk.People)
+            {
+                if (!v.Settled || Vec2.Distance(v.Position, S.Heart.Position) > 60f || v.Job == Job.Guard) continue;
+                yield return Until(() => Game.Play.People.Find(v) is { } a && a.Moving, 12f);
+                yield return Stroll(v, "walk_" + v.Job);
+            }
             Speed("поселение за работой");
+        }
+
+        /// <summary>Походка сбоку, кадр за кадром: ноги обязаны переступать, пока тело движется.</summary>
+        IEnumerator Stroll(Villager v, string name)
+        {
+            var actor = Game.Play.People.Find(v);
+            if (actor == null) yield break;
+            // Герой рядом: вдали тело не считает анимацию.
+            Stand(v.Position + Vec2.FromYaw(v.Yaw + 160f) * 3.4f);
+            var left = actor.Transform.GetComponentsInChildren<Transform>();
+            var foot = System.Array.Find(left, t => t.name == "Left_Foot");
+            var from = v.Position;
+            float min = 9f, max = -9f;
+            yield return Film(name, 16, 2, () =>
+            {
+                var at = v.Position.ToWorld(v.Elevation + 0.95f);
+                return (at + Vec2.FromYaw(v.Yaw + 90f).ToWorld(0.1f) * 3.6f, at);
+            }, () =>
+            {
+                if (!actor.Moving || foot == null) return;
+                float ahead = Vector3.Dot(foot.position - actor.Transform.position, actor.Transform.forward);
+                min = Mathf.Min(min, ahead);
+                max = Mathf.Max(max, ahead);
+            });
+            Game.World.Camera.Watch = null;
+            // Без видеокарты кости не двигаются: там походку не проверить.
+            Check($"Ноги переступают, {name}", max - min > 0.35f || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null, $"{v.Name}: прошёл {Vec2.Distance(from, v.Position):0.0} м, шаг стопы {max - min:0.00} м, скорость {actor.Speed:0.0} м/с, {v.Status}");
         }
 
         void Roll() { foreach (var v in S.Folk.People) if (v.Settled) Note($"  {v.Name}, {Jobs.Name(v.Job)}: {v.Status}, несёт {v.Carried.Count} {v.Carried.Item}, {v.Position}, до сердца {Vec2.Distance(v.Position, S.Heart.Position):0} м"); }

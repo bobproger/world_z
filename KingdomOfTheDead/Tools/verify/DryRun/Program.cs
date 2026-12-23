@@ -30,7 +30,7 @@ namespace Kotd.DryRun
             while (project != null && !Directory.Exists(Path.Combine(project, "Assets", "Kingdom"))) project = Path.GetDirectoryName(project);
             if (project == null) { Console.Error.WriteLine("Не найден проект: запусти из папки KingdomOfTheDead"); return 2; }
             string mode = args.Length > 0 ? args[0].TrimStart('-') : "help", size = args.Length > 1 ? args[1] : "2400x1080";
-            if (mode != "kotdAutopilot" && mode != "kotdNights" && mode != "kotdFolk" && mode != "screens" && mode != "doors" && mode != "hideouts") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), -kotdNights (десять ночей), -kotdFolk (жители), doors (все дома), hideouts (рассчитать укрытия выживших) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
+            if (mode != "kotdAutopilot" && mode != "kotdNights" && mode != "kotdFolk" && mode != "kotdWork" && mode != "kotdSteed" && mode != "screens" && mode != "doors" && mode != "hideouts") { Console.WriteLine("Укажи -kotdAutopilot (сценарий), -kotdNights (десять ночей), -kotdFolk (жители), -kotdWork (рубка и прыжки), -kotdSteed (конь), doors (все дома), hideouts (рассчитать укрытия выживших) или screens ШИРИНАxВЫСОТА (все экраны)"); return 2; }
 
             // Рабочая папка своя: исходники видны через ссылку, а сохранения, отчёт и кадры проект не трогают.
             string work = Path.Combine(project, "Tools", "verify", ".build", "dryrun", mode + "_" + size);

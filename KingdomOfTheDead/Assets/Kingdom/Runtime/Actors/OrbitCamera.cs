@@ -12,6 +12,8 @@ namespace Kotd.Game
         public float Yaw, Pitch = 13f;
         /// <summary>Множитель отдаления: стройке нужен обзор шире.</summary>
         public float Zoom = 1f;
+        /// <summary>Съёмка для протокола: камера стоит, где скажут, а не за спиной героя. В обычной игре пусто.</summary>
+        public System.Func<(Vector3 From, Vector3 To)> Watch;
         float _distance = Distance, _zoom = 1f, _shake, _sinceLook = 10f;
         Vector3 _focus;
         bool _placed;
@@ -58,6 +60,9 @@ namespace Kotd.Game
                 rotation *= Quaternion.Euler((Mathf.PerlinNoise(n, 0.1f) - 0.5f) * 5f * k, (Mathf.PerlinNoise(0.3f, n) - 0.5f) * 5f * k, 0f);
             }
             t.rotation = rotation;
+            if (Watch == null) return;
+            var (from, to) = Watch();
+            t.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
         }
     }
 }
