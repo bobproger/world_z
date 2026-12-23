@@ -75,6 +75,9 @@ namespace Kotd.Game
         void Update()
         {
             if(_voice==null)return;
+            // После смены динамика или наушников Unity сама звуки не возобновляет.
+            if(_forest.clip && !_forest.isPlaying) _forest.Play();
+            if(_stream.clip && !_stream.isPlaying) _stream.Play();
             _voice.volume=Loud*.9f;
             if(!_voice.isPlaying && _dialogue.Count>0)
             {

@@ -15,6 +15,7 @@ namespace Kotd.Game
         volatile VoiceQueue[] _mix = Array.Empty<VoiceQueue>();
         readonly float[] _frame = new float[VoiceEncoder.Frame];
         AudioClip _mic;
+        AudioSource _loop;
         float[] _raw;
         int _read, _rate, _rawFrames;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -41,7 +42,7 @@ namespace Kotd.Game
             _rate = AudioSettings.outputSampleRate;
             AudioSettings.OnAudioConfigurationChanged += AudioChanged;
             // Тихая дорожка по кругу: пока она играет, Unity отдаёт поток звука, а в него подмешиваются голоса.
-            var source = gameObject.AddComponent<AudioSource>();
+            var source = _loop = gameObject.AddComponent<AudioSource>();
             source.clip = AudioClip.Create("Тишина", 4800, 1, 48000, false);
             source.clip.SetData(new float[4800], 0);
             source.loop = true;
@@ -88,6 +89,8 @@ namespace Kotd.Game
         {
             _talk -= dt;
             _encoder.Weak = weak;
+            // Телефон сменил динамик или наушники: Unity останавливает все звуки, и друг бы замолчал.
+            if (!_loop.isPlaying) _loop.Play();
             bool talks = false;
             foreach (var q in _mix) talks |= q.Speaking;
             GameSound.Duck = Mathf.MoveTowards(GameSound.Duck, talks ? 0.45f : 1f, dt * (talks ? 4f : 1f));
