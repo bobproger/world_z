@@ -9,13 +9,13 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 9; // Move buildings, armory, siege stations, furniture. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261223-homes"; // Increment whenever shared model/map assets change.
+        public const int Version = 10; // Military camp, soldiers, refugees. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261224-camp"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -580,7 +580,18 @@ namespace Kotd.Core
                 }
                 case Deed.Dropped: { var s = r.Stack(); var at = r.Place(); float y = r.Cm(); if (!s.IsEmpty) _s.Drop(s, at, y); break; }
                 case Deed.Call: { var v = _s.Folk.Get((int)r.UInt()); if (v != null && !_s.Folk.Call(v, out problem)) Tell(g, problem); break; }
-                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, 6); if (v != null) _s.Folk.Assign(v, job); break; }
+                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, Jobs.Last); if (v != null) _s.Folk.Assign(v, job); break; }
+                case Deed.Train:
+                {
+                    var camp = FindBuilding((int)r.UInt());
+                    var v = _s.Folk.Get((int)r.UInt());
+                    var trade = (Job)Num.Clamp(r.Byte(), 0, Jobs.Last);
+                    // Гость платит из хранилищ поселения, чужая сумка ему не видна.
+                    if (g.Who.Alive && !_s.Folk.Train(camp, v, trade, out problem, false)) Tell(g, problem);
+                    break;
+                }
+                case Deed.CancelTraining: { var v = _s.Folk.Get((int)r.UInt()); if (!_s.Folk.CancelTraining(v, out problem)) Tell(g, problem); break; }
+                case Deed.Command: { var camp = FindBuilding((int)r.UInt()); int order = r.Byte(); if (order <= (int)CampOrder.Follow) _s.Folk.Command(camp, (CampOrder)order); break; }
                 case Deed.Mounted:
                     if (r.Bool()) { g.Horse.Clear(); if (!_s.Steed.Lend(g.Who)) g.News.Byte((int)News.Unseat); }
                     else if (_s.Steed.Rider == g.Who) _s.Steed.Return();

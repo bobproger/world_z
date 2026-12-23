@@ -65,6 +65,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 240f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 120f);
+            S.Config.Refugees = false;
             var camp = Map.Camps[0].Position;
             var spots = new List<Vec2>();
             Vec2? Free(BuildingDef def)

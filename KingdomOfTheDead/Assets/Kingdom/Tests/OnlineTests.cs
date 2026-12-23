@@ -222,6 +222,44 @@ namespace Kotd.Tests
             Assert.True(chest.Storage.IsEmpty);
         }
 
+        [Test] public void GuestTrainsSoldiersThroughHost()
+        {
+            var p = new Pair();
+            var h = p.H.Heart;
+            var camp = new Building(445, BuildingDef.Get(BuildingType.Camp), h.Position + new Vec2(14f, 0f), h.Elevation, 0f);
+            var store = new Building(446, BuildingDef.Get(BuildingType.Storage), h.Position + new Vec2(-12f, 0f), h.Elevation, 0f);
+            p.H.Buildings.Add(camp); p.H.Buildings.Add(store);
+            foreach (int id in new[] { 1, 101 }) { var v = p.H.Folk.Admit(id); v.Stage = VillagerStage.Settled; v.Position = h.Position + new Vec2(4f, id * 0.02f); }
+            foreach (var part in CampRules.Price(Job.Archer).Parts) store.Storage.Add(part.Item, part.Count);
+            p.Enter();
+            p.Run(0.8f);
+            var there = p.G.Buildings.Find(b => b.Id == 445);
+            var stranger = p.G.Folk.Get(101);
+            Assert.IsNotNull(stranger, "беженец виден гостю");
+            Assert.AreEqual(VillagerDef.Get(101).Name, stranger.Name);
+            Assert.IsTrue(p.G.Folk.Train(there, stranger, Job.Archer, out string problem), problem);
+            Assert.IsFalse(stranger.Training, "решает хозяин");
+            p.Run(1.5f);
+            Assert.AreEqual(Job.Archer, p.H.Folk.Get(101).Trade);
+            Assert.AreEqual(Job.Archer, stranger.Trade);
+            Assert.AreEqual(there, stranger.Camp);
+            Assert.AreEqual(1, p.G.Folk.Enlisted(there));
+            Assert.IsTrue(store.Storage.IsEmpty, "плата из хранилища");
+            p.G.Folk.Command(there, CampOrder.Follow);
+            p.Run(1f);
+            Assert.AreEqual(CampOrder.Follow, camp.Order);
+            Assert.AreEqual(CampOrder.Follow, there.Order);
+            Assert.IsTrue(p.G.Folk.CancelTraining(stranger, out problem), problem);
+            p.Run(1.5f);
+            Assert.IsFalse(p.H.Folk.Get(101).Training);
+            Assert.IsFalse(stranger.Training);
+            Assert.IsNull(stranger.Camp);
+            p.H.Folk.Get(101).Camp = camp; p.H.Folk.Get(101).Job = Job.Swordsman;
+            p.Run(1f);
+            Assert.AreEqual(Job.Swordsman, stranger.Job);
+            Assert.AreEqual(1, p.G.Folk.Soldiers);
+        }
+
         [Test] public void GuestSeesTheWorldAndTheHost()
         {
             var p = new Pair();

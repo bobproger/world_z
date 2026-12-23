@@ -44,6 +44,7 @@ ICONS = {
     'Build_Hut': (f'{V}/Buildings/HearthCottage/HearthCottage_LOD0.fbx', 35, 0, None),
     'Build_Workbench': (f'{I}/Bench_Joiner.fbx', 30, 0, None),
     'Build_Stable': (f'{B}/KD_Stable.fbx', 30, 0, None),
+    'Build_Camp': (f'{B}/KD_Camp_3.fbx', 30, 0, None),
     'Build_Bed': (f'{I}/Cot_Rush.fbx', 35, 0, None),
     'Build_Table': (f'{I}/Table_Trestle.fbx', 30, 0, None),
     'Build_Shelf': (f'{I}/Shelf_Standing.fbx', 25, 0, None),

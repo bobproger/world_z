@@ -24,6 +24,9 @@ namespace Kotd.Core
         void Dropped(ItemStack s, Vec2 position, float elevation);
         void Call(Villager v);
         void Assign(Villager v, Job job);
+        void Train(Building camp, Villager v, Job trade);
+        void CancelTraining(Villager v);
+        void Command(Building camp, CampOrder order);
         void Mounted(bool on);
         void CallSteed();
         void Study(string id);

@@ -44,7 +44,7 @@ namespace Kotd.Tests
             s.Hero.Position=prop.Position;s.Hero.Elevation=prop.Elevation;
             Assert.IsTrue(s.StudyResearch(prop.Id,out _));
             Assert.AreNotEqual(PlacementError.Locked,s.CheckPlan(def,pos,0,map).Error);
-            Assert.AreEqual(4,BuildingDef.Get(BuildingType.Heart).MaxLevel);
+            Assert.AreEqual(5,BuildingDef.Get(BuildingType.Heart).MaxLevel);
             Assert.NotNull(s.ResearchProblem(BuildingType.Heart,4));
             Assert.IsNull(s.ResearchProblem(BuildingType.Heart,3));
         }

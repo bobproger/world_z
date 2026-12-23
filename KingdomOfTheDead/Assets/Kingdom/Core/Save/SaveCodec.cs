@@ -21,7 +21,7 @@ namespace Kotd.Core
                 buildings.Add(new Map
                 {
                     ["id"] = b.Id, ["type"] = (int)b.Def.Type, ["x"] = b.Position.X, ["z"] = b.Position.Z, ["y"] = b.Elevation, ["yaw"] = b.Yaw,
-                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["workProgress"]=b.WorkProgress,["workCycles"]=b.WorkCycles,["wardDay"]=b.WardDay, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["items"] = b.Storage != null ? Slots(b.Storage) : null
+                    ["hp"] = b.Health, ["level"] = b.Level, ["mineProgress"] = b.MineProgress, ["mineCycles"] = b.MineCycles, ["workProgress"]=b.WorkProgress,["workCycles"]=b.WorkCycles,["wardDay"]=b.WardDay, ["door"] = b.DoorOpen, ["back"] = b.DoorBack, ["order"] = (int)b.Order, ["items"] = b.Storage != null ? Slots(b.Storage) : null
                 });
             var enemies = new List<object>();
             foreach (var e in s.Enemies)
@@ -44,7 +44,8 @@ namespace Kotd.Core
                     folk.Add(new Map
                     {
                         ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Foothold.X, ["z"] = v.Foothold.Z, ["y"] = v.Landing != null ? s.Grid.Elevation(v.Foothold) : v.Elevation, ["yaw"] = v.Yaw,
-                        ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["rested"] = v.Rested, ["hut"] = v.Inside?.Id ?? 0
+                        ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["rested"] = v.Rested, ["hut"] = v.Inside?.Id ?? 0,
+                        ["camp"] = v.Camp?.Id ?? 0, ["trade"] = (int)v.Trade, ["drill"] = v.Drill, ["perch"] = v.Perch?.Id ?? 0, ["seat"] = v.Seat
                     });
             var plans = new List<object>();
             foreach (var p in s.Folk.Plans)
@@ -91,7 +92,7 @@ namespace Kotd.Core
             {
                 var type = (BuildingType)n["type"].Int;
                 if (!BuildingDef.Exists(type)) throw new FormatException("Неизвестная постройка " + (int)type);
-                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), WorkProgress=n["workProgress"].FloatOr(0f), WorkCycles=n["workCycles"].IntOr(0), WardDay=n["wardDay"].IntOr(0), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false) };
+                var b = new Building(n["id"].Int, BuildingDef.Get(type), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["level"].IntOr(1)) { MineProgress = n["mineProgress"].FloatOr(0f), MineCycles = n["mineCycles"].IntOr(0), WorkProgress=n["workProgress"].FloatOr(0f), WorkCycles=n["workCycles"].IntOr(0), WardDay=n["wardDay"].IntOr(0), DoorOpen = n["door"].Bool, DoorBack = n["back"].BoolOr(false), Order = (CampOrder)Num.Clamp(n["order"].IntOr(0), 0, 2) };
                 b.Health = Num.Clamp(n["hp"].Float, 0.01f, b.MaxHealth);
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
@@ -99,9 +100,9 @@ namespace Kotd.Core
             // Жители появились позже первой версии: в старых сохранениях этих списков нет, и все выжившие ещё прячутся.
             if (root["folk"].Exists) foreach (var n in root["folk"].Items)
             {
-                var v = s.Folk.Get(n["id"].Int) ?? throw new FormatException("Неизвестный житель " + n["id"].Int);
+                var v = s.Folk.Admit(n["id"].Int) ?? throw new FormatException("Неизвестный житель " + n["id"].Int);
                 v.Stage = (VillagerStage)Num.Clamp(n["stage"].Int, 1, 2);
-                v.Job = (Job)Num.Clamp(n["job"].Int, 0, 6);
+                v.Job = (Job)Num.Clamp(n["job"].Int, 0, Jobs.Last);
                 v.Position = new Vec2(n["x"].Float, n["z"].Float);
                 v.Elevation = n["y"].Float;
                 v.Yaw = n["yaw"].Float;
@@ -111,7 +112,15 @@ namespace Kotd.Core
                 v.Hungry = n["hungry"].Bool;
                 int hut = n["hut"].Int;
                 foreach (var b in s.Buildings) if (hut > 0 && b.Id == hut) v.Inside = b;
-                if (v.Stage == VillagerStage.Travelling) v.Brain.Resume(v.Hideout);
+                if (v.Stage == VillagerStage.Travelling && v.Hideout != null) v.Brain.Resume(v.Hideout);
+                int camp = n["camp"].IntOr(0), perch = n["perch"].IntOr(0);
+                var trade = (Job)Num.Clamp(n["trade"].IntOr(0), 0, Jobs.Last);
+                foreach (var b in s.Buildings)
+                {
+                    if (camp > 0 && b.Id == camp && b.Def.Type == BuildingType.Camp) v.Camp = b;
+                    if (perch > 0 && b.Id == perch && b.Def.Type == BuildingType.Tower && v.Job == Job.Archer) { v.Perch = b; v.Seat = Num.Clamp(n["seat"].IntOr(0), 0, CampRules.Seats(b) - 1); }
+                }
+                if (v.Camp != null && !v.Soldier && CampRules.Teaches(trade)) { v.Trade = trade; v.Drill = Num.Clamp01(n["drill"].FloatOr(0f)); }
             }
             if (root["plans"].Exists) foreach (var n in root["plans"].Items)
             {

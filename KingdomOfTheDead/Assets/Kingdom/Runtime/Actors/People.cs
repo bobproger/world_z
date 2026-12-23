@@ -49,6 +49,8 @@ namespace Kotd.Game
                     // Не больше одного нового тела за раз: сборка модели — это рывок.
                     if (!here && Needed(v, Appear)) { Spawn(v); break; }
                     if (here && !Needed(v, Vanish)) { actor.Remove(); _active.Remove(v); break; }
+                    // Выучился: выходит из лагеря в доспехе.
+                    if (here && actor.Uniform != VillagerActor.BodyName(v)) { actor.Remove(); Spawn(v); break; }
                 }
             }
             foreach (var v in _session.Folk.People)

@@ -24,6 +24,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 180f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 60f);
+            S.Config.Refugees = false;
             Note("Материалы выданы, герой переносится: проверяются только жители");
             var camp = Map.Camps[0].Position;
             Stand(camp + new Vec2(4f, 0f));
@@ -128,7 +129,7 @@ namespace Kotd.Game
             yield return Until(() => Game.Top is FolkScreen, 2f);
             Check("Экран жителей открыт", Game.Top is FolkScreen);
             yield return Drawn();
-            var jobs = new[] { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard };
+            var jobs = new[] { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier };
             string wrong = "";
             for (int i = 0; i < jobs.Length; i++)
             {
@@ -139,6 +140,8 @@ namespace Kotd.Game
                 if (v.Job != jobs[i]) wrong += $" {cell}";
             }
             Check("Работы розданы касанием", wrong.Length == 0, wrong);
+            // Стражник без обучения остался только в старых сохранениях: здесь он нужен, чтобы проверить их.
+            S.Folk.Assign(S.Folk.Get(5), Job.Guard);
             yield return Shot("folk_screen");
             while (Game.Top != null) Game.Top.Closed();
             yield return Wait(0.3f);
@@ -468,7 +471,7 @@ namespace Kotd.Game
                 if (!idle) { w.Mark = v.Position; w.Idle = 0f; }
                 else if ((w.Idle += Frame) > w.Longest) { w.Longest = w.Idle; w.Where = $"({v.Name} {v.Position}, {v.Status})"; }
                 if (w.Broke.Length > 0 || v.Brain.InDoorway || v.Inside != null || v.Landing != null) continue;
-                foreach (var b in S.Buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Grow(-0.15f).Contains(v.Position) && !Indoors(v, b)) w.Broke = $"; {v.Name} внутри «{b.Def.Name}» {v.Position}, {v.Status}";
+                foreach (var b in S.Buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Grow(-0.15f).Contains(v.Position) && !Indoors(v, b)) w.Broke = $"; {v.Name} внутри «{b.Def.Name}» {v.Position}, от середины ({Vec2.Dot(v.Position - b.Position, b.Footprint.Right):0.00}; {Vec2.Dot(v.Position - b.Position, b.Footprint.Forward):0.00}), цель {v.Brain.Errand?.Spot}, {v.Status}";
                 foreach (var h in Map.Village) if (h.Id != v.Def.House && h.Footprint.Grow(-0.3f).Contains(v.Position)) w.Broke = $"; {v.Name} сквозь дом {h.Id} {v.Position}, {v.Status}";
                 _trunks.Clear();
                 Map.Nearby(v.Position, 1.5f, _trunks, null);

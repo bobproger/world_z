@@ -9,20 +9,23 @@ namespace Kotd.Game
     public sealed class FolkScreen : Modal
     {
         const float Width = 1320f, Inner = Width - 100f, RowHeight = 128f, Cell = 88f;
-        static readonly Job[] Choice = { Job.None, Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard, Job.Miner };
-        static readonly string[] Icons = { "I_Wait", "Item_Axe", "I_Build", "Build_Farm", "I_Water", "I_Block", "Item_Pickaxe" };
+        static readonly Job[] Choice = { Job.None, Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Miner };
+        static readonly string[] Icons = { "I_Wait", "Item_Axe", "I_Build", "Build_Farm", "I_Water", "Item_Pickaxe" };
 
         sealed class Row
         {
             public Villager Who;
             public Image Back;
             public Text Name, Status;
+            public Button Camp;
             public readonly Image[] Cells = new Image[Choice.Length];
         }
 
         readonly RectTransform _content;
         readonly Text _places, _empty, _note;
         readonly List<Row> _rows = new List<Row>();
+        /// <summary>Бойцами распоряжаются в их лагере.</summary>
+        public System.Action<Building> CampWanted;
         Play _play;
         Villager _chosen;
 
@@ -81,17 +84,22 @@ namespace Kotd.Game
                 icon.preserveAspect = true;
                 row.Cells[i] = b.GetComponent<Image>();
             }
+            row.Camp = UiKit.Top(Ui.TextButton(row.Back.transform, "Открыть лагерь", () => { if (row.Who.Camp != null) CampWanted?.Invoke(row.Who.Camp); }, "I_Block", 30), Inner - 430f, 12f, 410f, 92f);
             return row;
         }
 
         void Fill(Row row, Villager v)
         {
             row.Who = v;
-            row.Name.text = $"{v.Name}  <size=28>{(v.Wounded ? v.Def.Woman ? "ранена" : "ранен" : Jobs.Name(v.Job).ToLowerInvariant())}</size>";
+            row.Name.text = $"{v.Name}  <size=28>{(v.Wounded ? v.Def.Woman ? "ранена" : "ранен" : v.Training ? "учится: " + Jobs.Name(v.Trade).ToLowerInvariant() : Jobs.Name(v.Job).ToLowerInvariant())}</size>";
             row.Status.text = v.Status;
             row.Status.color = v.Wounded ? UiKit.Red : v.Hungry ? UiKit.Amber : UiKit.Dim;
             // По этим именам автопрогон находит кнопку, как палец — значок.
             for (int i = 0; i < Choice.Length; i++) row.Cells[i].name = v.Name + " " + Choice[i];
+            // Бойца и ученика к мирной работе не приставить: ими распоряжаются в лагере.
+            bool army = v.Soldier || v.Training;
+            for (int i = 0; i < Choice.Length; i++) UiKit.Show(row.Cells[i], !army);
+            UiKit.Show(row.Camp, army && v.Camp != null);
             for (int i = 0; i < Choice.Length; i++) row.Cells[i].color = Choice[i] == v.Job ? new Color(1f, 0.82f, 0.52f) : new Color(0.62f, 0.62f, 0.62f, 0.85f);
         }
 

@@ -45,7 +45,7 @@ namespace Kotd.Game
                 UiKit.Top(b, shown++ * CardWidth, 0f, CardWidth - 10f, 204f);
                 var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
-                var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
+                var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Type == BuildingType.Camp ? "Лагерь" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 var cost = UiKit.Top(ui.Label(b.transform, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 4f, 158f, 170f, 38f);
                 cost.horizontalOverflow = HorizontalWrapMode.Overflow;

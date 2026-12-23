@@ -210,7 +210,7 @@ namespace Kotd.Tests
             if (intent.Straight)
             {
                 v.Position = Straight(v.Position, intent.Destination, step);
-                v.Elevation = v.Hideout.Elevation;
+                v.Elevation = v.Hideout?.Elevation ?? v.Elevation;
                 t.Goal = Nowhere;
             }
             else

@@ -413,7 +413,7 @@ namespace Kotd.Game
             if (i.Exists)
             {
                 _prompt.Set($"{i.Verb}: {i.Title}");
-                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" :
+                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Camp ? "I_Block" :
                     i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }

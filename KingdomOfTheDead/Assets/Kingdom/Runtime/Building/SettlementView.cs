@@ -63,6 +63,12 @@ namespace Kotd.Game
                     Solid(t, "Грядки", floor.Center, floor.Turn, floor.Size);
                     foreach (int end in new[] { -1, 1 }) if (GardenPlot.Ramp(_map, b, end, out var center, out var turn, out var size)) Solid(t, "Скат", center, turn, size);
                     break;
+                case BuildingType.Camp:
+                    foreach (var piece in CampYard.Solids(b)) Solid(t, "Снаряжение", piece.Center, piece.Turn, piece.Size);
+                    var yard = CampYard.Floor(b);
+                    Solid(t, "Площадка", yard.Center, yard.Turn, yard.Size);
+                    foreach (var ramp in CampYard.Ramps(_map, b)) Solid(t, "Скат", ramp.Center, ramp.Turn, ramp.Size);
+                    break;
                 case BuildingType.Rug: break;
                 default:
                     var box = t.gameObject.AddComponent<BoxCollider>();
@@ -106,7 +112,7 @@ namespace Kotd.Game
         void AddTrim(View v)
         {
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
-            if (v.Building.Def.Type == BuildingType.Ballista || v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut) return;
+            if (v.Building.Def.Type == BuildingType.Ballista || v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut || v.Building.Def.Type == BuildingType.Camp) return;
             var mesh = _trim.For(v.Building);
             if (mesh != null && _content.SettlementDetails != null)
                 v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
@@ -118,7 +124,7 @@ namespace Kotd.Game
             if (v.Level != b.Level)
             {
                 // Wall upgrades have actual new meshes; other tiers keep original geometry and get visual reinforcements.
-                if (b.Def.Type == BuildingType.Palisade || b.Def.Type == BuildingType.Tower || b.Def.Type == BuildingType.Hut)
+                if (GameContent.Tiered(b.Def.Type))
                 {
                     v.Model.Root.gameObject.SetActive(false);
                     Object.Destroy(v.Model.Root.gameObject);

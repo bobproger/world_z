@@ -3,15 +3,16 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum Job { None = 0, Woodcutter = 1, Builder = 2, Farmer = 3, WaterCarrier = 4, Guard = 5, Miner = 6 }
+    public enum Job { None = 0, Woodcutter = 1, Builder = 2, Farmer = 3, WaterCarrier = 4, Guard = 5, Miner = 6, Archer = 7, Swordsman = 8 }
 
     /// <summary>Где житель в своей истории: прячется в доме, идёт в поселение, живёт в нём. Числа в сохранениях: не менять.</summary>
     public enum VillagerStage { Hidden = 0, Travelling = 1, Settled = 2 }
 
     public static class Jobs
     {
-        /// <summary>Порядок кнопок на экране.</summary>
-        public static readonly Job[] All = { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard, Job.Miner };
+        /// <summary>Мирные работы в порядке кнопок на экране. Бойцов учат только в военном лагере, стражники остались от прежних партий.</summary>
+        public static readonly Job[] All = { Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Miner };
+        public const int Last = (int)Job.Swordsman;
 
         public static string Name(Job job)
         {
@@ -23,6 +24,8 @@ namespace Kotd.Core
                 case Job.WaterCarrier: return "Водонос";
                 case Job.Guard: return "Стражник";
                 case Job.Miner: return "Шахтёр";
+                case Job.Archer: return "Лучник";
+                case Job.Swordsman: return "Мечник";
                 default: return "Помощник";
             }
         }
@@ -37,6 +40,8 @@ namespace Kotd.Core
                 case Job.WaterCarrier: return "Носит воду с ручья: чем он дальше, тем её меньше";
                 case Job.Guard: return "Ночью бьётся с мертвецами у сердца";
                 case Job.Miner: return "Работает на руднике; ускоряет добычу железа и камня";
+                case Job.Archer: return "Ночью стреляет с башни, а если мест там нет — с земли";
+                case Job.Swordsman: return "Бьётся вблизи и слушает приказ своего лагеря";
                 default: return "Сам видит, чего не хватает: строит, чинит, носит воду, еду и дрова";
             }
         }
@@ -53,7 +58,9 @@ namespace Kotd.Core
         public readonly bool Woman;
         /// <summary>Номер наряда: цвет волос, кожи и одежды.</summary>
         public readonly int Look;
-        VillagerDef(int id, string name, bool woman, int look, string house) { Id = id; Name = name; Woman = woman; Look = look; House = house; }
+        /// <summary>Чьё тело у него на экране: у беженца — одно из двенадцати тел деревни.</summary>
+        public readonly int Body;
+        VillagerDef(int id, string name, bool woman, int look, string house, int body = 0) { Id = id; Name = name; Woman = woman; Look = look; House = house; Body = body > 0 ? body : id; }
 
         /// <summary>Номера хранятся в сохранениях: не менять и не переиспользовать.</summary>
         public static readonly VillagerDef[] All =
@@ -74,7 +81,25 @@ namespace Kotd.Core
 
         static readonly Dictionary<int, VillagerDef> ById = Index();
         static Dictionary<int, VillagerDef> Index() { var d = new Dictionary<int, VillagerDef>(); foreach (var v in All) d[v.Id] = v; return d; }
-        public static VillagerDef Get(int id) => ById.TryGetValue(id, out var v) ? v : null;
+        /// <summary>С этого номера идут беженцы: имя и вид у каждого получаются из номера, поэтому хранить их не нужно.</summary>
+        public const int FirstStranger = 100, LastStranger = 9999;
+        public bool Stranger => Id >= FirstStranger;
+        static readonly string[] Men = { "Эйрик", "Ульф", "Рагнар", "Хакон", "Свен", "Олаф", "Ивар", "Арне", "Сигурд", "Гуннар", "Бранд", "Эгиль", "Кетиль", "Магнус", "Орм", "Рольф", "Снорри", "Трюггви", "Вальд", "Хельги" };
+        static readonly string[] Women = { "Фрейя", "Хельга", "Тора", "Ингеборг", "Сольвейг", "Рагна", "Ауд", "Гунхильд", "Ида", "Дагни", "Бергльот", "Асгерд", "Турид", "Сванхильд", "Хильда", "Эдда", "Йорунн", "Альфхильд", "Гейрид", "Стейнунн" };
+        static readonly string[] Origins = { "", " с Холма", " из Бухты", " с Севера", " с Реки", " из Рощи" };
+
+        public static VillagerDef Get(int id)
+        {
+            if (ById.TryGetValue(id, out var v)) return v;
+            if (id < FirstStranger || id > LastStranger) return null;
+            int n = id - FirstStranger;
+            var body = All[n * 5 % All.Length];
+            var names = body.Woman ? Women : Men;
+            // Который он среди мужчин или женщин: так «имя и откуда» долго не повторяются.
+            int turn = 0;
+            for (int i = 0; i < All.Length; i++) if (All[i * 5 % All.Length].Woman == body.Woman) turn += (n + All.Length - 1 - i) / All.Length;
+            return new VillagerDef(id, names[turn % names.Length] + Origins[turn / names.Length % Origins.Length], body.Woman, body.Look, null, body.Id);
+        }
     }
 
     /// <summary>

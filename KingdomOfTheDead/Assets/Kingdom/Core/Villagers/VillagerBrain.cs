@@ -7,7 +7,7 @@ namespace Kotd.Core
     /// Ведёт жителя без движка: выходит из укрытия, идёт в поселение, выбирает поручения по работе, ночью прячется или бьётся.
     /// Как у зомби: мозг отдаёт намерение, тело ищет дорогу и возвращает новое место.
     /// </summary>
-    public sealed class VillagerBrain
+    public sealed partial class VillagerBrain
     {
         /// <summary>Недоступную цель не трогает столько секунд: за это время игрок мог открыть проход.</summary>
         const float Grudge = 40f;
@@ -162,6 +162,7 @@ namespace Kotd.Core
             if (_v.Inside != null && !_v.Inside.IsAlive) { _v.Inside = _v.Bunk = null; _craft = null; _walk.Clear(); }
             if (_v.Bunk != null && !_v.Bunk.IsAlive) _v.Bunk = null;
 
+            if (_v.Perch != null) return Post(dt, s);
             if (_walk.Count > 0)
             {
                 if (Vec2.Distance(_v.Position, _walk[0]) < 0.12f) _walk.RemoveAt(0);
@@ -175,7 +176,7 @@ namespace Kotd.Core
                 }
             }
 
-            if (_v.Stage == VillagerStage.Travelling) return Travel(s, senses);
+            if (_v.Stage == VillagerStage.Travelling) return Travel(dt, s, senses);
 
             bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Evening(Settlement.HideBefore);
             if (_v.Inside != null)
@@ -198,9 +199,19 @@ namespace Kotd.Core
             return Work(dt, s, senses, night);
         }
 
-        VillagerIntent Travel(GameSession s, in VillagerSenses senses)
+        /// <summary>Беженец, который столько секунд не приближается к поселению, заходит с другой стороны.</summary>
+        const float Lost = 14f;
+        float _nearest = float.MaxValue, _lost;
+
+        VillagerIntent Travel(float dt, GameSession s, in VillagerSenses senses)
         {
             var intent = default(VillagerIntent);
+            if (_v.Def.Stranger && s.Heart != null)
+            {
+                float far = Vec2.Distance(_v.Position, s.Heart.Position);
+                if (far < _nearest - 1f) { _nearest = far; _lost = 0f; }
+                else if ((_lost += dt) > Lost) { _lost = 0f; _nearest = float.MaxValue; s.Folk.Reroute(_v); }
+            }
             if (s.Heart == null) { Status = "Ждёт: сердца больше нет"; return intent; }
             if (Vec2.Distance(_v.Position, s.Heart.Position) < Settlement.ArriveDistance) { s.Folk.Arrive(_v); return intent; }
             Status = senses.Blocked ? "Нет прохода к сердцу" : $"Идёт в поселение, {Vec2.Distance(_v.Position, s.Heart.Position):0} м";
@@ -215,10 +226,16 @@ namespace Kotd.Core
         {
             var intent = default(VillagerIntent);
             // Стемнело: мирный бросает начатое сразу, а груз донесёт. Стражник каждый раз и так выбирает заново.
-            if (night && !_dark && _v.Job != Job.Guard && !(_errand is Deliver || _errand is TakeShelter)) { _errand = null; _wait = 0f; }
+            if (night && !_dark && !_v.Fighter && !(_errand is Deliver || _errand is TakeShelter)) { _errand = null; _wait = 0f; }
             _dark = night;
             // Мертвец рядом: мирный бросает всё и бежит.
-            if (_v.Job != Job.Guard && !(_errand is Flee || _errand is TakeShelter) && s.Folk.Threatened(_v)) { _errand = null; _wait = 0f; }
+            if (!_v.Fighter && !(_errand is Flee || _errand is TakeShelter) && s.Folk.Threatened(_v)) { _errand = null; _wait = 0f; }
+            // Боец смотрит по сторонам и на ходу: появился враг или освободилась башня — бросает обход.
+            if (_v.Soldier && _errand != null && !_working && (_look -= dt) <= 0f)
+            {
+                _look = 0.6f;
+                if (s.Folk.Alarmed(_v)) { _errand = null; _wait = 0f; }
+            }
             // Дорога кончилась дальше, чем достаёт рука: для дела это то же, что закрытый проход.
             bool stuck = senses.Arrived && _errand != null && Vec2.Distance(_v.Position, _errand.Spot) > _errand.Near;
             if (_errand != null && !_working && (senses.Blocked || stuck))

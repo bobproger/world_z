@@ -20,6 +20,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 180f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 60f);
+            S.Config.Refugees = false;
             yield return Wait(1f);
 
             yield return JumpFilm();

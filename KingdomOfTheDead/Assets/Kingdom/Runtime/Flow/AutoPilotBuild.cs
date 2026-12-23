@@ -12,6 +12,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 240f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 120f);
+            S.Config.Refugees = false;
             var camp = Map.Camps[0].Position;
             foreach (var (item, count) in new[] { (ItemId.Wood, 150), (ItemId.Stone, 80), (ItemId.Iron, 12), (ItemId.Cloth, 6) }) S.Bag.Add(item, count);
             Stand(camp + new Vec2(3f, 0f));

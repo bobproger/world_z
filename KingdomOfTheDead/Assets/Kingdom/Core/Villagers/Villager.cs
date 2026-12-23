@@ -1,7 +1,7 @@
 namespace Kotd.Core
 {
     /// <summary>Что житель делает руками прямо сейчас: по этому слой Unity выбирает клип и предмет в руке.</summary>
-    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down, Sit, Warm, Talk, Sleep }
+    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down, Sit, Warm, Talk, Sleep, Shoot, ClimbUp, ClimbDown }
 
     /// <summary>Что тело сообщает мозгу. Дорогу ищет навигация движка, решения принимает мозг.</summary>
     public struct VillagerSenses
@@ -22,6 +22,8 @@ namespace Kotd.Core
         public float Near, Slack;
         public bool Turn;
         public float FaceYaw;
+        /// <summary>Идёт сам, но место ему считают правила: площадка башни и подход к её лестнице.</summary>
+        public bool Paced;
         public VillagerAct Act;
         /// <summary>Доля текущего движения, 0…1. Контакт всегда на середине, поэтому клип и правила не расходятся.</summary>
         public float Beat;
@@ -36,6 +38,7 @@ namespace Kotd.Core
     {
         public const float Radius = 0.3f, WalkPace = 1.5f, RunPace = 3.1f;
         public readonly VillagerDef Def;
+        /// <summary>Где он прятался. null — беженец: он пришёл сам.</summary>
         public readonly Hideout Hideout;
         public readonly VillagerBrain Brain;
         public VillagerStage Stage;
@@ -64,18 +67,33 @@ namespace Kotd.Core
             Def = def;
             Hideout = Hideout.For(def.Id);
             Brain = new VillagerBrain(this);
-            Position = Hideout.Position;
-            Elevation = Hideout.Elevation;
-            Yaw = Hideout.Yaw;
+            if (Hideout != null) { Position = Hideout.Position; Elevation = Hideout.Elevation; Yaw = Hideout.Yaw; }
             Health = MaxHealth;
         }
 
+        /// <summary>Военный лагерь, к которому он приписан: учится там или уже служит.</summary>
+        public Building Camp;
+        /// <summary>Чему учится, и доля пройденного, 0…1. Job.None — не учится.</summary>
+        public Job Trade;
+        public float Drill;
+        /// <summary>Башня, на которой стоит или на которую лезет, и его место на площадке.</summary>
+        public Building Perch;
+        public int Seat;
+        /// <summary>Правила переставили его сами: тело обязано встать на новое место.</summary>
+        public bool Moved;
+
         public string Name => Def.Name;
-        public float MaxHealth => Job == Job.Guard ? 130f : 70f;
+        public bool Soldier => CampRules.Teaches(Job);
+        public bool Training => Trade != Job.None;
+        /// <summary>Не бежит от мертвецов и не прячется на ночь.</summary>
+        public bool Fighter => Soldier || Job == Job.Guard;
+        public float MaxHealth => Job == Job.Swordsman ? 180f : Job == Job.Guard ? 130f : Job == Job.Archer ? 95f : 70f;
+        /// <summary>Какая доля удара доходит через доспех и щит.</summary>
+        public float Taken => Job == Job.Swordsman ? 0.45f : Job == Job.Guard ? 0.55f : Job == Job.Archer ? 0.85f : 1f;
         public bool Wounded => Health <= 0f;
         public bool Settled => Stage == VillagerStage.Settled;
         /// <summary>Может ли его достать мертвец.</summary>
-        public bool Exposed => Stage != VillagerStage.Hidden && !Wounded && Inside == null;
+        public bool Exposed => Stage != VillagerStage.Hidden && !Wounded && Inside == null && Perch == null;
         /// <summary>Одной строкой: чем занят. Показывается в списке жителей.</summary>
         public string Status => Brain.Status;
         /// <summary>Свободен: ничем полезным не занят и не идёт.</summary>

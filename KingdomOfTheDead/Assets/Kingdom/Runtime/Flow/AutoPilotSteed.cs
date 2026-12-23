@@ -19,6 +19,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 180f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 60f);
+            S.Config.Refugees = false;
             Note("Герой переносится к коню: дорога до деревни проверена в основном сценарии");
             Stand(Approach(S.Steed.Position, S.Steed.Yaw, 4.5f));
             yield return Wait(1f);

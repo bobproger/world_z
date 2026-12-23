@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях: не менять.</summary>
-    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20, Ballista = 21, Bed = 22, Table = 23, Shelf = 24, Rug = 25 }
+    public enum BuildingType { Heart = 1, Foundation = 2, Hut = 3, Palisade = 4, Gate = 5, Fence = 6, Chest = 7, Tower = 8, Farm = 9, Storage = 10, Workbench = 11, Stable = 12, Mine = 13, Well = 14, SignalPost = 15, LumberCamp = 16, HealingTent = 17, FishRack = 18, ForgeWorkshop = 19, WardStone = 20, Ballista = 21, Bed = 22, Table = 23, Shelf = 24, Rug = 25, Camp = 26 }
 
     public sealed class BuildingTier
     {
@@ -47,7 +47,7 @@ namespace Kotd.Core
         public static readonly BuildingDef[] All =
         {
             new BuildingDef { Type = BuildingType.Heart, Name = "Сердце поселения", Hint = "Защищай его: разрушено — поражение", Width = 3.0f, Depth = 3.0f, Height = 2.5f, MaxHealth = 1200,
-                Cost = Cost.Of(ItemId.Wood, 12, ItemId.Stone, 6), MaxDrop = 1.1f, Upgrades = new[] { new BuildingTier("Сердце деревни", "Уровень 2 построек, +1 место", 2000f, Cost.Of(ItemId.Wood, 40, ItemId.Stone, 30, ItemId.Cloth, 4)), new BuildingTier("Сердце крепости", "Уровень 3 построек, +1 место", 3200f, Cost.Of(ItemId.Wood, 70, ItemId.Stone, 90, ItemId.Iron, 20)), new BuildingTier("Сердце города", "+1 место, больше прочности", 4200f, new Cost(new ItemStack(ItemId.Wood,100),new ItemStack(ItemId.Stone,130),new ItemStack(ItemId.Iron,35),new ItemStack(ItemId.Crystal,3))) } },
+                Cost = Cost.Of(ItemId.Wood, 12, ItemId.Stone, 6), MaxDrop = 1.1f, Upgrades = new[] { new BuildingTier("Сердце деревни", "Уровень 2 построек, +1 место", 2000f, Cost.Of(ItemId.Wood, 40, ItemId.Stone, 30, ItemId.Cloth, 4)), new BuildingTier("Сердце крепости", "Уровень 3 построек, +1 место", 3200f, Cost.Of(ItemId.Wood, 70, ItemId.Stone, 90, ItemId.Iron, 20)), new BuildingTier("Сердце города", "+1 место, больше прочности", 4200f, new Cost(new ItemStack(ItemId.Wood,100),new ItemStack(ItemId.Stone,130),new ItemStack(ItemId.Iron,35),new ItemStack(ItemId.Crystal,3))), new BuildingTier("Сердце королевства", "Второй военный лагерь, уровень 5 построек, +1 место", 5400f, new Cost(new ItemStack(ItemId.Wood,140),new ItemStack(ItemId.Stone,180),new ItemStack(ItemId.Iron,55),new ItemStack(ItemId.Crystal,6))) } },
             new BuildingDef { Type = BuildingType.Palisade, Name = "Частокол", Hint = "Держит зомби снаружи", Width = 3.0f, Depth = 0.5f, Height = 2.4f, MaxHealth = 260,
                 Cost = Cost.Of(ItemId.Wood, 8), MaxDrop = 1.6f, IsWall = true, Upgrades = new[] { new BuildingTier("Усиленный частокол", "Двойные деревянные связи", 420f, Cost.Of(ItemId.Wood, 10)), new BuildingTier("Частокол на цоколе", "Каменная опора под брёвнами", 720f, Cost.Of(ItemId.Wood, 6, ItemId.Stone, 10)), new BuildingTier("Каменная стена", "Сплошная каменная кладка", 1100f, Cost.Of(ItemId.Stone, 24)), new BuildingTier("Крепостная стена", "Массивная кладка и зубцы", 1800f, Cost.Of(ItemId.Stone, 36)) } },
             new BuildingDef { Type = BuildingType.Gate, Name = "Ворота", Hint = "Открываются и закрываются", Width = 3.0f, Depth = 0.6f, Height = 2.7f, MaxHealth = 320,
@@ -82,6 +82,12 @@ namespace Kotd.Core
             new BuildingDef { Type = BuildingType.FishRack, Name = "Рыбный двор", Hint = "Еда днём; нужен доступ к пресной воде в 120 м",Width=3.8f,Depth=3f,Height=2.8f,MaxHealth=220,Cost=Cost.Of(ItemId.Wood,16,ItemId.Stone,6),StorageSlots=5,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.ForgeWorkshop, Name = "Кузница", Hint = "Производит топоры и кирки",Width=4.4f,Depth=3.5f,Height=3.2f,MaxHealth=550,Cost=Cost.Of(ItemId.Wood,28,ItemId.Stone,24,ItemId.Iron,6),StorageSlots=6,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.Ballista, Name = "Баллиста", Hint = "Ручная оборона: удержи атаку, затем отпусти. Расходует болт.", Width = 2.95f, Depth = 2.34f, Height = 2.02f, MaxHealth = 320f, MaxDrop = .6f, Cost = Cost.Of(ItemId.Wood, 28, ItemId.Iron, 12, ItemId.Cloth, 4) },
+            new BuildingDef { Type = BuildingType.Camp, Name = "Военный лагерь", Hint = "Учит жителей: 5 мест для лучников и мечников", Width = 9f, Depth = 7.6f, Height = 3.4f, MaxHealth = 480f, MaxDrop = 1.3f, Blocks = false,
+                Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 8, ItemId.Cloth, 6), Upgrades = new[] {
+                    new BuildingTier("Лагерь ополчения", "10 мест, учатся трое сразу", 760f, Cost.Of(ItemId.Wood, 34, ItemId.Stone, 20, ItemId.Cloth, 6)),
+                    new BuildingTier("Лагерь дружины", "20 мест, учатся четверо сразу", 1100f, Cost.Of(ItemId.Wood, 46, ItemId.Stone, 36, ItemId.Iron, 10)),
+                    new BuildingTier("Королевский лагерь", "30 мест, учатся пятеро сразу", 1600f, Cost.Of(ItemId.Wood, 60, ItemId.Stone, 60, ItemId.Iron, 20)),
+                    new BuildingTier("Лагерь войска", "50 мест, учатся шестеро сразу", 2300f, Cost.Of(ItemId.Wood, 90, ItemId.Stone, 90, ItemId.Iron, 36)) } },
             new BuildingDef { Type = BuildingType.WardStone, Name = "Оберег сердца", Hint = "Кристалл за ночь: уменьшает урон сердцу на четверть в 14 м",Width=2.2f,Depth=2.2f,Height=2.2f,MaxHealth=360,Cost=Cost.Of(ItemId.Stone,14,ItemId.Iron,2,ItemId.Crystal,1),StorageSlots=3,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.Bed, Name = "Кровать", Hint = "В хижину: выспавшийся житель работает быстрее", Width = 0.8f, Depth = 1.96f, Height = 0.42f, MaxHealth = 60f, Furniture = true, Cost = Cost.Of(ItemId.Wood, 6, ItemId.Cloth, 1) },
             new BuildingDef { Type = BuildingType.Table, Name = "Стол", Hint = "В хижину: добавляет уюта", Width = 1.62f, Depth = 0.8f, Height = 0.8f, MaxHealth = 60f, Furniture = true, Cost = Cost.Of(ItemId.Wood, 6) },
@@ -120,6 +126,8 @@ namespace Kotd.Core
         public Building Host { get; internal set; }
         public readonly Inventory Storage;
         public int Level { get; private set; } = 1;
+        /// <summary>Что делают мечники этого лагеря.</summary>
+        public CampOrder Order;
         public float MineProgress;
         public int MineCycles;
         public float WorkProgress;

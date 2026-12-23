@@ -1,6 +1,6 @@
 """Недостающие в комплекте модели построек. Метры, перёд = -Y, опора в центре низа, UV в атласе Veyrholm_BuiltHeritage (4x4).
 
-KD_Heart, KD_Foundation, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe, KD_StoneAxe, KD_StonePickaxe.
+KD_Heart, KD_Foundation, KD_Camp_1…5, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe, KD_StoneAxe, KD_StonePickaxe.
 Запуск: python build_structures.py <выходная папка> [папка для контрольных рендеров] [атлас.png] [имена через запятую]
 """
 import math, os, random, sys
@@ -433,9 +433,252 @@ def stone_tool(kind):
     return [b]
 
 
+def camp(level):
+    """Военный лагерь: палатка, чучела, щиты для лучников, стойка с оружием. С уровнем вокруг встают ограда, жаровни, камень и стяги.
+
+    Места снаряжения — те же, что в Core/Villagers/CampRules.cs: x вправо, z к фасаду. Здесь это (-x, -y).
+    """
+    b = Part('KD_Camp_Body')
+
+    def at(x, z, h=0.0):
+        return Vector((-x, -z, h))
+
+    def sheet(pts, cell, inside=None, t=0.035, tile=1.6):
+        """Полотнище с изнанкой: обход точек — против часовой, если смотреть снаружи."""
+        q = [Vector(p) for p in pts]
+        n = (q[1] - q[0]).cross(q[2] - q[1]).normalized()
+        low = [p - n * t for p in q]
+        b.face(q, cell, tile=tile)
+        b.face(list(reversed(low)), inside or cell, tile=tile)
+        for i in range(len(q)):
+            j = (i + 1) % len(q)
+            b.face([q[i], low[i], low[j], q[j]], cell, tile=tile)
+
+    def cloth(x, z, w, h, top, cell, trim, tail=True):
+        """Стяг на древке: полотнище с хвостом, крестовина и золотой шар."""
+        b.prism(6, 0.045, 0.035, 0.0, top, at(x, z), WOOD_DARK)
+        b.prism(6, 0.0, 0.06, top, top + 0.05, at(x, z), LIGHTWOOD)
+        b.prism(6, 0.06, 0.0, top + 0.05, top + 0.15, at(x, z), LIGHTWOOD, tip=True)
+        b.beam(at(x - w / 2 - 0.06, z + 0.05, top - 0.12), at(x + w / 2 + 0.06, z + 0.05, top - 0.12), 0.045, WOOD)
+        hi, lo = top - 0.12, top - 0.12 - h
+        y = z + 0.075
+        pts = [at(x + w / 2, y, hi), at(x - w / 2, y, hi), at(x - w / 2, y, lo), at(x, y + 0.02, lo + (0.18 if tail else 0)), at(x + w / 2, y, lo)]
+        for order in (pts, list(reversed(pts))):
+            shift = Vector((0, -0.012 if order is pts else 0.012, 0))
+            b.face([p + shift for p in reversed(order)], cell)
+        b.box((w * 0.98, 0.07, 0.07), at(x, y, hi - 0.10), trim)
+        b.box((w * 0.20, 0.07, h * 0.42), at(x, y, hi - h * 0.45), trim)
+        b.box((w * 0.55, 0.074, 0.085), at(x, y, hi - h * 0.38), trim)
+
+    royal = level >= 4
+    canvas, stripe, flag = PLASTER, TILE_RED, TILE_RED
+    # ---- земля: утоптанная площадка, дорожки у снарядов
+    b.box((8.86, 7.46, 0.5), (0, 0, -0.21), SAND, jitter=0.012, tile=4)
+    for x in (-3.4, -1.7, 0.0):
+        b.prism(9, 0.92, 0.86, 0.02, 0.055, at(x, 1.6), STRAW, twist=rng.uniform(0, 1), jitter=0.06, tile=3)
+    b.box((2.4, 1.3, 0.05), at(3.05, 3.1, 0.045), LIGHTWOOD, jitter=0.02, tile=3)
+
+    # ---- палатка: конёк вдоль фасада, полы входа откинуты
+    cx, cz, W, D = -1.3, -1.95, 5.2, 2.9
+    x0, x1, z0, z1 = cx - W / 2, cx + W / 2, cz - D / 2, cz + D / 2
+    ridge, eave = 2.95 + 0.12 * (level >= 3), 1.45
+    out = 0.16
+    sheet([at(x0 - out, z1 + out, eave - 0.12), at(x0 - out, cz, ridge), at(x1 + out, cz, ridge), at(x1 + out, z1 + out, eave - 0.12)], canvas, WOOD_DARK)
+    sheet([at(x0 - out, z0 - out, eave - 0.12), at(x0 - out, cz, ridge), at(x1 + out, cz, ridge), at(x1 + out, z0 - out, eave - 0.12)][::-1], canvas, WOOD_DARK)
+    n = 3 if level < 3 else 5
+    for i in range(n):          # цветные полосы на скатах
+        a = x0 - out + (W + 2 * out) * (i + 0.5) / n
+        w = 0.34 if level < 3 else 0.30
+        for s in (1, -1):
+            far, up = cz + s * (D / 2 + out), Vector((0, 0, 0.022))
+            q = [at(a - w / 2, far, eave - 0.12) + up, at(a - w / 2, cz, ridge) + up, at(a + w / 2, cz, ridge) + up, at(a + w / 2, far, eave - 0.12) + up]
+            b.face(q if s > 0 else q[::-1], stripe, (0, 0, 1))
+    for s in (1, -1):           # зубчатый край ската
+        teeth = 13
+        for i in range(teeth):
+            a, c = x0 - out + (W + 2 * out) * i / teeth, x0 - out + (W + 2 * out) * (i + 1) / teeth
+            y = cz + s * (D / 2 + out)
+            q = [at(a, y, eave - 0.10), at(c, y, eave - 0.10), at((a + c) / 2, y, eave - 0.34)]
+            b.face(q if s < 0 else q[::-1], stripe if i % 2 else canvas)
+            b.face(q[::-1] if s < 0 else q, stripe if i % 2 else canvas)
+    # стены: зад, бока до конька, перёд с проёмом
+    sheet([at(x0, z0, 0), at(x1, z0, 0), at(x1, z0, eave), at(x0, z0, eave)], canvas, WOOD_DARK)
+    for x, s in ((x0, -1), (x1, 1)):
+        q = [at(x, z0, 0), at(x, z1, 0), at(x, z1, eave), at(x, cz, ridge - 0.06), at(x, z0, eave)]
+        sheet(q if s > 0 else q[::-1], canvas, WOOD_DARK)
+        b.box((0.03, 0.5, 0.5), at(x + s * 0.03, cz, 1.62), stripe, rot=(math.pi / 4, 0, 0))
+    gap = 0.75
+    for s in (-1, 1):
+        a, c = (x0, cx - gap) if s < 0 else (cx + gap, x1)
+        sheet([at(a, z1, 0), at(c, z1, 0), at(c, z1, eave), at(a, z1, eave)][::-1], canvas, WOOD_DARK)
+        # откинутая пола у входа
+        e = cx + s * gap
+        q = [at(e, z1 + 0.02, eave), at(e, z1 + 0.02, 0.03), at(e + s * 0.62, z1 + 0.42, 0.03), at(e + s * 0.16, z1 + 0.10, eave)]
+        b.face(q, stripe)
+        b.face(q[::-1], canvas)
+    b.box((1.5, 0.05, eave), at(cx, z1 - 0.5, eave / 2), WOOD_DARK)          # темнота внутри
+    b.box((1.45, 0.45, 0.28), at(cx, z1 - 0.22, 0.17), WOOD_RED, jitter=0.02)     # сундук у входа
+    b.box((1.5, 0.1, 0.09), at(cx, z1 + 0.02, eave - 0.02), WOOD)
+    for x in (x0 - 0.05, x1 + 0.05):
+        b.prism(6, 0.05, 0.045, 0, ridge + 0.32, at(x, cz), WOOD_DARK)
+        b.prism(6, 0.075, 0.0, ridge + 0.32, ridge + 0.48, at(x, cz), LIGHTWOOD if not royal else SAND, tip=True)
+        for s in (-1, 1):       # растяжки
+            foot = at(x + (0.36 if x > cx else -0.36), cz + s * (D / 2 + 0.24), 0.02)
+            b.beam(at(x, cz + s * 0.05, ridge - 0.05), foot, 0.022, STRAW)
+            b.prism(5, 0.035, 0.0, -0.1, 0.24, foot, WOOD, tip=True)
+
+    # ---- чучела для меча
+    for i, x in enumerate((-3.4, -1.7, 0.0)):
+        z = 1.6
+        b.prism(6, 0.055, 0.05, -0.3, 1.62, at(x, z), WOOD_DARK)
+        b.beam(at(x - 0.52, z, 1.24), at(x + 0.52, z, 1.27), 0.07, WOOD)
+        b.prism(8, 0.17, 0.21, 0.72, 1.06, at(x, z), STRAW, jitter=0.012)
+        b.prism(8, 0.21, 0.15, 1.06, 1.38, at(x, z), STRAW, jitter=0.012)
+        for h in (0.80, 1.02, 1.26):
+            b.prism(8, 0.216, 0.216, h, h + 0.045, at(x, z), WOOD_DARK)
+        b.prism(8, 0.10, 0.125, 1.42, 1.58, at(x, z), STRAW, jitter=0.008)
+        b.prism(8, 0.125, 0.07, 1.58, 1.72, at(x, z), STRAW, jitter=0.008)
+        if level >= 2:          # шлем на чучеле
+            b.prism(8, 0.142, 0.135, 1.60, 1.69, at(x, z), IRON)
+            b.prism(8, 0.135, 0.0, 1.69, 1.86, at(x, z), IRON, tip=True)
+        for s in (-1, 1):
+            b.prism(6, 0.065, 0.055, 1.19, 1.33, at(x + s * 0.5, z), STRAW, jitter=0.01)
+
+    # ---- щиты-мишени: соломенный круг на козлах
+    def disc(centre, normal, r, thick, cell, face, sides=14):
+        n = Vector(normal).normalized()
+        u = n.cross(Vector((0, 0, 1))).normalized()
+        v = u.cross(n)
+        c = Vector(centre)
+        front = [c + (u * math.cos(2 * math.pi * k / sides) + v * math.sin(2 * math.pi * k / sides)) * r + n * thick for k in range(sides)]
+        back = [p - n * thick * 2 for p in front]
+        turn = (front[1] - front[0]).cross(front[2] - front[1]).dot(n) > 0
+        b.face(front if turn else front[::-1], face, tile=3)
+        b.face(back[::-1] if turn else back, cell, tile=3)
+        for k in range(sides):
+            j = (k + 1) % sides
+            q = [front[j], front[k], back[k], back[j]]
+            b.face(q if turn else q[::-1], cell)
+    for x in (2.4, 3.7):
+        z, h = -2.9, 1.15
+        for s in (-1, 1):
+            b.beam(at(x + s * 0.46, z + 0.16, -0.05), at(x + s * 0.12, z - 0.06, 1.82), 0.075, WOOD_DARK)
+        b.beam(at(x, z - 0.85, -0.05), at(x, z - 0.06, 1.72), 0.07, WOOD_DARK)
+        b.beam(at(x - 0.42, z + 0.10, 0.56), at(x + 0.42, z + 0.10, 0.56), 0.07, WOOD)
+        face = Vector((0, -1, 0.16))
+        disc(at(x, z + 0.14, h), face, 0.52, 0.09, STRAW, STRAW)
+        for r, cell, d in ((0.40, PLASTER, 0.104), (0.28, TILE_RED, 0.112), (0.15, PLASTER, 0.120), (0.07, TILE_RED, 0.128)):
+            disc(at(x, z + 0.14, h), face, r, d, cell, cell, 12)
+        for k in range(3):      # застрявшие стрелы
+            p = at(x + rng.uniform(-0.25, 0.25), z + 0.26, h + rng.uniform(-0.22, 0.22))
+            b.beam(p, p + Vector((rng.uniform(-0.06, 0.06), -0.42, rng.uniform(0.02, 0.10))), 0.018, LIGHTWOOD)
+
+    # ---- стойка с мечами, копьями и щитами
+    rx, r0, r1 = 1.35, 0.55, 2.25
+    for z in (r0, r1):
+        for s in (-1, 1):
+            b.beam(at(rx + s * 0.26, z, -0.05), at(rx, z, 1.18), 0.07, WOOD_DARK)
+    b.beam(at(rx, r0 - 0.12, 1.12), at(rx, r1 + 0.12, 1.12), 0.085, WOOD)
+    b.beam(at(rx - 0.12, r0 - 0.05, 0.34), at(rx - 0.12, r1 + 0.05, 0.34), 0.07, WOOD)
+    for i in range(5):
+        z = r0 + 0.2 + i * 0.32
+        if i % 2:               # копьё
+            b.beam(at(rx - 0.20, z, 0.04), at(rx + 0.02, z, 2.02), 0.035, LIGHTWOOD)
+            tip = at(rx + 0.03, z, 2.02)
+            b.prism(4, 0.05, 0.0, 2.02, 2.26, (tip.x, tip.y), IRON, tip=True)
+        else:                   # меч остриём вниз
+            b.beam(at(rx - 0.18, z, 0.16), at(rx - 0.04, z, 1.06), 0.055, IRON, 0.018)
+            b.beam(at(rx - 0.05, z - 0.12, 1.03), at(rx - 0.05, z + 0.12, 1.03), 0.035, WOOD_DARK)
+            b.beam(at(rx - 0.04, z, 1.05), at(rx - 0.01, z, 1.26), 0.035, WOOD_DARK)
+    for z in ((0.95, 1.85) if level < 3 else (0.75, 1.4, 2.05)):
+        disc(at(rx + 0.22, z, 0.62), (-1, 0, 0.35), 0.29, 0.03, WOOD_RED, WOOD_RED if z < 1.5 else SLATE_D, 10)
+        disc(at(rx + 0.22, z, 0.62), (-1, 0, 0.35), 0.09, 0.055, IRON, IRON, 8)
+
+    # ---- бочка со стрелами и ящики у стрельбища
+    b.prism(9, 0.21, 0.23, 0.0, 0.62, at(4.05, 1.3), WOOD, cap=WOOD_DARK)
+    for h in (0.10, 0.44):
+        b.prism(9, 0.236, 0.236, h, h + 0.05, at(4.05, 1.3), IRON)
+    for k in range(9):
+        a, r = rng.uniform(0, 6.28), rng.uniform(0.02, 0.14)
+        p = at(4.05 + r * math.cos(a), 1.3 + r * math.sin(a), 0.5)
+        q = p + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0.55))
+        b.beam(p, q, 0.018, LIGHTWOOD)
+        b.box((0.05, 0.02, 0.12), q, PLASTER if k % 2 else TILE_RED, rot=(0, 0, a))
+
+    # ---- ограда по бокам и сзади: верёвка на кольях, потом тын, потом каменный цоколь
+    X, Z = 4.36, 3.66
+    runs = [((-X, 1.2), (-X, -Z)), ((-X, -Z), (X, -Z)), ((X, -Z), (X, 1.2))]
+    for (xa, za), (xb, zb) in runs:
+        L = math.hypot(xb - xa, zb - za)
+        if level == 1:
+            n = round(L / 1.2)
+            for k in range(n + 1):
+                x, z = xa + (xb - xa) * k / n, za + (zb - za) * k / n
+                b.prism(5, 0.05, 0.04, -0.5, 0.95, at(x, z), WOOD, cap=LIGHTWOOD, twist=rng.uniform(0, 1))
+                if k:
+                    px, pz = xa + (xb - xa) * (k - 1) / n, za + (zb - za) * (k - 1) / n
+                    for h in (0.42, 0.80):
+                        m = at((x + px) / 2, (z + pz) / 2, h - 0.07)
+                        b.beam(at(px, pz, h), m, 0.028, STRAW)
+                        b.beam(m, at(x, z, h), 0.028, STRAW)
+        else:
+            n = round(L / 0.30)
+            base = 0.45 if level >= 4 else 0.0
+            for k in range(n + 1):
+                x, z = xa + (xb - xa) * k / n, za + (zb - za) * k / n
+                h = rng.uniform(1.02, 1.16) + base * 0.35
+                b.prism(5, 0.085, 0.075, -0.5 if not base else base - 0.1, h, at(x, z), (WOOD, WOOD_DARK, WOOD_RED)[k % 3], twist=rng.uniform(0, 1))
+                b.prism(5, 0.075, 0.0, h, h + 0.17, at(x, z), LIGHTWOOD, tip=True)
+            for h in (0.52 + base * 0.5, 0.88 + base * 0.35):
+                b.beam(at(xa, za, h), at(xb, zb, h), 0.05, WOOD_DARK)
+            if base:
+                blocks = round(L / 0.62)
+                for k in range(blocks):
+                    t = (k + 0.5) / blocks
+                    x, z = xa + (xb - xa) * t, za + (zb - za) * t
+                    w = L / blocks * 0.985
+                    size = (w, 0.36, base + 0.5) if abs(za - zb) < 0.01 else (0.36, w, base + 0.5)
+                    b.box(size, at(x, z, (base - 0.5) / 2 + rng.uniform(-0.015, 0.015)), MASONRY, jitter=0.012)
+    # ---- столбы у входа и стяги
+    for s in (-1, 1):
+        if level >= 4:
+            b.box((0.62, 0.62, 1.7), at(s * 4.08, 3.38, 0.6), MASONRY, taper=0.94, jitter=0.01)
+            b.box((0.72, 0.72, 0.14), at(s * 4.08, 3.38, 1.5), STONE)
+            if level >= 5:
+                for q in (-1, 1):
+                    for r in (-1, 1):
+                        b.box((0.2, 0.2, 0.2), at(s * 4.08 + q * 0.24, 3.38 + r * 0.24, 1.66), STONE)
+        top = 2.9 + 0.35 * (level >= 3) + 0.45 * (level >= 5)
+        cloth(s * 4.08, 3.38, 0.72 if level < 3 else 0.82, 1.15 if level < 3 else 1.4, top, flag if s < 0 or level < 3 else SLATE_D, LIGHTWOOD if level < 3 else SAND)
+    if level >= 3:              # жаровни
+        for x, z in ((-4.0, 0.15), (1.75, -0.35)):
+            for k in range(3):
+                a = k * 2.094 + 0.4
+                b.beam(at(x + 0.24 * math.cos(a), z + 0.24 * math.sin(a), 0), at(x + 0.13 * math.cos(a), z + 0.13 * math.sin(a), 0.72), 0.045, IRON)
+            b.prism(8, 0.13, 0.27, 0.62, 0.86, at(x, z), IRON, cap=WOOD_DARK)
+            for k in range(4):
+                a = k * 1.571
+                b.prism(4, 0.10, 0.0, 0.80, 1.16 + 0.05 * (k % 2), at(x + 0.09 * math.cos(a), z + 0.09 * math.sin(a)), TILE_CLAY if k % 2 else TILE_RED, tip=True)
+    if level >= 4:              # доспех на стойке у палатки
+        x, z = 1.0, -0.15
+        b.prism(6, 0.05, 0.05, 0, 1.5, at(x, z), WOOD_DARK)
+        b.prism(8, 0.17, 0.25, 0.75, 1.15, at(x, z), IRON)
+        b.prism(8, 0.25, 0.13, 1.15, 1.36, at(x, z), IRON)
+        b.prism(8, 0.13, 0.12, 1.46, 1.60, at(x, z), IRON)
+        b.prism(8, 0.12, 0.0, 1.60, 1.78, at(x, z), IRON, tip=True)
+        b.box((0.03, 0.26, 0.12), at(x, z, 1.80), TILE_RED)
+    if level >= 5:              # стяг над палаткой
+        b.prism(6, 0.05, 0.035, ridge - 0.2, ridge + 1.5, at(cx, cz), WOOD_DARK)
+        b.prism(6, 0.07, 0.0, ridge + 1.5, ridge + 1.66, at(cx, cz), SAND, tip=True)
+        q = [at(cx, cz, ridge + 1.42), at(cx, cz, ridge + 0.72), at(cx + 1.35, cz + 0.12, ridge + 0.98), at(cx + 0.95, cz + 0.05, ridge + 1.10), at(cx + 1.35, cz + 0.02, ridge + 1.34)]
+        b.face(q, flag)
+        b.face(q[::-1], flag)
+    return [b]
+
+
 MODELS = {'KD_Heart': heart, 'KD_Foundation': foundation, 'KD_Palisade': palisade, 'KD_Palisade_Gate': gate, 'KD_Watchtower': tower,
           'KD_Farm': farm, 'KD_Stable': stable, 'KD_Porch': porch, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe'),
-          'KD_StoneAxe': lambda: stone_tool('Axe'), 'KD_StonePickaxe': lambda: stone_tool('Pickaxe')}
+          'KD_StoneAxe': lambda: stone_tool('Axe'), 'KD_StonePickaxe': lambda: stone_tool('Pickaxe'), **{f'KD_Camp_{n}': (lambda n=n: camp(n)) for n in range(1, 6)}}
 
 for name, make in MODELS.items():
     if ONLY and name not in ONLY:

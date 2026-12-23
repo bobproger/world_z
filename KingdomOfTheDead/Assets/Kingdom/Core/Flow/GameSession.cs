@@ -503,6 +503,7 @@ namespace Kotd.Core
         {
             string why=Homemade(def, position) ?? ResearchProblem(def.Type);
             if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
+            if (why == null && def.Type == BuildingType.Camp) why = Folk.CampProblem();
             if(why!=null)return new PlacementResult(PlacementError.Locked,world.Elevation(position),why);
             if (Folk.Plans.Count == 0) return PlacementRules.Check(def, position, yaw, world, Buildings, _scratch);
             _taken.Clear();
@@ -518,7 +519,7 @@ namespace Kotd.Core
             var foot = new Obb(position, def.Width, def.Depth, yaw);
             if (def.Blocks && (foot.Distance(Hero.Position) < HeroState.Radius || FriendWithin(foot))) return true;
             foreach (var e in Enemies) if (e.Alive && foot.Distance(e.Position) < e.Def.Radius) return true;
-            if (def.Blocks) foreach (var v in Folk.People) if (v.Settled && v.Inside == null && foot.Distance(v.Position) < Villager.Radius) return true;
+            if (def.Blocks) foreach (var v in Folk.People) if (v.Settled && v.Inside == null && v.Perch == null && foot.Distance(v.Position) < Villager.Radius) return true;
             return false;
         }
 
@@ -621,6 +622,7 @@ namespace Kotd.Core
             Rehouse();
             BuildingsVersion++;
             ClearBrokenStation(b);
+            Folk.OnRemoved(b);
             BuildingRemoved?.Invoke(b);
         }
 
@@ -825,6 +827,7 @@ namespace Kotd.Core
                 BuildingMoved?.Invoke(item, from);
             }
             Rehouse();
+            Folk.OnMoved(b);
             BuildingsVersion++;
             BuildingMoved?.Invoke(b, was);
         }

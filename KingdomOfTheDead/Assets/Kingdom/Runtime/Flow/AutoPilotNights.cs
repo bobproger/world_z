@@ -68,6 +68,7 @@ namespace Kotd.Game
             yield return Until(() => Game.InMenu, 180f);
             Game.StartNew(7);
             yield return Until(() => Game.InGame, 60f);
+            S.Config.Refugees = false;
             Note("Материалы выданы, дни пропущены: проверяются только ночи");
 
             var camp = Map.Camps[0].Position;

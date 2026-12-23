@@ -330,11 +330,16 @@ namespace Kotd.Core
     public sealed class Fight : Errand
     {
         public const float Damage = 16f, Reach = 1.5f, Leash = 24f;
+        /// <summary>Мечник учился и бьёт сильнее.</summary>
+        const float Trained = 24f;
         readonly Enemy _enemy;
-        public Fight(GameSession s, Villager v, Enemy enemy) : base(s, v) { _enemy = enemy; }
+        readonly float _leash;
+        readonly Func<Vec2> _centre;
+        /// <summary>centre — место, от которого нельзя далеко уходить. null — сердце поселения.</summary>
+        public Fight(GameSession s, Villager v, Enemy enemy, float leash = Leash, Func<Vec2> centre = null) : base(s, v) { _enemy = enemy; _leash = leash; _centre = centre; }
 
         /// <summary>Нарочно не занимает цель: на сильного мертвеца можно идти вдвоём.</summary>
-        public override bool Valid => _enemy.Alive && S.Heart != null && Vec2.Distance(_enemy.Position, S.Heart.Position) < Leash + 6f;
+        public override bool Valid => _enemy.Alive && S.Heart != null && Vec2.Distance(_enemy.Position, _centre != null ? _centre() : S.Heart.Position) < _leash + 6f;
         public override Vec2 Spot => _enemy.Position;
         public override float Close => _enemy.Def.Radius + Reach * 0.6f;
         public override float Near => _enemy.Def.Radius + Reach * 0.75f;
@@ -346,7 +351,7 @@ namespace Kotd.Core
 
         public override bool Strike()
         {
-            if (GameSession.CanStrike(V.Position, V.Yaw, _enemy.Position, _enemy.Def.Radius, Reach)) Folk.OnGuardStruck(V, _enemy, S.StrikeEnemy(_enemy, Damage, V.Position));
+            if (GameSession.CanStrike(V.Position, V.Yaw, _enemy.Position, _enemy.Def.Radius, Reach)) Folk.OnGuardStruck(V, _enemy, S.StrikeEnemy(_enemy, V.Job == Job.Swordsman ? Trained : Damage, V.Position));
             // После каждого удара выбирает заново: рядом может стоять тот, кто опаснее.
             return true;
         }

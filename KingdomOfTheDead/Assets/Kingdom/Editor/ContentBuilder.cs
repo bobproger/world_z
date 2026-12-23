@@ -196,6 +196,9 @@ namespace Kotd.EditorTools
                     case BuildingType.SignalPost: case BuildingType.LumberCamp: case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone: list.Add(Simple(name,"building",_materials.DevelopmentAtlas,Paths.Structures+"KD_"+name+"_Body.fbx",Paths.Structures+"KD_"+name+"_LOD1.fbx"));break;
                     case BuildingType.Well: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Well_Body.fbx")); break;
                     case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
+                    case BuildingType.Camp:
+                        for (int level = 1; level <= def.MaxLevel; level++) list.Add(Own(level == 1 ? name : name + "_" + level, "KD_Camp_" + level));
+                        break;
                     case BuildingType.Gate:
                         var gate = Own(name, "KD_Palisade_Gate", ("Door", "_Leaf", _materials.Heritage));
                         // Створка ворот смоделирована закрытой и открывается внутрь двора.

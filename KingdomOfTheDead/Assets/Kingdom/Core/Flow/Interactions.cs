@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -114,7 +114,7 @@ namespace Kotd.Core
                 if (v.Stage == VillagerStage.Hidden) Consider(new Interaction(InteractionKind.Survivor, v.Name, "Позвать", v.Position, v.Elevation, person: v), d, 2.2f, -0.35f, lift: 0.7f);
                 // Встречный житель не должен перехватывать кнопку у сундука и двери.
                 else if (v.Settled && v.Inside == null && !v.Wounded)
-                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Назначить работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f, lift: 0.7f);
+                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Training ? "Учится" : v.Job == Job.None ? "Назначить работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f, lift: 0.7f);
             }
 
             foreach (var h in _map.Village)
@@ -149,6 +149,10 @@ namespace Kotd.Core
                         Consider(new Interaction(InteractionKind.Water, b.Name, "Набрать воды", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Workbench:
                         Consider(new Interaction(InteractionKind.Craft, b.Def.Name, "Работать", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                    case BuildingType.Camp:
+                        // Полог палатки: туда подходят из любого места площадки.
+                        at = CampRules.Place(b, new Vec2(CampRules.TentAt.X, CampRules.TentAt.Z + CampRules.TentSize.Z * 0.5f));
+                        Consider(new Interaction(InteractionKind.Camp, b.Name, "Командовать", at, b.Elevation, building: b), Vec2.Distance(at, hero), 3.4f, 0.1f, false); break;
                     case BuildingType.Heart:
                         Consider(new Interaction(InteractionKind.Heart, b.Name, "Осмотреть", at, b.Elevation, building: b), d, 1.6f, 0.1f, false); break;
                 }

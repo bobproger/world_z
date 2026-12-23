@@ -16,7 +16,7 @@ namespace Kotd.Tests
         /// <summary>Партия с сердцем у первого лагеря. Герой ни во что не вмешивается.</summary>
         static HeadlessGame Camp(int camp = 0, GameConfig config = null)
         {
-            var g = new HeadlessGame(TestMap.Fresh(), 5, config);
+            var g = new HeadlessGame(TestMap.Fresh(), 5, config ?? new GameConfig { Refugees = false });
             g.Bot = null;
             g.S.Folk.Enter(g.Map);
             g.Heart(g.Map.Camps[camp].Position);

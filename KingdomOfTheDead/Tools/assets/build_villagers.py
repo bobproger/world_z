@@ -1,4 +1,4 @@
-"""Жители: 12 разных людей на скелете героя, инструменты, ноша и рабочие движения.
+"""Жители: 12 разных людей на скелете героя, лучник и мечник военного лагеря, инструменты, ноша и рабочие движения.
 
 В комплекте моделей жителей нет, поэтому они собраны здесь: гранёные формы под стиль героя и зомби, одна палитра на всех.
 Скелет — тот же, что у героя (67 костей, UserHero_Compatibility.glb), поэтому подходят все его клипы.
@@ -34,6 +34,14 @@ PEOPLE = {
     12: dict(sex='m', skin=RUDDY, hair='8f8a84', style='cap', beard='long', tunic='5e5140', trim='8c7a55', legs='423b33', linen='bcae92', extra='fur', cloth='6a5f52'),
 }
 
+# Бойцы военного лагеря: строки палитры 13 и 14. fixed — свои краски вместо общих: кольчуга, перо, золото.
+SOLDIERS = {
+    13: dict(name='Soldier_Archer', sex='m', skin=FAIR, hair='7a4f2c', style='hood', beard='short', tunic='53663a', trim='b7924e', legs='4f4334', linen='b3a07c', extra='strap', cloth='34462c',
+             fixed={BOOTS: '5a3d26', LEAF: 'c0b392'}),
+    14: dict(name='Soldier_Sword', sex='m', skin=TAN, hair='3a2a1e', style='helm', beard='short', tunic='8c2a27', trim='d0a64c', legs='59606a', linen='79818b', extra='none', cloth='4b515a',
+             fixed={BOOTS: '4b3a2c', METAL: 'a9b0b9', LEAF: 'b3302b', STRAW: '6e757f'}),
+}
+
 
 def rgb(h):
     return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -45,8 +53,9 @@ def palette(path):
     img = bpy.data.images.new('Villagers_Palette', 16 * cell, ROWS * cell, alpha=False)
     px = [0.0] * (16 * cell * ROWS * cell * 4)
     for row in range(ROWS):
-        p = PEOPLE.get(row, PEOPLE[1])
+        p = PEOPLE.get(row) or SOLDIERS.get(row) or PEOPLE[1]
         colors = dict(FIXED)
+        colors.update(p.get('fixed', {}))
         colors.update({SKIN: p['skin'], HAIR: p['hair'], TUNIC: p['tunic'], TRIM: p['trim'], TROUSERS: p['legs'], BELT: '4a2f1e',
                        LINEN: p['linen'], EXTRA: p['cloth'], LIPS: 'a4564a'})
         for col in range(16):
@@ -303,6 +312,24 @@ def hair(s, style, H):
             s.hull([H(f, l * side, u) for f, l, u in ((0.062, 0.044, 0.953), (0.014, 0.056, 0.945), (0.040, 0.051, 0.890), (0.052, 0.034, 0.842), (0.012, 0.052, 0.850), (-0.030, 0.034, 0.930))], EXTRA, HEADW)
         s.hull([H(*q) for q in both([(-0.020, 0.046, 0.940), (-0.046, 0.026, 0.915), (-0.036, 0.034, 0.830), (0.000, 0.046, 0.840)])], EXTRA, HEADW)
         s.hull([H(*q) for q in both([(0.060, 0.026, 0.846), (0.050, 0.020, 0.822), (-0.030, 0.040, 0.832), (-0.028, 0.034, 0.812), (0.010, 0.050, 0.836)])], EXTRA, {'Head': 0.5, 'Neck': 0.5})
+    if style == 'hood':
+        # Капюшон: лицо открыто, сзади острый угол.
+        s.hull([H(*q) for q in both([(0.079, 0.020, 0.962), (0.066, 0.046, 0.952), (0.020, 0.0585, 0.938), (-0.036, 0.044, 0.945), (0.052, 0.030, 1.004), (-0.006, 0.032, 1.012)])] + [H(-0.086, 0, 0.990), H(-0.060, 0, 1.012)], EXTRA, HEADW)
+        for side in (-1, 1):
+            s.hull([H(f, l * side, u) for f, l, u in ((0.064, 0.047, 0.955), (0.014, 0.059, 0.945), (0.046, 0.054, 0.890), (0.050, 0.040, 0.846), (0.010, 0.056, 0.846), (-0.034, 0.038, 0.930))], EXTRA, HEADW)
+        s.hull([H(*q) for q in both([(-0.020, 0.050, 0.940), (-0.050, 0.028, 0.925), (-0.044, 0.036, 0.832), (0.000, 0.052, 0.838)])] + [H(-0.080, 0, 0.972)], EXTRA, HEADW)
+    if style == 'helm':
+        # Шлем с наносником, нащёчники и красный гребень.
+        s.hull([H(*q) for q in nape], STRAW, HEADW)
+        s.loft([ring(H(0.021, 0, 0.930), AHEAD, LEFT, 0.0640, 0.0580, 10, HEADW), ring(H(0.019, 0, 0.962), AHEAD, LEFT, 0.0625, 0.0560, 10, HEADW), ring(H(0.013, 0, 0.992), AHEAD, LEFT, 0.0480, 0.0430, 10, HEADW),
+                ring(H(0.008, 0, 1.012), AHEAD, LEFT, 0.0220, 0.0200, 10, HEADW)], METAL, 0.92, 1.02, cap0=True, cap1=True)
+        s.loft([ring(H(0.021, 0, 0.926), AHEAD, LEFT, 0.0675, 0.0610, 10, HEADW), ring(H(0.021, 0, 0.941), AHEAD, LEFT, 0.0670, 0.0605, 10, HEADW)], TRIM, 0.90, 0.95, cap0=True, cap1=True)
+        s.hull([H(f, l, u) for l in (-0.0058, 0.0058) for f, u in ((0.080, 0.938), (0.092, 0.936), (0.0885, 0.896), (0.099, 0.898))], METAL, HEADW, bright=0.15)
+        for side in (-1, 1):
+            s.hull([H(f, (l + d) * side, u) for d in (0, 0.007) for f, l, u in ((0.062, 0.044, 0.934), (0.006, 0.052, 0.934), (0.056, 0.042, 0.874), (0.022, 0.047, 0.868))], METAL, HEADW, bright=0.05)
+        crest = [(0.074, 0.968, 0.990), (0.046, 0.998, 1.036), (0.008, 1.006, 1.056), (-0.036, 0.984, 1.046), (-0.070, 0.944, 1.000), (-0.082, 0.900, 0.938)]
+        for (f0, a0, b0), (f1, a1, b1) in zip(crest, crest[1:]):
+            s.hull([H(f, l, u) for l in (-0.0075, 0.0075) for f, u in ((f0, a0), (f0, b0), (f1, a1), (f1, b1))], LEAF, HEADW, bright=0.12)
 
 
 # Перёд одежды сверху вниз: высота, центр, радиус вперёд, радиус вбок. По нему ложится передник.
@@ -392,6 +419,161 @@ def extra(s, p):
             prev = ids
 
 
+def archer(s):
+    """Лёгкий лучник: накидка до локтей, кожаный нагрудник, колчан за правым плечом."""
+    top = {'UpperChest': 1}
+
+    def drape(p):
+        l = (p - ORIGIN).dot(LEFT)
+        arm_ = clamp((abs(l) - 0.075) / 0.05) * 0.45
+        return {'UpperChest': 1 - arm_, ('Left' if l > 0 else 'Right') + '_Shoulder': arm_}
+    s.loft([ring(P(0.012, 0, 0.694), AHEAD, LEFT, 0.092, 0.142, 12, drape, wobble=[0.05, -0.04]), ring(P(0.014, 0, 0.742), AHEAD, LEFT, 0.080, 0.130, 12, drape), ring(P(0.012, 0, 0.792), AHEAD, LEFT, 0.062, 0.092, 12, drape),
+            ring(P(0.016, 0, 0.838), AHEAD, LEFT, 0.044, 0.046, 12, top)], EXTRA, 0.68, 0.85, cap0=False)
+    s.loft([ring(P(0.012, 0, 0.690), AHEAD, LEFT, 0.094, 0.144, 12, drape, wobble=[0.05, -0.04]), ring(P(0.012, 0, 0.704), AHEAD, LEFT, 0.091, 0.141, 12, drape, wobble=[0.05, -0.04])], TRIM, 0.66, 0.74)
+    s.hull([P(0.070 + d, l, u) for d in (0, 0.010) for l, u in ((-0.011, 0.796), (0.011, 0.796), (0, 0.812), (0, 0.780))], METAL, top, bright=0.2)
+    # Кожаный нагрудник под накидкой.
+    s.loft([ring(P(f, 0, u), AHEAD, LEFT, ra, rb, 10, spine) for u, f, ra, rb in ((0.562, 0.024, 0.073, 0.093), (0.630, 0.027, 0.076, 0.098), (0.705, 0.025, 0.076, 0.110))], BELT, 0.50, 0.76)
+    for u in (0.590, 0.625, 0.660):
+        s.hull([P(0.097 + d, l, u + h) for d in (0, 0.006) for l in (-0.030, 0.030) for h in (-0.004, 0.004)], TRIM, spine)
+    # Колчан наискось за спиной, стрелы торчат над правым плечом.
+    low, high = P(-0.080, 0.040, 0.560), P(-0.092, -0.062, 0.772)
+    d = (high - low).normalized()
+    s.rod(low, high, 0.0235, BELT, n=8)
+    s.rod(high - d * 0.030, high + d * 0.004, 0.0265, TRIM, n=8)
+    s.rod(low - d * 0.004, low + d * 0.024, 0.0262, TRIM, n=8)
+    side, out = d.cross(AHEAD).normalized(), AHEAD
+    for a, b, r in ((0.010, 0.006, 0.060), (-0.009, 0.007, 0.050), (0.002, -0.011, 0.066), (-0.012, -0.007, 0.046)):
+        foot = high + side * a + out * b
+        s.rod(foot, foot + d * r, 0.0022, WOOD, n=4)
+        tip = foot + d * r
+        for k in range(3):
+            v = side * math.cos(k * 2.094) + out * math.sin(k * 2.094)
+            s.hull([tip + v * 0.001 + side * 0.0006, tip + v * 0.0115 - d * 0.006, tip + v * 0.0115 - d * 0.024, tip + v * 0.001 - d * 0.030, tip + v * 0.001 - side * 0.0006], LEAF, {'x': 1}, bright=0.2)
+    first = len(s.weights)
+    for i in range(first):
+        if 'x' in s.weights[i]:
+            s.weights[i] = {'UpperChest': 1.0}
+
+
+def swordsman(s):
+    """Мечник: кираса поверх алой туники, наплечники, поножи и кольчужные рукава."""
+    s.loft([ring(P(f, 0, u), AHEAD, LEFT, ra, rb, 12, spine) for u, f, ra, rb in ((0.565, 0.024, 0.076, 0.096), (0.625, 0.027, 0.079, 0.100), (0.690, 0.028, 0.083, 0.112), (0.735, 0.024, 0.077, 0.112), (0.778, 0.016, 0.060, 0.088), (0.800, 0.013, 0.046, 0.056))],
+           METAL, 0.52, 0.84)
+    s.loft([ring(P(0.024, 0, 0.560), AHEAD, LEFT, 0.0785, 0.0985, 12, spine), ring(P(0.024, 0, 0.576), AHEAD, LEFT, 0.0785, 0.0985, 12, spine)], TRIM, 0.54, 0.60)
+    s.loft([ring(P(0.014, 0, 0.792), AHEAD, LEFT, 0.050, 0.060, 10, {'UpperChest': 1}), ring(P(0.018, 0, 0.834), AHEAD, LEFT, 0.041, 0.042, 10, {'UpperChest': 0.5, 'Neck': 0.5})], STRAW, 0.76, 0.85, cap1=True)
+    # Знак на груди: золотой ромб и ребро кирасы.
+    s.hull([P(0.104 + d, l, u) for d in (0, 0.008) for l, u in ((0, 0.722), (0.022, 0.684), (0, 0.640), (-0.022, 0.684))], TRIM, spine, bright=0.15)
+    for side in ('Left', 'Right'):
+        q = 1 if side == 'Left' else -1
+        a, b, c = joint[side + '_UpperArm'], joint[side + '_LowerArm'], joint[side + '_Hand']
+        up, low, sh = side + '_UpperArm', side + '_LowerArm', side + '_Shoulder'
+        d = (b - a).normalized()
+        # Наплечник из трёх пластин, с золотым краем.
+        for t, r, w, cell in ((-0.02, 0.060, {sh: 0.65, up: 0.35}, METAL), (0.17, 0.056, {sh: 0.3, up: 0.7}, METAL), (0.34, 0.050, {up: 1}, METAL)):
+            at = mix(a, b, t) + UP * 0.006
+            limb(s, [(at - d * 0.030, r * 0.62, r * 0.66, w), (at - d * 0.012, r * 0.98, r, w), (at + d * 0.022, r * 1.02, r * 1.05, w)], cell, 0.60, 0.84, n=8, cap0=True)
+        limb(s, [(mix(a, b, 0.415), 0.0515, 0.0530, {up: 1}), (mix(a, b, 0.455), 0.0515, 0.0530, {up: 1})], TRIM, 0.58, 0.74, n=8)
+        limb(s, [(mix(b, c, 0.40), 0.033, 0.033, {low: 1}), (mix(b, c, 0.52), 0.036, 0.036, {low: 1}), (mix(b, c, 1.02), 0.027, 0.029, {low: 0.8, side + '_Hand': 0.2})], METAL, 0.44, 0.62, n=7, cap0=True, cap1=True)
+        hip, knee, foot = joint[side + '_UpperLeg'], joint[side + '_LowerLeg'], joint[side + '_Foot']
+        ul, ll = side + '_UpperLeg', side + '_LowerLeg'
+        limb(s, [(mix(knee, foot, 0.10), 0.043, 0.048, {ll: 1}), (mix(knee, foot, 0.34), 0.050, 0.054, {ll: 1}), (mix(knee, foot, 0.88), 0.039, 0.045, {ll: 1})], METAL, 0.05, 0.32, n=7, cap0=True)
+        k = knee + AHEAD * 0.034
+        s.hull([k + AHEAD * f + LEFT * l + UP * u for f, l, u in ((0.020, 0, 0.004), (0.0, 0.034, 0.0), (0.0, -0.034, 0.0), (0.002, 0, 0.040), (0.002, 0, -0.036), (-0.018, 0.036, 0.0), (-0.018, -0.036, 0.0))], METAL, {ul: 0.45, ll: 0.55}, bright=0.15)
+        # Кольчужная юбка ниже туники.
+    w = skirt(0.54, 0.34)
+    s.loft([ring(P(0.022, 0, 0.400), AHEAD, LEFT, 0.092, 0.118, 12, w), ring(P(0.022, 0, 0.342), AHEAD, LEFT, 0.099, 0.126, 12, w)], STRAW, 0.30, 0.42)
+
+
+def armoury(material):
+    """Лук героя, его тетива и стрела: рыцарь стоит на том же скелете, поэтому клипы лука совпадают до миллиметра."""
+    before = set(scene.objects)
+    bpy.ops.import_scene.fbx(filepath=f'{REPO}/KingdomOfTheDead/Assets/Kingdom/Characters/Hero/Hero_Knight.fbx')
+    fresh = [x for x in scene.objects if x not in before]
+    knight = [x for x in fresh if x.type == 'ARMATURE'][0]
+    there = {b.name: knight.matrix_world @ b.head_local for b in knight.data.bones}
+    left = there['Left_UpperLeg'] - there['Right_UpperLeg']
+    left.z = 0
+    left.normalize()
+    ahead = left.cross(UP).normalized()
+    origin = (there['Left_UpperLeg'] + there['Right_UpperLeg']) * 0.5
+    origin = Vector((origin.x, origin.y, 0)) - ahead * 0.017
+    own, his = Matrix((AHEAD, LEFT, UP)).transposed().to_4x4(), Matrix((ahead, left, UP)).transposed().to_4x4()
+    move = Matrix.Translation(ORIGIN) @ own @ his.inverted() @ Matrix.Translation(-origin)
+    print('лук: кисть', [round(x, 4) for x in (move @ there['Left_Hand'] - joint['Left_Hand'])], 'своя', [round(x, 4) for x in (move @ there['Right_Hand'] - joint['Right_Hand'])])
+    made = []
+    for source, name, owner, cell, keep in (('Hero_Bow', 'Tool_Bow', 'Left_Hand', WOOD, 0.42), ('Hero_BowStringRelaxed', 'Tool_StringLoose', 'Left_Hand', LINEN, 1), ('Hero_Arrow', 'Tool_Arrow', 'Right_Hand', WOOD, 0.7),
+                                            ('Hero_BowString', 'Tool_String', None, LINEN, 1)):
+        o = [x for x in fresh if x.name == source][0]
+        if keep < 1:
+            m = o.modifiers.new('Меньше', 'DECIMATE')
+            m.ratio = keep
+            bpy.context.view_layer.update()
+            data = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        else:
+            data = o.data
+        s = Shape(name, 13)
+        pts = [move @ (o.matrix_world @ v.co) for v in data.vertices]
+        for v, p in zip(data.vertices, pts):
+            w = {o.vertex_groups[g.group].name: g.weight for g in v.groups if g.weight > 0.01} if owner is None else {owner: 1}
+            s.vert(p, w)
+        middle = sum(pts, Vector()) / len(pts)
+        lo, hi = min(p.z for p in pts), max(p.z for p in pts)
+        for f in data.polygons:
+            ids = list(f.vertices)
+            s.faces.append((ids, cell, lo - 0.05, hi + 0.05, 0.1))
+        made.append(s.build(material))
+    made.append(bowback(material, made[0]))
+    for x in fresh:
+        bpy.data.objects.remove(x)
+    return made
+
+
+def bowback(material, bow):
+    """Тот же лук за спиной: руки заняты лестницей или перелазом."""
+    pts = [bow.matrix_world @ v.co for v in bow.data.vertices]
+    centre = sum(pts, Vector()) / len(pts)
+    ends = max(((a, b) for a in pts for b in pts), key=lambda q: (q[0] - q[1]).length_squared)
+    along = (ends[0] - ends[1]).normalized()
+    belly = sum(((p - centre) - along * (p - centre).dot(along) for p in pts if abs((p - centre).dot(along)) > (ends[0] - ends[1]).length * 0.35), Vector()).normalized()
+    thin = along.cross(belly).normalized()
+    up = (UP * 0.86 + LEFT * 0.42).normalized()
+    side = AHEAD.cross(up).normalized()
+    place, was = Matrix((up, side, up.cross(side))).transposed(), Matrix((along, belly, thin)).transposed()
+    turn = place @ was.inverted()
+    s = Shape('Tool_BowBack', 13)
+    for p in pts:
+        s.vert(P(-0.112, 0.004, 0.655) + turn @ (p - centre), {'UpperChest': 1})
+    zs = [v.z for v in s.verts]
+    for f in bow.data.polygons:
+        ids = list(f.vertices)
+        s.faces.append((ids if turn.determinant() > 0 else list(reversed(ids)), WOOD, min(zs), max(zs), 0.1))
+    return s.build(material)
+
+
+def far(source, material, keep=0.46):
+    """Тело для дальнего вида: втрое меньше граней, те же кости и краски. Толпа в сто человек иначе не по силам слабому телефону."""
+    skin = source.modifiers['Armature']
+    skin.show_viewport = False
+    thin = source.modifiers.new('Меньше', 'DECIMATE')
+    thin.ratio = keep
+    thin.use_collapse_triangulate = True
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    data = bpy.data.meshes.new_from_object(source.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+    source.modifiers.remove(thin)
+    skin.show_viewport = True
+    o = bpy.data.objects.new(source.name + '_Far', data)
+    scene.collection.objects.link(o)
+    for g in source.vertex_groups:
+        if g.name not in o.vertex_groups:
+            o.vertex_groups.new(name=g.name)
+    o.parent = rig
+    o.modifiers.new('Armature', 'ARMATURE').object = rig
+    for p in data.polygons:
+        p.use_smooth = False
+    return o
+
+
 def tools(material):
     at, edge, side, blade = grip()
     inhand = Matrix.Translation(at) @ Matrix((edge, side, blade)).transposed().to_4x4() @ Matrix.Scale(METRE, 4)
@@ -421,6 +603,14 @@ def tools(material):
     t.hull([(x, y, z) for z, k in ((0.07, 1.0), (0.44, 0.86)) for x, y in ((0.030 * k, 0), (-0.024 * k, 0), (0.004, 0.0075), (0.004, -0.0075))] + [(0.004, 0, 0.56)], METAL, {'x': 1}, 0.3)
     t.finish(material, 'Right_Hand', inhand)
 
+    # Меч и щит мечника: длиннее и богаче, чем у стражника.
+    t = Prop('Tool_Sword', 14)
+    t.rod((0, 0, -0.105), (0, 0, 0.060), 0.016, BELT)
+    t.hull([(0.026 * math.cos(a), 0.026 * math.sin(a), -0.122) for a in [k * math.pi / 3 for k in range(6)]] + [(0, 0, -0.148), (0, 0, -0.100)], TRIM, {'x': 1}, 0.1)
+    t.box((0.205, 0.036, 0.026), (0.003, 0, 0.068), TRIM)
+    t.hull([(x, y, z) for z, k in ((0.08, 1.0), (0.70, 0.80)) for x, y in ((0.033 * k, 0), (-0.027 * k, 0), (0.004, 0.0085), (0.004, -0.0085))] + [(0.004, 0, 0.84)], METAL, {'x': 1}, 0.3)
+    t.finish(material, 'Right_Hand', inhand)
+
     # Круглый щит на левом предплечье, лицом наружу.
     a, b = joint['Left_LowerArm'], joint['Left_Hand']
     along = (b - a).normalized()
@@ -438,6 +628,18 @@ def tools(material):
     t.loft([disc(-0.012, 0.285), disc(0.028, 0.285)], METAL, -0.10, 0.06, cap0=True)
     t.loft([disc(0.027, 0.262), disc(0.050, 0.10)], WOOD, -0.03, 0.08)
     t.loft([disc(0.046, 0.085), disc(0.085, 0.045)], METAL, 0.0, 0.10, cap1=True)
+    t.finish(material, 'Left_LowerArm', at_bone('Left_LowerArm', place @ Matrix.Scale(METRE, 4)))
+
+    t = Prop('Tool_Kite', 14)
+    kite = [(-0.215, 0.34), (-0.12, 0.40), (0.0, 0.42), (0.12, 0.40), (0.215, 0.34), (0.215, 0.10), (0.150, -0.20), (0.0, -0.46), (-0.150, -0.20), (-0.215, 0.10)]
+
+    def plate(z, k, bulge=0.0):
+        c = Vector((0, -0.02, z))
+        return c, [Vector((x * k, -0.02 + (y + 0.02) * k, z - bulge * (x * k) ** 2)) for x, y in kite], [one] * len(kite)
+    t.loft([plate(-0.010, 1.0, 1.2), plate(0.022, 1.0, 1.2)], TRIM, -0.10, 0.06, cap0=True)
+    t.loft([plate(0.020, 0.93, 1.2), plate(0.040, 0.62, 1.2), plate(0.052, 0.20, 1.2)], TUNIC, -0.06, 0.06, cap1=True)
+    t.hull([(x, y, z) for z in (0.030, 0.062) for x, y in ((-0.016, 0.24), (0.016, 0.24), (0.016, -0.26), (-0.016, -0.26))], TRIM, one, 0.1)
+    t.hull([(x, y, z) for z in (0.026, 0.060) for x, y in ((-0.13, 0.085), (0.13, 0.085), (0.13, 0.053), (-0.13, 0.053))], TRIM, one, 0.1)
     t.finish(material, 'Left_LowerArm', at_bone('Left_LowerArm', place @ Matrix.Scale(METRE, 4)))
 
     def bucket(s, x, y, z, water, r=0.145, h=0.25):
@@ -505,10 +707,21 @@ def model():
         o = s.build(material)
         o.data.update()
         print(o.name, 'треугольников', sum(len(f.vertices) - 2 for f in o.data.polygons), 'рост', round(max((WORLD @ v.co).z for v in o.data.vertices), 3))
+    for number, p in SOLDIERS.items():
+        s = Shape(p['name'], number)
+        body(s, p)
+        extra(s, p)
+        (archer if number == 13 else swordsman)(s)
+        o = s.build(material)
+        o.data.update()
+        print(o.name, 'треугольников', sum(len(f.vertices) - 2 for f in o.data.polygons), 'рост', round(max((WORLD @ v.co).z for v in o.data.vertices), 3))
+    bodies = [o for o in scene.objects if o.type == 'MESH']
+    print('вдали', sum(sum(len(f.vertices) - 2 for f in far(o, material).data.polygons) for o in bodies), 'треугольников на', len(bodies), 'тел')
     tools(material)
+    armoury(material)
     bpy.context.view_layer.update()
     for o in scene.objects:
-        if o.type == 'MESH' and not o.name.startswith('Villager_'):
+        if o.type == 'MESH' and not o.name.startswith('Villager_') and not o.name.startswith('Soldier_'):
             print(o.name, 'треугольников', sum(len(f.vertices) - 2 for f in o.data.polygons))
     export(f'{OUT}/Villagers.fbx', {'ARMATURE', 'MESH'}, False)
 

@@ -40,6 +40,7 @@ namespace Kotd.Game
         HeartScreen _heart;
         BuildingScreen _card;
         FolkScreen _folk;
+        CampScreen _camp;
         OnlineScreen _online;
         WaitScreen _wait;
         Stage _stage = Stage.Loading;
@@ -113,15 +114,16 @@ namespace Kotd.Game
             _bag = new BagScreen(_ui);
             _map = new MapScreen(_ui);
             _heart = new HeartScreen(_ui, () => OpenFolk(null));
-            _folk = new FolkScreen(_ui);
+            _folk = new FolkScreen(_ui) { CampWanted = b => { Close(_folk); OpenCamp(b); } };
+            _camp = new CampScreen(_ui) { Managing = b => { Close(_camp); _card.Open(Play, b); Open(_card); } };
             _card = new BuildingScreen(_ui)
             {
                 Moving = b => { Close(_card); Play.Build.Move(b); },
-                Using = b => { Close(_card); OpenFor(new Interaction(b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+                Using = b => { Close(_card); OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
             };
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _card, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -380,8 +382,11 @@ namespace Kotd.Game
         void OpenMap() { _map.Open(Play); Open(_map); }
         void OpenFolk(Villager who) { _folk.Open(Play, who); Open(_folk); }
 
+        void OpenCamp(Building b) { _camp.Open(Play, b); Open(_camp); }
+
         void OpenCard(Building b)
         {
+            if (b.Def.Type == BuildingType.Camp) { OpenCamp(b); return; }
             if (b == Play.Session.Heart) { _heart.Open(Play); Open(_heart); return; }
             _card.Open(Play, b);
             Open(_card);
@@ -394,7 +399,8 @@ namespace Kotd.Game
                 case InteractionKind.Storage: _bag.OpenStorage(Play, i.Building); Open(_bag); break;
                 case InteractionKind.Craft: _bag.OpenCraft(Play); Open(_bag); break;
                 case InteractionKind.Heart: _heart.Open(Play); Open(_heart); break;
-                case InteractionKind.Villager: OpenFolk(i.Person); break;
+                case InteractionKind.Camp: OpenCamp(i.Building); break;
+                case InteractionKind.Villager: if (i.Person.Camp != null) OpenCamp(i.Person.Camp); else OpenFolk(i.Person); break;
             }
         }
 
@@ -422,6 +428,7 @@ namespace Kotd.Game
             Clock();
             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
             if (Top == _card && Together) _card.Watch(real);
+            if (Top == _camp && Together) _camp.Watch(real);
             if (Top != null) { Play.Hero.CancelArmory(); Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);

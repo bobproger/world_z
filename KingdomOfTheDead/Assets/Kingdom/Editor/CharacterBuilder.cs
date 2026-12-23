@@ -38,7 +38,7 @@ namespace Kotd.EditorTools
         public CharacterEntry Villager()
         {
             var clips = Clips(Paths.Villagers + "Villagers_Work.fbx");
-            foreach (string f in new[] { "Idle_relaxed", "Walk_InPlace", "Jog_InPlace", "Sprint_InPlace", "Attack_01", "Attack_02", "Shield_Hit_Front" }) clips.AddRange(Clips(Paths.Hero + "Animations/" + f + ".fbx"));
+            foreach (string f in new[] { "Idle_relaxed", "Walk_InPlace", "Jog_InPlace", "Sprint_InPlace", "Attack_01", "Attack_02", "Shield_Hit_Front", "Bow_Charge", "Bow_Release", "Tower_Climb", "Tower_Descend" }) clips.AddRange(Clips(Paths.Hero + "Animations/" + f + ".fbx"));
             return Entry("Villager", Paths.Villagers + "Villagers.fbx", HeroScale, clips, _ => _materials.Villagers);
         }
 

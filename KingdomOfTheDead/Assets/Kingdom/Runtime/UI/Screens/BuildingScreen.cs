@@ -90,10 +90,10 @@ namespace Kotd.Game
             var refund = GameSession.Refund(b);
             _demolishText.text = heart ? "Сердце не сносят" : _sure ? "Точно снести?" : refund.Parts.Length == 0 ? "Снести" : "Снести, вернётся " + refund;
             _demolishText.color = _sure ? UiKit.Red : UiKit.Ink;
-            string use = b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : null;
+            string use = b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : b.Def.Type == BuildingType.Camp ? "Обучение и приказы" : null;
             UiKit.Show(_use, use != null);
             // Открыть сундук издалека нельзя: до вещей надо дойти.
-            _use.interactable = use != null && b.Footprint.Distance(s.Hero.Position) < 3f;
+            _use.interactable = use != null && (b.Def.Type == BuildingType.Camp || b.Footprint.Distance(s.Hero.Position) < 3f);
             if (use != null) _useText.text = _use.interactable ? use : use + ": подойди";
         }
 

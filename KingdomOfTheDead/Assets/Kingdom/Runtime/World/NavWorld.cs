@@ -183,6 +183,7 @@ namespace Kotd.Game
                 float under = b.Def.MaxDrop + 0.3f;
                 if (b.Def.Type == BuildingType.Gate) Gate(b, rotation);
                 else if (b.Def.Type == BuildingType.Farm) Plot(b);
+                else if (b.Def.Type == BuildingType.Camp) Yard(b);
                 else if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + (b.Def.Height - under) * 0.5f), rotation, new Vector3(b.Def.Width, b.Def.Height + under, b.Def.Depth));
                 else if (b.Def.Type == BuildingType.Foundation)
                     _sources.Add(new NavMeshBuildSource
@@ -210,6 +211,16 @@ namespace Kotd.Game
                     shape = NavMeshBuildSourceShape.ModifierBox, size = size + new Vector3(body * 2f, 2f, body * 2f), area = Wattle,
                     transform = Matrix4x4.TRS(center, turn, Vector3.one)
                 });
+        }
+
+        /// <summary>Площадка лагеря проходима, а палатка, чучела, щиты и ограда — нет.</summary>
+        void Yard(Building b)
+        {
+            void Walk((Vector3 Center, Quaternion Turn, Vector3 Size) p) =>
+                _sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = p.Size, area = 0, transform = Matrix4x4.TRS(p.Center, p.Turn, Vector3.one) });
+            Walk(CampYard.Floor(b));
+            foreach (var ramp in CampYard.Ramps(_map, b)) Walk(ramp);
+            foreach (var (center, turn, size) in CampYard.Solids(b)) Solid(center, turn, size);
         }
 
         /// <summary>Столбы ворот стоят всегда. Закрытая створка меняет только то, кому можно в проём.</summary>

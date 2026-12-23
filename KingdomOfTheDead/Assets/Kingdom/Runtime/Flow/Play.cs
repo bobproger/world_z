@@ -153,6 +153,11 @@ namespace Kotd.Game
             Session.StationAccessBlocked = (a, h, b, j) => Physics.Linecast(a.ToWorld(h + .9f), b.ToWorld(j + .9f), Layers.BarrierMask, QueryTriggerInteraction.Ignore);
             Session.ArmoryObstructed = (a, h, b, j) => Physics.Linecast(a.ToWorld(h), b.ToWorld(j), Layers.SolidMask, QueryTriggerInteraction.Ignore);
             Session.ArmoryLaunched += shot => fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
+            Session.ArrowPractised += shot =>
+            {
+                fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon);
+                _sound.Effect("Arrow_Shot", shot.From.ToWorld(shot.FromHeight), .28f);
+            };
             Session.TowerShot += (tower, enemy) =>
             {
                 var actor = Crowd.Find(enemy);
@@ -349,7 +354,7 @@ namespace Kotd.Game
             }
             if (Hero.Busy || Session.HeroStation != null) return;
             if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }

@@ -96,9 +96,12 @@ namespace Kotd.Game
 
         public CharacterEntry Zombie(ZombieType type) => Zombies[(int)type - 1];
 
+        /// <summary>У этих построек на каждом уровне своя модель.</summary>
+        public static bool Tiered(BuildingType type) => type == BuildingType.Palisade || type == BuildingType.Tower || type == BuildingType.Hut || type == BuildingType.Camp;
+
         public ModelEntry Building(BuildingType type, int level = 1)
         {
-            string name = level > 1 && (type == BuildingType.Palisade || type == BuildingType.Tower || type == BuildingType.Hut) ? type + "_" + level : type.ToString();
+            string name = level > 1 && Tiered(type) ? type + "_" + level : type.ToString();
             foreach (var b in Buildings) if (b.Name == name) return b;
             throw new KeyNotFoundException("Нет модели постройки " + name);
         }

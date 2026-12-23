@@ -477,6 +477,9 @@ namespace Kotd.Core
         public void Dropped(ItemStack s, Vec2 p, float elevation) { Do(Deed.Dropped); _deeds.Stack(s); _deeds.Place(p); _deeds.Cm(elevation); }
         public void Call(Villager v) { Do(Deed.Call); _deeds.UInt((uint)v.Def.Id); }
         public void Assign(Villager v, Job job) { Do(Deed.Assign); _deeds.UInt((uint)v.Def.Id); _deeds.Byte((int)job); }
+        public void Train(Building camp, Villager v, Job trade) { Stock(); Do(Deed.Train); _deeds.UInt((uint)camp.Id); _deeds.UInt((uint)v.Def.Id); _deeds.Byte((int)trade); }
+        public void CancelTraining(Villager v) { Do(Deed.CancelTraining); _deeds.UInt((uint)v.Def.Id); }
+        public void Command(Building camp, CampOrder order) { Do(Deed.Command); _deeds.UInt((uint)camp.Id); _deeds.Byte((int)order); }
         public void Mounted(bool on) { Do(Deed.Mounted); _deeds.Bool(on); }
         public void Study(string id) { Do(Deed.Study);_deeds.Text(id); }
         public void CallSteed() => Do(Deed.CallSteed);

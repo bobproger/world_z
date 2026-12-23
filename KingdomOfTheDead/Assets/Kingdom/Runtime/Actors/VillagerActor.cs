@@ -12,13 +12,23 @@ namespace Kotd.Game
     {
         public const float Height = 1.75f;
         /// <summary>Предметы из общего файла: в руках, на руке и перед грудью.</summary>
-        public static readonly string[] Gear = { "Tool_Axe", "Tool_Hammer", "Tool_Hoe", "Tool_Blade", "Tool_Shield", "Tool_Bucket", "Load_Wood", "Load_Food", "Load_Water" };
-        public static string BodyName(VillagerDef def) => $"Villager_{def.Id:00}";
+        public static readonly string[] Gear = { "Tool_Axe", "Tool_Hammer", "Tool_Hoe", "Tool_Blade", "Tool_Shield", "Tool_Sword", "Tool_Kite", "Tool_Bow", "Tool_StringLoose", "Tool_String", "Tool_Arrow", "Tool_BowBack", "Tool_Bucket", "Load_Wood", "Load_Food", "Load_Water" };
+        public static string BodyName(VillagerDef def) => $"Villager_{def.Body:00}";
+        /// <summary>Форма бойцов: её надевают, когда обучение закончено.</summary>
+        public static readonly string[] Uniforms = { "Soldier_Archer", "Soldier_Sword" };
+        public static string BodyName(Villager v) => v.Job == Job.Archer ? Uniforms[0] : v.Job == Job.Swordsman ? Uniforms[1] : BodyName(v.Def);
+        /// <summary>Тело для дальнего вида: те же кости, вдвое меньше граней.</summary>
+        public const string Far = "_Far";
+        const float FarFrom = 15f;
 
         /// <summary>Где в клипах героя меч доходит до цели, с.</summary>
         static readonly float[] Cuts = { 0.2585f, 0.5585f };
 
         public readonly Villager Villager;
+        /// <summary>Какое тело на нём сейчас. Выучился — тело собирают заново.</summary>
+        public readonly string Uniform;
+        readonly Renderer _near, _far;
+        bool _distant;
         public readonly Transform Transform;
         readonly CharacterBody _body;
         readonly ClipPlayer _player;
@@ -28,7 +38,7 @@ namespace Kotd.Game
         readonly Dictionary<string, Renderer> _gear = new Dictionary<string, Renderer>();
         /// <summary>Поворот предмета относительно тела в позе покоя: ровно и лицом вперёд.</summary>
         readonly Dictionary<string, Quaternion> _level = new Dictionary<string, Quaternion>();
-        readonly AnimationClip _chop, _hammer, _dig, _draw, _take, _put, _carry, _fall, _sit, _hit, _climb, _vault, _warm, _talk;
+        readonly AnimationClip _chop, _hammer, _dig, _draw, _take, _put, _carry, _fall, _sit, _hit, _climb, _vault, _warm, _talk, _charge, _loose, _up, _down;
         readonly AnimationClip[] _cuts;
         readonly float[] _gait = new float[4];
 
@@ -64,15 +74,16 @@ namespace Kotd.Game
             g.layer = Layers.Creatures;
             Transform = g.transform;
             g.SetActive(false);
-            _walker = new Walker(g, map, session, Villager.Radius, Height, 40 + v.Def.Id, NavWorld.PeopleAreas);
+            _walker = new Walker(g, map, session, Villager.Radius, Height, 40 + v.Def.Id % 50, NavWorld.PeopleAreas);
             g.SetActive(true);
 
             _body = new CharacterBody(entry, Transform);
-            string mine = BodyName(v.Def);
+            string mine = Uniform = BodyName(v);
             for (int i = _body.Renderers.Count - 1; i >= 0; i--)
             {
                 var r = _body.Renderers[i];
-                if (r.name == mine) continue;
+                if (r.name == mine) { _near = r; continue; }
+                if (r.name == mine + Far) { _far = r; r.enabled = false; continue; }
                 if (System.Array.IndexOf(Gear, r.name) >= 0)
                 {
                     _gear[r.name] = r;
@@ -80,7 +91,7 @@ namespace Kotd.Game
                     r.enabled = false;
                     continue;
                 }
-                // Остальные одиннадцать тел этому человеку не нужны.
+                // Остальные тела этому человеку не нужны.
                 r.enabled = false;
                 _body.Renderers.RemoveAt(i);
                 Object.Destroy(r.gameObject);
@@ -93,9 +104,10 @@ namespace Kotd.Game
             _take = entry.Clip("Take"); _put = entry.Clip("Put"); _carry = entry.Clip("Carry"); _fall = entry.Clip("Fall"); _sit = entry.Clip("Sit");
             _climb = entry.Clip("Climb"); _vault = entry.Clip("Vault"); _warm = entry.Clip("Warm"); _talk = entry.Clip("Talk");
             _hit = entry.Clip("Shield_Hit_Front");
+            _charge = entry.Clip("Bow_Charge"); _loose = entry.Clip("Bow_Release"); _up = entry.Clip("Tower_Climb"); _down = entry.Clip("Tower_Descend");
             _cuts = new[] { entry.Clip("Attack_01"), entry.Clip("Attack_02") };
             _player = new ClipPlayer(_body.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint") },
-                new[] { _chop, _hammer, _dig, _draw, _take, _put, _fall, _sit, _hit, _cuts[0], _cuts[1], _climb, _vault, _warm, _talk }, new[] { _carry }, ClipPlayer.UpperBody(_body.Animator.transform, _body.Bone("Spine")));
+                new[] { _chop, _hammer, _dig, _draw, _take, _put, _fall, _sit, _hit, _cuts[0], _cuts[1], _climb, _vault, _warm, _talk, _charge, _loose, _up, _down }, new[] { _carry }, ClipPlayer.UpperBody(_body.Animator.transform, _body.Bone("Spine")));
 
             Transform.SetPositionAndRotation(v.Position.ToWorld(Floor()), Quaternion.Euler(0f, v.Yaw, 0f));
             _walker.Place();
@@ -108,6 +120,7 @@ namespace Kotd.Game
         float Floor()
         {
             var v = Villager;
+            if (v.Perch != null) return v.Elevation;
             float ground = _map.Elevation(v.Position);
             return v.Elevation > ground - 0.1f && v.Elevation < ground + 4f ? v.Elevation : ground;
         }
@@ -128,7 +141,9 @@ namespace Kotd.Game
             if (v.Stage != VillagerStage.Hidden)
             {
                 _walker.Take(out bool blocked, out bool arrived);
+                bool perched = v.Perch != null;
                 intent = v.Brain.Tick(dt, s, new VillagerSenses { Blocked = blocked, Arrived = arrived });
+                if (perched || v.Perch != null || v.Moved) { ByRules(dt, intent); return intent; }
                 // Поселение кончилось вместе с сердцем: идти некуда, пока его не поставят снова.
                 // Сидел — сначала встаёт, потом идёт.
                 if (Resting(_act) && !Resting(intent.Act) && !v.Wounded) _rise = 0.45f;
@@ -163,6 +178,30 @@ namespace Kotd.Game
             return intent;
         }
 
+        /// <summary>На башне и её лестнице место, высоту и движение считает ядро: тело встаёт туда же, а своя навигация молчит.</summary>
+        void ByRules(float dt, in VillagerIntent intent)
+        {
+            var v = Villager;
+            var at = v.Position.ToWorld(v.Elevation);
+            // С лестницы на землю сходят в сторону от уступа, поэтому последний сантиметр доводит уже обычный шаг.
+            _walker.Follow(at);
+            _walker.Place();
+            float moved = Vec2.Distance(_was, v.Position) / Mathf.Max(dt, 1e-4f);
+            Moving = intent.Paced && moved > 0.15f && moved < Villager.RunPace * 2f;
+            Wants = false;
+            _speed = Mathf.MoveTowards(_speed, Moving ? Mathf.Min(moved, Villager.RunPace) : 0f, 9f * dt);
+            _was = v.Position;
+            _rise = 0f;
+            v.Moved = false;
+            if (intent.Turn) v.Yaw = Mathf.Repeat(Angles.MoveTowards(v.Yaw, intent.FaceYaw, 420f * dt), 360f);
+            Transform.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
+            Settle(dt, false);
+            v.Shown = new Snap { Position = v.Position, Elevation = v.Elevation, Yaw = v.Yaw, Speed = _speed, Act = (int)intent.Act, Time = intent.Beat * intent.BeatTime, Extra = intent.BeatTime, Flags = Moving ? Snap.Walking : 0 };
+            if (!_shown) return;
+            Animate(dt, intent);
+            Hold(intent);
+        }
+
         float _lying;
         /// <summary>Высота тюфяка над тем местом, куда встают ноги: кровать твёрдая, и ноги уже на ней.</summary>
         const float Bedding = 0.13f;
@@ -193,12 +232,13 @@ namespace Kotd.Game
             if (s.Has(Snap.Climbing))
             {
                 _body.Pivot.localPosition = Vector3.zero;
+                Sling();
                 Clamber(s.Has(Snap.Vaulting), s.Time);
                 _player.Tick(dt);
                 return default;
             }
             if (_pose == _climb || _pose == _vault) { _player.Stop(0.2f); _pose = null; }
-            _walker.Ground(dt);
+            if (v.Perch == null) _walker.Ground(dt); else _walker.Place();
             Settle(dt, intent.Act == VillagerAct.Sleep && !Moving);
             Animate(dt, intent);
             Hold(intent);
@@ -239,6 +279,7 @@ namespace Kotd.Game
             Wants = true;
             _act = VillagerAct.None;
             if (!_shown) return;
+            Sling();
             Clamber(climb.Vault, time);
             if (!_walker.Climbing) { _player.Stop(0.2f); _pose = null; }
             _player.Tick(dt);
@@ -256,11 +297,13 @@ namespace Kotd.Game
                 case VillagerAct.Draw: return _draw;
                 case VillagerAct.Take: return _take;
                 case VillagerAct.Put: return _put;
+                case VillagerAct.ClimbUp: return _up;
+                case VillagerAct.ClimbDown: return _down;
                 default: return null;
             }
         }
 
-        public void Flinch() { _body.Flash(); if (Villager.Job == Job.Guard && !Villager.Wounded) _hitTime = 0.45f; }
+        public void Flinch() { _body.Flash(); if ((Villager.Job == Job.Guard || Villager.Job == Job.Swordsman) && !Villager.Wounded) _hitTime = 0.45f; }
 
         void Animate(float dt, in VillagerIntent intent)
         {
@@ -280,6 +323,15 @@ namespace Kotd.Game
             {
                 if (_act != VillagerAct.Strike || intent.Beat < _beat) { _cut = 1 - _cut; _player.Play(_cuts[_cut], 0.12f, 0f); _pose = null; }
                 _player.Time = Cuts[_cut] + (intent.Beat - 0.5f) * intent.BeatTime;
+            }
+            else if (intent.Act == VillagerAct.Shoot)
+            {
+                // Тетива отпущена ровно на середине: до неё клип натяжения, после — выстрел.
+                bool drawn = intent.Beat < 0.5f;
+                if (_act != VillagerAct.Shoot || intent.Beat < _beat) _player.Play(drawn ? _charge : _loose, 0.16f, 0f);
+                else if (!drawn && _beat < 0.5f) _player.Play(_loose, 0.05f, 0f);
+                _pose = null;
+                _player.Time = drawn ? intent.Beat * 2f * _charge.length : Mathf.Min((intent.Beat - 0.5f) * intent.BeatTime, _loose.length - 0.01f);
             }
             else if (_hitTime > 0f)
             {
@@ -329,12 +381,37 @@ namespace Kotd.Game
             Wear("Load_Water", item == ItemId.Water);
             // Отдыхает и разговаривает с пустыми руками.
             bool free = idle && !load && intent.Act != VillagerAct.Take && intent.Act < VillagerAct.Sit;
+            Arm(idle && !load && (intent.Act < VillagerAct.Sit || intent.Act >= VillagerAct.Shoot), intent);
             Wear("Tool_Axe", free && v.Job == Job.Woodcutter && v.Inside == null);
             Wear("Tool_Hammer", free && (v.Job == Job.Builder || v.Job == Job.Miner || intent.Act == VillagerAct.Hammer));
             Wear("Tool_Hoe", free && v.Job == Job.Farmer);
             Wear("Tool_Bucket", free && v.Job == Job.WaterCarrier);
             Wear("Tool_Blade", free && v.Job == Job.Guard);
             Wear("Tool_Shield", free && v.Job == Job.Guard);
+        }
+
+        /// <summary>Лук или меч со щитом: и у бойца, и у того, кто ещё учится. На лестнице лук за спиной.</summary>
+        void Arm(bool ready, in VillagerIntent intent)
+        {
+            var v = Villager;
+            var trade = v.Training ? v.Trade : v.Job;
+            bool ladder = intent.Act == VillagerAct.ClimbUp || intent.Act == VillagerAct.ClimbDown, bow = trade == Job.Archer && ready && !ladder;
+            bool drawn = bow && intent.Act == VillagerAct.Shoot && intent.Beat < 0.5f && intent.Beat > 0.06f;
+            Wear("Tool_Bow", bow);
+            Wear("Tool_StringLoose", bow && !drawn);
+            Wear("Tool_String", drawn);
+            Wear("Tool_Arrow", drawn);
+            Wear("Tool_BowBack", trade == Job.Archer && !bow && !v.Wounded);
+            Wear("Tool_Sword", trade == Job.Swordsman && ready);
+            Wear("Tool_Kite", trade == Job.Swordsman && ready);
+        }
+
+        /// <summary>Через стену лезут двумя руками: лук уходит за спину.</summary>
+        void Sling()
+        {
+            if (!_gear["Tool_Bow"].enabled) return;
+            foreach (string part in new[] { "Tool_Bow", "Tool_StringLoose", "Tool_String", "Tool_Arrow" }) Wear(part, false);
+            Wear("Tool_BowBack", true);
         }
 
         void Wear(string name, bool on) { var r = _gear[name]; bool show = on && _shown; if (r.enabled != show) r.enabled = show; }
@@ -348,6 +425,7 @@ namespace Kotd.Game
                 if (!kv.Value.enabled) continue;
                 var t = kv.Value.transform;
                 // Через стену лезут двумя руками: ноша и инструмент за спиной.
+                if (kv.Value is SkinnedMeshRenderer) continue;
                 if (_walker.Climbing || Villager.Shown.Has(Snap.Climbing)) t.SetPositionAndRotation(_back.position + _back.rotation * _strap * new Vector3(0f, kv.Key.StartsWith("Load_", System.StringComparison.Ordinal) ? 0f : -0.28f, -0.2f), _back.rotation * _strap * Quaternion.Euler(-82f, 0f, 0f) * _level[kv.Key]);
                 else if (kv.Key == "Load_Wood" || kv.Key == "Load_Food")
                     t.SetPositionAndRotation((_left.position + _right.position) * 0.5f + Transform.forward * 0.03f + Vector3.up * 0.048f, Transform.rotation * _level[kv.Key]);
@@ -362,9 +440,13 @@ namespace Kotd.Game
             if (on != _shown)
             {
                 _shown = on;
-                foreach (var r in _body.Renderers) if (!_gear.ContainsKey(r.name)) r.enabled = on; else if (!on) r.enabled = false;
+                if (!on) foreach (var r in _body.Renderers) r.enabled = false;
                 _player.Run(on);
             }
+            // Запас в метр, чтобы на границе тело не мигало.
+            _distant = _far != null && distance > (_distant ? FarFrom - 1f : FarFrom);
+            _near.enabled = on && !_distant;
+            if (_far != null) _far.enabled = on && _distant;
             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
         }

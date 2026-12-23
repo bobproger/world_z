@@ -15,7 +15,7 @@ namespace Kotd.Core
     /// Жители и поселение: кто найден и чем занят, где жить, что есть, куда носить, что строить. Меняет только состояние партии;
     /// ходят жители снаружи, как и зомби.
     /// </summary>
-    public sealed class Settlement
+    public sealed partial class Settlement
     {
         /// <summary>За столько секунд до ночи мирные жители бросают работу.</summary>
         public const float HideBefore = 50f;
@@ -54,6 +54,15 @@ namespace Kotd.Core
         // ---------------------------------------------------------------- люди
 
         public Villager Get(int id) { foreach (var v in People) if (v.Def.Id == id) return v; return null; }
+
+        /// <summary>Тот же человек, а нового беженца с таким номером впускает в список. null — такого номера не бывает.</summary>
+        internal Villager Admit(int id)
+        {
+            var v = Get(id);
+            if (v != null || !(VillagerDef.Get(id) is VillagerDef def)) return v;
+            People.Add(v = new Villager(def));
+            return v;
+        }
 
         /// <summary>Сколько людей поселение держит: два места у сердца и по три в каждой хижине.</summary>
         public int Beds
@@ -114,7 +123,8 @@ namespace Kotd.Core
 
         public void Assign(Villager v, Job job)
         {
-            if (v.Stage == VillagerStage.Hidden || v.Job == job) return;
+            // Бойцом становятся только в лагере, и это навсегда. Ученик сначала отменяет обучение.
+            if (v.Stage == VillagerStage.Hidden || v.Job == job || v.Soldier || v.Training || CampRules.Teaches(job)) return;
             _s.Owner?.Assign(v, job);
             float share = v.Health / v.MaxHealth;
             v.Job = job;
@@ -126,7 +136,7 @@ namespace Kotd.Core
         public float Wound(Villager v, float damage)
         {
             if (!v.Exposed) return 0f;
-            float dealt = MathF.Min(v.Health, v.Job == Job.Guard ? damage * 0.55f : damage);
+            float dealt = MathF.Min(v.Health, damage * v.Taken);
             v.Health -= dealt;
             Hurt?.Invoke(v);
             if (v.Health > 0.01f) return dealt;
@@ -139,35 +149,13 @@ namespace Kotd.Core
 
         internal void Tick(float dt)
         {
-            if (_s.Config.Endless) Gather(dt);
+            Arrivals(dt);
+            Lodge();
             if (_s.Cycle.Phase != DayPhase.Day) return;
             foreach (var v in People) if (v.Settled && !v.Wounded && v.Health < v.MaxHealth) v.Health = MathF.Min(v.MaxHealth, v.Health + dt * 0.4f);
         }
 
-        static readonly Job[] Trades = { Job.Builder, Job.Farmer, Job.Woodcutter, Job.Guard, Job.WaterCarrier };
-        float _gather = 2f;
-        /// <summary>В пробе искать выживших некогда: пока есть места, люди по одному приходят к сердцу сами.</summary>
-        void Gather(float dt)
-        {
-            if (_s.Heart == null || _s.Cycle.Phase != DayPhase.Day || Map == null || Count >= Beds || (_gather -= dt) > 0f) return;
-            _gather = 3f;
-            foreach (var v in People)
-            {
-                if (v.Stage != VillagerStage.Hidden) continue;
-                for (int i = 0; i < 24; i++)
-                {
-                    var at = _s.Heart.Position + Vec2.FromYaw(v.Def.Id * 137.5f + i * 47f) * (9f + i * 0.2f);
-                    if (Map.IsWater(at) || Array.Exists(_s.Buildings.ToArray(), b => b.Footprint.Distance(at) < 0.8f)) continue;
-                    v.Position = at;
-                    v.Elevation = Map.Elevation(at);
-                    v.Yaw = (_s.Heart.Position - at).Yaw;
-                    v.Job = Trades[Count % Trades.Length];
-                    Arrive(v);
-                    return;
-                }
-                return;
-            }
-        }
+        static readonly Job[] Trades = { Job.Builder, Job.Farmer, Job.Woodcutter, Job.WaterCarrier };
 
         /// <summary>Утро: раненые встают, каждый съедает порцию еды и выпивает порцию воды.</summary>
         public void Morning()
@@ -204,12 +192,14 @@ namespace Kotd.Core
         internal Errand Choose(Villager v, bool night)
         {
             if (_s.Heart == null) return v.Brain.Excuse("Ждёт: сердца больше нет");
+            if (v.Soldier) return Serve(v, night);
             if (v.Job == Job.Guard) return Guard(v, night);
             if (Threatened(v)) return Escape(v);
             if (night) return Hide(v);
             if (v.Hungry && Consume(ItemId.Food)) v.Hungry = !Consume(ItemId.Water);
             // Груз от прежней работы сначала относит.
             if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v) ?? Walk(v);
+            if (v.Training) return Study(v);
             var home = Homely(v);
             if (home != null) return home;
             var own = Own(v);
@@ -547,7 +537,8 @@ namespace Kotd.Core
             float nearest = float.MaxValue;
             foreach (var b in _s.Buildings)
             {
-                if (!b.IsAlive || b.Storage == null || ResearchDef.ReservedStorage(b.Def.Type) || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
+                // Сундук и полка внутри хижины — домашние: снаружи до них только сквозь стену.
+                if (!b.IsAlive || b.Storage == null || b.Host != null || ResearchDef.ReservedStorage(b.Def.Type) || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
                 float d = Vec2.Distance(b.Position, v.Position);
                 if (d < nearest) { nearest = d; best = b; }
             }
@@ -600,7 +591,7 @@ namespace Kotd.Core
             int huts = 0, people = 0;
             foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) huts++;
             if (huts == 0) return null;
-            foreach (var o in People) if (o.Settled && o.Job != Job.Guard) people++;
+            foreach (var o in People) if (o.Settled && !o.Fighter) people++;
             foreach (var b in _s.Buildings)
             {
                 if (!b.IsAlive || b.Def.Type != BuildingType.Hut || v.Brain.Refuses(b) || Vec2.Distance(b.Position, v.Position) > 30f) continue;

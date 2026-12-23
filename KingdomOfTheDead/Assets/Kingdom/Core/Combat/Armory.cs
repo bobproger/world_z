@@ -74,7 +74,7 @@ namespace Kotd.Core
 
     public sealed partial class GameSession
     {
-        sealed class PendingArmory { public Enemy Target; public ArmoryShot Shot; public float Left; }
+        sealed class PendingArmory { public Enemy Target; public ArmoryShot Shot; public float Left, Damage, Slack; }
         readonly List<PendingArmory> _armoryShots = new List<PendingArmory>();
         internal readonly Dictionary<string, ArmoryState> GuestArmory = new Dictionary<string, ArmoryState>();
         public readonly ArmoryState Armory = new ArmoryState();
@@ -135,10 +135,30 @@ namespace Kotd.Core
                 }
             }
             var shot = new ArmoryShot(weapon, origin, fromHeight, to, toHeight, ArmoryRules.Travel(Vec2.Distance(origin, to)), siege);
-            if (target != null) _armoryShots.Add(new PendingArmory { Target = target, Shot = shot, Left = shot.Duration });
+            if (target != null) _armoryShots.Add(new PendingArmory { Target = target, Shot = shot, Left = shot.Duration, Damage = siege ? 68f : ArmoryRules.Damage(weapon), Slack = .6f });
             OnArmoryLaunched(shot);
             return result;
         }
+
+        /// <summary>Долетит ли стрела лучника до середины туловища.</summary>
+        internal bool Sees(Vec2 from, float floor, Enemy e) => !ArmoryBlocked(from, floor + Volley.Shoulder, e.Position, e.Elevation + .95f);
+
+        /// <summary>
+        /// Выстрел лучника поселения: та же стрела и та же проверка стен, что у героя. Промах прощается больше: он бьёт туда,
+        /// где мертвец стоял, а тот за время полёта сделал шаг.
+        /// </summary>
+        internal void Loose(Vec2 from, float floor, Enemy target, float damage)
+        {
+            float height = floor + Volley.Shoulder;
+            var shot = new ArmoryShot(ItemId.Bow, from, height, target.Position, target.Elevation + .95f, ArmoryRules.Travel(Vec2.Distance(from, target.Position)));
+            _armoryShots.Add(new PendingArmory { Target = target, Shot = shot, Left = shot.Duration, Damage = damage, Slack = 1.5f });
+            OnArmoryLaunched(shot);
+        }
+
+        /// <summary>Учебная стрела: летит в щит лагеря и никого не ранит.</summary>
+        public event Action<ArmoryShot> ArrowPractised;
+        internal void ShowArrow(Vec2 from, float height, Vec2 to, float toHeight) =>
+            ArrowPractised?.Invoke(new ArmoryShot(ItemId.Bow, from, height, to, toHeight, ArmoryRules.Travel(Vec2.Distance(from, to))));
 
         static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
 
@@ -177,9 +197,9 @@ namespace Kotd.Core
                 if (p.Left > 0f) continue;
                 _armoryShots.RemoveAt(i);
                 var e = p.Target; var s = p.Shot;
-                if (!e.Alive || Vec2.Distance(e.Position, s.To) > .6f + e.Def.Radius
+                if (!e.Alive || Vec2.Distance(e.Position, s.To) > p.Slack + e.Def.Radius
                     || MathF.Abs(e.Elevation + .95f - s.ToHeight) > .8f || ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) continue;
-                OnWoundSeen(e, StrikeEnemy(e, s.Siege ? 68f : ArmoryRules.Damage(s.Weapon), s.From), s.From);
+                OnWoundSeen(e, StrikeEnemy(e, p.Damage, s.From), s.From);
             }
         }
     }

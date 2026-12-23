@@ -112,6 +112,7 @@ namespace Kotd.Core
                 w.Byte(b.Level);w.UInt((uint)b.WardDay);
                 w.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0) | (b.Storage != null ? 4 : 0));
                 if (b.Storage != null) w.Stacks(b.Storage.Snapshot());
+                if (b.Def.Type == BuildingType.Camp) w.Byte((int)b.Order);
             }
 
             protected override void Take(GameSession s, int id, WireReader r)
@@ -123,10 +124,12 @@ namespace Kotd.Core
                 if (level < 1 || level > def.MaxLevel) throw new FormatException("Некорректный уровень постройки");
                 int door = r.Byte();
                 var items = (door & 4) != 0 ? r.Stacks() : null;
+                var order = def.Type == BuildingType.Camp ? (CampOrder)Num.Clamp(r.Byte(), 0, 2) : CampOrder.Guard;
                 bool open = (door & 1) != 0, back = (door & 2) != 0;
                 var b = Find(s, id);
                 bool fresh = b == null;
                 if (fresh) b = new Building(id, def, at, y, yaw, level);
+                b.Order = order;
                 bool levelChanged = b.Level != level;
                 if (!fresh && (Vec2.SqrDistance(b.Position, at) > 1e-4f || MathF.Abs(Angles.Delta(b.Yaw, yaw)) > 0.5f)) s.Shift(b, at, y, yaw);
                 if (levelChanged) s.MirrorLevel(b, level);
@@ -247,19 +250,29 @@ namespace Kotd.Core
                 w.Stack(v.Carried);
                 w.Bool(v.Hungry);
                 w.UInt((uint)(v.Inside?.Id ?? 0));
+                w.UInt((uint)(v.Camp?.Id ?? 0));
+                w.Byte((int)v.Trade);
+                w.Byte((int)(v.Drill * 100f));
+                w.UInt((uint)(v.Perch?.Id ?? 0));
                 w.Text(v.Status);
             }
             protected override void Take(GameSession s, int id, WireReader r)
             {
-                var v = s.Folk.Get(id) ?? throw new FormatException("Неизвестный житель " + id);
+                var v = s.Folk.Admit(id) ?? throw new FormatException("Неизвестный житель " + id);
                 v.Stage = (VillagerStage)Num.Clamp(r.Byte(), 1, 2);
-                v.Job = (Job)Num.Clamp(r.Byte(), 0, 6);
+                v.Job = (Job)Num.Clamp(r.Byte(), 0, Jobs.Last);
                 float was = v.Health;
                 v.Health = Num.Clamp(r.Int(), 0f, v.MaxHealth);
                 v.Carried = r.Stack();
                 v.Hungry = r.Bool();
                 int hut = (int)r.UInt();
                 v.Inside = hut > 0 ? Find(s, hut) : null;
+                int camp = (int)r.UInt();
+                v.Camp = camp > 0 ? Find(s, camp) : null;
+                v.Trade = (Job)Num.Clamp(r.Byte(), 0, Jobs.Last);
+                v.Drill = Num.Clamp01(r.Byte() * 0.01f);
+                int perch = (int)r.UInt();
+                v.Perch = perch > 0 ? Find(s, perch) : null;
                 v.Brain.Mirror(r.Text());
                 if (v.Health < was - 1.5f) s.Folk.MirrorHurt(v);
             }
