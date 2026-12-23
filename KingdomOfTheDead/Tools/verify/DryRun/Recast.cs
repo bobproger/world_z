@@ -17,6 +17,9 @@ namespace Kotd.DryRun
         readonly int _n, _climb, _height, _radius;
         readonly List<Span>[] _spans;
         readonly float _limit;
+        /// <summary>Закрытые ворота: сетка внутри них есть, но зомби по ней не ходят (NavWorld.ZombieAreas).</summary>
+        readonly List<(Matrix4x4 Into, Vector3 Half)> _shut = new List<(Matrix4x4, Vector3)>();
+        const int Gateway = 3;
 
         public Recast(NavMeshBuildSettings s, List<NavMeshBuildSource> sources, Vector3 middle, float half)
         {
@@ -45,6 +48,7 @@ namespace Kotd.DryRun
                     foreach (var f in new[] { new[] { 0, 4, 6, 2 }, new[] { 1, 3, 7, 5 }, new[] { 0, 1, 5, 4 }, new[] { 2, 6, 7, 3 }, new[] { 0, 2, 3, 1 }, new[] { 4, 5, 7, 6 } })
                     { Raster(P(f[0]), P(f[1]), P(f[2]), q.area); Raster(P(f[0]), P(f[2]), P(f[3]), q.area); }
                 }
+                else if (q.shape == NavMeshBuildSourceShape.ModifierBox && q.area == Gateway) _shut.Add((q.transform.inverse, q.size * 0.5f));
             }
         }
 
@@ -165,7 +169,13 @@ namespace Kotd.DryRun
                     if (!dist.TryGetValue((o, j), out float old) || d + 1f < old) { dist[(o, j)] = d + 1f; heap.Enqueue((o, j), d + 1f); }
                 }
             }
-            bool Good(int i, int k) => floor[i][k].Walk && (!dist.TryGetValue((i, k), out float d) || d >= _radius);
+            bool Shut(int i, int k)
+            {
+                var p = new Vector3(_x0 + (i % _n + 0.5f) * _cs, _y0 + floor[i][k].Y * _ch, _z0 + (i / _n + 0.5f) * _cs);
+                foreach (var (into, half) in _shut) { var q = into.MultiplyPoint3x4(p); if (Mathf.Abs(q.x) <= half.x && Mathf.Abs(q.y) <= half.y && Mathf.Abs(q.z) <= half.z) return true; }
+                return false;
+            }
+            bool Good(int i, int k) => floor[i][k].Walk && (!dist.TryGetValue((i, k), out float d) || d >= _radius) && !Shut(i, k);
             (int, int) Find(Vector3 p)
             {
                 (int, int) best = (-1, -1); float far = 1.2f;

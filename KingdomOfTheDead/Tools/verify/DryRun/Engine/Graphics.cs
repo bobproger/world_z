@@ -72,6 +72,22 @@ namespace UnityEngine
         public void SetColors(List<Color32> v) => colors32 = v.ToArray();
         public void SetUVs(int channel, List<Vector2> v) { if (channel == 0) uv = v.ToArray(); else if (channel == 1) uv2 = v.ToArray(); else throw new NotSupportedException(); }
         public int[] GetTriangles(int sub) => Get(Subs[sub]);
+        public void GetTriangles(List<int> into, int sub) => Fill(into, Subs[sub]);
+        public void GetVertices(List<Vector3> into) => Fill(into, _v);
+        public void GetNormals(List<Vector3> into) => Fill(into, _n);
+        public void GetUVs(int channel, List<Vector2> into) => Fill(into, channel == 0 ? _uv : _uv2);
+        void Fill<T>(List<T> into, T[] from) { Read(); into.Clear(); into.AddRange(from); }
+        public void Clear()
+        {
+            Read();
+            _v = _n = Array.Empty<Vector3>();
+            _t = Array.Empty<Vector4>();
+            _uv = _uv2 = Array.Empty<Vector2>();
+            _c = Array.Empty<Color32>();
+            Subs = new List<int[]> { Array.Empty<int>() };
+            _shape = null;
+            bounds = default;
+        }
         public void SetTriangles(List<int> t, int sub)
         {
             Read();
