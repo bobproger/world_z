@@ -556,7 +556,10 @@ namespace Kotd.Core
         public HarvestResult HitRock(EntityId id, float scale)
         {
             var r = Harvest.HitRock(id, scale, Hero.ActiveTool);
-            if (r.Finished) Gain(r.Yield);
+            if (!r.Finished) return r;
+            Gain(r.Yield);
+            int iron = HarvestLedger.RockIron(Seed, id, Hero.ActiveTool);
+            if (iron > 0) Gain(new ItemStack(ItemId.Iron, iron));
             return r;
         }
 

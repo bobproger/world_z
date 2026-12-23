@@ -113,5 +113,58 @@ namespace Kotd.Tests
             Assert.AreEqual(HarvestState.Removed, r.State);
             Assert.IsFalse(ledger.HitTree(id, "StreamAlder", 1f, Tool.Axe).Hit, "убранный пень больше ничего не даёт");
         }
+
+        [Test]
+        public void PickaxeFindsIronInEveryThirdRock()
+        {
+            int with = 0, iron = 0;
+            const int n = 4000;
+            for (uint i = 1; i <= n; i++)
+            {
+                var id = new EntityId(EntityId.RockPrefix, i);
+                int found = HarvestLedger.RockIron(7, id, Tool.Pickaxe);
+                Assert.AreEqual(found, HarvestLedger.RockIron(7, id, Tool.Pickaxe), "перезагрузка ничего не меняет");
+                Assert.AreEqual(0, HarvestLedger.RockIron(7, id, Tool.Sword), "мечом железо не добыть");
+                Assert.AreEqual(0, HarvestLedger.RockIron(7, id, Tool.Axe));
+                if (found > 0) with++;
+                iron += found;
+            }
+            Assert.That(with / (float)n, Is.EqualTo(HarvestLedger.OreChance).Within(0.03f));
+
+            // В игре железо попадает в сумку вместе с камнем, и с ним сходится по штукам.
+            var s = Game.New(7);
+            s.Bag.Add(ItemId.Pickaxe, 1);
+            s.EquipFor(true);
+            Assert.AreEqual(Tool.Pickaxe, s.Hero.ActiveTool);
+            int expected = 0;
+            for (uint i = 1; i <= 12; i++)
+            {
+                var id = new EntityId(EntityId.RockPrefix, i);
+                expected += HarvestLedger.RockIron(7, id, Tool.Pickaxe);
+                while (!s.HitRock(id, 1f).Finished) { }
+            }
+            Assert.That(expected, Is.GreaterThan(0));
+            Assert.AreEqual(expected, s.Bag.Count(ItemId.Iron));
+            TestContext.WriteLine($"железо в {with * 100 / n}% камней, в среднем {iron / (float)n:0.00} на камень");
+        }
+
+        [Test]
+        public void IslandHasEnoughIronInRocks()
+        {
+            var map = TestMap.Shared;
+            var rocks = new List<VhmpRecord>();
+            map.Nearby(new Vec2(0f, 0f), 2000f, null, rocks);
+            int all = 0;
+            foreach (var r in rocks) all += HarvestLedger.RockIron(7, r.Id, Tool.Pickaxe);
+            Assert.That(all, Is.GreaterThan(200), "железа должно хватать на всю партию");
+            // Камни лежат неравномерно, но у любого лагеря в пределах прогулки есть на кирку, ворота и башни.
+            foreach (var camp in map.Camps)
+            {
+                int near = 0;
+                foreach (var r in rocks) if (Vec2.Distance(r.Position, camp.Position) < 300f) near += HarvestLedger.RockIron(7, r.Id, Tool.Pickaxe);
+                Assert.That(near, Is.GreaterThanOrEqualTo(12), camp.Name);
+            }
+            TestContext.WriteLine($"камней {rocks.Count}, железа в них {all}");
+        }
     }
 }

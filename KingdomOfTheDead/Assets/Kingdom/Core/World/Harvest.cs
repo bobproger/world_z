@@ -50,6 +50,18 @@ namespace Kotd.Core
         public static float RockHealth(float scale) => 40f + 45f * scale;
         public static int RockStone(float scale) => Math.Max(2, (int)MathF.Round(5f * scale));
 
+        /// <summary>Доля камней с железной жилой. Без них железо на острове кончилось бы: в вещах его около двадцати штук на партию.</summary>
+        public const float OreChance = 0.35f;
+        /// <summary>
+        /// Сколько железа в этом камне. Достаёт его только кирка. Зависит от зерна партии и ID, поэтому перезагрузкой другой исход не получить.
+        /// </summary>
+        public static int RockIron(int seed, EntityId id, Tool tool)
+        {
+            if (tool != Tool.Pickaxe) return 0;
+            var rng = Rng.For(seed, id.ToString(), 0x0F3);
+            return rng.Chance(OreChance) ? rng.RangeInclusive(1, 2) : 0;
+        }
+
         /// <summary>Меч рубит втрое медленнее топора (ТЗ: «медленнее, чем топором»), камень быстро берёт только кирка.</summary>
         public static float DamageTo(bool rock, Tool tool)
         {
