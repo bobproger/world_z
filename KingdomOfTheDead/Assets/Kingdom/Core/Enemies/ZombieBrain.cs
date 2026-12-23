@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum ZombieState { Approach, Attack, Hit, Dead }
+    /// <summary>Числа идут по сети: не менять. Asleep — лежит как труп, Rise — встаёт.</summary>
+    public enum ZombieState { Approach, Attack, Hit, Dead, Asleep, Rise }
     public enum TargetKind { None, Hero, Heart, Building, Villager }
 
     /// <summary>Что зомби знает о мире в этот момент. Путь считает навигация движка (NavMesh), решение принимает мозг.</summary>
@@ -23,6 +24,8 @@ namespace Kotd.Core
         public bool Around;
         /// <summary>Кто его ранил.</summary>
         public Grudge Grudge;
+        /// <summary>Где он лежал: без цели мертвец с места возвращается туда и снова ложится.</summary>
+        public Vec2? Bed;
     }
 
     public struct ZombieIntent
@@ -79,8 +82,16 @@ namespace Kotd.Core
                 Enter(ZombieState.Approach);
             }
 
+            if (State == ZombieState.Asleep) { StateTime = System.MathF.Min(StateTime, Deep); return intent; }
+            if (State == ZombieState.Rise)
+            {
+                if (StateTime < Def.RiseLength) return intent;
+                Enter(ZombieState.Approach);
+            }
+
             if (State != ZombieState.Attack) SelectTarget(s);
-            if (Target == TargetKind.None) return intent;
+            if (Target == TargetKind.None) { if (s.Bed.HasValue) Return(dt, s, ref intent); return intent; }
+            _idle = 0f;
 
             var point = TargetPoint(s, out float gap);
             float face = (point - s.Self).Yaw;
@@ -122,6 +133,27 @@ namespace Kotd.Core
             }
             return intent;
         }
+
+        void Return(float dt, in ZombieSenses s, ref ZombieIntent intent)
+        {
+            var way = s.Bed.Value - s.Self;
+            _idle += dt;
+            // Постоял, потерял след — побрёл назад.
+            if (_idle < 1.2f) return;
+            // Дойти до самого места могло помешать дерево: тогда ляжет там, где стоит.
+            if (way.Length < 0.8f || _idle > 60f) { Enter(ZombieState.Asleep); return; }
+            intent.Move = intent.Turn = true;
+            intent.Destination = s.Bed.Value;
+            intent.FaceYaw = way.Yaw;
+        }
+
+        /// <summary>Дольше этого время лежащего не считается: по сети идти уже нечему.</summary>
+        const float Deep = 9f;
+        float _idle;
+
+        /// <summary>Лежит с самого начала.</summary>
+        public void Lie() { Enter(ZombieState.Asleep); StateTime = Deep; }
+        public void Wake() { if (State == ZombieState.Asleep) Enter(ZombieState.Rise); }
 
         /// <summary>Подходить, пока не достаёт хотя бы короткий удар.</summary>
         float ApproachGap { get { float m = float.MaxValue; foreach (var a in Def.Attacks) if (a.Reach < m) m = a.Reach; return m * 0.75f; } }
@@ -201,7 +233,7 @@ namespace Kotd.Core
         {
             if (State == ZombieState.Dead || dealt < Def.Poise) return false;
             // Нельзя вечно держать врага в реакции: повторная возможна только после выхода из неё.
-            if (State == ZombieState.Hit) return false;
+            if (State == ZombieState.Hit || State == ZombieState.Asleep || State == ZombieState.Rise) return false;
             Enter(ZombieState.Hit);
             _cooldown = System.MathF.Max(_cooldown, 0.25f);
             return true;

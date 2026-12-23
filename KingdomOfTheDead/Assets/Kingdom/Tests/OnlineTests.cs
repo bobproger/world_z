@@ -143,6 +143,31 @@ namespace Kotd.Tests
             Assert.Greater(hurt, 0); Assert.AreEqual(1, fell); Assert.IsFalse(seen.Alive);
         }
 
+        [Test] public void TheDeadOfASiteRiseForTheGuestToo()
+        {
+            var p = new Pair(); p.Enter();
+            var lair = p.H.Lairs.Get("KD-E-GR");
+            p.G.Hero.Position = lair.Site.Position + new Vec2(0f, 50f);
+            p.G.Hero.Elevation = p.There.Elevation(p.G.Hero.Position);
+            p.Run(5f);
+            Assert.AreEqual(5, p.H.Enemies.Count); Assert.AreEqual(5, p.G.Enemies.Count);
+            foreach (var e in p.G.Enemies) Assert.AreEqual(ZombieState.Asleep, e.Brain.State);
+            var near = p.G.Enemies[0];
+            p.G.Hero.Position = near.Position + new Vec2(3f, 0f);
+            p.G.Hero.Elevation = p.There.Elevation(p.G.Hero.Position);
+            p.Run(1.2f);
+            Assert.AreEqual(ZombieState.Rise, near.Brain.State, "встаёт у обоих");
+            Assert.That(p.G.Objective, Does.Contain("погост"));
+            p.G.StrikeEnemy(near, 20f, p.G.Hero.Position);
+            p.Run(1f);
+            var same = p.H.Enemies.Find(e => e.Id == near.Id);
+            Assert.Less(same.Health, same.Def.Health, "удар гостя дошёл");
+            foreach (var e in p.H.Enemies.ToArray()) p.H.StrikeEnemy(e, 900f, p.H.Hero.Position);
+            p.Run(1.5f);
+            Assert.IsTrue(lair.Cleared); Assert.IsTrue(p.G.Lairs.Get("KD-E-GR").Cleared, "и оба знают, что место свободно");
+            Assert.AreEqual(1, p.H.Piles.Count); Assert.AreEqual(1, p.G.Piles.Count);
+        }
+
         [Test] public void GuestReapsTheRipeGardenOnce()
         {
             var p = new Pair(); p.Enter();

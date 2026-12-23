@@ -279,7 +279,7 @@ namespace Kotd.Core
             float dead = 1e6f;
             var rotten = foe;
             if (_s.Enemies.Count > 0 && def.Kind != BeastKind.Boar)
-                foreach (var e in _s.Enemies) { float q = e.Alive ? Vec2.Distance(e.Position, b.Position) : 1e6f; if (q < dead) { dead = q; rotten = e.Position; } }
+                foreach (var e in _s.Enemies) { float q = e.Alive && e.Brain.State != ZombieState.Asleep ? Vec2.Distance(e.Position, b.Position) : 1e6f; if (q < dead) { dead = q; rotten = e.Position; } }
             if (dead < 5f) { Scare(b, rotten); return; }
 
             if (def.Notice > 0f && b.Rest <= 0f && d < def.Notice * Loudness(who))

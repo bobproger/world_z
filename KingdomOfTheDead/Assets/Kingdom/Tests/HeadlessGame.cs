@@ -108,11 +108,13 @@ namespace Kotd.Tests
         void Move(Enemy e, float dt)
         {
             if (!_walks.TryGetValue(e.Id, out var w)) _walks[e.Id] = w = new Walk();
-            var desired = e.Brain.Desired == TargetKind.None ? (S.Heart != null ? TargetKind.Heart : TargetKind.Hero) : e.Brain.Desired;
-            bool heart = desired == TargetKind.Heart && S.Heart != null;
+            var home = S.Aim(e);
+            var desired = e.Brain.Desired == TargetKind.None ? (home != null ? TargetKind.Heart : TargetKind.Hero) : e.Brain.Desired;
+            bool heart = desired == TargetKind.Heart && home != null;
             bool alive = S.Hunt(e, out var spot);
             var solid = heart ? S.Heart : desired == TargetKind.Building ? e.Brain.Nest : null;
-            var goal = solid != null ? solid.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : spot;
+            bool back = e.Lair != null && e.Brain.Desired == TargetKind.None;
+            var goal = back ? e.Bed : solid != null ? solid.Position : desired == TargetKind.Villager ? e.Brain.Prey.Position : spot;
             w.Age += dt;
             if (w.Age > (solid != null ? 2f : 0.4f) || w.For != desired)
             {
@@ -132,8 +134,8 @@ namespace Kotd.Tests
             }
             var senses = new ZombieSenses
             {
-                Self = e.Position, Hero = spot, Yaw = e.Yaw, HeroAlive = alive, Heart = S.Heart, PathComplete = w.Complete,
-                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position), Post = e.Post, Around = e.Around, Grudge = e.Grudge
+                Self = e.Position, Hero = spot, Yaw = e.Yaw, HeroAlive = alive, Heart = home, Bed = e.Lair != null ? e.Bed : (Vec2?)null, PathComplete = w.Complete,
+                Barrier = w.Barrier, Prey = S.PreyFor(e), Post = e.Post, Around = e.Around, Grudge = e.Grudge
             };
             var intent = e.Brain.Tick(dt, senses);
             if (intent.Turn) e.Yaw = Angles.MoveTowards(e.Yaw, intent.FaceYaw, 240f * dt);

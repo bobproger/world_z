@@ -199,7 +199,7 @@ namespace Kotd.Game
             {
                 _zombieWait=Random.Range(1.7f,3.1f);
                 Enemy close=null;float dist=17f;
-                foreach(var e in _s.Enemies) if(e.Alive)
+                foreach(var e in _s.Enemies) if(e.Alive && e.Brain.State!=ZombieState.Asleep)
                 {
                     float to=Vec2.Distance(p,e.Position);
                     if(to<dist){dist=to;close=e;}

@@ -49,7 +49,7 @@ namespace Kotd.Core
 
         public Settlement(GameSession s) { _s = s; foreach (var d in VillagerDef.All) People.Add(new Villager(d)); }
 
-        public void Enter(MapData map) { Map = map; _springs = null; _s.Wild.Enter(map); }
+        public void Enter(MapData map) { Map = map; _springs = null; _s.Wild.Enter(map); _s.Lairs.Enter(map); }
 
         // ---------------------------------------------------------------- люди
 
@@ -319,7 +319,7 @@ namespace Kotd.Core
         /// <summary>Есть ли мертвец так близко, что пора бежать.</summary>
         internal bool Threatened(Villager v)
         {
-            foreach (var e in _s.Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, v.Position) < Danger * Danger) return true;
+            foreach (var e in _s.Enemies) if (e.Alive && e.Brain.State != ZombieState.Asleep && Vec2.SqrDistance(e.Position, v.Position) < Danger * Danger) return true;
             return false;
         }
 
@@ -348,7 +348,7 @@ namespace Kotd.Core
             Enemy best = null;
             foreach (var e in _s.Enemies)
             {
-                float d = e.Alive ? Vec2.Distance(e.Position, p) : float.MaxValue;
+                float d = e.Alive && e.Brain.State != ZombieState.Asleep ? Vec2.Distance(e.Position, p) : float.MaxValue;
                 if (d < range) { range = d; best = e; }
             }
             return best;
@@ -358,7 +358,7 @@ namespace Kotd.Core
         float Peril(Vec2 p)
         {
             float best = float.MaxValue;
-            foreach (var e in _s.Enemies) if (e.Alive) best = MathF.Min(best, Vec2.Distance(e.Position, p));
+            foreach (var e in _s.Enemies) if (e.Alive && e.Brain.State != ZombieState.Asleep) best = MathF.Min(best, Vec2.Distance(e.Position, p));
             return best;
         }
 

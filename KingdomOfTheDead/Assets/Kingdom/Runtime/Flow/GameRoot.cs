@@ -379,6 +379,7 @@ namespace Kotd.Game
         // ---------------------------------------------------------------- экраны игры
 
         void OpenBag() { _bag.OpenBag(Play); Open(_bag); }
+        internal void OpenMapNow() => OpenMap();
         void OpenMap() { _map.Open(Play); Open(_map); }
         void OpenFolk(Villager who) { _folk.Open(Play, who); Open(_folk); }
 

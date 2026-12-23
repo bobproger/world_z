@@ -14,8 +14,8 @@ namespace Kotd.Core
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 12; // Troll, ogre, dragons, garden growth. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261226-giants"; // Increment whenever shared model/map assets change.
+        public const int Version = 13; // Troll, ogre, dragons, garden growth, lairs. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261227-lairs"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);

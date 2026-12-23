@@ -32,6 +32,7 @@ namespace Kotd.Game
             _root = parent.Child("Зомби").transform;
             foreach (var e in session.Enemies) Spawn(e);
             session.EnemySpawned += Spawn;
+            session.EnemyGone += Withdraw;
         }
 
         void Spawn(Enemy e)
@@ -41,6 +42,16 @@ namespace Kotd.Game
             actor.Stepped = (a, at) => Stepped?.Invoke(a, at);
             actor.Bind(e);
             _active[e] = actor;
+        }
+
+        /// <summary>Тело далёкого места убрано: никто этого не видит, и это не смерть.</summary>
+        void Withdraw(Enemy e)
+        {
+            if (!_active.TryGetValue(e, out var actor)) return;
+            _active.Remove(e);
+            actor.Release();
+            if (!_spare.TryGetValue(e.Def.Type, out var pool)) _spare[e.Def.Type] = pool = new Stack<ZombieActor>();
+            pool.Push(actor);
         }
 
         /// <summary>Заранее готовит тела ближайшей ночи: первый зомби не вызывает рывка.</summary>

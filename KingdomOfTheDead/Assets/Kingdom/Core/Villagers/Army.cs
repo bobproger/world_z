@@ -185,7 +185,7 @@ namespace Kotd.Core
             float best = float.MaxValue;
             foreach (var e in _s.Enemies)
             {
-                if (!e.Alive || Vec2.Distance(e.Position, middle) > leash || v.Brain.Refuses(e)) continue;
+                if (!e.Alive || e.Brain.State == ZombieState.Asleep || Vec2.Distance(e.Position, middle) > leash || v.Brain.Refuses(e)) continue;
                 // Каждый выбирает ближайшего, но уже занятого другим оставляет напоследок.
                 float d = Vec2.Distance(e.Position, v.Position) + (Taken(e, v) ? 4f : 0f);
                 if (d < best) { best = d; enemy = e; }
@@ -266,7 +266,7 @@ namespace Kotd.Core
             float nearest = range;
             foreach (var e in _s.Enemies)
             {
-                if (!e.Alive) continue;
+                if (!e.Alive || e.Brain.State == ZombieState.Asleep) continue;
                 float d = Vec2.Distance(e.Position, from);
                 if (d < nearest && _s.Sees(from, floor, e)) { nearest = d; best = e; }
             }

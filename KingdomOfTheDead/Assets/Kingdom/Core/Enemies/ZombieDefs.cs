@@ -31,6 +31,8 @@ namespace Kotd.Core
         public bool Siege;
         public ZombieAttack[] Attacks;
 
+        /// <summary>Встаёт с земли столько же, сколько падал.</summary>
+        public float RiseLength => DeathLength;
         public float WalkPace => WalkSpeed * Pace;
         public float RunPace => RunSpeed * Pace;
 

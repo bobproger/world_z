@@ -95,6 +95,8 @@ namespace Kotd.Game
             _clock += Frame;
             _frames.Add(Time.unscaledDeltaTime);
             _always?.Invoke();
+            // Другим проверкам мертвецы на местах мешали бы: у них своя, -kotdHome -kotdLair.
+            if (Game != null && Game.InGame && !Has("-kotdLair")) S.Lairs.Enabled = false;
             while (_steps.Count > 0)
             {
                 bool more;

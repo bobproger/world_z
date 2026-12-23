@@ -25,7 +25,7 @@ namespace Kotd.Core
                 });
             var enemies = new List<object>();
             foreach (var e in s.Enemies)
-                if (e.Alive) enemies.Add(new Map { ["id"] = e.Id, ["type"] = (int)e.Def.Type, ["x"] = e.Position.X, ["z"] = e.Position.Z, ["y"] = e.Elevation, ["yaw"] = e.Yaw, ["hp"] = e.Health });
+                if (e.Alive && e.Lair == null) enemies.Add(new Map { ["id"] = e.Id, ["type"] = (int)e.Def.Type, ["x"] = e.Position.X, ["z"] = e.Position.Z, ["y"] = e.Elevation, ["yaw"] = e.Yaw, ["hp"] = e.Health });
             var harvest = new List<object>();
             foreach (var (id, state, damage, age, yaw) in s.Harvest.Entries())
             {
@@ -60,6 +60,13 @@ namespace Kotd.Core
             foreach (var kv in s.GuestArmory) quivers[kv.Key] = new Dictionary<string, object> { ["arrows"] = kv.Value.Arrows, ["bolts"] = kv.Value.Bolts };
             var beasts = new List<object>();
             foreach (var (id, day, health) in s.Wild.Changes()) beasts.Add(new Map { ["id"] = id, ["day"] = day, ["hp"] = health });
+            var lairs = new List<object>();
+            foreach (var (id, cleared, times, rest) in s.Lairs.Entries())
+            {
+                var entry = new Map { ["id"] = id, ["day"] = cleared, ["times"] = times };
+                if (rest != null) { var kinds = new List<object>(); foreach (var k in rest) kinds.Add((int)k); entry["rest"] = kinds; }
+                lairs.Add(entry);
+            }
             var h = s.Hero;
             var steed = s.Steed;
             return Json.Write(new Map
@@ -78,7 +85,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s)
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s), ["lairs"] = lairs
             });
         }
 
@@ -186,6 +193,12 @@ namespace Kotd.Core
                 var type = (ZombieType)Num.Clamp(n["type"].Int, 1, ZombieDef.All.Length);
                 s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health), n["id"].Int);
                 alive++;
+            }
+            if (root["lairs"].Exists) foreach (var n in root["lairs"].Items)
+            {
+                List<ZombieType> rest = null;
+                if (n["rest"].Exists) { rest = new List<ZombieType>(); foreach (var k in n["rest"].Items) if (rest.Count < 12) rest.Add((ZombieType)Num.Clamp(k.Int, 1, ZombieDef.All.Length)); }
+                s.Lairs.Restore(n["id"].Str, n["day"].IntOr(0), n["times"].IntOr(0), rest);
             }
             var sky = root["sky"];
             if (sky.Exists)

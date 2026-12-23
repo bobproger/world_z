@@ -108,6 +108,8 @@ namespace Kotd.Core
         {
             if (e.Brain.State == ZombieState.Attack && (e.Quarry != null ? e.Quarry.Alive : Hero.Alive)) { spot = e.Quarry != null ? e.Quarry.Spot(e.Position) : HeroSpot(e.Position); return true; }
             if (!NearestHero(e.Position, out spot, out e.Quarry)) return false;
+            // Тот, кто держит своё место, далеко от него не гонится.
+            if (e.Lair != null && Vec2.Distance(spot, e.Lair.Site.Position) > Lairs.Leash) return false;
             // Рядом никого, а ранил другой герой: идёт за ним.
             var g = e.Grudge;
             if (g.Left > 0f && g.Kind == TargetKind.Hero && g.Friend != e.Quarry && Vec2.Distance(e.Position, spot) > 3f && (g.Friend != null ? g.Friend.Alive : Hero.Alive))

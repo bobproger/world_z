@@ -24,7 +24,7 @@ namespace Kotd.Game
         public const int PeopleAreas = ~(1 << Wattle), SteedAreas = ~(1 << Indoors | 1 << Over | 1 << Garden | 1 << Wattle);
         const int Dead = ~(1 << Gateway | 1 << Over);
         public static int Areas(ZombieDef def) => def.Radius > 0.45f ? Dead : Dead & ~(1 << Wattle);
-        const float Half = 78f, Shift = 22f;
+        const float Half = 78f, Shift = 22f, Field = 48f;
 
         sealed class Layer
         {
@@ -39,7 +39,12 @@ namespace Kotd.Game
         readonly Village _village;
         readonly GameSession _session;
         readonly Layer _small, _large;
-        readonly List<NavMeshBuildSource> _sources = new List<NavMeshBuildSource>();
+        /// <summary>Ещё одна маленькая сетка: у места, где поднялись мертвецы. Она того же вида, что и мелкая.</summary>
+        readonly Layer _field;
+        List<NavMeshBuildSource> _sources = new List<NavMeshBuildSource>(), _spare = new List<NavMeshBuildSource>();
+        Vec2 _fieldAt;
+        bool _fieldStale = true;
+        float _half = Half;
         readonly List<Obstacle> _obstacles = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
         readonly List<NavMeshLinkInstance> _links = new List<NavMeshLinkInstance>();
@@ -60,6 +65,8 @@ namespace Kotd.Game
             // мелкая клетка, отступ в две клетки (половина ширины плеч) и просвет ниже их роста. Крупные в двери не пролезают вовсе.
             _small = Create(0.239f, 1.6f, 0.12f);
             _large = Create(0.64f, 2.6f, 0.17f);
+            var data = new NavMeshData(_small.Settings.agentTypeID);
+            _field = new Layer { Settings = _small.Settings, Data = data, Instance = NavMesh.AddNavMeshData(data) };
             NavMesh.SetAreaCost(Garden, 8f);
         }
 
@@ -86,6 +93,8 @@ namespace Kotd.Game
             if (_job != null && !_job.isDone) NavMeshBuilder.Cancel(_building.Data);
             _job = null;
             Unlink();
+            _field.Instance.Remove();
+            Object.Destroy(_field.Data);
             foreach (var l in new[] { _small, _large })
             {
                 l.Instance.Remove();
@@ -135,8 +144,10 @@ namespace Kotd.Game
             if (!stale)
             {
                 if (_largeStale && NeedsLarge) { _largeStale = false; Start(_large); }
+                else Outfield();
                 return;
             }
+            _fieldStale |= _dirty || _village.DoorsChanged;
             _dirty = _village.DoorsChanged = false;
             _version = _session.BuildingsVersion;
             _center = focus;
@@ -145,22 +156,42 @@ namespace Kotd.Game
             Start(_small);
         }
 
+        /// <summary>Далеко от сердца сетки нет: там, где лежат мертвецы, строится своя.</summary>
+        void Outfield()
+        {
+            if (_session.Heart == null) return;
+            var lair = _session.Lairs.Lively(_session.Hero.Position);
+            if (lair == null || !_fieldStale && Vec2.Distance(lair.Site.Position, _fieldAt) < 1f) return;
+            _fieldStale = false;
+            _fieldAt = lair.Site.Position;
+            // Источники поселения ещё нужны большой сетке, а его середина — перелазам.
+            var home = _center;
+            (_sources, _spare) = (_spare, _sources);
+            _center = _fieldAt;
+            _half = Field;
+            Collect();
+            Start(_field);
+            _center = home;
+            _half = Half;
+            (_sources, _spare) = (_spare, _sources);
+        }
+
         void Start(Layer layer)
         {
             float y = _map.Grid.Elevation(_center);
             _building = layer;
-            _job = NavMeshBuilder.UpdateNavMeshDataAsync(layer.Data, layer.Settings, _sources, new Bounds(_center.ToWorld(y), new Vector3(Half * 2f, 160f, Half * 2f)));
+            _job = NavMeshBuilder.UpdateNavMeshDataAsync(layer.Data, layer.Settings, _sources, new Bounds(_center.ToWorld(y), new Vector3(_half * 2f, 160f, _half * 2f)));
         }
 
         void Collect()
         {
             _sources.Clear();
-            var area = new Bounds(_center.ToWorld(_map.Grid.Elevation(_center)), new Vector3(Half * 2f, 400f, Half * 2f));
+            var area = new Bounds(_center.ToWorld(_map.Grid.Elevation(_center)), new Vector3(_half * 2f, 400f, _half * 2f));
             _ground.AddNavSources(_sources, area);
             _village.AddNavSources(_sources, area);
 
             _trees.Clear();
-            _map.Nearby(_center, Half * 1.42f, _trees, null);
+            _map.Nearby(_center, _half * 1.42f, _trees, null);
             foreach (var t in _trees)
             {
                 var state = _session.Harvest.StateOf(t.Id);
@@ -170,7 +201,7 @@ namespace Kotd.Game
                 Solid(t.Position.ToWorld(t.Elevation + h * 0.5f - 0.3f), Quaternion.identity, new Vector3(r, h + 0.6f, r));
             }
             _obstacles.Clear();
-            _map.Obstacles(_center, Half, _obstacles);
+            _map.Obstacles(_center, _half, _obstacles);
             foreach (var o in _obstacles)
                 if (o.Kind != PlacementError.Tree && o.Radius > 0.3f)
                     Solid(o.Position.ToWorld(_map.Grid.Elevation(o.Position) + 0.5f), Quaternion.identity, new Vector3(o.Radius * 1.5f, 1.8f, o.Radius * 1.5f));
@@ -276,13 +307,13 @@ namespace Kotd.Game
         void Water()
         {
             const float step = PlanningGrid.Step;
-            for (float z = _center.Z - Half; z <= _center.Z + Half; z += step)
+            for (float z = _center.Z - _half; z <= _center.Z + _half; z += step)
             {
                 float from = float.NaN;
-                for (float x = _center.X - Half; x <= _center.X + Half + step; x += step)
+                for (float x = _center.X - _half; x <= _center.X + _half + step; x += step)
                 {
                     var p = new Vec2(x, z);
-                    bool deep = x <= _center.X + Half && _map.Grid.NearWater(p) && _map.WaterDepth(p) > MapData.WadeDepth;
+                    bool deep = x <= _center.X + _half && _map.Grid.NearWater(p) && _map.WaterDepth(p) > MapData.WadeDepth;
                     if (deep) { if (float.IsNaN(from)) from = x; continue; }
                     if (float.IsNaN(from)) continue;
                     float width = x - from;

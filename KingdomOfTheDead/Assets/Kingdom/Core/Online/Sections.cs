@@ -303,6 +303,7 @@ namespace Kotd.Core
                 w.UInt((uint)s.Wave.Killed);
                 w.Bool(s.Steed.Owned);
                 w.Byte((int)s.Steed.Errand);w.UInt((uint)s.ResearchMask);
+                w.UInt((uint)s.Lairs.Mask);
             }
             protected override void Take(GameSession s, int key, WireReader r)
             {
@@ -315,7 +316,7 @@ namespace Kotd.Core
                 if (active) s.Wave.Restore(night, s.Seed, spawned, killed); else if (s.Wave.Active) s.Wave.End();
                 bool owned = r.Bool();
                 s.Steed.Mirror(owned, (SteedErrand)Num.Clamp(r.Byte(), 0, 3));
-                s.RestoreResearch((int)r.UInt());s.MirrorCore(status, kills);
+                s.RestoreResearch((int)r.UInt());s.Lairs.Mirror((int)r.UInt());s.MirrorCore(status, kills);
             }
             protected override void Drop(GameSession s, int key) { }
         }

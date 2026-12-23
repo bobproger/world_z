@@ -79,9 +79,10 @@ namespace Kotd.Game
             Transform.gameObject.SetActive(true);
             Transform.SetPositionAndRotation(e.Position.ToWorld(_map.Elevation(e.Position)), Quaternion.Euler(0f, e.Yaw, 0f));
             _body.Pivot.localPosition = Vector3.zero;
-            _collider.enabled = true;
+            _collider.enabled = e.Brain.State != ZombieState.Asleep;
             _agent.enabled = false;
             _shown = ZombieState.Approach;
+            _low = _collider.enabled ? 0f : 1f;
             _shownTime = _speed = _dead = _stuck = _direct = _lift = 0f;
             _mark = Transform.position;
             _phase = e.Id * 0.37f % 1f;
@@ -98,8 +99,10 @@ namespace Kotd.Game
         public void Release() { Enemy = null; _agent.enabled = false; _player.Run(false); Transform.gameObject.SetActive(false); }
         /// <summary>Сам объект удаляется вместе с партией.</summary>
         public void Dispose() => _player.Dispose();
-        public Vector3 Chest => Transform.position + Vector3.up * Def.Height * 0.62f;
-        public Vector3 Head => Transform.position + Vector3.up * (Def.Height + 0.25f);
+        public Vector3 Chest => Transform.position + Vector3.up * Def.Height * Mathf.Lerp(0.62f, 0.12f, _low);
+        public Vector3 Head => Transform.position + Vector3.up * Mathf.Lerp(Def.Height + 0.25f, 0.75f, _low);
+        /// <summary>1 — лежит, 0 — стоит.</summary>
+        float _low;
         public void Flash() => _body.Flash();
 
         /// <summary>true — тело доиграло смерть и его можно убрать.</summary>
@@ -113,18 +116,29 @@ namespace Kotd.Game
             var brain = Enemy.Brain;
             Enemy.Position = Transform.position.ToMap();
             Enemy.Elevation = Transform.position.y;
+            if (brain.State == ZombieState.Asleep || brain.State == ZombieState.Rise) { Lying(dt, s); return false; }
             Place(nav);
             bool alive = s.Hunt(Enemy, out var hero);
             Plan(dt, s, nav, hero);
             intent = brain.Tick(dt, new ZombieSenses
             {
-                Self = Enemy.Position, Hero = hero, Yaw = Enemy.Yaw, HeroAlive = alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier,
+                Self = Enemy.Position, Hero = hero, Yaw = Enemy.Yaw, HeroAlive = alive, Heart = s.Aim(Enemy), Prey = s.PreyFor(Enemy), Bed = Enemy.Lair != null ? Enemy.Bed : (Vec2?)null, PathComplete = _complete, Barrier = _barrier,
                 Post = Enemy.Post, Around = Enemy.Around, Grudge = Enemy.Grudge
             });
             Move(dt, s, nav, intent);
             Enemy.Speed = _speed;
             Animate(dt);
             return false;
+        }
+
+        /// <summary>Лежит или встаёт: никуда не идёт и ни во что не упирается.</summary>
+        void Lying(float dt, GameSession s)
+        {
+            _agent.enabled = false;
+            Enemy.Brain.Tick(dt, new ZombieSenses { Self = Enemy.Position, Heart = s.Aim(Enemy) });
+            Enemy.Speed = _speed = 0f;
+            Lift(dt);
+            Animate(dt);
         }
 
         /// <summary>В мире друга мертвеца ведёт его телефон: здесь он идёт по присланным позам.</summary>
@@ -150,8 +164,11 @@ namespace Kotd.Game
 
         void Plan(float dt, GameSession s, NavWorld nav, Vec2 hero)
         {
-            var desired = Enemy.Brain.Desired == TargetKind.None ? s.Heart != null ? TargetKind.Heart : TargetKind.Hero : Enemy.Brain.Desired;
-            bool heart = desired == TargetKind.Heart && s.Heart != null;
+            bool lost = Enemy.Lair != null && Enemy.Brain.Desired == TargetKind.None;
+            var desired = Enemy.Brain.Desired == TargetKind.None ? s.Aim(Enemy) != null ? TargetKind.Heart : TargetKind.Hero : Enemy.Brain.Desired;
+            bool heart = desired == TargetKind.Heart && s.Aim(Enemy) != null;
+            // Потерял всех из виду: бредёт туда, где лежал.
+            if (lost) hero = Enemy.Bed;
             var prey = desired == TargetKind.Villager ? Enemy.Brain.Prey : null;
             var nest = desired == TargetKind.Building ? Enemy.Brain.Nest : null;
             // Цель — постройка: сердце или башня, с которой в него стреляли.
@@ -264,16 +281,22 @@ namespace Kotd.Game
                 float hits = Def.Attacks[brain.AttackIndex].Contact;
                 if (_shownTime < hits && brain.StateTime >= hits) Cry?.Invoke(this, "Slam");
             }
+            var was = _shown;
             _shown = brain.State;
             _shownTime = brain.StateTime;
             if (entered)
             {
                 if (brain.State == ZombieState.Attack) { _player.Play(_attacks[brain.AttackIndex], 0.12f); Cry?.Invoke(this, "Zombie_Attack"); }
                 else if (brain.State == ZombieState.Hit) _player.Play(_hit, 0.06f);
-                else _player.Stop(0.18f);
+                else if (brain.State == ZombieState.Asleep) _player.Play(_death, brain.StateTime > 1f ? 0.001f : 0.25f, 0f);
+                else if (brain.State == ZombieState.Rise) { _player.Play(_death, 0.001f, 0f, _death.length); _collider.enabled = true; Cry?.Invoke(this, "Rise"); }
+                else _player.Stop(was == ZombieState.Rise ? 0.35f : 0.18f);
+                if (brain.State == ZombieState.Asleep) _collider.enabled = false;
             }
             // Время клипа — это время состояния: контакт в правилах и на экране один и тот же.
-            if (_player.Playing) _player.Time = brain.StateTime;
+            // Встаёт тем же клипом, каким падал, только задом наперёд: сперва медленно, потом рывком.
+            if (_player.Playing) _player.Time = brain.State == ZombieState.Rise ? _death.length * (1f - Mathf.SmoothStep(0f, 1f, brain.StateTime / Def.RiseLength)) : brain.StateTime;
+            _low = _player.Playing && (brain.State == ZombieState.Rise || brain.State == ZombieState.Asleep) ? Mathf.Clamp01(_player.Time / (_death.length * 0.7f)) : Mathf.MoveTowards(_low, 0f, dt * 4f);
 
             float walk = Def.WalkSpeed, run = Def.RunSpeed;
             float k = Mathf.InverseLerp(Def.WalkPace, Def.RunPace, _speed), move = Mathf.Clamp01(_speed / (Def.WalkPace * 0.7f));
@@ -292,7 +315,9 @@ namespace Kotd.Game
             {
                 _agent.enabled = false;
                 _collider.enabled = false;
-                _player.Play(_death, 0.1f);
+                // Лежащий и недовставший не вскакивает, чтобы упасть: доигрывает с той же позы.
+                _dead = _low > 0f && _player.Playing ? Mathf.Max(0.001f, _player.Time) : 0f;
+                _player.Play(_death, _dead > 0f ? 0.001f : 0.1f, 1f, _dead);
                 Cry?.Invoke(this, "Zombie_Death");
             }
             float was = _dead;

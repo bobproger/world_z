@@ -146,7 +146,7 @@ namespace Kotd.Game
                 if(seen)discovered++;
                 item.Pin.gameObject.SetActive(seen);
                 var picture=item.Pin.GetComponent<Image>();
-                picture.color=_selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white : s.HasResearch(ResearchDef.ForSite(item.Site.Id)) ? new Color32(125,211,139,255) : new Color32(214,168,116,255);
+                picture.color=_selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white : s.Lairs.Get(item.Site.Id)?.Cleared == false ? new Color32(226,104,84,255) : s.HasResearch(ResearchDef.ForSite(item.Site.Id)) ? new Color32(125,211,139,255) : new Color32(214,168,116,255);
             }
             Place(_hero.rectTransform, s.Hero.Position, 46f);
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
@@ -169,7 +169,7 @@ namespace Kotd.Game
             if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count} · Чертежи {s.ResearchCount}/9";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
             _siteInfo.text=_selected.HasValue && s.Explored.IsSeen(_selected.Value.Position)
-                ? $"{_selected.Value.Name} ({Vec2.Distance(s.Hero.Position,_selected.Value.Position):0} м). {(s.HasResearch(ResearchDef.ForSite(_selected.Value.Id)) ? "Изучено: " : "Чертёж: ")+ResearchDef.ForSite(_selected.Value.Id)?.Unlock}"
+                ? $"{_selected.Value.Name} ({Vec2.Distance(s.Hero.Position,_selected.Value.Position):0} м). {(s.Lairs.Get(_selected.Value.Id)?.Cleared == false ? "Там мертвецы. " : "Очищено. ")}{(s.HasResearch(ResearchDef.ForSite(_selected.Value.Id)) ? "Изучено: " : "Чертёж: ")+ResearchDef.ForSite(_selected.Value.Id)?.Unlock}"
                 : "Коснись открытой метки, чтобы узнать о месте";
         }
     }

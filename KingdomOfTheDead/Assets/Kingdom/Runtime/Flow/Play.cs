@@ -114,6 +114,16 @@ namespace Kotd.Game
                     if (near < 14f) World.Camera.Shake(Mathf.Lerp(0.6f, 0.1f, near / 14f));
                     return;
                 }
+                if (name == "Rise")
+                {
+                    // Встаёт из земли: сыплется грунт и слышен хрип.
+                    var ground = actor.Transform.position;
+                    _sound.Effect("Zombie_Grunt", ground + Vector3.up * 0.4f, 1f, GameSound.Throat(actor.Def));
+                    _sound.Effect("Dig", ground, .7f);
+                    fx.Mist(ground, 0.9f, 4);
+                    fx.Chips(ground + Vector3.up * 0.1f, Vector3.up * 1.1f, Effects.Dust);
+                    return;
+                }
                 bool falls = name == "Body_Fall";
                 _sound.Effect(name, falls ? actor.Transform.position : actor.Head, falls ? .6f : .85f, GameSound.Throat(actor.Def));
                 if (!falls) return;

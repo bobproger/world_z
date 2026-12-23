@@ -33,6 +33,9 @@ namespace Kotd.Core
         /// <summary>Сколько прошло с последней раны, с: раны тролля затягиваются не сразу.</summary>
         internal float Unhurt;
         internal float Scorched;
+        /// <summary>Место, которое он держит, и где он там лежал. null — мертвец ночной волны.</summary>
+        public Lair Lair;
+        public Vec2 Bed;
         public bool Alive => Health > 0f;
     }
 
@@ -130,6 +133,7 @@ namespace Kotd.Core
             Steed = new Steed(this);
             Wild = new Wildlife(this);
             Sky = new Skies(this);
+            Lairs = new Lairs(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -185,6 +189,7 @@ namespace Kotd.Core
             HearthTick(dt);
             Wild.Tick(dt);
             Sky.Tick(dt);
+            Lairs.Tick(dt);
             GardenTick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
@@ -225,6 +230,7 @@ namespace Kotd.Core
                 case DayPhase.Day:
                     HarvestFarms();
                     Folk.Morning();
+                    Lairs.Morning(Cycle.Day);
                     break;
             }
         }
@@ -238,14 +244,15 @@ namespace Kotd.Core
             AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health, _nextEnemy++);
         }
 
-        Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id)
+        Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id, Lair lair = null)
         {
             var def = ZombieDef.Get(type);
             var e = new Enemy
             {
                 Id = id, Def = def, Health = health, Position = position, Elevation = elevation, Yaw = yaw,
-                Brain = new ZombieBrain(def, Rng.For(Seed, "brain", id).NextULong())
+                Brain = new ZombieBrain(def, Rng.For(Seed, "brain", id).NextULong()), Lair = lair, Bed = position
             };
+            if (lair != null) e.Brain.Lie();
             Enemies.Add(e);
             EnemySpawned?.Invoke(e);
             return e;
@@ -289,7 +296,9 @@ namespace Kotd.Core
             // Доспех защищает только спереди: заход со спины вознаграждается.
             float side = MathF.Abs(Angles.Delta(enemy.Yaw, (from - enemy.Position).Yaw));
             float armor = side < 80f ? enemy.Def.Armor : enemy.Def.Armor * 0.35f;
-            float dealt = MathF.Min(enemy.Health, damage * (1f - armor));
+            bool asleep = enemy.Brain.State == ZombieState.Asleep;
+            // Лежащий не закрывается: подкрался — бей насмерть.
+            float dealt = MathF.Min(enemy.Health, asleep ? damage * 2f : damage * (1f - armor));
             if (Owner != null) return GuestStrike(enemy, dealt, damage, from);
             enemy.Health -= dealt;
             enemy.Unhurt = 0f;
@@ -297,12 +306,14 @@ namespace Kotd.Core
             {
                 enemy.Health = 0f;
                 enemy.Brain.Kill();
-                Wave.OnKilled();
+                if (enemy.Lair == null) Wave.OnKilled();
                 Kills++;
                 EnemyDied?.Invoke(enemy);
+                if (enemy.Lair != null) Lairs.OnKilled(enemy);
                 return new HitReport(true, dealt, true, false);
             }
             if (by != null) Provoke(enemy, by);
+            if (asleep && enemy.Lair != null) Lairs.OnHurt(enemy);
             return new HitReport(true, dealt, false, enemy.Brain.OnHurt(dealt));
         }
 
@@ -484,7 +495,7 @@ namespace Kotd.Core
         void HutTick(float dt)
         {
             if (!Hero.CanRest || Hero.Health >= HeroState.MaxHealth) return;
-            foreach (var e in Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, Hero.Position) < 64f) return;
+            foreach (var e in Enemies) if (e.Alive && e.Brain.State != ZombieState.Asleep && Vec2.SqrDistance(e.Position, Hero.Position) < 64f) return;
             foreach (var b in Buildings)
                 if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * (1f + 0.15f * HutRoom.Comfort(b, Buildings)) * dt); return; }
         }
@@ -1097,6 +1108,8 @@ namespace Kotd.Core
                 if (!Hero.Alive) return Heart != null ? $"Ты пал. Возвращение через {MathF.Ceiling(MathF.Max(0f, Hero.RespawnTimer)):0}" : "Ты пал";
                 if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining + Sky.Left}" : $"Выживи. Врагов: {Wave.Remaining + Sky.Left}";
                 if (Cycle.Phase != DayPhase.Day) return "Ночь отступает";
+                var lair = Lairs.Fight(Hero.Position, out int foes);
+                if (lair != null) return $"{lair.Site.Name}. Мертвецов: {foes}";
                 if (Heart == null)
                 {
                     var cost = BuildingDef.Get(BuildingType.Heart).Cost;
