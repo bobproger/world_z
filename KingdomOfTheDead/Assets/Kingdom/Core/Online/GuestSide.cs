@@ -30,6 +30,8 @@ namespace Kotd.Core
         bool _poseSent, _sentRiding;
         float _sentPoseAt;
         RemoteClock _clock = new RemoteClock();
+        readonly LinkPace _pace = new LinkPace();
+        float _hostTime = -1f, _hostAt;
         uint _epoch;
         float _now = 1f, _pose, _flush, _own, _knock;
         string _saved;
@@ -44,6 +46,10 @@ namespace Kotd.Core
         public bool HostHere => _hostOn;
         /// <summary>Почему хозяин не пустил.</summary>
         public string Refused { get; private set; }
+        /// <summary>Сеть не успевает: голос пора упростить.</summary>
+        public bool Weak => _link.Backlog > 0.2f || _pace.Weak(_now);
+        /// <summary>За сколько письмо доходит до хозяина и обратно, с.</summary>
+        public float Round => _pace.Round;
         public string HostName { get; private set; } = "Друг";
         /// <summary>Мир готов: новый или другой, чем был.</summary>
         public event Action<GameSession> Entered;
@@ -120,9 +126,10 @@ namespace Kotd.Core
             _pose -= dt;
             _own -= dt;
             if (_flush <= 0f) { _flush = 1f / 15f; Stock(); Flush(); }
-            if (_pose <= 0f)
+            // Прежнее ещё не ушло: вместо очереди из старых поз потом уйдёт одна свежая.
+            if (_pose <= 0f && _link.Backlog < 0.2f)
             {
-                _pose = MathF.Max(0f, _pose + Online.FrameEvery);
+                _pose = MathF.Max(0f, _pose + _pace.Every(_now));
                 bool riding = Session.Steed.Ridden;
                 if (!_poseSent || riding != _sentRiding || PoseCadence.Due(_sentHero, _sentPoseAt, hero, _now, true)
                     || riding && PoseCadence.Due(_sentHorse, _sentPoseAt, horse, _now, true))
@@ -130,6 +137,7 @@ namespace Kotd.Core
                     var w = new WireWriter(Msg.Pose);
                     Online.Time(w, _now); hero.Write(w); w.Bool(riding);
                     if (riding) horse.Write(w);
+                    Online.Time(w, _hostTime < 0f ? 0f : _hostTime + _now - _hostAt);
                     _link.Send(w.ToArray());
                     _poseSent = true; _sentPoseAt = _now; _sentRiding = riding; _sentHero = hero; _sentHorse = horse;
                 }
@@ -263,6 +271,8 @@ namespace Kotd.Core
             float y = r.Cm(), yaw = r.Angle();
             _clock = new RemoteClock();
             _poseSent = false;
+            _pace.Forget();
+            _hostTime = -1f;
             _news.Clear();
             _deeds.Clear();
             _folk.Clear();
@@ -303,6 +313,7 @@ namespace Kotd.Core
             float t = Online.Time(r);
             _clock.Hear(t, _now);
             _heardAt = _now;
+            _hostTime = t; _hostAt = _now;
             float phase = r.Cm();
             bool full = r.Bool();
             if (full) { _enemyWire.Clear(); _folkWire.Clear(); }
@@ -314,6 +325,7 @@ namespace Kotd.Core
             {
                 int number = r.Byte();
                 var snap = Snap.Read(r, t);
+                if (number > 0) { float echo = Online.Time(r); if (number == _link.Number) _pace.Hear(_now - echo, _now); }
                 if (number == _link.Number) continue;
                 _presentPlayers.Add(number);
                 Companion f = null;

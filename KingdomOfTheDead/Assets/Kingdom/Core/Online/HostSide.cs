@@ -14,7 +14,7 @@ namespace Kotd.Core
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 4; // Absolute sparse poses + shared map revision check. Relay protocol is unchanged.
+        public const int Version = 5;
         public const string ContentRevision = "vey-20261223-growth"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
@@ -115,12 +115,21 @@ namespace Kotd.Core
             if (_s == null || _guests.Count == 0) return;
             _frame -= dt;
             _scan -= dt;
-            if (_scan <= 0f) { _scan = Online.WorldEvery; Tidings(); Changes(); }
+            // Прежнее ещё не ушло: новое только встало бы в очередь за ним. Уйдёт сразу самое свежее.
+            if (_link.Backlog > 0.2f) return;
+            if (_scan <= 0f) { _scan = Weak ? Online.WorldEvery * 2f : Online.WorldEvery; Tidings(); Changes(); }
             if (_frame > 0f) return;
-            _frame = MathF.Max(0f, _frame + Online.FrameEvery);
+            float every = Online.FrameEvery;
+            foreach (var g in _guests.Values) every = MathF.Max(every, g.Who.Pace.Every(_now));
+            _frame = MathF.Max(0f, _frame + every);
             Tidings();
             Frame(hero);
         }
+
+        /// <summary>Сеть не успевает: голос пора упростить.</summary>
+        public bool Weak { get { if (_link.Backlog > 0.2f) return true; foreach (var g in _guests.Values) if (g.Who.Pace.Weak(_now)) return true; return false; } }
+        /// <summary>За сколько письмо доходит до самого далёкого гостя и обратно, с.</summary>
+        public float Round { get { float r = 0f; foreach (var g in _guests.Values) r = MathF.Max(r, g.Who.Pace.Round); return r; } }
 
         /// <summary>Сначала новость об ударе, потом итог: иначе удар посчитался бы дважды.</summary>
         void Tidings()
@@ -159,14 +168,20 @@ namespace Kotd.Core
             _w.Bool(full);
             if (full)
             {
-                _nextFull = _now + PoseCadence.KeyframeSeconds;
+                _nextFull = _now + (Weak ? 2.5f : 1f) * PoseCadence.KeyframeSeconds;
                 _enemySent.Clear(); _folkSent.Clear();
             }
             int players = 1;
             foreach (var g in _guests.Values) if (g.Who.Here) players++;
             _w.UInt((uint)players);
             _w.Byte(0); hero.Write(_w);
-            foreach (var g in _guests.Values) if (g.Who.Here) { _w.Byte(g.Who.Number); g.Who.Shown.Write(_w); }
+            foreach (var g in _guests.Values) if (g.Who.Here) 
+                {
+                    _w.Byte(g.Who.Number);
+                    g.Who.Shown.Write(_w);
+                    // Его время сейчас, каким оно видно отсюда: по нему гость узнаёт, долго ли идут письма.
+                    Online.Time(_w, g.Who.SentAt + _now - g.Who.HeardAt);
+                }
             int sent = 0;
             _actorRows.Clear();
             foreach (var e in _s.Enemies)
@@ -254,9 +269,13 @@ namespace Kotd.Core
             {
                 case Msg.Pose:
                     float t = Online.Time(r);
-                    g.Who.Clock.Hear(t, _now);
-                    g.Who.Track.Push(Snap.Read(r, t));
+                    var pose = Snap.Read(r, t);
+                    g.Who.Clock.Hear(t, _now, pose.Speed > 0.3f && g.Who.Track.Any && g.Who.Track.Last.Speed > 0.3f);
+                    g.Who.SentAt = t; g.Who.HeardAt = _now;
+                    g.Who.Track.Push(pose);
                     if (r.Bool()) g.Horse.Push(Snap.Read(r, t));
+                    float echo = Online.Time(r);
+                    if (echo > 0f) g.Who.Pace.Hear(_now - echo, _now);
                     break;
                 case Msg.Voice: var speech = r.Bytes(); Speak(speech, p.From); Heard?.Invoke(p.From, speech); break;
                 case Msg.Own: _s.Guests[g.Who.Device] = Convert.ToBase64String(r.Bytes()); break;

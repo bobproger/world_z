@@ -29,11 +29,13 @@ namespace Kotd.Game
         {
             var e = new VoiceEncoder();
             var pcm = new float[VoiceEncoder.Frame];
+            var packets = new List<byte[]>();
             for (int k = 0; k < 40; k++)
             {
                 for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.3f * Mathf.Sin((k * pcm.Length + i) * 0.12f);
-                var p = e.Encode(pcm, false);
-                if (p != null) Game.Voice.Spoken(p);
+                packets.Clear();
+                e.Encode(pcm, 0f, packets);
+                if (packets.Count > 0) Game.Voice.Spoken(VoiceBundle.Join(packets));
             }
         }
 

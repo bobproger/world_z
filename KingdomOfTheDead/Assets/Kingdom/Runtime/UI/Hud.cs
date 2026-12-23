@@ -443,6 +443,8 @@ namespace Kotd.Game
 
         /// <summary>Микрофон и голоса: есть только в игре с другом.</summary>
         public VoiceChat Voice;
+        /// <summary>Сеть сейчас не успевает: игрок видит, почему друг движется неровно.</summary>
+        public bool WeakLink;
         Image _micIcon;
         readonly List<Text> _names = new List<Text>();
 
@@ -474,7 +476,7 @@ namespace Kotd.Game
                 if (!on) continue;
                 float d = Vec2.Distance(f.Friend.Position, s.Hero.Position), k = 1f / _ui.Scale;
                 bool talks = Voice != null && Voice.Speaking(f.Friend.Number);
-                UiKit.Set(_names[i], f.Friend.Name + (f.Friend.Alive ? "" : " пал") + (d > 15f ? $", {d:0} м" : ""));
+                UiKit.Set(_names[i], f.Friend.Name + (f.Friend.Alive ? "" : " пал") + (d > 15f ? $", {d:0} м" : "") + (WeakLink ? ", слабая связь" : ""));
                 _names[i].color = talks ? UiKit.Amber : UiKit.Ink;
                 UiKit.Put(_names[i].rectTransform, new HudRect(p.x * k - 150f, p.y * k, 300f, 44f));
             }

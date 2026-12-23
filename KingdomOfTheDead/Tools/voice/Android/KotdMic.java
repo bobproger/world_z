@@ -1,12 +1,14 @@
 package com.kotd.voice;
 
 import android.content.Context;
+import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.media.audiofx.AcousticEchoCanceler;
 import android.media.audiofx.NoiseSuppressor;
+import android.os.Build;
 import java.util.ArrayDeque;
 
 /** Android's voice-communication capture path; no software switching off the local speaker.
@@ -20,6 +22,7 @@ public final class KotdMic {
     private AudioManager manager;
     private int oldMode;
     private boolean modeChanged;
+    private boolean speaker;
     private Thread pump;
     private volatile boolean running;
     private volatile boolean echoEnabled;
@@ -33,6 +36,7 @@ public final class KotdMic {
                 try { manager.setMode(AudioManager.MODE_IN_COMMUNICATION); modeChanged = true; }
                 catch (RuntimeException ignored) { modeChanged = false; }
             }
+            loud();
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             if (min <= 0) { stop(); return false; }
             record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO,
@@ -55,6 +59,31 @@ public final class KotdMic {
             pump.start();
             return true;
         } catch (RuntimeException e) { stop(); return false; }
+    }
+
+    /** Без наушников разговор идёт через громкий динамик: иначе телефон считает, что его держат у уха,
+     * и вычитает из микрофона не тот звук, поэтому друг слышит себя. */
+    private void loud() {
+        if (manager == null || !modeChanged) return;
+        try {
+            for (AudioDeviceInfo d : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                    || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == 26 /* BLE headset */) return;
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                for (AudioDeviceInfo d : manager.getAvailableCommunicationDevices())
+                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { speaker = manager.setCommunicationDevice(d); return; }
+            }
+            manager.setSpeakerphoneOn(true);
+            speaker = true;
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void quiet() {
+        if (!speaker || manager == null) return;
+        speaker = false;
+        try { if (Build.VERSION.SDK_INT >= 31) manager.clearCommunicationDevice(); else manager.setSpeakerphoneOn(false); } catch (RuntimeException ignored) { }
     }
 
     private void capture(AudioRecord active) {
@@ -89,6 +118,7 @@ public final class KotdMic {
         if (ns != null) { try { ns.release(); } catch (RuntimeException ignored) {} ns = null; }
         if (previous != null) try { previous.release(); } catch (RuntimeException ignored) {}
         synchronized (queue) { queue.clear(); }
+        quiet();
         if (manager != null && modeChanged) try {
             if (manager.getMode() == AudioManager.MODE_IN_COMMUNICATION) manager.setMode(oldMode);
         } catch (RuntimeException ignored) {}

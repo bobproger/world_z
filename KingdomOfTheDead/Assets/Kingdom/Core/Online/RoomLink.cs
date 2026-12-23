@@ -2,8 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,6 +28,8 @@ namespace Kotd.Core
         int Number { get; }
         bool TryTake(out Packet packet);
         void Send(byte[] message);
+        /// <summary>Сколько секунд уже не уходит написанное: сеть не успевает.</summary>
+        float Backlog { get; }
     }
 
     // Voice is disposable live media, not game state. A delayed sound is worse than silence.
@@ -85,21 +85,22 @@ namespace Kotd.Core
     public sealed class RoomLink : ILink, IDisposable
     {
         public const string Server = "wss://kingdom-online.bob-dev.workers.dev";
-        const int Protocol = 1, MaxMessage = 1 << 20;
-        readonly string _server, _name;
+        const int Protocol = 1;
+        readonly string _server, _name, _device;
         readonly bool _host;
         readonly ConcurrentQueue<Packet> _in = new ConcurrentQueue<Packet>();
         readonly ConcurrentQueue<byte[]> _out = new ConcurrentQueue<byte[]>();
         // A wake-up is a signal, not a count of queued messages.
         readonly SemaphoreSlim _wake = new SemaphoreSlim(0, 1);
-        readonly LiveVoiceQueue<Packet> _inVoice = new LiveVoiceQueue<Packet>(12, 240);
-        readonly LiveVoiceQueue<byte[]> _outVoice = new LiveVoiceQueue<byte[]>(12, 240);
+        readonly LiveVoiceQueue<Packet> _inVoice = new LiveVoiceQueue<Packet>(20, 500);
+        readonly LiveVoiceQueue<byte[]> _outVoice = new LiveVoiceQueue<byte[]>(12, 320);
         void Signal() { try { _wake.Release(); } catch (SemaphoreFullException) { } }
         bool IsVoice(byte[] message) { int i = _host ? 1 : 0; return message.Length > i && message[i] == Msg.Voice; }
         readonly CancellationTokenSource _stop = new CancellationTokenSource();
         volatile string _id, _key, _problem;
         volatile int _state, _number;
-        long _heard, _probe;
+        long _heard, _probe, _writing;
+        bool _plain;
         volatile CancellationTokenSource _attempt;
         volatile bool _woken;
         int _failures;
@@ -118,15 +119,17 @@ namespace Kotd.Core
             _hurry.Release();
         }
 
-        RoomLink(string server, bool host, string id, string key, string name)
+        RoomLink(string server, bool host, string id, string key, string name, string device = null)
         {
+            _device = device;
             _server = server.TrimEnd('/'); _host = host; _id = id; _key = key; _name = name;
             Task.Run(Run);
         }
 
         /// <summary>Хозяин. Без id сервер заводит новую комнату, с id и key возвращает в прежнюю.</summary>
         public static RoomLink Host(string server, string name, string id = null, string key = null) => new RoomLink(server, true, string.IsNullOrEmpty(key) ? null : id, key, name);
-        public static RoomLink Join(string server, string name, string id) => new RoomLink(server, false, id, null, name);
+        /// <summary>device — постоянный номер телефона: вернувшийся после обрыва занимает своё прежнее место, а не ещё одно.</summary>
+        public static RoomLink Join(string server, string name, string id, string device = null) => new RoomLink(server, false, id, null, name, device);
 
         public string Id => _id;
         public string Key => _key;
@@ -135,6 +138,8 @@ namespace Kotd.Core
         public int Number => _number;
         /// <summary>Почему не вышло, словами для игрока.</summary>
         public string Problem => _problem;
+
+        public float Backlog { get { long since = Interlocked.Read(ref _writing); return since == 0 ? 0f : (float)TimeSpan.FromTicks(Math.Max(0, DateTime.UtcNow.Ticks - since)).TotalSeconds; } }
 
         public bool TryTake(out Packet packet) => _in.TryDequeue(out packet) || _inVoice.TryDequeue(out packet);
         public void Send(byte[] message)
@@ -150,40 +155,48 @@ namespace Kotd.Core
         Uri Address()
         {
             string name = "&name=" + Uri.EscapeDataString(_name ?? ""), v = "&v=" + Protocol;
-            return new Uri(!_host ? $"{_server}/rooms/{_id}?role=guest{v}{name}" : _id != null ? $"{_server}/rooms/{_id}?role=host&key={_key}{v}{name}" : $"{_server}/rooms/new?role=host{v}{name}");
+            return new Uri(!_host ? $"{_server}/rooms/{_id}?role=guest{v}{name}{(_device == null ? "" : "&dev=" + Uri.EscapeDataString(_device))}" : _id != null ? $"{_server}/rooms/{_id}?role=host&key={_key}{v}{name}" : $"{_server}/rooms/new?role=host{v}{name}");
         }
 
         async Task Run()
         {
             while (!_stop.IsCancellationRequested && State != LinkState.Refused && State != LinkState.Closed)
             {
-                using (var ws = new ClientWebSocket())
+                bool met = false;
+                using (var wire = _plain ? (RoomWire)new PlainWire() : new FastWire())
                 {
                     try
                     {
-                        ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                         using (var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
                         {
                             limit.CancelAfter(12000);
                             _woken = false;
                             _attempt = limit;
-                            await ws.ConnectAsync(Address(), limit.Token).ConfigureAwait(false);
+                            await wire.Connect(Address(), limit.Token).ConfigureAwait(false);
                         }
+                        met = true;
                         Interlocked.Exchange(ref _heard, DateTime.UtcNow.Ticks);
                         using (var session = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
                         {
-                            var hear = Hear(ws, session.Token);
-                            var say = Say(ws, session.Token);
-                            await Task.WhenAny(hear, say).ConfigureAwait(false);
+                            var hear = Hear(wire, session.Token);
+                            var say = Say(wire, session.Token);
+                            await Task.WhenAny(hear, say, Watch(session.Token)).ConfigureAwait(false);
                             if (State == LinkState.Open) _failures = 0;
                             session.Cancel();
+                            // Чтение и запись в мёртвую сеть сами не кончаются.
+                            wire.Dispose();
                             try { await Task.WhenAll(hear, say).ConfigureAwait(false); } catch (Exception) { }
                         }
-                        Judge(ws.CloseStatus.HasValue ? (int)ws.CloseStatus.Value : 0);
+                        Judge(wire.CloseCode);
                     }
-                    catch (Exception e) { if (State != LinkState.Closed && !_woken) _problem = $"Нет связи с сервером. Попытка {_failures + 1}: {Short(e)}"; }
-                    try { ws.Abort(); } catch (Exception) { }
+                    catch (Exception e)
+                    {
+                        if (State != LinkState.Closed && !_woken) _problem = $"Нет связи с сервером. Попытка {_failures + 1}: {Short(e)}";
+                        // Одним способом не соединилось — в следующий раз другим.
+                        if (!met && !_woken) _plain = !_plain;
+                    }
                 }
+                Interlocked.Exchange(ref _writing, 0);
                 if (State == LinkState.Closed || State == LinkState.Refused) break;
                 if (State == LinkState.Open) _in.Enqueue(new Packet(PacketKind.Lost));
                 _state = (int)LinkState.Lost;
@@ -217,32 +230,39 @@ namespace Kotd.Core
         }
         void Refuse(string why) { _problem = why; _state = (int)LinkState.Refused; }
 
-        async Task Hear(ClientWebSocket ws, CancellationToken stop)
+        async Task Hear(RoomWire wire, CancellationToken stop)
         {
-            var buffer = new byte[16384];
-            using (var whole = new MemoryStream())
-                while (ws.State == WebSocketState.Open)
-                {
-                    whole.SetLength(0);
-                    WebSocketReceiveResult r;
-                    do
-                    {
-                        r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), stop).ConfigureAwait(false);
-                        if (r.MessageType == WebSocketMessageType.Close) return;
-                        whole.Write(buffer, 0, r.Count);
-                        if (whole.Length > MaxMessage) return;
-                    } while (!r.EndOfMessage);
-                    Interlocked.Exchange(ref _heard, DateTime.UtcNow.Ticks);
-                    if (r.MessageType == WebSocketMessageType.Binary)
-                    {
-                        if (whole.Length == 0) continue;
-                        var data = whole.ToArray();
-                        var packet = new Packet(PacketKind.Data, _host ? data[0] : 0, false, data);
-                        if (IsVoice(data)) _inVoice.Enqueue(packet);
-                        else _in.Enqueue(packet);
-                    }
-                    else Service(Encoding.UTF8.GetString(whole.GetBuffer(), 0, (int)whole.Length));
-                }
+            while (!stop.IsCancellationRequested)
+            {
+                var (data, text) = await wire.Read(stop).ConfigureAwait(false);
+                if (data == null) return;
+                Interlocked.Exchange(ref _heard, DateTime.UtcNow.Ticks);
+                if (text) { Service(Encoding.UTF8.GetString(data)); continue; }
+                if (data.Length == 0) continue;
+                var packet = new Packet(PacketKind.Data, _host ? data[0] : 0, false, data);
+                if (IsVoice(data)) _inVoice.Enqueue(packet);
+                else _in.Enqueue(packet);
+            }
+        }
+
+        /// <summary>
+        /// Сеть может пропасть молча. Оба игрока шлют что-нибудь несколько раз в секунду, а сервер отвечает на каждый удар пульса,
+        /// поэтому долгая тишина значит, что соединение мертво и нужно новое.
+        /// </summary>
+        async Task Watch(CancellationToken stop)
+        {
+            long probe = Interlocked.Read(ref _probe);
+            var asked = DateTime.MaxValue;
+            while (!stop.IsCancellationRequested)
+            {
+                try { await Task.Delay(400, stop).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                var now = DateTime.UtcNow;
+                long wanted = Interlocked.Read(ref _probe), heard = Interlocked.Read(ref _heard);
+                if (wanted != probe) { probe = wanted; asked = now; }
+                if (asked != DateTime.MaxValue && heard > asked.Ticks) asked = DateTime.MaxValue;
+                if (asked != DateTime.MaxValue && (now - asked).TotalSeconds > 4) return;
+                if (now.Ticks - heard > TimeSpan.TicksPerSecond * 9) return;
+            }
         }
 
         void Service(string text)
@@ -266,28 +286,31 @@ namespace Kotd.Core
             }
         }
 
-        async Task Say(ClientWebSocket ws, CancellationToken stop)
+        async Task Say(RoomWire wire, CancellationToken stop)
         {
-            var ping = new ArraySegment<byte>(Encoding.ASCII.GetBytes("ping"));
-            var beat = DateTime.UtcNow;
+            var batch = new List<byte[]>();
+            var beat = DateTime.MinValue;
             long probe = Interlocked.Read(ref _probe);
-            var asked = DateTime.MaxValue;
-            while (ws.State == WebSocketState.Open)
+            while (true)
             {
-                await _wake.WaitAsync(1000, stop).ConfigureAwait(false);
-                // Always deliver the next gameplay message first. Voice may be dropped
-                // during congestion, but it cannot delay the whole reliable game queue.
-                while (_out.TryDequeue(out var m) || _outVoice.TryDequeue(out m))
-                    await ws.SendAsync(new ArraySegment<byte>(m), WebSocketMessageType.Binary, true, stop).ConfigureAwait(false);
-                if (State == LinkState.Closed) { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", stop).ConfigureAwait(false); return; }
-                var now = DateTime.UtcNow;
-                long wanted = Interlocked.Read(ref _probe);
-                if (wanted != probe) { probe = wanted; beat = DateTime.MinValue; asked = now; }
-                if (asked != DateTime.MaxValue && Interlocked.Read(ref _heard) > asked.Ticks) asked = DateTime.MaxValue;
-                if (asked != DateTime.MaxValue && (now - asked).TotalSeconds > 4) return;
-                if ((now - beat).TotalSeconds > 6) { beat = now; await ws.SendAsync(ping, WebSocketMessageType.Text, true, stop).ConfigureAwait(false); }
-                // Сеть могла пропасть молча: сервер отвечает на каждый удар пульса.
-                if (now.Ticks - Interlocked.Read(ref _heard) > TimeSpan.TicksPerSecond * 20) return;
+                await _wake.WaitAsync(500, stop).ConfigureAwait(false);
+                while (true)
+                {
+                    batch.Clear();
+                    int size = 0;
+                    // Сначала игра, потом голос. Накопившееся уходит одной посылкой, пока помещается в сетевой пакет.
+                    while (size < 1100 && (_out.TryDequeue(out var m) || _outVoice.TryDequeue(out m))) { batch.Add(m); size += m.Length + 8; }
+                    var now = DateTime.UtcNow;
+                    long wanted = Interlocked.Read(ref _probe);
+                    double silent = TimeSpan.FromTicks(now.Ticks - Interlocked.Read(ref _heard)).TotalSeconds, since = (now - beat).TotalSeconds;
+                    bool ping = wanted != probe || since > 5 || silent > 2.5 && since > 2;
+                    if (ping) { probe = wanted; beat = now; }
+                    if (batch.Count == 0 && !ping) break;
+                    Interlocked.Exchange(ref _writing, now.Ticks);
+                    await wire.Write(batch, ping, stop).ConfigureAwait(false);
+                    Interlocked.Exchange(ref _writing, 0);
+                }
+                if (State == LinkState.Closed) { await wire.Close(stop).ConfigureAwait(false); return; }
             }
         }
     }

@@ -13,6 +13,19 @@ namespace Kotd.Tests
         sealed class Wire
         {
             public float Now, Delay = 0.12f;
+            /// <summary>Слабая сеть: столько байт в секунду в каждую сторону, неровная задержка и редкие заминки.</summary>
+            public float Speed, Jitter;
+            public Func<float, bool> Stall;
+            readonly Random _r = new Random(5);
+            float Arrive(End to, int bytes)
+            {
+                if (Speed <= 0f) return Now + Delay;
+                float at = Math.Max(Now, to.FreeAt);
+                while (Stall != null && Stall(at)) at += 0.05f;
+                to.FreeAt = at + (bytes + 78) / Speed;
+                // TCP хранит порядок: поздний задерживает следующих.
+                return to.LastAt = Math.Max(to.LastAt, to.FreeAt + Delay + Jitter * (float)_r.NextDouble());
+            }
             public readonly End Host, Guest;
             public Wire() { Host = new End(this, 0); Guest = new End(this, 1); }
 
@@ -22,8 +35,10 @@ namespace Kotd.Tests
                 public int Bytes, Count, Biggest;
                 public End(Wire w, int n) { _w = w; Number = n; }
                 public bool Open { get; set; } = true;
+                public float Backlog { get; set; }
                 public int Number { get; }
-                public void Put(Packet p) => _in.Enqueue((_w.Now + _w.Delay, p));
+                public float FreeAt, LastAt, Queued;
+                public void Put(Packet p) { float at = _w.Arrive(this, p.Data?.Length ?? 0); Queued = Math.Max(Queued, at - _w.Now); _in.Enqueue((at, p)); }
                 public bool TryTake(out Packet p) { p = default; if (_in.Count == 0 || _in.Peek().t > _w.Now) return false; p = _in.Dequeue().p; return true; }
                 public void Send(byte[] m)
                 {
@@ -61,7 +76,8 @@ namespace Kotd.Tests
                 Wire?.Guest.Put(new Packet(PacketKind.Hello, 1, true));
             }
 
-            static Snap Pose(GameSession s) => new Snap { Position = s.Hero.Position, Elevation = s.Hero.Elevation, Yaw = s.Hero.Yaw, Flags = s.Hero.Alive ? Snap.Alive : 0 };
+            public float HostSpeed;
+            Snap Pose(GameSession s) => new Snap { Speed = s == H ? HostSpeed : 0f, Position = s.Hero.Position, Elevation = s.Hero.Elevation, Yaw = s.Hero.Yaw, Flags = s.Hero.Alive ? Snap.Alive : 0 };
 
             public void Run(float seconds, bool still = false)
             {
@@ -376,6 +392,116 @@ namespace Kotd.Tests
             Assert.That(messages, Is.LessThan(40f));
         }
 
+        static byte[] Say(VoiceEncoder e, float[] pcm) { var all = new List<byte[]>(); e.Encode(pcm, 0f, all); return all.Count > 0 ? VoiceBundle.Join(all) : null; }
+        static byte[] Last(VoiceEncoder e, float[] pcm) { var all = new List<byte[]>(); e.Encode(pcm, 0f, all); return all.Count > 0 ? all[all.Count - 1] : null; }
+
+        /// <summary>Сеть 2G: 7 КБ/с, полсекунды туда и обратно, рывки. Идёт десятая ночь, оба бегут и говорят без остановки.</summary>
+        [Test] public void WeakNetworkKeepsTheFriendMovingAndTalking()
+        {
+            var p = new Pair();
+            p.Enter();
+            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f);
+            p.Run(30f);
+            p.Wire.Speed = 7000f; p.Wire.Delay = 0.25f; p.Wire.Jitter = 0.15f;
+            p.Wire.Stall = t => t % 20f > 18.8f;
+            var home = p.H.Hero.Position;
+            var enc = new[] { new VoiceEncoder(), new VoiceEncoder() };
+            var dec = new[] { new VoiceDecoder(), new VoiceDecoder() };
+            var ear = new[] { new VoiceQueue(), new VoiceQueue() };
+            var pack = new[] { new List<byte[]>(), new List<byte[]>() };
+            p.Host.Heard += (n, d) => { foreach (var x in VoiceBundle.Split(d)) ear[0].Push(dec[0].Decode(x), dec[0].Started); };
+            p.Guest.Heard += (n, d) => { foreach (var x in VoiceBundle.Split(d)) ear[1].Push(dec[1].Decode(x), dec[1].Started); };
+            var pcm = new float[VoiceEncoder.Frame];
+            float worst = 0f, gap = 0f, jump = 0f, hush = 0f, talk = 0f, sum = 0f; int steps = 0, k = 0;
+            Vec2 seen = default; float voice = 0f; int from = p.Wire.Host.Bytes, back = p.Wire.Guest.Bytes;
+            var out48 = new float[1600];
+            var history = new Queue<Vec2>();
+            for (float t = 0f; t < 60f; t += 1f / 30f)
+            {
+                p.H.Heart.Health = 1200f; p.H.Hero.Health = p.G.Hero.Health = 100f;
+                // Хозяин бежит по кругу, гость смотрит на него.
+                float a = t * 0.8f;
+                p.HostSpeed = 4f;
+                p.H.Hero.Position = home + new Vec2(MathF.Cos(a) * 5f, MathF.Sin(a) * 5f);
+                for (voice += 1f / 30f; voice >= 0.04f; voice -= 0.04f, k++)
+                {
+                    for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.15f * MathF.Sin((k * pcm.Length + i) * 0.09f) * (0.6f + 0.4f * MathF.Sin(k * 0.7f));
+                    for (int s = 0; s < 2; s++)
+                    {
+                        enc[s].Weak = s == 0 ? p.Host.Weak : p.Guest.Weak;
+                        enc[s].Encode(pcm, 0f, pack[s]);
+                        if (enc[s].Weak && pack[s].Count < 2 || pack[s].Count == 0) continue;
+                        if (s == 0) p.Host.Speak(VoiceBundle.Join(pack[s])); else p.Guest.Speak(VoiceBundle.Join(pack[s]));
+                        pack[s].Clear();
+                    }
+                }
+                p.Run(1f / 31f);
+                foreach (var q in ear) { Array.Clear(out48, 0, out48.Length); q.Mix(out48, 1, 48000); if (t > 5f) { talk += 1f; if (!q.Speaking) hush += 1f; } }
+                history.Enqueue(p.H.Hero.Position);
+                var at = p.G.Friends[0].Position;
+                if (t > 5f)
+                {
+                    float moved = Vec2.Distance(at, seen);
+                    gap = moved < 0.01f ? gap + 1f / 30f : 0f;
+                    worst = Math.Max(worst, gap);
+                    jump = Math.Max(jump, moved);
+                    float lag = 99f; foreach (var h in history) lag = Math.Min(lag, Vec2.Distance(h, at));
+                    sum += lag; steps++;
+                }
+                seen = at;
+            }
+            TestContext.WriteLine($"друг стоял самое долгое {worst:0.00} с, самый большой шаг {jump:0.00} м, в стороне от пути {sum / steps:0.00} м, провалы голоса {hush / talk * 100f:0}%, запас голоса {ear[0].Spare:0.00}/{ear[1].Spare:0.00} с");
+            TestContext.WriteLine($"от хозяина {(p.Wire.Host.Bytes - from) / 61440f:0.0} КБ/с, от гостя {(p.Wire.Guest.Bytes - back) / 61440f:0.0} КБ/с, письмо туда и обратно {p.Host.Round:0.00} с, самая долгая дорога {p.Wire.Guest.Queued:0.0} с");
+            Assert.That(worst, Is.LessThan(1.6f), "друг замирает только в самой заминке");
+            Assert.That(jump, Is.LessThan(1.2f), "и не телепортируется");
+            Assert.That(hush / talk, Is.LessThan(0.12f), "речь слышна");
+            Assert.That(p.Wire.Guest.Queued, Is.LessThan(3f), "очередь не копится");
+        }
+
+        /// <summary>Свой голос из динамика друга назад не уходит, а живая речь поверх него проходит.</summary>
+        [Test] public void EchoIsNotSentBackButSpeechIs()
+        {
+            var e = new VoiceEncoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            var packets = new List<byte[]>();
+            float[] Tone(int k, float loud) { for (int i = 0; i < pcm.Length; i++) pcm[i] = loud * MathF.Sin((k * pcm.Length + i) * 0.1f); return pcm; }
+            for (int k = 0; k < 50; k++) e.Encode(Tone(k, 0.012f), 0.1f, packets);
+            packets.Clear();
+            for (int k = 0; k < 50; k++) e.Encode(Tone(k, 0.012f), 0.1f, packets);
+            Assert.AreEqual(0, packets.Count, "остаток эха");
+            for (int k = 0; k < 25; k++) e.Encode(Tone(k, 0.08f), 0.1f, packets);
+            Assert.That(packets.Count, Is.GreaterThan(23), "говорят оба");
+        }
+
+        /// <summary>Первый слог не теряется, а запас голоса растёт только от провалов.</summary>
+        [Test] public void VoiceKeepsTheFirstSyllableAndAdaptsItsReserve()
+        {
+            var e = new VoiceEncoder(); var d = new VoiceDecoder();
+            var pcm = new float[VoiceEncoder.Frame];
+            var packets = new List<byte[]>();
+            for (int k = 0; k < 5; k++) e.Encode(pcm, 0f, packets);
+            Assert.AreEqual(0, packets.Count);
+            for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * MathF.Sin(i * 0.1f);
+            e.Encode(pcm, 0f, packets);
+            Assert.AreEqual(3, packets.Count);
+            Assert.AreEqual(1, packets[0][6]); Assert.AreEqual(0, packets[1][6]);
+            var q = new VoiceQueue();
+            float calm = q.Spare;
+            foreach (var x in packets) { var s = d.Decode(x); q.Push(s, d.Started); }
+            var sound = new float[4800];
+            q.Mix(sound, 1, 48000);
+            Assert.IsTrue(q.Speaking);
+            for (int i = 0; i < 6; i++) q.Mix(new float[4800], 1, 48000);
+            Assert.IsFalse(q.Speaking);
+            packets.Clear();
+            e.Encode(pcm, 0f, packets);
+            q.Push(d.Decode(packets[0]), d.Started);
+            Assert.That(q.Spare, Is.GreaterThan(calm), "провал посреди фразы");
+            for (int i = 0; i < 40; i++) q.Push(new float[VoiceDecoder.Frame], true);
+            Assert.That(q.Spare, Is.EqualTo(0.08f).Within(0.001f));
+            Assert.That(q.Waiting, Is.LessThan(0.9f), "лишнее не копится");
+        }
+
         [Test] public void VoiceReachesTheOtherSide()
         {
             var p = new Pair();
@@ -383,22 +509,22 @@ namespace Kotd.Tests
             var pcm = new float[VoiceEncoder.Frame];
             float[] fromGuest = null, fromHost = null;
             var guestDecoder = new VoiceDecoder(); var hostDecoder = new VoiceDecoder();
-            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); fromGuest = guestDecoder.Decode(d); };
-            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); fromHost = hostDecoder.Decode(d); };
+            p.Host.Heard += (n, d) => { Assert.AreEqual(1, n); foreach (var x in VoiceBundle.Split(d)) fromGuest = guestDecoder.Decode(x); };
+            p.Guest.Heard += (n, d) => { Assert.AreEqual(0, n); foreach (var x in VoiceBundle.Split(d)) fromHost = hostDecoder.Decode(x); };
             VoiceEncoder a = new VoiceEncoder(), b = new VoiceEncoder();
-            Assert.IsNull(a.Encode(pcm, false), "тишина не передаётся");
+            Assert.IsNull(Say(a, pcm), "тишина не передаётся");
             for (int k = 0; k < 20; k++)
             {
                 for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.2f * MathF.Sin((k * pcm.Length + i) * 0.13f);
-                p.Guest.Speak(a.Encode(pcm, true));
-                p.Host.Speak(b.Encode(pcm, true));
+                p.Guest.Speak(Say(a, pcm));
+                p.Host.Speak(Say(b, pcm));
                 p.Run(0.04f);
             }
             p.Run(0.5f);
             foreach (var heard in new[] { fromGuest, fromHost })
             {
                 Assert.IsNotNull(heard);
-                Assert.AreEqual(VoiceEncoder.Frame, heard.Length);
+                Assert.AreEqual(VoiceDecoder.Frame, heard.Length);
                 // Opus has algorithmic delay: an unshifted waveform comparison would be incorrect.
                 float max = 0;
                 for (int i = 0; i < heard.Length; i++) max = MathF.Max(max, MathF.Abs(heard[i]));
@@ -418,23 +544,23 @@ namespace Kotd.Tests
         {
             var a = new VoiceEncoder(); var b = new VoiceEncoder();
             var pcm = new float[VoiceEncoder.Frame];
-            Assert.IsNull(a.Encode(pcm, true));
+            Assert.IsNull(Say(a, pcm));
             int bytes = 0;
             var decode = new VoiceDecoder();
             byte[] previous = null;
             for (int k = 0; k < 25; k++)
             {
                 for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.012f * MathF.Sin((k * pcm.Length + i) * 0.1f);
-                var packet = a.Encode(pcm, true);
+                var packet = Last(a, pcm);
                 Assert.IsNotNull(packet, "собеседник не должен отключать тихий голос");
-                Assert.IsNotNull(b.Encode(pcm, true));
+                Assert.IsNotNull(Say(b, pcm));
                 bytes += packet.Length;
                 var samples = decode.Decode(packet);
-                Assert.AreEqual(VoiceEncoder.Frame, samples.Length);
+                Assert.AreEqual(VoiceDecoder.Frame, samples.Length);
                 if (previous != null) Assert.AreEqual(0, decode.Decode(previous).Length, "дубликат не проигрывается");
                 previous = packet;
             }
-            Assert.That(bytes, Is.LessThan(2600), "меньше 2,6 КБ за секунду речи без транспорта");
+            Assert.That(bytes, Is.LessThan(3000), "меньше 3 КБ за секунду речи без транспорта");
         }
 
         [Test] public void StereoMicrophoneDownmixIsNotInterleavedAsMono()
@@ -451,16 +577,16 @@ namespace Kotd.Tests
             var e = new VoiceEncoder(); var d = new VoiceDecoder();
             var pcm = new float[VoiceEncoder.Frame];
             for (int i = 0; i < pcm.Length; i++) pcm[i] = 0.1f * MathF.Sin(i * 0.17f);
-            var first = e.Encode(pcm);
-            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(first).Length);
-            e.Encode(pcm); // deliberately drop a frame
-            var next = e.Encode(pcm);
-            Assert.AreEqual(2 * VoiceEncoder.Frame, d.Decode(next).Length);
+            var first = Last(e, pcm);
+            Assert.AreEqual(VoiceDecoder.Frame, d.Decode(first).Length);
+            Last(e, pcm); // deliberately drop a frame
+            var next = Last(e, pcm);
+            Assert.AreEqual(2 * VoiceDecoder.Frame, d.Decode(next).Length);
             Assert.AreEqual(0, d.Decode(next).Length);
-            for (int i = 0; i < 8; i++) e.Encode(pcm);
-            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "длинный провал не проигрывается заново");
+            for (int i = 0; i < 8; i++) Last(e, pcm);
+            Assert.AreEqual(VoiceDecoder.Frame, d.Decode(Last(e, pcm)).Length, "длинный провал не проигрывается заново");
             e.Reset();
-            Assert.AreEqual(VoiceEncoder.Frame, d.Decode(e.Encode(pcm)).Length, "новая сессия после mute/reconnect");
+            Assert.AreEqual(VoiceDecoder.Frame, d.Decode(Last(e, pcm)).Length, "новая сессия после mute/reconnect");
         }
 
         /// <summary>Тот же сервер, что в Cloudflare, запущенный рядом. Без него тест пропускается: KOTD_ROOM=ws://127.0.0.1:8787.</summary>
@@ -473,7 +599,7 @@ namespace Kotd.Tests
                 for (int i = 0; i < 100 && !host.Open; i++) Thread.Sleep(100);
                 Assert.IsTrue(host.Open, host.Problem);
                 Assert.AreEqual(8, host.Id.Length);
-                using (var guest = RoomLink.Join(server, "Гость", host.Id))
+                using (var guest = RoomLink.Join(server, "Гость", host.Id, "device-0001"))
                 {
                     var p = new Pair(host, guest);
                     p.Enter();

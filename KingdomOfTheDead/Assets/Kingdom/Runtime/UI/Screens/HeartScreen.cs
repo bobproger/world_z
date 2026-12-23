@@ -13,19 +13,19 @@ namespace Kotd.Game
         readonly Text _upgradeText;
         Play _play;
 
-        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 750f)
+        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 850f)
         {
             _health = ui.Bar(Panel, new Color32(236, 128, 56, 255));
             UiKit.Top(_health.Back, 50f, 124f, 860f, 56f);
             _healthText = ui.Label(_health.Back.transform, "", 34, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
             UiKit.Stretch(_healthText.rectTransform);
             _night = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 50f, 206f, 860f, 210f);
-            _repair = UiKit.Top(ui.TextButton(Panel, "", Repair, "I_Repair"), 50f, 432f, 420f, 100f);
-            _upgrade = UiKit.Top(ui.TextButton(Panel, "", Upgrade, "I_Build"), 486f, 432f, 424f, 100f);
+            _repair = UiKit.Top(ui.TextButton(Panel, "", Repair, "I_Repair"), 50f, 432f, 860f, 92f);
+            _upgrade = UiKit.Top(ui.TextButton(Panel, "", Upgrade, "I_Build"), 50f, 534f, 860f, 92f);
             _upgradeText = UiKit.TextOf(_upgrade);
             _repairText = UiKit.TextOf(_repair);
-            _folkText = UiKit.TextOf(UiKit.Top(ui.TextButton(Panel, "", folk, "I_Folk"), 50f, 546f, 860f, 100f));
-            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 662f, 860f, 56f);
+            _folkText = UiKit.TextOf(UiKit.Top(ui.TextButton(Panel, "", folk, "I_Folk"), 50f, 636f, 860f, 92f));
+            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 744f, 860f, 56f);
         }
 
         public void Open(Play play) { _play = play; _note.text = ""; }
@@ -46,7 +46,7 @@ namespace Kotd.Game
             _repair.interactable = damaged;
             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
             _upgrade.interactable = h.NextTier != null;
-            _upgradeText.text = h.NextTier == null ? "Максимальный уровень" : $"{h.NextTier.Name}\n{h.NextTier.Cost}";
+            _upgradeText.text = h.NextTier == null ? "Максимальный уровень" : $"{h.NextTier.Name}: {h.NextTier.Cost}";
             int idle = s.Folk.Workers(Job.None);
             _folkText.text = $"Жители: {s.Folk.Count} из {s.Folk.Beds}{(idle > 0 ? $", помощников {idle}" : "")}";
         }

@@ -23,6 +23,7 @@ namespace Kotd.Game
 #endif
         float _retry, _talk;
         bool _asked;
+        readonly List<byte[]> _packets = new List<byte[]>();
 
         /// <summary>Готовый отрезок речи: отправить другу.</summary>
         public Action<byte[]> Spoken;
@@ -61,23 +62,33 @@ namespace Kotd.Game
                 _mix = all;
             }
             if (!_decoders.TryGetValue(who, out var decoder)) _decoders[who] = decoder = new VoiceDecoder();
-            q.Push(decoder.Decode(data));
+            foreach (var packet in VoiceBundle.Split(data)) { var pcm = decoder.Decode(packet); q.Push(pcm, decoder.Started); }
         }
 
         public bool Speaking(int who) => _voices.TryGetValue(who, out var q) && q.Speaking;
         void AudioChanged(bool changed) { _rate = AudioSettings.outputSampleRate; foreach (var q in _mix) q.Clear(); }
         void SendFrame()
         {
-            var packet = _encoder.Encode(_frame); // no remote-speaker gate: two people can speak simultaneously
-            if (packet == null) return;
-            _talk = 0.25f;
-            Spoken?.Invoke(packet);
+            float played = 0f;
+            foreach (var q in _mix) played = Mathf.Max(played, q.Level);
+            int before = _packets.Count;
+            _encoder.Encode(_frame, played, _packets);
+            bool more = _packets.Count > before;
+            if (more) _talk = 0.25f;
+            // На слабой сети два отрезка едут вместе: вдвое меньше посылок. Конец фразы не ждёт.
+            if (_packets.Count == 0 || more && _encoder.Weak && _packets.Count < 2) return;
+            Spoken?.Invoke(VoiceBundle.Join(_packets));
+            _packets.Clear();
         }
 
         /// <summary>live — друг в игре: только тогда микрофон включён.</summary>
-        public void Tick(float dt, bool live)
+        public void Tick(float dt, bool live, bool weak = false)
         {
             _talk -= dt;
+            _encoder.Weak = weak;
+            bool talks = false;
+            foreach (var q in _mix) talks |= q.Speaking;
+            GameSound.Duck = Mathf.MoveTowards(GameSound.Duck, talks ? 0.45f : 1f, dt * (talks ? 4f : 1f));
             if (!live || Muted) { Hush(); if (!live) ResetIncoming(); return; }
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (_native != null)
@@ -174,15 +185,15 @@ namespace Kotd.Game
             if (_native != null)
             {
                 try { _native.Call("stop"); } catch (Exception) {} _native.Dispose(); _native = null;
-                _encoder.Reset();
+                _encoder.Reset(); _packets.Clear();
             }
 #endif
             if (_mic == null) return;
-            Microphone.End(null); Destroy(_mic); _mic = null; _encoder.Reset();
+            Microphone.End(null); Destroy(_mic); _mic = null; _encoder.Reset(); _packets.Clear();
         }
 
         void OnApplicationPause(bool paused) { if (paused) { Hush(); ResetIncoming(); } else { _retry = 0; } }
-        void OnDestroy() { AudioSettings.OnAudioConfigurationChanged -= AudioChanged; Hush(); ResetIncoming(); }
+        void OnDestroy() { AudioSettings.OnAudioConfigurationChanged -= AudioChanged; GameSound.Duck = 1f; Hush(); ResetIncoming(); }
 
         /// <summary>Поток звука.</summary>
         void OnAudioFilterRead(float[] data, int channels)

@@ -129,23 +129,65 @@ namespace Kotd.Core
         const int Size = 12;
         readonly Snap[] _ring = new Snap[Size];
         int _next, _count;
+        float _asked = float.MinValue, _ex, _ez, _ey;
 
         public bool Any => _count > 0;
         public Snap Last => _ring[(_next + Size - 1) % Size];
-        public void Clear() => _count = 0;
+        public void Clear() { _count = 0; _asked = float.MinValue; _ex = _ez = _ey = 0f; }
 
         public void Push(in Snap s)
         {
             if (_count > 0 && s.T <= Last.T) return;
+            // Тело уже показано впереди последней позы: новая поправит догадку плавно, а не скачком.
+            bool ahead = _count > 0 && _asked > Last.T;
+            var guess = ahead ? Raw(_asked) : default;
             _ring[_next] = s;
             _next = (_next + 1) % Size;
             if (_count < Size) _count++;
+            if (!ahead) return;
+            var truth = Raw(_asked);
+            _ex += guess.Position.X - truth.Position.X;
+            _ez += guess.Position.Z - truth.Position.Z;
+            _ey += guess.Elevation - truth.Elevation;
+            if (_ex * _ex + _ez * _ez > 9f || MathF.Abs(_ey) > 2f) _ex = _ez = _ey = 0f;
         }
 
         public Snap At(float t)
         {
+            var s = Raw(t);
+            if (_ex != 0f || _ez != 0f || _ey != 0f)
+            {
+                float k = MathF.Exp(-7f * Num.Clamp(t - _asked, 0f, 1f));
+                _ex *= k; _ez *= k; _ey *= k;
+                if (_ex * _ex + _ez * _ez + _ey * _ey < 1e-5f) _ex = _ez = _ey = 0f;
+                s.Position += new Vec2(_ex, _ez);
+                s.Elevation += _ey;
+            }
+            _asked = MathF.Max(_asked, t);
+            return s;
+        }
+
+        /// <summary>Новой позы ещё нет, а тело шло: полсекунды оно идёт дальше, постепенно останавливаясь.</summary>
+        Snap Ahead(Snap b, float over)
+        {
+            b.Time += MathF.Min(0.4f, over);
+            if (_count < 2 || b.Speed < 0.3f) return b;
+            var a = _ring[(_next + Size - 2) % Size];
+            float dt = b.T - a.T;
+            var way = b.Position - a.Position;
+            if (dt < 0.02f || dt > 0.6f || a.Speed < 0.1f || way.Length > dt * 14f) return b;
+            float x = MathF.Min(0.5f, over);
+            x -= x * x;
+            b.Position += way * (x / dt);
+            b.Elevation += (b.Elevation - a.Elevation) * (x / dt);
+            return b;
+        }
+
+        Snap Raw(float t)
+        {
             var b = Last;
-            if (t >= b.T || _count < 2) { b.Time += MathF.Max(0f, MathF.Min(0.4f, t - b.T)); return b; }
+            if (t >= b.T) return Ahead(b, t - b.T);
+            if (_count < 2) return b;
             for (int i = 2; i <= _count; i++)
             {
                 var a = _ring[(_next + Size - i) % Size];
@@ -159,11 +201,15 @@ namespace Kotd.Core
     /// <summary>Часы другого телефона. Сообщения идут неровно, поэтому показ отстаёт ровно настолько, чтобы их всегда хватало.</summary>
     public sealed class RemoteClock
     {
-        float _offset, _late = 0.04f, _delay = 0.16f, _shown = float.MinValue;
+        float _offset, _late = 0.04f, _gap = 0.08f, _delay = 0.16f, _shown = float.MinValue, _sent;
         bool _any;
 
-        public void Hear(float sent, float now)
+        /// <summary>steady — друг движется и шлёт позы подряд: по таким видно, как часто они теперь приходят.</summary>
+        public void Hear(float sent, float now, bool steady = true)
         {
+            float gap = Num.Clamp(sent - _sent, 0f, 0.5f);
+            _sent = sent;
+            if (steady && _any) _gap = gap > _gap ? Num.Lerp(_gap, gap, 0.5f) : Num.Lerp(_gap, gap, 0.04f);
             float offset = sent - now;
             if (!_any || MathF.Abs(offset - _offset) > 3f) { _offset = offset; _any = true; _shown = float.MinValue; return; }
             float late = _offset - offset;
@@ -175,11 +221,41 @@ namespace Kotd.Core
         /// <summary>Какой миг чужого времени показывать сейчас. Назад не идёт.</summary>
         public float At(float now, float dt)
         {
-            float want = Num.Clamp(0.1f + _late * 1.1f, 0.12f, 0.6f);
+            float want = Num.Clamp(0.02f + _gap + _late * 1.1f, 0.12f, 0.8f);
             _delay += Num.Clamp(want - _delay, -0.05f * dt, 0.35f * dt);
             _shown = MathF.Max(_shown, now + _offset - _delay);
             return _shown;
         }
+    }
+
+    /// <summary>
+    /// Сколько сеть успевает. Каждый возвращает другому его же время: если ответ идёт дольше обычного, значит где-то по дороге стоит очередь,
+    /// и тогда позы шлются реже, а голос — проще. Очередь рассосалась — всё возвращается.
+    /// </summary>
+    public sealed class LinkPace
+    {
+        const float Slow = 0.32f;
+        float _best = 30f, _every = Online.FrameEvery, _heard = -1f, _weakUntil = -1f;
+        /// <summary>За сколько письмо доходит туда и обратно, с.</summary>
+        public float Round { get; private set; }
+
+        public void Hear(float round, float now)
+        {
+            if (round < 0f || round > 30f) return;
+            _heard = now;
+            Round = Round <= 0f ? round : Num.Lerp(Round, round, 0.2f);
+            _best = MathF.Min(round, _best + 0.0006f);
+            float queue = round - _best;
+            if (queue > 0.25f) _every = MathF.Min(Slow, _every * 1.25f);
+            else if (queue < 0.12f) _every = MathF.Max(Online.FrameEvery, _every * 0.97f);
+            if (queue > 0.4f || _every > 0.25f) _weakUntil = now + 6f;
+        }
+        public void Forget() { _best = 30f; Round = 0f; _heard = -1f; _every = Online.FrameEvery; }
+
+        /// <summary>Друг давно молчит: пока он не отзовётся, хватит и двух поз в секунду.</summary>
+        bool Quiet(float now) => _heard >= 0f && now - _heard > 1.2f;
+        public float Every(float now) => Quiet(now) ? 0.5f : _every;
+        public bool Weak(float now) => now < _weakUntil || Quiet(now);
     }
 
     /// <summary>Другой игрок в этом же мире. Его героем правит его телефон, сюда приходят только позы.</summary>
@@ -190,6 +266,9 @@ namespace Kotd.Core
         public readonly string Name, Device;
         public readonly Track Track = new Track();
         public readonly RemoteClock Clock = new RemoteClock();
+        public readonly LinkPace Pace = new LinkPace();
+        /// <summary>Поза пришла: время друга и моё в тот миг.</summary>
+        public float SentAt, HeardAt = -1f;
         /// <summary>Поза, которая сейчас на экране.</summary>
         public Snap Shown;
 

@@ -8,6 +8,9 @@ namespace Kotd.Game
     public sealed class GameSound : MonoBehaviour
     {
         static public float Master = .8f;
+        /// <summary>Пока говорит друг, звуки мира тише: речь важнее.</summary>
+        static public float Duck = 1f;
+        static float Loud => Master * Duck;
         readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         readonly AudioSource[] _pool = new AudioSource[8];
         readonly Queue<AudioClip> _dialogue = new Queue<AudioClip>();
@@ -51,7 +54,7 @@ namespace Kotd.Game
             var c=Clip("Sfx",stem+"_"+(1+(_variation++ & 0x7fffffff)%variants).ToString("00"));
             if(!c)return;
             a.transform.position=at; a.pitch=Random.Range(.95f,1.05f);
-            a.volume=Master*volume; a.clip=c; a.Play();
+            a.volume=Loud*volume; a.clip=c; a.Play();
         }
         public void Narrate(string key)
         {
@@ -72,14 +75,14 @@ namespace Kotd.Game
         void Update()
         {
             if(_voice==null)return;
-            _voice.volume=Master*.9f;
+            _voice.volume=Loud*.9f;
             if(!_voice.isPlaying && _dialogue.Count>0)
             {
                 _voice.clip=_dialogue.Dequeue();
                 if(Master>0) _voice.Play();
             }
-            _forest.volume=Mathf.MoveTowards(_forest.volume,Master*_forestLevel,Time.unscaledDeltaTime*.18f);
-            _stream.volume=Mathf.MoveTowards(_stream.volume,Master*_water,Time.unscaledDeltaTime*.35f);
+            _forest.volume=Mathf.MoveTowards(_forest.volume,Loud*_forestLevel,Time.unscaledDeltaTime*.35f);
+            _stream.volume=Mathf.MoveTowards(_stream.volume,Loud*_water,Time.unscaledDeltaTime*.35f);
         }
         public void WorldTick(float dt,bool footsteps)
         {

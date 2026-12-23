@@ -285,7 +285,7 @@ namespace Kotd.Game
         public void JoinRoom(string id)
         {
             CloseRoom();
-            Room = RoomLink.Join(Server, "Друг", id);
+            Room = RoomLink.Join(Server, "Друг", id, DeviceId());
             _guest = new GuestSide(Room, new GameConfig(), _world.Map, DeviceId(), "Друг");
             _guest.Entered += s => StartCoroutine(Enter(s, false));
             _guest.Heard += OnVoice;
@@ -336,7 +336,9 @@ namespace Kotd.Game
             _host?.Receive(dt);
             _guest?.Receive(dt);
             if (_host != null && Room.Open && Room.Id != null && Room.Id != PlayerPrefs.GetString(OwnId, "")) { PlayerPrefs.SetString(OwnId, Room.Id); PlayerPrefs.SetString(OwnKey, Room.Key); PlayerPrefs.Save(); }
-            Voice.Tick(dt, _stage == Stage.Playing && Together);
+            bool weak = _host != null ? _host.Weak : _guest.Weak;
+            Hud.WeakLink = weak;
+            Voice.Tick(dt, _stage == Stage.Playing && Together, weak);
         }
 
         /// <summary>Мир друга молчит: стоим на месте, пока он не вернётся.</summary>

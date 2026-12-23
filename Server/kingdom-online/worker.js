@@ -14,25 +14,32 @@ import { DurableObject } from "cloudflare:workers";
  */
 const PROTOCOL = 1;
 const MAX_GUESTS = 3;
-// Only small numerical game messages and compressed voice are relayed. The one large
-// exception is a full world state on join/reconnect; it is never a model or texture.
 const KiB = 1024;
-const HOST_LIMITS = new Map([[2,64*KiB],[3,KiB],[4,900*KiB],[5,128*KiB],[6,64*KiB],[10,KiB]]);
-const GUEST_LIMITS = new Map([[1,512],[7,256],[8,64*KiB],[9,64*KiB],[10,KiB]]);
-const RATE = { host: { bytes:256*KiB, burst:1024*KiB, perSecond:140 }, guest: { bytes:64*KiB, burst:128*KiB, perSecond:90 } };
+/** Сколько может весить сообщение каждого вида. Самое большое — целый мир при входе; модели и текстуры не пересылаются никогда. */
+const HOST_LIMITS = new Map([[2, 64 * KiB], [3, KiB], [4, 900 * KiB], [5, 128 * KiB], [6, 64 * KiB], [10, 4 * KiB]]);
+const GUEST_LIMITS = new Map([[1, 512], [7, 256], [8, 64 * KiB], [9, 64 * KiB], [10, 4 * KiB]]);
+/**
+ * После заминки в мобильной сети всё написанное за это время приходит разом. Это не нападение: такой наплыв пропускается целиком.
+ * Лишнего голоса и поз гостя сервер просто не передаёт, а связь рвёт, только если поток не кончается.
+ */
+const RATE = { host: { bytes: 256 * KiB, burst: 2048 * KiB, perSecond: 140, packets: 1500 }, guest: { bytes: 64 * KiB, burst: 768 * KiB, perSecond: 90, packets: 1000 } };
+const VOICE = 10, POSE = 7;
 export function permitMessage(fromHost, payload, budget, now) {
   const bytes = new Uint8Array(payload.buffer || payload, payload.byteOffset || 0, payload.byteLength);
   const kind = bytes[fromHost ? 1 : 0];
   const limit = (fromHost ? HOST_LIMITS : GUEST_LIMITS).get(kind);
-  if (!limit || bytes.length < (fromHost ? 2 : 1) || (fromHost && bytes[0] > MAX_GUESTS)) return { code:4002 };
-  if (bytes.length > limit) return { code:4008 };
+  if (!limit || bytes.length < (fromHost ? 2 : 1) || (fromHost && bytes[0] > MAX_GUESTS)) return { code: 4002 };
+  if (bytes.length > limit) return { code: 4008 };
   const cfg = fromHost ? RATE.host : RATE.guest;
   const elapsed = Math.max(0, (now - (budget?.at ?? now)) / 1000);
-  const credit = Math.min(cfg.burst, (budget?.credit ?? cfg.burst) + elapsed * cfg.bytes);
-  const packets = Math.min(cfg.perSecond * 1.5, (budget?.packets ?? cfg.perSecond * 1.5) + elapsed * cfg.perSecond);
-  if (credit < bytes.length || packets < 1) return { code:4008 };
-  return { code:0, budget:{ at:now, credit:credit-bytes.length, packets:packets-1 } };
+  const credit = Math.min(cfg.burst, (budget?.credit ?? cfg.burst) + elapsed * cfg.bytes) - bytes.length;
+  const packets = Math.min(cfg.packets, (budget?.packets ?? cfg.packets) + elapsed * cfg.perSecond) - 1;
+  if (credit < 0 || packets < 0) return { code: 4008 };
+  const tight = packets < cfg.packets * 0.25 || credit < cfg.burst * 0.1;
+  return { code: 0, drop: tight && (kind === VOICE || !fromHost && kind === POSE), budget: { at: now, credit, packets } };
 }
+/** Телефон бьёт пульс каждые 5 секунд. Молчащий дольше — соединение, о смерти которого сеть ещё не сообщила. */
+const GHOST = 20 * 1000;
 /** Пустой мир помнится месяц: друг может зайти по прежнему ID. */
 const EMPTY_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 
@@ -41,7 +48,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/") return json({ game: "kingdom-online", protocol: PROTOCOL, relay: "bounded-binary-v2" });
+    if (url.pathname === "/") return json({ game: "kingdom-online", protocol: PROTOCOL, relay: "live-v3" });
     if (url.pathname === "/rooms/new") {
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket expected" }, 426);
       if (url.searchParams.get("role") !== "host" || Number(url.searchParams.get("v")) !== PROTOCOL) return json({ error: "invalid host/version" }, 400);
@@ -100,12 +107,16 @@ export class Room extends DurableObject {
       server.send(JSON.stringify(q.get("id") ? { t: "hello", n: 0, host: true, id: q.get("id"), key } : { t: "hello", n: 0, host: true }));
       for (const g of this.guests()) { const a = g.deserializeAttachment(); server.send(JSON.stringify({ t: "peer", n: a.n, name: a.name })); g.send(JSON.stringify({ t: "host", on: true })); }
     } else {
+      // Тот же телефон вернулся после обрыва: его прежнее соединение мертво, место освобождается.
+      const dev = (q.get("dev") || "").slice(0, 64);
+      if (dev) for (const g of this.guests()) if (g.deserializeAttachment().dev === dev) this.drop(g);
+      if (this.guests().length >= MAX_GUESTS) for (const g of this.guests()) if (this.silent(g)) this.drop(g);
       const guests = this.guests(), taken = new Set(guests.map(g => g.deserializeAttachment().n));
       let n = 1;
       while (taken.has(n)) n++;
       if (n > MAX_GUESTS) return refuse(4005, "full");
       this.ctx.acceptWebSocket(server, ["guest"]);
-      server.serializeAttachment({ n, name });
+      server.serializeAttachment({ n, name, dev, at: Date.now() });
       const host = this.host();
       server.send(JSON.stringify({ t: "hello", n, host: !!host }));
       host?.send(JSON.stringify({ t: "peer", n, name }));
@@ -114,7 +125,15 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  alive(tag) { return this.ctx.getWebSockets(tag).filter(s => s.readyState === WebSocket.OPEN); }
+  alive(tag) { return this.ctx.getWebSockets(tag).filter(s => s.readyState === WebSocket.OPEN && !s.deserializeAttachment()?.gone); }
+  silent(ws) { return Date.now() - Math.max(ws.deserializeAttachment()?.at || 0, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0) > GHOST; }
+  /** Место свободно сразу, не дожидаясь, пока мёртвая сеть подтвердит закрытие. */
+  drop(ws) {
+    const who = ws.deserializeAttachment() || {};
+    ws.serializeAttachment({ ...who, gone: true });
+    try { ws.close(4000, "replaced"); } catch { }
+    this.host()?.send(JSON.stringify({ t: "left", n: who.n }));
+  }
   host() { return this.alive("host")[0]; }
   guests() { return this.alive("guest"); }
 
@@ -122,9 +141,11 @@ export class Room extends DurableObject {
     if (typeof data === "string") return;
     const from = ws.deserializeAttachment();
     if (!from) return ws.close(4002, "no session");
+    if (from.gone) return;
     const result = permitMessage(!!from.host, data, this.rate.get(ws), Date.now());
     if (result.code) return ws.close(result.code, result.code === 4008 ? "rate or size" : "invalid message");
     this.rate.set(ws, result.budget);
+    if (result.drop) return;
     const bytes = new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength);
     if (from.host) {
       const to = bytes[0], body = bytes.subarray(1);
@@ -141,6 +162,7 @@ export class Room extends DurableObject {
     this.rate.delete(ws);
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch { }
     const who = ws.deserializeAttachment() || {};
+    if (who.gone) return;
     if (who.host) { if (!this.host()) for (const g of this.guests()) g.send(JSON.stringify({ t: "host", on: false })); }
     else this.host()?.send(JSON.stringify({ t: "left", n: who.n }));
     if (!this.host() && this.guests().length === 0) await this.ctx.storage.setAlarm(Date.now() + EMPTY_LIFETIME);
