@@ -331,8 +331,11 @@ namespace UnityEngine
     }
 
     public sealed class Gradient { }
+    public struct Keyframe { public float time, value; public Keyframe(float t, float v) { time = t; value = v; } }
     public sealed class AnimationCurve
     {
+        public AnimationCurve(params Keyframe[] keys) { }
+        public static AnimationCurve Linear(float t0, float v0, float t1, float v1) => new AnimationCurve();
         public static AnimationCurve EaseInOut(float t0, float v0, float t1, float v1) => new AnimationCurve();
     }
 }

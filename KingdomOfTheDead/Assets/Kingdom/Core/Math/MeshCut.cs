@@ -6,6 +6,8 @@ namespace Kotd.Core
     public struct CutVertex
     {
         public float X, Y, Z, NX, NY, NZ, U, V;
+        /// <summary>Лежит на свежем срезе, а не на коре или старой поверхности камня.</summary>
+        public bool Fresh;
 
         public static CutVertex Lerp(in CutVertex a, in CutVertex b, float t)
         {
@@ -13,7 +15,7 @@ namespace Kotd.Core
             {
                 X = a.X + (b.X - a.X) * t, Y = a.Y + (b.Y - a.Y) * t, Z = a.Z + (b.Z - a.Z) * t,
                 NX = a.NX + (b.NX - a.NX) * t, NY = a.NY + (b.NY - a.NY) * t, NZ = a.NZ + (b.NZ - a.NZ) * t,
-                U = a.U + (b.U - a.U) * t, V = a.V + (b.V - a.V) * t
+                U = a.U + (b.U - a.U) * t, V = a.V + (b.V - a.V) * t, Fresh = a.Fresh && b.Fresh
             };
             float n = MathF.Sqrt(c.NX * c.NX + c.NY * c.NY + c.NZ * c.NZ);
             if (n > 1e-6f) { c.NX /= n; c.NY /= n; c.NZ /= n; }
@@ -198,7 +200,7 @@ namespace Kotd.Core
 
         static CutVertex Flat(float x, float z, in WoodNotch n, in CutPaint paint) => new CutVertex
         {
-            X = x, Y = n.Floor, Z = z, NY = 1f,
+            X = x, Y = n.Floor, Z = z, NY = 1f, Fresh = true,
             U = paint.U + paint.Span * Num.Clamp((x * -n.DirZ + z * n.DirX) / n.Radius, -1f, 1f), V = paint.V + paint.Span * Num.Clamp((x * n.DirX + z * n.DirZ) / n.Radius, -1f, 1f)
         };
 
@@ -207,7 +209,7 @@ namespace Kotd.Core
             float along = (x * n.DirX + z * n.DirZ) / n.Radius, across = (x * -n.DirZ + z * n.DirX) / n.Radius;
             return new CutVertex
             {
-                X = x, Y = y, Z = z, NX = n.Slope * n.DirX * k, NY = -k, NZ = n.Slope * n.DirZ * k,
+                X = x, Y = y, Z = z, NX = n.Slope * n.DirX * k, NY = -k, NZ = n.Slope * n.DirZ * k, Fresh = true,
                 U = paint.U + paint.Span * Num.Clamp(across, -1f, 1f), V = paint.V + paint.Span * Num.Clamp(along, -1f, 1f)
             };
         }
@@ -260,7 +262,7 @@ namespace Kotd.Core
                 uint h = (uint)(i / 2 + 1) * 2654435761u;
                 bool ore = (h >> 8 & 0xFF) < paint.Ore * 256f;
                 float u = ore ? paint.OreU : paint.U, v = (ore ? paint.OreV : paint.V) + paint.Span * ((h >> 20 & 0xFF) / 255f - 0.5f);
-                CutVertex At(float x, float y, float z, float side) => new CutVertex { X = x, Y = y, Z = z, NX = nx * side, NY = ny * side, NZ = nz * side, U = u, V = v };
+                CutVertex At(float x, float y, float z, float side) => new CutVertex { X = x, Y = y, Z = z, NX = nx * side, NY = ny * side, NZ = nz * side, U = u, V = v, Fresh = true };
                 CutVertex p = rim[i], q = rim[i + 1];
                 Face(back, At(cx, cy, cz, 1f), At(p.X, p.Y, p.Z, 1f), At(q.X, q.Y, q.Z, 1f));
                 Face(front, At(cx, cy, cz, -1f), At(p.X, p.Y, p.Z, -1f), At(q.X, q.Y, q.Z, -1f));

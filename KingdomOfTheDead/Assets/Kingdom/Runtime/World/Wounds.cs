@@ -26,7 +26,7 @@ namespace Kotd.Game
         static readonly float[] Turns = { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f };
         /// <summary>Свежая древесина — годовые кольца из атласа леса, скол камня — светлые клетки палитры, жила — рыжие.</summary>
         static readonly CutPaint FreshWood = new CutPaint { U = 0.875f, V = 0.875f, Span = 0.105f }, WoodChunk = new CutPaint { U = 0.875f, V = 0.875f, Span = 0.09f };
-        static readonly CutPaint FreshRock = new CutPaint { U = 0.156f, V = 0.531f }, OreRock = new CutPaint { U = 0.156f, V = 0.531f, OreU = 0.719f, OreV = 0.72f, Ore = 0.42f };
+        static readonly CutPaint FreshRock = new CutPaint { U = 0.031f, V = 0.531f }, OreRock = new CutPaint { U = 0.031f, V = 0.531f, OreU = 0.719f, OreV = 0.594f, Ore = 0.42f };
 
         sealed class View { public GameObject Object; public Transform Transform; public MeshRenderer Renderer; public Mesh Mesh; }
         sealed class Notch { public Vec2 Side; public float Bark, Share; }
@@ -59,6 +59,7 @@ namespace Kotd.Game
         readonly FieldRenderer _field;
         readonly FieldStreamer _stream;
         readonly Effects _fx;
+        readonly Material _wood, _stone;
         readonly Transform _root;
         readonly List<Wound> _wounds = new List<Wound>();
         readonly List<Shard> _shards = new List<Shard>();
@@ -68,14 +69,15 @@ namespace Kotd.Game
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>(), _rocks = new List<VhmpRecord>();
         readonly List<Vector3> _v = new List<Vector3>(), _n = new List<Vector3>();
         readonly List<Vector2> _uv = new List<Vector2>();
-        readonly List<int> _t = new List<int>();
+        readonly List<int> _t = new List<int>(), _cut = new List<int>();
         CutMesh _a = new CutMesh(), _b = new CutMesh(), _shard = new CutMesh();
         GameSession _session;
         Vector3 _eye;
         float _wait;
 
-        public Wounds(GameMap map, FieldRenderer field, FieldStreamer stream, Effects effects, Transform parent)
+        public Wounds(GameContent content, GameMap map, FieldRenderer field, FieldStreamer stream, Effects effects, Transform parent)
         {
+            _wood = content.FreshWood; _stone = content.FreshRock;
             _map = map; _field = field; _stream = stream; _fx = effects;
             _root = parent.Child("Раны").transform;
         }
@@ -276,11 +278,16 @@ namespace Kotd.Game
         {
             var part = w.Entry.Part("Fell");
             var mesh = new Mesh { name = "Срубленное дерево" };
-            Upload(mesh, Notched(w, Source(w.Entry, "Fell"), 0f), Vector3.zero);
+            bool fresh = Upload(mesh, Notched(w, Source(w.Entry, "Fell"), 0f), Vector3.zero);
             var tip = w.Record.Position + n.Side * 6f;
-            _fx.Fell(mesh, part.Material, w.Record, part.Pivot, n.Side, n.Bark, _map.Elevation(tip), Species.Get(w.Entry.Name));
+            _fx.Fell(mesh, Paint(part.Material, fresh, false), w.Record, part.Pivot, n.Side, n.Bark, _map.Elevation(tip), Species.Get(w.Entry.Name));
+            bool near = w.View != null;
             Forget(w);
+            // Пень первое время светлый, как и дно зарубки; когда герой уйдёт, его снова рисует общее поле.
+            if (near) Show(Make(w.Record, false, HarvestState.Felled, 0f));
         }
+
+        Material[] Paint(Material old, bool fresh, bool rock) => fresh ? new[] { old, rock ? _stone : _wood } : new[] { old };
 
         CutMesh Notched(Wound w, CutMesh from, float floor)
         {
@@ -327,7 +334,7 @@ namespace Kotd.Game
             if (Carving.Chip(w.Left, hit, local.x * 0.87f, 0.5f, local.z * 0.87f, target, ref w.Rng, paint, _shard, _a))
             {
                 (w.Left, _a) = (_a, w.Left);
-                Fling(w, _shard, paint, push * 1.1f, 2);
+                Fling(w, _shard, paint, push * 1.5f, 4);
                 Rebuild(w);
             }
             w.Active = null;
@@ -338,10 +345,12 @@ namespace Kotd.Game
         void Shatter(Wound w, in CutPaint paint, Vector3 push)
         {
             _shard.Copy(w.Left);
-            Fling(w, _shard, paint, push * 0.4f, 4);
+            Fling(w, _shard, paint, push * 0.5f, 7);
         }
 
-        /// <summary>Крупный кусок раскалывается ещё: ни один не летит плитой шире полуметра, если запаса частей хватает.</summary>
+        /// <summary>
+        /// Отколотое летит не плитой, а горстью кусков: слой раскалывается по самой длинной стороне, а то, что крупнее ладони, крошится до неё.
+        /// </summary>
         void Fling(Wound w, CutMesh mesh, in CutPaint paint, Vector3 push, int most)
         {
             var parts = new List<CutMesh> { new CutMesh() };
@@ -349,7 +358,7 @@ namespace Kotd.Game
             for (int step = 0; parts.Count < most && step < most; step++)
             {
                 int big = -1;
-                float width = 0.42f / w.Record.Scale;
+                float width = 0.16f / w.Record.Scale;
                 float ax = 1f, ay = 0f, az = 0f;
                 for (int i = 0; i < parts.Count; i++)
                     foreach (var (x, y, z) in Axes)
@@ -377,16 +386,19 @@ namespace Kotd.Game
                 var pivot = new Vector3(c.X, c.Y, c.Z);
                 var apart = turn * new Vector3(c.X - whole.X, 0f, c.Z - whole.Z);
                 MeshCut.Extent(p, 0f, 1f, 0f, out float low, out float high);
-                var view = Take(w.Entry.Part("Whole") ?? w.Entry.Part("Body"));
-                Upload(view.Mesh, p, pivot);
+                var view = Take();
+                Fill(view, w, p, pivot);
                 view.Transform.SetPositionAndRotation(ToWorld(w.Record, pivot), turn);
-                view.Transform.localScale = Vector3.one * w.Record.Scale;
-                float x = w.Rng.Range(-0.4f, 0.4f), z = w.Rng.Range(-0.4f, 0.4f), lift = w.Rng.Range(1.1f, 2f);
+                float long1 = 0f;
+                foreach (var (ax, ay, az) in Axes) { MeshCut.Extent(p, ax, ay, az, out float min, out float max); long1 = Mathf.Max(long1, max - min); }
+                float size = Mathf.Min(1f, w.Rng.Range(w.Rock ? 0.17f : 0.2f, w.Rock ? 0.34f : 0.42f) / Mathf.Max(0.01f, long1 * w.Record.Scale));
+                view.Transform.localScale = Vector3.one * (w.Record.Scale * size);
+                float x = w.Rng.Range(-0.7f, 0.7f), z = w.Rng.Range(-0.7f, 0.7f), lift = w.Rng.Range(1.3f, 2.7f);
                 _shards.Add(new Shard
                 {
                     View = view, Velocity = push + (apart.sqrMagnitude > 1e-6f ? apart.normalized * 1.1f : Vector3.zero) + new Vector3(x, lift, z),
-                    Axis = new Vector3(push.z + x, 0.2f, -push.x + z).normalized, Spin = w.Rng.Range(160f, 420f) * (parts.Count > 2 ? 0.7f : 1f),
-                    Floor = float.NaN, Rest = Mathf.Max(0.02f, (high - low) * 0.38f * w.Record.Scale)
+                    Axis = new Vector3(push.z + x, 0.2f, -push.x + z).normalized, Spin = w.Rng.Range(220f, 640f),
+                    Floor = float.NaN, Rest = Mathf.Max(0.02f, (high - low) * 0.38f * w.Record.Scale * size)
                 });
             }
         }
@@ -556,7 +568,7 @@ namespace Kotd.Game
 
         void Show(Wound w)
         {
-            w.View = Take(w.Entry.Part("Whole") ?? w.Entry.Part("Body"));
+            w.View = Take();
             w.View.Transform.SetPositionAndRotation(w.Record.Position.ToWorld(w.Record.Elevation), Space3.FromMap(w.Record.YawDeg));
             w.View.Transform.localScale = Vector3.one * w.Record.Scale;
             Rebuild(w);
@@ -574,15 +586,21 @@ namespace Kotd.Game
         void Rebuild(Wound w)
         {
             if (w.View == null) { if (Vector3.Distance(w.Record.Position.ToWorld(w.Record.Elevation), _eye) < Near) Show(w); return; }
-            Upload(w.View.Mesh, w.Chunked ? w.Left : Notched(w, Source(w.Entry, "Whole"), w.Cut), Vector3.zero);
+            Fill(w.View, w, w.Chunked ? w.Left : Notched(w, Source(w.Entry, "Whole"), w.Cut), Vector3.zero);
             w.Bounds = w.View.Mesh.bounds;
+        }
+
+        void Fill(View view, Wound w, CutMesh mesh, Vector3 pivot)
+        {
+            var part = w.Entry.Part("Whole") ?? w.Entry.Part("Body");
+            view.Renderer.sharedMaterials = Paint(part.Material, Upload(view.Mesh, mesh, pivot), w.Rock);
         }
 
         // ---------------------------------------------------------------- сетки
 
         static Vector3 ToWorld(in VhmpRecord r, Vector3 local) => r.Position.ToWorld(r.Elevation) + Space3.FromMap(r.YawDeg) * (local * r.Scale);
 
-        View Take(ModelPart part)
+        View Take()
         {
             View v;
             if (_free.Count > 0) v = _free.Pop();
@@ -590,11 +608,10 @@ namespace Kotd.Game
             {
                 v = new View { Mesh = new Mesh { name = "Рана" } };
                 v.Mesh.MarkDynamic();
-                v.Renderer = _root.MeshChild("Рана", v.Mesh, part.Material, 0);
+                v.Renderer = _root.MeshChild("Рана", v.Mesh, _wood, 0);
                 v.Object = v.Renderer.gameObject;
                 v.Transform = v.Object.transform;
             }
-            v.Renderer.sharedMaterial = part.Material;
             v.Object.SetActive(true);
             return v;
         }
@@ -616,16 +633,19 @@ namespace Kotd.Game
             mesh.GetVertices(_v);
             mesh.GetNormals(_n);
             mesh.GetUVs(0, _uv);
+            // Торцы пня и ствола в модели уже есть: это клетка годовых колец в атласе леса.
+            bool wood = role != "Body";
             for (int i = 0; i < _v.Count; i++)
-                cut.Vertices.Add(new CutVertex { X = _v[i].x, Y = _v[i].y, Z = _v[i].z, NX = _n[i].x, NY = _n[i].y, NZ = _n[i].z, U = _uv[i].x, V = _uv[i].y });
+                cut.Vertices.Add(new CutVertex { X = _v[i].x, Y = _v[i].y, Z = _v[i].z, NX = _n[i].x, NY = _n[i].y, NZ = _n[i].z, U = _uv[i].x, V = _uv[i].y, Fresh = wood && _uv[i].x > 0.752f && _uv[i].y > 0.752f });
             mesh.GetTriangles(_t, 0);
             cut.Triangles.AddRange(_t);
             return _sources[key] = cut;
         }
 
-        void Upload(Mesh mesh, CutMesh from, Vector3 pivot)
+        /// <summary>true — есть свежий срез: он идёт второй частью сетки, со своим материалом.</summary>
+        bool Upload(Mesh mesh, CutMesh from, Vector3 pivot)
         {
-            _v.Clear(); _n.Clear(); _uv.Clear();
+            _v.Clear(); _n.Clear(); _uv.Clear(); _t.Clear(); _cut.Clear();
             foreach (var p in from.Vertices)
             {
                 _v.Add(new Vector3(p.X - pivot.x, p.Y - pivot.y, p.Z - pivot.z));
@@ -636,8 +656,17 @@ namespace Kotd.Game
             mesh.SetVertices(_v);
             mesh.SetNormals(_n);
             mesh.SetUVs(0, _uv);
-            mesh.SetTriangles(from.Triangles, 0);
+            for (int i = 0; i < from.Triangles.Count; i += 3)
+            {
+                var into = from.Vertices[from.Triangles[i]].Fresh ? _cut : _t;
+                for (int k = 0; k < 3; k++) into.Add(from.Triangles[i + k]);
+            }
+            bool fresh = _cut.Count > 0;
+            mesh.subMeshCount = fresh ? 2 : 1;
+            mesh.SetTriangles(_t, 0);
+            if (fresh) mesh.SetTriangles(_cut, 1);
             mesh.RecalculateBounds();
+            return fresh;
         }
     }
 }

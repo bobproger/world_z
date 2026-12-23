@@ -33,7 +33,7 @@ namespace UnityEngine
         public Bounds bounds { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
         public int vertexCount => _v.Length;
-        public int subMeshCount => Subs.Count;
+        public int subMeshCount { get => Subs.Count; set { Read(); while (Subs.Count > value) Subs.RemoveAt(Subs.Count - 1); while (Subs.Count < value) Subs.Add(Array.Empty<int>()); _shape = null; } }
         internal int Triangles => Subs.Sum(s => s.Length) / 3;
         /// <summary>Дерево треугольников: строится один раз, пока сетка не изменится.</summary>
         internal Tree Shape { get { Read(); return _shape ??= new Tree(_v, Subs.Count == 1 ? Subs[0] : Subs.SelectMany(s => s).ToArray()); } }
@@ -208,7 +208,9 @@ namespace UnityEngine
     {
         bool _enabled = true;
         public bool enabled { get { Alive(); return _enabled; } set { Alive(); _enabled = value; } }
-        public Material sharedMaterial { get; set; }
+        Material[] _materials = new Material[1];
+        public Material sharedMaterial { get => _materials.Length > 0 ? _materials[0] : null; set => _materials = new[] { value }; }
+        public Material[] sharedMaterials { get => (Material[])_materials.Clone(); set { foreach (var m in value) if (m == null) Debug.LogError("Renderer.sharedMaterials: пустой материал"); _materials = (Material[])value.Clone(); } }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; } = Rendering.ShadowCastingMode.On;
         public bool receiveShadows { get; set; } = true;
         public Rendering.LightProbeUsage lightProbeUsage { get; set; }
@@ -235,13 +237,26 @@ namespace UnityEngine
         public void SetPosition(int i, Vector3 p) { Alive(); if (i < 0 || i >= positionCount) Debug.LogError("LineRenderer.SetPosition index out of bounds!"); if (!p.Finite) Debug.LogError("LineRenderer.SetPosition: не число"); }
         internal override Mesh Body => null;
     }
-    public sealed class ParticleSystemRenderer : Renderer { internal override Mesh Body => null; }
+    public enum ParticleSystemRenderMode { Billboard = 0, Stretch = 1, HorizontalBillboard = 2, VerticalBillboard = 3, Mesh = 4, None = 5 }
+    public enum ParticleSystemRenderSpace { View, World, Local, Facing, Velocity }
+    public enum ParticleSystemCollisionType { Planes, World }
+    public enum ParticleSystemCollisionQuality { High, Medium, Low }
+    public sealed class ParticleSystemRenderer : Renderer
+    {
+        internal override Mesh Body => null;
+        public ParticleSystemRenderMode renderMode { get; set; }
+        public ParticleSystemRenderSpace alignment { get; set; }
+        public Mesh mesh { get; set; }
+        public bool enableGPUInstancing { get; set; } = true;
+        public float velocityScale { get; set; }
+        public float lengthScale { get; set; }
+    }
 
     [RequireComponent(typeof(ParticleSystemRenderer))]
     public sealed class ParticleSystem : Component
     {
         public struct MinMaxCurve { public MinMaxCurve(float k, AnimationCurve c) { } public static implicit operator MinMaxCurve(float v) => default; }
-        public struct EmitParams { public Vector3 position { get; set; } public Vector3 velocity { get; set; } public float startLifetime { get; set; } public Color32 startColor { get; set; } }
+        public struct EmitParams { public Vector3 position { get; set; } public Vector3 velocity { get; set; } public float startLifetime { get; set; } public float startSize { get; set; } public Vector3 rotation3D { get; set; } public Color32 startColor { get; set; } }
         public struct MainModule
         {
             internal ParticleSystem Of;
@@ -251,17 +266,31 @@ namespace UnityEngine
             public ParticleSystemSimulationSpace simulationSpace { set { } }
             public MinMaxCurve gravityModifier { set { } }
             public MinMaxCurve startSize { set { } }
+            public bool startRotation3D { set { } }
             public int maxParticles { set => Of.Limit = value; }
         }
         public struct EmissionModule { public bool enabled { set { } } }
         public struct ShapeModule { public bool enabled { set { } } }
         public struct SizeOverLifetimeModule { public bool enabled { set { } } public MinMaxCurve size { set { } } }
+        public struct RotationBySpeedModule { public bool enabled { set { } } public bool separateAxes { set { } } public Vector2 range { set { } } public MinMaxCurve x { set { } } public MinMaxCurve y { set { } } public MinMaxCurve z { get => default; set { } } }
+        public struct CollisionModule
+        {
+            public bool enabled { set { } }
+            public ParticleSystemCollisionType type { set { } }
+            public ParticleSystemCollisionQuality quality { set { } }
+            public int collidesWith { set { } }
+            public MinMaxCurve bounce { set { } }
+            public MinMaxCurve dampen { set { } }
+            public float radiusScale { set { } }
+        }
         internal int Limit = 1000, Emitted;
         bool _playing;
         public MainModule main { get { Alive(); return new MainModule { Of = this }; } }
         public EmissionModule emission => default;
         public ShapeModule shape => default;
         public SizeOverLifetimeModule sizeOverLifetime => default;
+        public RotationBySpeedModule rotationBySpeed => default;
+        public CollisionModule collision => default;
         public void Play() { Alive(); _playing = true; }
         public void Stop(bool children, ParticleSystemStopBehavior b) { Alive(); _playing = false; }
         public void Clear() => Alive();

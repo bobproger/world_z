@@ -56,7 +56,7 @@ namespace Kotd.Game
             Near = new NearColliders(Map, Field, Stream, Root);
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
-            Wounds = new Wounds(Map, Field, Stream, Effects, Root);
+            Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
             Near.Shape = Wounds.Shape;
             progress(0.9f, "Сажаю лес");
             yield return null;
@@ -82,7 +82,6 @@ namespace Kotd.Game
             Stream.Update(eye.ToMap(), Profile.MaxRange + 24f, 1);
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
-            Effects.Daylight = daylight;
             Effects.Tick(dt);
             Wounds.Tick(dt, eye);
             Light.Apply(daylight, sun, Profile.Land, Time.time);

@@ -99,7 +99,7 @@ namespace Kotd.EditorTools
             Entries(c.Buildings, "постройки");
             if (c.Ground == null || c.Ground.Length == 0) report.Fail("Нет рельефа");
             else foreach (var g in c.Ground) { Need(g.Mesh, g.Name); Need(g.Material, "материал " + g.Name); }
-            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Line, c.Glow }) Need(m, "общий материал");
+            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.FreshWood, c.FreshRock }) Need(m, "общий материал");
             Need(c.UiAtlas, "атлас интерфейса");
             Need(c.UiSprites, "таблица атласа");
             Need(c.Font, "шрифт");
@@ -244,7 +244,7 @@ namespace Kotd.EditorTools
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
             foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack }) foreach (var m in list.MeshMaterials) Take(m);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
-            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Line, c.Glow }) Take(m);
+            foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.FreshWood, c.FreshRock }) Take(m);
             int bad = 0;
             foreach (var s in shaders)
             {

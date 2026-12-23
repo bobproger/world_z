@@ -15,8 +15,6 @@ namespace Kotd.Game
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
-        /// <summary>Щепа и пыль рисуются без освещения, поэтому ночью их приглушает сам эффект. Искры светятся всегда.</summary>
-        public float Daylight = 1f;
         /// <summary>Просьба встряхнуть камеру: сила 0–1.</summary>
         public System.Action<float> Shake;
         /// <summary>Дерево легло: откуда, в какую сторону, какой длины. Кого придавило, решает партия.</summary>
@@ -30,12 +28,43 @@ namespace Kotd.Game
         {
             _root = parent.Child("Эффекты").transform;
             _line = content.Line;
-            _debris = Particles("Щепа", content.Particle, 1.4f, 0.09f);
-            _sparks = Particles("Искры", content.Particle, 0.5f, 0.045f);
-            _leaves = Particles("Листва", content.Particle, 0.13f, 0.085f);
+            _debris = Particles("Щепа", content.Chip, 1.4f, Splinter(), true);
+            _leaves = Particles("Листва", content.Chip, 0.13f, Leaf(), false);
+            _sparks = Particles("Искры", content.Particle, 0.5f, null, false);
         }
 
-        ParticleSystem Particles(string name, Material material, float gravity, float size)
+        /// <summary>Щепка: плоский клин с гранями, один на дерево, камень и крошку.</summary>
+        static Mesh Splinter()
+        {
+            Vector3 a = new Vector3(-0.8f, 0.05f, -0.34f), b = new Vector3(-0.72f, 0.05f, 0.4f), c = new Vector3(0.8f, 0.02f, 0.22f), d = new Vector3(0.62f, 0.02f, -0.24f);
+            Vector3 e = new Vector3(-0.7f, 0.3f, -0.2f), f = new Vector3(-0.6f, 0.24f, 0.26f);
+            return Facets("Щепка", a, c, b, a, d, c, e, f, c, e, c, d, a, b, f, a, f, e, b, c, f, a, e, d);
+        }
+
+        /// <summary>Лист с двух сторон, чуть сложенный по жилке.</summary>
+        static Mesh Leaf()
+        {
+            Vector3 a = new Vector3(-0.8f, 0f, 0f), b = new Vector3(0.1f, 0.16f, 0.42f), c = new Vector3(0.9f, 0f, 0f), d = new Vector3(0.1f, 0.16f, -0.42f);
+            return Facets("Лист", a, b, c, a, c, d, a, c, b, a, d, c);
+        }
+
+        /// <summary>Сетка с гранями: у каждого треугольника свои вершины и своя нормаль.</summary>
+        static Mesh Facets(string name, params Vector3[] v)
+        {
+            var normals = new Vector3[v.Length];
+            var triangles = new int[v.Length];
+            for (int i = 0; i < v.Length; i += 3)
+            {
+                normals[i] = normals[i + 1] = normals[i + 2] = Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]).normalized;
+                for (int k = 0; k < 3; k++) triangles[i + k] = i + k;
+            }
+            var mesh = new Mesh { name = name, vertices = v, normals = normals, uv = new Vector2[v.Length], triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>lands — кусочки падают на землю, подскакивают и ещё немного лежат.</summary>
+        ParticleSystem Particles(string name, Material material, float gravity, Mesh mesh, bool lands)
         {
             var g = _root.Child(name);
             var ps = g.AddComponent<ParticleSystem>();
@@ -46,70 +75,103 @@ namespace Kotd.Game
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = gravity;
-            main.startSize = size;
-            main.maxParticles = 160;
+            main.startRotation3D = mesh != null;
+            main.maxParticles = 220;
             var emission = ps.emission;
             emission.enabled = false;
             var shape = ps.shape;
             shape.enabled = false;
             var fade = ps.sizeOverLifetime;
             fade.enabled = true;
-            fade.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+            fade.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.72f, 1f), new Keyframe(1f, 0f)));
             var r = g.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = material;
+            if (mesh != null)
+            {
+                r.renderMode = ParticleSystemRenderMode.Mesh;
+                r.mesh = mesh;
+                r.alignment = ParticleSystemRenderSpace.World;
+                r.enableGPUInstancing = false;
+                // Крутится, пока летит, и замирает, когда легла.
+                var spin = ps.rotationBySpeed;
+                spin.enabled = true;
+                spin.separateAxes = true;
+                spin.range = new Vector2(0.3f, 4f);
+                spin.x = spin.y = spin.z = new ParticleSystem.MinMaxCurve(9f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+            }
+            else
+            {
+                // Искра — штрих вдоль полёта.
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.03f;
+                r.lengthScale = 1f;
+            }
+            if (lands)
+            {
+                var ground = ps.collision;
+                ground.enabled = true;
+                ground.type = ParticleSystemCollisionType.World;
+                ground.quality = ParticleSystemCollisionQuality.High;
+                ground.collidesWith = Layers.SolidMask;
+                ground.bounce = 0.32f;
+                ground.dampen = 0.45f;
+                ground.radiusScale = 0.35f;
+            }
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             // Система всё время идёт, но сама ничего не выпускает: частицы даёт только Burst.
             ps.Play();
             return ps;
         }
 
-        void Burst(ParticleSystem ps, Vector3 at, Vector3 push, Color color, int count, float speed, float life)
+        void Burst(ParticleSystem ps, Vector3 at, Vector3 push, Color color, int count, float speed, float life, float size)
         {
-            if (ps != _sparks) color *= Mathf.Lerp(0.3f, 1f, Daylight);
-            color.a = 1f;
             for (int i = 0; i < count; i++)
             {
                 var e = new ParticleSystem.EmitParams
                 {
                     position = at + Random.insideUnitSphere * 0.08f,
                     velocity = push + Random.insideUnitSphere * speed + Vector3.up * speed * 0.6f,
-                    startLifetime = life * Random.Range(0.6f, 1.2f),
-                    startColor = Color.Lerp(color, new Color(color.r * 0.6f, color.g * 0.6f, color.b * 0.6f), Random.value)
+                    startLifetime = life * Random.Range(0.7f, 1.2f),
+                    startSize = size * Random.Range(0.55f, 1.35f),
+                    rotation3D = new Vector3(Random.value, Random.value, Random.value) * 360f,
+                    startColor = Color.Lerp(color, new Color(color.r * 0.66f, color.g * 0.66f, color.b * 0.66f), Random.value)
                 };
                 ps.Emit(e, 1);
             }
         }
 
-        public void Chips(Vector3 at, Vector3 towards, Color color) => Burst(_debris, at, towards * 1.2f, color, 7, 1.5f, 0.7f);
-        public void Hit(Vector3 at, Vector3 away) { Burst(_debris, at, away * 1.4f, Dark, 8, 1.3f, 0.5f); }
-        public void Clang(Vector3 at) => Burst(_sparks, at, Vector3.zero, Steel, 10, 2.4f, 0.28f);
-        public void Crumble(Vector3 at, Color color, float size) => Burst(_debris, at + Vector3.up * size * 0.4f, Vector3.zero, color, 26, 1.6f + size, 1f);
-        public void Embers(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.7f, Fire, 2, 0.35f, 1.1f);
+        public void Chips(Vector3 at, Vector3 towards, Color color) => Burst(_debris, at, towards * 1.2f, color, 7, 1.5f, 1.1f, 0.055f);
+        public void Hit(Vector3 at, Vector3 away) { Burst(_debris, at, away * 1.4f, Dark, 8, 1.3f, 0.8f, 0.05f); }
+        public void Clang(Vector3 at) => Burst(_sparks, at, Vector3.zero, Steel, 10, 2.4f, 0.28f, 0.04f);
+        public void Crumble(Vector3 at, Color color, float size) => Burst(_debris, at + Vector3.up * size * 0.4f, Vector3.zero, color, 26, 1.6f + size, 1.5f, 0.075f);
+        public void Embers(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.7f, Fire, 2, 0.35f, 1.1f, 0.04f);
 
         /// <summary>Щепа из зарубки: крупная, светлая, летит навстречу удару.</summary>
-        public void Woodchips(Vector3 at, Vector3 towards, float count) => Burst(_debris, at, towards * 3.2f, FreshWood, (int)count, 1.3f, 0.75f);
+        public void Woodchips(Vector3 at, Vector3 towards, float count) => Burst(_debris, at, towards * 2.6f, FreshWood, (int)count, 1.25f, 1.9f, 0.085f);
         /// <summary>Удар по камню: крошка, а если в камне жила — и рыжая пыль.</summary>
         public void RockChips(Vector3 at, Vector3 towards, bool ore)
         {
-            Burst(_debris, at, towards * 3f, Rock, 7, 1.4f, 0.6f);
-            Burst(_sparks, at, towards * 2f, Steel, 5, 1.9f, 0.22f);
-            if (ore) Burst(_debris, at, towards * 2f, Rust, 4, 1f, 0.6f);
+            Burst(_debris, at, towards * 2.6f, Rock, 9, 1.4f, 1.6f, 0.06f);
+            Burst(_sparks, at, towards * 2f, Steel, 6, 2.2f, 0.24f, 0.035f);
+            if (ore) Burst(_debris, at, towards * 2f, Rust, 5, 1.1f, 1.6f, 0.055f);
         }
 
         /// <summary>С кроны от каждого удара сыплются листья или хвоя.</summary>
         public void Leaves(Vector3 crown, float radius, string species, int count)
         {
             var color = species == "ElderOak" ? new Color(0.42f, 0.4f, 0.16f) : species == "StreamAlder" ? new Color(0.44f, 0.48f, 0.2f) : new Color(0.2f, 0.31f, 0.19f);
-            for (int i = 0; i < count; i++) Burst(_leaves, crown + Vector3.Scale(Random.insideUnitSphere, new Vector3(radius, radius * 0.8f, radius)), Vector3.down * 0.3f, color, 1, 0.45f, 3.4f);
+            for (int i = 0; i < count; i++) Burst(_leaves, crown + Vector3.Scale(Random.insideUnitSphere, new Vector3(radius, radius * 0.8f, radius)), Vector3.down * 0.3f, color, 1, 0.45f, 3.4f, 0.11f);
         }
 
         /// <summary>
         /// Настоящее дерево карты падает в сторону зарубки, пень остаётся на месте. Сперва ствол поворачивается на недорубленной полоске,
         /// а когда зарубка сомкнулась — перекатывается через край пня, как и бывает при валке.
         /// </summary>
-        public void Fell(Mesh mesh, Material material, in VhmpRecord tree, Vector3 pivot, Vec2 side, float bark, float ground, in Species species)
+        public void Fell(Mesh mesh, Material[] materials, in VhmpRecord tree, Vector3 pivot, Vec2 side, float bark, float ground, in Species species)
         {
-            var body = _root.MeshChild("Падающее дерево", mesh, material, 0).transform;
+            var shape = _root.MeshChild("Падающее дерево", mesh, materials[0], 0);
+            shape.sharedMaterials = materials;
+            var body = shape.transform;
             var cut = tree.Position.ToWorld(tree.Elevation + pivot.y * tree.Scale);
             body.SetPositionAndRotation(cut, Space3.FromMap(tree.YawDeg));
             body.localScale = Vector3.one * tree.Scale;

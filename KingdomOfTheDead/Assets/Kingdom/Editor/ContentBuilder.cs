@@ -46,6 +46,9 @@ namespace Kotd.EditorTools
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
             c.Particle = _materials.Particle;
+            c.Chip = _materials.Chip;
+            c.FreshWood = _materials.FreshWood;
+            c.FreshRock = _materials.FreshRock;
             c.Line = _materials.Line;
             c.Glow = _materials.Glow;
             c.Stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");

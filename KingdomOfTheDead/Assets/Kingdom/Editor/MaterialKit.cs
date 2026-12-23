@@ -17,7 +17,7 @@ namespace Kotd.EditorTools
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
         public readonly Material Hero, Equipment, Villagers, Horse;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Line, Glow, Sky;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Sky, FreshWood, FreshRock;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
@@ -76,6 +76,10 @@ namespace Kotd.EditorTools
             GhostPlan = Ghost("GhostPlan", new Color(1f, 0.74f, 0.36f, 0.3f));
             // Частицы и стрелы берут цвет из вершин.
             Particle = Store(Create("Particles/Unlit", "Particle", null));
+            Chip = Store(Create("Particles/Simple Lit", "Chip", null));
+            // Свежий срез и скол: та же роспись, но светлее коры и видна даже в тени.
+            FreshWood = Fresh("FreshWood", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", new Color(1.18f, 1.14f, 1.06f), new Color(0.13f, 0.1f, 0.06f));
+            FreshRock = Fresh("FreshRock", map + "Nature/Textures/VH_FieldPalette.png", new Color(1.2f, 1.2f, 1.2f), new Color(0.05f, 0.052f, 0.055f));
             Line = Store(Create("Particles/Unlit", "Line", null));
 
             var light = Create("Particles/Unlit", "Glow", null);
@@ -110,6 +114,15 @@ namespace Kotd.EditorTools
             var m = Create("Simple Lit", name, texture);
             Matte(m);
             if (bothSides) { Set(m, "_Cull", (float)CullMode.Off); m.doubleSidedGI = true; }
+            return Store(m);
+        }
+
+        Material Fresh(string name, string texture, Color tint, Color glow)
+        {
+            var m = Create("Simple Lit", name, texture);
+            Matte(m);
+            m.SetColor("_BaseColor", tint);
+            Emission(m, glow);
             return Store(m);
         }
 
