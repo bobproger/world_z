@@ -20,7 +20,7 @@ namespace Kotd.Game
         public Light Sun;
         [Header("Правила")]
         [Tooltip("Длина дня в минутах. Ночь длится, пока жив последний мертвец.")]
-        public float DayMinutes = 10f;
+        public float DayMinutes = GameConfig.DefaultDayLength / 60f;
 
         readonly GameConfig _config = new GameConfig();
         readonly List<Modal> _open = new List<Modal>();

@@ -384,17 +384,20 @@ namespace Kotd.Core
                 {
                     Enemy target = null;
                     float range = Config.TowerRange + (b.Level - 1) * 3f;
-                    float best = range * range;
+                    float rangeSquared = range * range, best = float.MaxValue;
                     foreach (var e in Enemies)
                     {
+                        if (!e.Alive) continue;
                         float d = Vec2.SqrDistance(e.Position, b.Position);
-                        if (e.Alive && d < best) { best = d; target = e; }
+                        if (d >= rangeSquared) continue;
+                        float priority = WaveTable.TowerPriority(d, e.Def.Type, b.Level);
+                        if (priority < best) { best = priority; target = e; }
                     }
                     if (target != null)
                     {
                         TowerShot?.Invoke(b, target);
                         StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position);
-                        wait = Config.TowerInterval;
+                        wait = WaveTable.TowerInterval(Config.TowerInterval, b.Level);
                     }
                     else wait = 0f;
                 }
@@ -404,7 +407,8 @@ namespace Kotd.Core
 
         void HutTick(float dt)
         {
-            if (!Hero.Alive || Hero.Health >= HeroState.MaxHealth) return;
+            if (!Hero.CanRest || Hero.Health >= HeroState.MaxHealth) return;
+            foreach (var e in Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, Hero.Position) < 64f) return;
             foreach (var b in Buildings)
                 if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * dt); return; }
         }

@@ -168,7 +168,7 @@ namespace Kotd.EditorTools
                     case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
-                    case BuildingType.Tower: list.Add(Own(name, "KD_Watchtower")); break;
+                    case BuildingType.Tower: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Tower_Tier1_Body.fbx")); break;
                     case BuildingType.Mine: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Mine_Body.fbx")); break;
                     case BuildingType.Well: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Well_Body.fbx")); break;
                     case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
@@ -183,6 +183,15 @@ namespace Kotd.EditorTools
             }
             for (int tier = 2; tier <= BuildingDef.Get(BuildingType.Palisade).MaxLevel; tier++)
                 list.Add(Simple("Palisade_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Wall_Tier{tier}_Body.fbx"));
+            for (int tier = 2; tier <= 3; tier++)
+            {
+                list.Add(Simple("Tower_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Tower_Tier{tier}_Body.fbx"));
+                string model = $"KD_Hut_Tier{tier}", file = Paths.Structures + model + ".fbx";
+                var body = Part(model, "Body", _materials.SettlementPalette, "_Structure", false, file);
+                var door = Part(model, "Door", _materials.SettlementPalette, "_Door", true, file);
+                door.Shut = 0f; door.Open = -90f;
+                list.Add(Finish("Hut_" + tier, "building", body, door));
+            }
             return list.ToArray();
         }
 

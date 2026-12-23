@@ -68,6 +68,7 @@ namespace Kotd.Game
         void AddTrim(View v)
         {
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
+            if (v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut) return;
             var mesh = _trim.For(v.Building);
             if (mesh != null && _content.SettlementDetails != null)
                 v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
@@ -79,7 +80,7 @@ namespace Kotd.Game
             if (v.Level != b.Level)
             {
                 // Wall upgrades have actual new meshes; other tiers keep original geometry and get visual reinforcements.
-                if (b.Def.Type == BuildingType.Palisade)
+                if (b.Def.Type == BuildingType.Palisade || b.Def.Type == BuildingType.Tower || b.Def.Type == BuildingType.Hut)
                 {
                     v.Model.Root.gameObject.SetActive(false);
                     Object.Destroy(v.Model.Root.gameObject);

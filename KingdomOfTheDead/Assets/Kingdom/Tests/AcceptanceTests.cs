@@ -71,7 +71,7 @@ namespace Kotd.Tests
             // 3. Рубка и камень мечом.
             Gather(g, ItemId.Wood, 12);
             Gather(g, ItemId.Stone, 6);
-            Assert.That(g.S.PlayTime, Is.LessThan(420), "сердце должно быть по силам за первую треть дня");
+            Assert.That(g.S.PlayTime, Is.LessThan(420), "на сердце остаётся минимум 5 минут до заката");
 
             // 4. Выбор участка и сердце.
             Assert.AreEqual("Выбери место и поставь сердце", g.S.Objective);
@@ -92,7 +92,7 @@ namespace Kotd.Tests
 
             // 6. Ночь: пятеро приходят, бьют, получают и умирают.
             while (g.S.Cycle.Phase == DayPhase.Day) g.Step(Dt);
-            Assert.That(g.S.PlayTime, Is.EqualTo(600).Within(2));
+            Assert.That(g.S.PlayTime, Is.EqualTo(GameConfig.DefaultDayLength).Within(2));
             Goto(g, site + new Vec2(0, 3), 0.5f);
             while (g.S.Cycle.Phase == DayPhase.Night && g.S.PlayTime < 1200) g.Step(Dt);
             Assert.AreEqual(5, g.S.Kills);

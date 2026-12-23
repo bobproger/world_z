@@ -7,6 +7,7 @@ namespace Kotd.Game
     public sealed class GameSettings
     {
         public int Quality, FrameRate;
+        public int SoundLevel;
         public float Sensitivity;
         public bool FollowCamera, ShowFrames;
 
@@ -16,6 +17,7 @@ namespace Kotd.Game
             FrameRate = PlayerPrefs.GetInt("kotd.fps", Quality == 0 ? 30 : 60);
             Sensitivity = PlayerPrefs.GetFloat("kotd.look", 1f);
             FollowCamera = PlayerPrefs.GetInt("kotd.follow", 1) == 1;
+            SoundLevel = Mathf.Clamp(PlayerPrefs.GetInt("kotd.sfx", 2), 0, 2);
             ShowFrames = PlayerPrefs.GetInt("kotd.frames", 0) == 1;
         }
 
@@ -35,6 +37,7 @@ namespace Kotd.Game
             PlayerPrefs.SetInt("kotd.fps", FrameRate);
             PlayerPrefs.SetFloat("kotd.look", Sensitivity);
             PlayerPrefs.SetInt("kotd.follow", FollowCamera ? 1 : 0);
+            PlayerPrefs.SetInt("kotd.sfx", SoundLevel);
             PlayerPrefs.SetInt("kotd.frames", ShowFrames ? 1 : 0);
             PlayerPrefs.Save();
         }
@@ -48,6 +51,7 @@ namespace Kotd.Game
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = FrameRate;
             world.SetProfile(LodProfile.All[q]);
+            GameSound.Master = SoundLevel == 0 ? 0f : SoundLevel == 1 ? .4f : .8f;
         }
     }
 }

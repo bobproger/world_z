@@ -89,12 +89,13 @@ namespace Kotd.Game
         public Font Font, FontBold;
         [Header("Качество: низкое, среднее, высокое")]
         public RenderPipelineAsset[] Pipelines;
+        public VolumeProfile FilmProfile;
 
         public CharacterEntry Zombie(ZombieType type) => Zombies[(int)type - 1];
 
         public ModelEntry Building(BuildingType type, int level = 1)
         {
-            string name = type == BuildingType.Palisade && level > 1 ? "Palisade_" + level : type.ToString();
+            string name = level > 1 && (type == BuildingType.Palisade || type == BuildingType.Tower || type == BuildingType.Hut) ? type + "_" + level : type.ToString();
             foreach (var b in Buildings) if (b.Name == name) return b;
             throw new KeyNotFoundException("Нет модели постройки " + name);
         }

@@ -98,7 +98,9 @@ namespace Kotd.Game
         void Give(Row row, Job job)
         {
             var v = row.Who;
+            var old = v.Job;
             _play.Session.Folk.Assign(v, job);
+            if (old != v.Job && v.Job == job) _play.OrderSpoken(v, job);
             _note.text = $"{v.Name}, {Jobs.Name(job).ToLowerInvariant()}: {Jobs.Hint(job).ToLowerInvariant()}";
             Refresh();
         }

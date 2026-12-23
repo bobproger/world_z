@@ -22,6 +22,7 @@ namespace Kotd.Game
         public Wounds Wounds { get; private set; }
         public LodProfile Profile { get; private set; } = LodProfile.Medium;
         readonly UnityEngine.Light _sun;
+        FilmLook _film;
         Vector3? _lamp;
         float _lampWait;
 
@@ -55,6 +56,7 @@ namespace Kotd.Game
             Stream = new FieldStreamer(Map, Field.Models, Field.IndexOf);
             Near = new NearColliders(Map, Field, Stream, Root);
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
+            _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
             Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
             Near.Shape = Wounds.Shape;
@@ -72,6 +74,7 @@ namespace Kotd.Game
         public void SetProfile(LodProfile profile)
         {
             Profile = profile;
+            if (_film != null) _film.ApplyQuality(profile);
             Camera.Camera.farClipPlane = profile.Land + 60f;
         }
 
@@ -85,6 +88,7 @@ namespace Kotd.Game
             Effects.Tick(dt);
             Wounds.Tick(dt, eye);
             Light.Apply(daylight, sun, Profile.Land, Time.time);
+            if (_film != null) _film.Daylight(daylight);
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
             Field.Render(Camera.Camera, Stream, Profile, dt);
