@@ -27,27 +27,38 @@ namespace Kotd.Game
             float edge = -0.5f;
             while (edge < 0.8f && Floor(edge + 0.05f, out float y) && floor - y < 0.1f) edge += 0.05f;
 
+            if (!Shape(map, door + outward * edge, outward, floor, width, out var center, out var turn, out var size)) return null;
+            var g = parent.Child(name);
+            g.layer = layer;
+            g.transform.SetPositionAndRotation(center, turn);
+            var box = g.AddComponent<BoxCollider>();
+            box.size = size;
+            return box;
+        }
+
+        /// <summary>Плита ската от кромки edge на высоте floor до земли. false — пол почти вровень с землёй.</summary>
+        public static bool Shape(GameMap map, Vec2 edge, Vec2 outward, float floor, float width, out Vector3 center, out Quaternion turn, out Vector3 size)
+        {
+            center = size = default;
+            turn = Quaternion.identity;
             // Земля у подножия своя у каждой двери, поэтому длина уточняется несколько раз.
             var side = new Vec2(outward.Z, -outward.X) * (width * 0.5f);
             float length = 0.5f, ground = 0f;
             for (int i = 0; i < 4; i++)
             {
-                var at = door + outward * (edge + length);
+                var at = edge + outward * length;
                 ground = Mathf.Min(map.Elevation(at), Mathf.Min(map.Elevation(at + side), map.Elevation(at - side)));
                 length = Mathf.Clamp((floor - ground) / Slope, 0.3f, 3f);
             }
-            if (floor - ground < 0.12f) return null;
+            if (floor - ground < 0.12f) return false;
 
-            Vector3 top = (door + outward * edge).ToWorld(floor), foot = (door + outward * (edge + length)).ToWorld(ground);
+            Vector3 top = edge.ToWorld(floor), foot = (edge + outward * length).ToWorld(ground);
             var up = (top - foot).normalized;
             foot -= up * 0.3f; // подножие уходит под землю
-            var turn = Quaternion.LookRotation(up);
-            var g = parent.Child(name);
-            g.layer = layer;
-            g.transform.SetPositionAndRotation((top + foot) * 0.5f - turn * Vector3.up * (Thick * 0.5f), turn);
-            var box = g.AddComponent<BoxCollider>();
-            box.size = new Vector3(width, Thick, Vector3.Distance(top, foot));
-            return box;
+            turn = Quaternion.LookRotation(up);
+            center = (top + foot) * 0.5f - turn * Vector3.up * (Thick * 0.5f);
+            size = new Vector3(width, Thick, Vector3.Distance(top, foot));
+            return true;
         }
 
         /// <summary>Ширина ската с запасом по бокам от створки.</summary>

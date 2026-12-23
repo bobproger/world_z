@@ -13,7 +13,7 @@ namespace Kotd.Game
         const float CardWidth = 188f;
         readonly UiKit _ui;
         readonly Hud _hud;
-        readonly RectTransform _frame, _info;
+        readonly RectTransform _frame, _info, _content;
         readonly Text _title, _reason;
         readonly Button _upgrade;
         readonly Text _upgradeText;
@@ -35,7 +35,7 @@ namespace Kotd.Game
             hud.Button("Edit", "I_Settings", () => _play.Manage(), 0.54f);
             _plan = hud.Button("Plan", "I_Folk", Plan, 0.6f).GetComponent<Image>();
 
-            var content = ui.Scroll(hud.Root, true, out _frame);
+            var content = _content = ui.Scroll(hud.Root, true, out _frame);
             for (int i = 0; i < BuildingDef.All.Length; i++)
             {
                 var def = BuildingDef.All[i];
@@ -49,7 +49,7 @@ namespace Kotd.Game
                 cost.horizontalOverflow = HorizontalWrapMode.Overflow;
                 _cards.Add(new Card { Def = def, Back = b.GetComponent<Image>(), Icon = icon, Cost = cost });
             }
-            content.sizeDelta = new Vector2(BuildingDef.All.Length * CardWidth, 0f);
+            Arrange(false);
 
             _info = UiKit.Rect(hud.Root, "Строка стройки");
             var back = ui.Picture(_info, "P_White", UiKit.Shade);
@@ -57,7 +57,7 @@ namespace Kotd.Game
             _title = UiKit.Fit(ui.Label(_info, "", 34, TextAnchor.MiddleLeft, UiKit.Ink, true), 18);
             _reason = UiKit.Fit(ui.Label(_info, "", 31, TextAnchor.MiddleLeft, UiKit.Dim), 16);
             _upgrade = ui.TextButton(_info, "Улучшить", Upgrade, "I_Build");
-            _upgradeText = UiKit.TextOf(_upgrade);
+            _upgradeText = UiKit.Fit(UiKit.TextOf(_upgrade), 18);
             UiKit.Show(_upgrade, false);
         }
 
@@ -77,7 +77,23 @@ namespace Kotd.Game
         public void Open()
         {
             if (_play == null || !_play.Session.Hero.Alive) return;
-            _play.Build.Open(BuildingDef.Get(_play.Session.Heart == null ? BuildingType.Heart : BuildingType.Palisade));
+            bool indoors = HutRoom.Around(_play.Session.Hero.Position, _play.Session.Buildings) != null;
+            Arrange(indoors);
+            _play.Build.Open(BuildingDef.Get(_play.Session.Heart == null ? BuildingType.Heart : indoors ? BuildingType.Bed : BuildingType.Palisade));
+        }
+
+        /// <summary>В хижине видны только вещи для дома, снаружи — всё, мебель в конце.</summary>
+        void Arrange(bool indoors)
+        {
+            int n = 0;
+            foreach (var c in _cards)
+            {
+                bool shown = !indoors || c.Def.FitsIndoors;
+                UiKit.Show(c.Back, shown);
+                if (shown) UiKit.Top(c.Back.rectTransform, n++ * CardWidth, 0f, CardWidth - 10f, 204f);
+            }
+            _content.sizeDelta = new Vector2(n * CardWidth, 0f);
+            _content.anchoredPosition = new Vector2(0f, _content.anchoredPosition.y);
         }
 
         void Confirm()

@@ -22,6 +22,10 @@ namespace Kotd.Core
         public Snap Shown;
         /// <summary>Сколько ещё верить своему удару, а не присланному здоровью, с.</summary>
         internal float Struck;
+        /// <summary>Место в кольце вокруг героя: туда он идёт, пока не подойдёт на удар. Раздаёт места стая.</summary>
+        public Vec2? Post;
+        /// <summary>Его место за щитом героя: сначала обходит, потом бьёт.</summary>
+        public bool Around;
         public bool Alive => Health > 0f;
     }
 
@@ -91,6 +95,7 @@ namespace Kotd.Core
         readonly Dictionary<int, float> _towerCooldown = new Dictionary<int, float>();
         readonly Dictionary<string, Building> _houseDoors = new Dictionary<string, Building>();
         readonly List<Obstacle> _scratch = new List<Obstacle>();
+        readonly Pack _pack = new Pack();
 
         public event Action<string> Message;
         public event Action<SessionStatus> StatusChanged;
@@ -142,6 +147,7 @@ namespace Kotd.Core
             SpawnTick(dt);
             TowerTick(dt);
             HutTick(dt);
+            _pack.Tick(dt, this);
             Folk.Tick(dt);
             MineTick(dt);
             WorkshopTick(dt);
@@ -310,13 +316,15 @@ namespace Kotd.Core
             bool blocked = false;
             if (Hero.Blocking && side != ShieldSide.Back)
             {
-                float need = damage * 0.9f;
+                bool iron = Gear.Shield(Bag);
+                float need = damage * (iron ? 0.45f : 0.9f);
                 blocked = Hero.TrySpend(need);
                 // Сил не хватило: щит гасит только часть удара.
-                damage *= 1f - (blocked ? Shield.Absorb(side) : Shield.Absorb(side) * 0.4f);
+                float through = 1f - (blocked ? Shield.Absorb(side) : Shield.Absorb(side) * 0.4f);
+                damage *= iron ? through * 0.25f : through;
                 if (!blocked) Hero.Drain(1000f, 1f);
             }
-            float dealt = Hero.Hurt(damage);
+            float dealt = Hero.Hurt(damage * (1f - Ward));
             if (dealt <= 0f && !blocked) return default;
             if (!Hero.Alive)
             {
@@ -341,6 +349,11 @@ namespace Kotd.Core
                 Opened.Add(b.HouseId);
                 Tell("Дверь выбита");
                 return dealt;
+            }
+            foreach (var item in Inner(b))
+            {
+                Remove(item);
+                if (item.Storage != null) foreach (var s in item.Storage.Snapshot()) if (!s.IsEmpty) Drop(s, item.Position, item.Elevation);
             }
             Remove(b);
             // Содержимое разбитого хранилища высыпается, а не исчезает.
@@ -418,7 +431,7 @@ namespace Kotd.Core
             if (!Hero.CanRest || Hero.Health >= HeroState.MaxHealth) return;
             foreach (var e in Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, Hero.Position) < 64f) return;
             foreach (var b in Buildings)
-                if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * dt); return; }
+                if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * (1f + 0.15f * HutRoom.Comfort(b, Buildings)) * dt); return; }
         }
 
         /// <summary>Убирает из списка тело, которое уже доиграло клип смерти.</summary>
@@ -489,7 +502,11 @@ namespace Kotd.Core
         // ---------------------------------------------------------------- планы для строителей
 
         /// <summary>Можно ли наметить постройку здесь: материалы пока не нужны, они понадобятся строителю.</summary>
-        public PlacementResult CheckPlan(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world) => CheckSite(def, position, yaw, world);
+        public PlacementResult CheckPlan(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
+        {
+            var result = CheckSite(def, position, yaw, world);
+            return result.Ok && def.FitsIndoors && HutRoom.Around(position, Buildings) != null ? new PlacementResult(PlacementError.Locked, result.Elevation, "Внутри дома ставь сам: галочка") : result;
+        }
 
         public Plan Mark(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, out PlacementResult result)
         {
@@ -537,6 +554,27 @@ namespace Kotd.Core
             return b;
         }
 
+        /// <summary>Вещи, которые стоят в этой хижине.</summary>
+        public List<Building> Inner(Building hut)
+        {
+            var found = new List<Building>();
+            if (hut.Def.Type == BuildingType.Hut) foreach (var b in Buildings) if (b.Host == hut) found.Add(b);
+            return found;
+        }
+
+        /// <summary>Кто в чьём доме: считается заново при каждом изменении построек.</summary>
+        void Rehouse() { foreach (var b in Buildings) b.Host = b.Def.FitsIndoors ? HutRoom.Around(b.Position, Buildings) : null; }
+
+        /// <summary>Житель смастерил вещь для своего дома.</summary>
+        internal Building Furnish(Building hut, BuildingDef def, Vec2 at, float yaw)
+        {
+            var place = HutRoom.Check(def, at, yaw, hut, Buildings);
+            if (!hut.IsAlive || !place.Ok || Occupied(def, at, yaw)) return null;
+            var b = new Building(_nextBuilding++, def, at, place.Elevation, yaw);
+            Add(b);
+            return b;
+        }
+
         void Built(Building b)
         {
             Tell(b.Def.Name + ": построено");
@@ -547,6 +585,7 @@ namespace Kotd.Core
         {
             Buildings.Add(b);
             if (b.Def.Type == BuildingType.Heart) Heart = b;
+            Rehouse();
             BuildingsVersion++;
             BuildingAdded?.Invoke(b);
         }
@@ -556,6 +595,7 @@ namespace Kotd.Core
             b.Health = 0f;
             Buildings.Remove(b);
             _towerCooldown.Remove(b.Id);
+            Rehouse();
             BuildingsVersion++;
             ClearBrokenStation(b);
             BuildingRemoved?.Invoke(b);
@@ -618,6 +658,8 @@ namespace Kotd.Core
             if (b.Level != expected) { problem = "Уровень уже изменился"; return false; }
             if (!UpgradeResources(includeBag).Spend(b.NextTier.Cost)) { problem = "Не хватает материала"; return false; }
             b.SetLevel(b.Level + 1, true);
+            // У хижины выше первого уровня пол другой: мебель поднимается вместе с ним.
+            foreach (var item in Inner(b)) Shift(item, item.Position, HutRoom.Floor(b), item.Yaw);
             BuildingsVersion++;
             BuildingHurt?.Invoke(b);
             Tell(b.Name + ": улучшено до уровня " + b.Level);
@@ -694,6 +736,7 @@ namespace Kotd.Core
             if (!b.IsAlive || !Buildings.Contains(b)) { problem = "Постройки больше нет"; return false; }
             if (Topped(b)) { problem = "Сначала убери постройки сверху"; return false; }
             if (Owner != null) { Owner.Demolish(b); return true; }
+            foreach (var item in Inner(b)) Demolish(item, out _);
             var refund = Refund(b);
             var kept = b.Storage?.Snapshot();
             Remove(b);
@@ -723,6 +766,7 @@ namespace Kotd.Core
             if (Cycle.Phase == DayPhase.Night) return new PlacementResult(PlacementError.Locked, b.Elevation, "Ночью не переставить: дождись утра");
             if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки сверху");
             foreach (var v in Folk.People) if (v.Inside == b) return new PlacementResult(PlacementError.Locked, b.Elevation, "Внутри люди: подожди, пока выйдут");
+            foreach (var v in Folk.People) if (v.Bunk == b && v.Inside != null) return new PlacementResult(PlacementError.Locked, b.Elevation, "Здесь спят");
             if (b.Def.Type == BuildingType.FishRack && !NearFishingWater(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Нужна пресная вода в 120 м");
             _taken.Clear();
             foreach (var o in Buildings) if (o != b) _taken.Add(o);
@@ -745,7 +789,18 @@ namespace Kotd.Core
         internal void Shift(Building b, Vec2 position, float elevation, float yaw)
         {
             var was = b.Footprint;
+            var inner = Inner(b);
             b.Shift(position, elevation, yaw);
+            // Мебель едет вместе с домом и остаётся на своих местах.
+            foreach (var item in inner)
+            {
+                var d = item.Position - was.Center;
+                var at = b.Position + b.Footprint.Right * Vec2.Dot(d, was.Right) + b.Footprint.Forward * Vec2.Dot(d, was.Forward);
+                var from = item.Footprint;
+                item.Shift(at, HutRoom.Floor(b), item.Yaw + yaw - was.Yaw);
+                BuildingMoved?.Invoke(item, from);
+            }
+            Rehouse();
             BuildingsVersion++;
             BuildingMoved?.Invoke(b, was);
         }
@@ -782,12 +837,21 @@ namespace Kotd.Core
             Hero.Tool = best;
         }
 
-        /// <summary>Что съесть или приложить прямо сейчас: сначала повязка при тяжёлой ране, иначе еда.</summary>
+        static readonly (ItemId Item, float Health)[] Cures = { (ItemId.Food, 22f), (ItemId.Ration, 35f), (ItemId.Bandage, 45f), (ItemId.Stew, 55f), (ItemId.HealPotion, 85f) };
+        /// <summary>Что съесть или приложить прямо сейчас.</summary>
         public ItemId BestHeal()
         {
             if (!Hero.Alive || Hero.Health >= HeroState.MaxHealth - 1f) return ItemId.None;
-            bool food = Bag.Count(ItemId.Food) > 0, bandage = Bag.Count(ItemId.Bandage) > 0;
-            return bandage && (Hero.Health < 60f || !food) ? ItemId.Bandage : food ? ItemId.Food : ItemId.None;
+            // Самое слабое из того, чего хватит: крепкий отвар бережётся на тяжёлую рану.
+            float lack = HeroState.MaxHealth - Hero.Health;
+            var strongest = ItemId.None;
+            foreach (var (item, gives) in Cures)
+            {
+                if (Bag.Count(item) == 0) continue;
+                strongest = item;
+                if (gives >= lack * 0.8f) return item;
+            }
+            return strongest;
         }
 
         /// <summary>Удар героя по дереву или камню: добыча ему, а увидят его все.</summary>
@@ -938,7 +1002,10 @@ namespace Kotd.Core
                     Hero.Stamina = HeroState.MaxStamina;
                     Hero.Heal(6f);
                     return true;
-                default: return false;
+                case ItemId.RepairKit: return Patch(out problem);
+                default:
+                    var provision = Provision.Of(item);
+                    return provision != null && Consume(provision, out problem);
             }
         }
 

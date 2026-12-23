@@ -121,9 +121,11 @@ namespace Kotd.Core
                 if (HasDoor(h.Model))
                     Consider(new Interaction(InteractionKind.Door, "Дверь", s.Opened.Contains(h.Id) ? "Закрыть" : "Открыть", h.Door, h.Elevation, house: h), Vec2.Distance(h.Door, hero), 1.75f, 0.1f, false);
 
+            // Сквозь стену хижины до сундука не дотянуться: ни снаружи, ни изнутри.
+            var room = HutRoom.Around(hero, s.Buildings);
             foreach (var b in s.Buildings)
             {
-                if (!b.IsAlive) continue;
+                if (!b.IsAlive || b != room && b.Host != room) continue;
                 float d = b.Footprint.Distance(hero);
                 if (SiegeRules.Station(b))
                 {
@@ -141,7 +143,7 @@ namespace Kotd.Core
                         if (b.Def.Type == BuildingType.Hut) { at = b.Door; d = Vec2.Distance(at, hero); }
                         Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
                     case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone:
-                    case BuildingType.Chest: case BuildingType.Storage: case BuildingType.Mine:
+                    case BuildingType.Chest: case BuildingType.Shelf: case BuildingType.Storage: case BuildingType.Mine:
                         Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
                     case BuildingType.Well:
                         Consider(new Interaction(InteractionKind.Water, b.Name, "Набрать воды", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
@@ -185,13 +187,15 @@ namespace Kotd.Core
             float bestScore = float.MaxValue;
             if (!s.Hero.Alive || s.Steed.Ridden) return null;
             var hero = s.Hero.Position;
+            var room = HutRoom.Around(hero, s.Buildings);
             foreach (var b in s.Buildings)
             {
-                if (!b.IsAlive) continue;
+                if (!b.IsAlive || b != room && b.Host != room) continue;
                 float d = b.Footprint.Distance(hero);
                 if (d > 2.6f) continue;
                 float turn = d < 0.05f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (b.Footprint.Closest(hero) - hero).Yaw)) / 180f;
-                float score = d / 2.6f + turn * 1.4f;
+                // Внутри дома выбирается вещь перед лицом, а сам дом — если рядом ничего нет.
+                float score = b == room ? 0.9f : d / 2.6f + turn * 1.4f;
                 if (score < bestScore) { bestScore = score; best = b; }
             }
             return best;

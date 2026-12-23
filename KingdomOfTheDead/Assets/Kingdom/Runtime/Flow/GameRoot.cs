@@ -388,7 +388,7 @@ namespace Kotd.Game
         }
 
         /// <summary>Системная кнопка «Назад»: закрывает верхний экран, потом стройку, потом ставит паузу.</summary>
-        void Back()
+        internal void Back()
         {
             if (Top != null) { if (Top.CanClose) Close(Top); return; }
             if (_stage == Stage.Menu) { _confirm.Ask("Выход", "Закрыть игру?", "Выйти", Application.Quit); Open(_confirm); return; }

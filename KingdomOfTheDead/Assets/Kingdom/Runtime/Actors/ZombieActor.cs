@@ -29,6 +29,7 @@ namespace Kotd.Game
         /// <summary>Нога мертвеца встала на землю.</summary>
         public System.Action<ZombieActor, Vector3> Stepped;
         float _shownTime, _phase, _speed, _plan, _dead, _stuck, _direct, _lift;
+        bool _around;
         bool _complete = true, _wasHeart;
         int _revision;
         Building _barrier;
@@ -52,7 +53,7 @@ namespace Kotd.Game
             _agent.acceleration = 9f;
             _agent.angularSpeed = 0f;
             _agent.autoBraking = false;
-            _agent.areaMask = NavWorld.ZombieAreas;
+            _agent.areaMask = NavWorld.Areas(def);
             _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             g.SetActive(true);
 
@@ -114,7 +115,8 @@ namespace Kotd.Game
             Plan(dt, s, nav, hero);
             intent = brain.Tick(dt, new ZombieSenses
             {
-                Self = Enemy.Position, Hero = hero, Yaw = Enemy.Yaw, HeroAlive = alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier
+                Self = Enemy.Position, Hero = hero, Yaw = Enemy.Yaw, HeroAlive = alive, Heart = s.Heart, Prey = s.Folk.Nearest(Enemy.Position), PathComplete = _complete, Barrier = _barrier,
+                Post = Enemy.Post, Around = Enemy.Around
             });
             Move(dt, s, nav, intent);
             Enemy.Speed = _speed;
@@ -149,10 +151,11 @@ namespace Kotd.Game
             bool heart = desired == TargetKind.Heart && s.Heart != null;
             var prey = desired == TargetKind.Villager ? Enemy.Brain.Prey : null;
             _plan -= dt;
-            if (_plan > 0f && heart == _wasHeart && prey == _prey && _revision == nav.Revision && (_barrier == null || _barrier.IsAlive)) return;
+            if (_plan > 0f && heart == _wasHeart && prey == _prey && _revision == nav.Revision && _around == Enemy.Around && (_barrier == null || _barrier.IsAlive)) return;
             _wasHeart = heart;
             _prey = prey;
             _revision = nav.Revision;
+            _around = Enemy.Around;
             _plan = heart ? 1.6f : 0.35f;
             var self = Enemy.Position;
             var target = heart ? s.Heart.Footprint.Closest(self) : prey != null ? prey.Position : hero;
@@ -167,7 +170,13 @@ namespace Kotd.Game
                 return;
             }
             _complete = nav.TryReach(Def, Transform.position, goal, 1.1f + Def.Radius, out _goal) && !Walled(s, _goal.ToMap(), target);
-            _barrier = _complete ? null : (heart || prey != null ? null : s.ShelterDoor(_map.Village, Enemy.Quarry)) ?? BarrierPicker.Pick(self, heart ? s.Heart.Position : target, s.Buildings);
+            _barrier = _complete ? null : (heart || prey != null ? null : s.ShelterDoor(_map.Village, Enemy.Quarry)) ?? WeakSpot.Pick(Enemy, heart ? s.Heart.Position : target, s, _barrier);
+            if (_complete && !heart && prey == null && Enemy.Post.HasValue)
+            {
+                // Своё место в кольце вокруг героя; если там стена или вода, идёт прямо к герою.
+                var post = Enemy.Post.Value;
+                if (nav.Sample(Def, post.ToWorld(goal.y), 0.8f, out var spot) && !Walled(s, spot.ToMap(), target)) _goal = spot;
+            }
             if (_barrier == null) return;
             var edge = _barrier.Footprint.Closest(self);
             var near = edge + (self - edge).Normalized * (Def.Radius + 0.12f);

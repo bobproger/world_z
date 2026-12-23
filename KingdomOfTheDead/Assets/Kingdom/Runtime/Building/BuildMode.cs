@@ -108,9 +108,12 @@ namespace Kotd.Game
                 Result = Moving != null ? _session.CheckMove(Moving, p, _yaw, _map) : _session.CheckPlacement(Def, p, _yaw, _map);
                 Pointed = null;
                 float best = 0.6f;
+                // Внутри хижины сама хижина всегда ближе всего: там смотрят на мебель.
+                var room = HutRoom.Around(_session.Hero.Position, _session.Buildings);
                 if (Moving == null) foreach (var b in _session.Buildings)
                 {
-                    float d = b.Footprint.Distance(aim);
+                    if (b == room) continue;
+                    float d = b.Footprint.Distance(aim) - (b.Host != null ? 0.05f : 0f);
                     if (b.IsAlive && d < best) { best = d; Pointed = b; }
                 }
             }

@@ -237,7 +237,7 @@ namespace Kotd.Game
             {
                 if (!e.Alive || Mathf.Abs(e.Elevation - steed.Elevation) > 1.9f) continue;
                 if (!SaddleStrike.Reaches(steed.Position, steed.Yaw, _slashOnRight, e.Position, e.Def.Radius) || !Sees(e.Position, e.Elevation + 0.6f)) continue;
-                Hit?.Invoke(e, _s.StrikeEnemy(e, SaddleStrike.Damage(steed.Speed), steed.Position));
+                Hit?.Invoke(e, _s.HeroStrike(e, SaddleStrike.Damage(steed.Speed), steed.Position));
             }
         }
 

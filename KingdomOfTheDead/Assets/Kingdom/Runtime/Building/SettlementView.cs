@@ -7,7 +7,7 @@ namespace Kotd.Game
     /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
     public sealed class SettlementView
     {
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop; public Vector3 GlowAt; public float Grow, Shake, Health; public int Level; public MeshRenderer Trim; }
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -57,16 +57,26 @@ namespace Kotd.Game
                     // Под крыльцом хижины лежит скат: по ступеням поднимаются плавно, а не прыжками.
                     if (b.Def.Type == BuildingType.Hut) Doorstep.Create(t, "Скат", _map, b.Door, Vec2.FromYaw(b.Yaw), Doorstep.Width(model.Entry.Part("Door"), 1f), Layers.Buildings);
                     break;
-                case BuildingType.Farm: break;
+                case BuildingType.Farm:
+                    foreach (var piece in GardenPlot.Fence(b)) Solid(t, "Плетень", piece.Center, piece.Turn, piece.Size);
+                    var floor = GardenPlot.Floor(b);
+                    Solid(t, "Грядки", floor.Center, floor.Turn, floor.Size);
+                    foreach (int end in new[] { -1, 1 }) if (GardenPlot.Ramp(_map, b, end, out var center, out var turn, out var size)) Solid(t, "Скат", center, turn, size);
+                    break;
+                case BuildingType.Rug: break;
                 default:
                     var box = t.gameObject.AddComponent<BoxCollider>();
                     t.gameObject.layer = Layers.Buildings;
                     float height = b.Def.Type == BuildingType.Palisade && b.Level > 1 ? model.Entry.Bounds.max.y : b.Def.Height;
-                    box.center = new Vector3(0f, height * 0.5f - 0.25f, 0f);
-                    box.size = new Vector3(b.Def.Width, height + 0.5f, b.Def.Depth);
+                    // Мебель не выходит под пол, остальное уходит в землю.
+                    float under = b.Host != null ? 0f : 0.5f;
+                    box.center = new Vector3(0f, (height - under) * 0.5f, 0f);
+                    box.size = new Vector3(b.Def.Width, height + under, b.Def.Depth);
                     break;
             }
-            var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health, Level = b.Level };
+            // На фундаменте перепада уже нет.
+            if (!_session.Buildings.Exists(o => o.Def.Type == BuildingType.Foundation && o != b && o.Footprint.Contains(b.Position))) Plinth.Create(t, _map, b, model.Entry, _content.Masonry);
+            var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health, Level = b.Level, Tilt = Lean(b), Stones = t.GetComponentsInChildren<PlinthMesh>() };
             v.BallistaTop = model.Renderer("AimTop")?.transform;
             var glow = model.Renderer("Glow");
             if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
@@ -75,6 +85,22 @@ namespace Kotd.Game
             AddTrim(v);
             _views[b.Id] = v;
             Pose(v);
+        }
+
+        static void Solid(Transform parent, string name, Vector3 center, Quaternion turn, Vector3 size)
+        {
+            var g = parent.Child(name);
+            g.layer = Layers.Buildings;
+            g.transform.SetPositionAndRotation(center, turn);
+            g.AddComponent<BoxCollider>().size = size;
+        }
+
+        /// <summary>Забор наклоняется вдоль склона: столбы стоят, а жерди идут за землёй.</summary>
+        float Lean(Building b)
+        {
+            if (b.Def.Type != BuildingType.Fence) return 0f;
+            var half = b.Footprint.Right * (b.Def.Width * 0.5f);
+            return Mathf.Clamp(Mathf.Atan2(_map.Elevation(b.Position + half) - _map.Elevation(b.Position - half), b.Def.Width) * Mathf.Rad2Deg, -30f, 30f);
         }
 
         void AddTrim(View v)
@@ -187,6 +213,7 @@ namespace Kotd.Game
                 bool near = d <= profile.BuildingFar;
                 bool shadows = d < profile.ShadowDistance + 6f;
                 v.Model.SetLod(!near ? -1 : d < profile.BuildingLod ? 0 : 1, shadows);
+                foreach (var stone in v.Stones) stone.View.enabled = near;
                 if (v.Trim != null)
                 {
                     v.Trim.enabled = near;
@@ -201,7 +228,7 @@ namespace Kotd.Game
             var b = v.Building;
             v.Model.Root.localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, k), 1f);
             v.Model.Root.SetPositionAndRotation(b.Position.ToWorld(b.Elevation),
-                Space3.Facade(b.Yaw) * Quaternion.Euler(Mathf.Sin(v.Shake * 31f) * 1.6f * shake, 0f, Mathf.Sin(v.Shake * 23f) * 1.2f * shake));
+                Space3.Facade(b.Yaw) * Quaternion.Euler(Mathf.Sin(v.Shake * 31f) * 1.6f * shake, 0f, Mathf.Sin(v.Shake * 23f) * 1.2f * shake - v.Tilt));
         }
     }
 }

@@ -78,6 +78,14 @@ namespace Kotd.Core
             float ground = world.Elevation(position);
             if (def.Locked != null) return new PlacementResult(PlacementError.Locked, ground);
 
+            // Внутри хижины свои правила: пол вместо земли, стены вместо деревьев.
+            if (def.FitsIndoors)
+            {
+                var hut = HutRoom.Around(position, buildings);
+                if (hut != null) return HutRoom.Check(def, position, yaw, hut, buildings);
+                if (def.Furniture) return new PlacementResult(PlacementError.Locked, ground, "Мебель ставят в хижине: зайди внутрь");
+            }
+
             for (int i = 0; i < 4; i++) if (!PlanningGrid.InBounds(foot.Corner(i))) return new PlacementResult(PlacementError.OutOfMap, ground);
             for (int i = 0; i < 4; i++) if (world.InVillage(foot.Corner(i))) return new PlacementResult(PlacementError.OldVillage, ground);
 
@@ -104,7 +112,7 @@ namespace Kotd.Core
                     if (h < min) min = h;
                     if (h > max) max = h;
                 }
-            // Постройка стоит по верхней точке: цоколи моделей уходят вниз на 0,45–0,7 м и закрывают перепад.
+            // Постройка стоит по верхней точке, а перепад под ней закрывает каменный цоколь.
             float elevation = platform != null ? platform.Elevation + platform.Def.Height : def.IsWall ? (min + max) * 0.5f : max;
             if (platform == null && max - min > def.MaxDrop) return new PlacementResult(PlacementError.TooSteep, elevation);
 
@@ -115,7 +123,8 @@ namespace Kotd.Core
 
             foreach (var b in buildings)
             {
-                if (!b.IsAlive || b == platform) continue;
+                // Мебель стоит внутри чужого пятна: мешает сама хижина, а не её стол.
+                if (!b.IsAlive || b == platform || b.Host != null) continue;
                 var other = b.Footprint;
                 // Соседние секции стен стыкуются и под углом: разрешено касание концов на 0,35 м.
                 if (def.IsWall && b.Def.IsWall)

@@ -165,25 +165,51 @@ namespace Kotd.Core
         }
     }
 
+    public enum RecipeKind { Tool, Weapon, Armor, Supply }
+
     public sealed class Recipe
     {
         public readonly ItemStack Result;
         public readonly Cost Cost;
         public readonly bool NeedsWorkbench;
-        Recipe(ItemId item, int count, Cost cost, bool bench) { Result = new ItemStack(item, count); Cost = cost; NeedsWorkbench = bench; }
+        public readonly RecipeKind Kind;
+        Recipe(RecipeKind kind, ItemId item, int count, Cost cost, bool bench) { Kind = kind; Result = new ItemStack(item, count); Cost = cost; NeedsWorkbench = bench; }
+
+        static Cost Parts(params (ItemId Item, int Count)[] parts)
+        {
+            var list = new ItemStack[parts.Length];
+            for (int i = 0; i < parts.Length; i++) list[i] = new ItemStack(parts[i].Item, parts[i].Count);
+            return new Cost(list);
+        }
 
         public static readonly Recipe[] All =
         {
             // Первые инструменты делаются руками, без верстака: мечом рубить можно, но тяжело.
-            new Recipe(ItemId.StoneAxe, 1, Cost.Of(ItemId.Wood, 3, ItemId.Stone, 2), false),
-            new Recipe(ItemId.StonePickaxe, 1, Cost.Of(ItemId.Wood, 3, ItemId.Stone, 3), false),
-            new Recipe(ItemId.Axe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 2), true),
-            new Recipe(ItemId.Pickaxe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 3), true),
-            new Recipe(ItemId.Bandage, 1, Cost.Of(ItemId.Cloth, 2), false),
-            new Recipe(ItemId.Arrow, 6, Cost.Of(ItemId.Wood, 2, ItemId.Stone, 1), false),
-            new Recipe(ItemId.Bolt, 4, Cost.Of(ItemId.Wood, 2, ItemId.Iron, 1), false),
-            new Recipe(ItemId.Bow, 1, Cost.Of(ItemId.Wood, 6, ItemId.Cloth, 2), false),
-            new Recipe(ItemId.Crossbow, 1, Cost.Of(ItemId.Wood, 8, ItemId.Iron, 3), true)
+            new Recipe(RecipeKind.Tool, ItemId.StoneAxe, 1, Cost.Of(ItemId.Wood, 3, ItemId.Stone, 2), false),
+            new Recipe(RecipeKind.Tool, ItemId.StonePickaxe, 1, Cost.Of(ItemId.Wood, 3, ItemId.Stone, 3), false),
+            new Recipe(RecipeKind.Tool, ItemId.Axe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 2), true),
+            new Recipe(RecipeKind.Tool, ItemId.Pickaxe, 1, Cost.Of(ItemId.Wood, 4, ItemId.Iron, 3), true),
+            new Recipe(RecipeKind.Tool, ItemId.RepairKit, 1, Cost.Of(ItemId.Wood, 6, ItemId.Iron, 1), true),
+
+            new Recipe(RecipeKind.Weapon, ItemId.Bow, 1, Cost.Of(ItemId.Wood, 6, ItemId.Cloth, 2), false),
+            new Recipe(RecipeKind.Weapon, ItemId.Arrow, 6, Cost.Of(ItemId.Wood, 2, ItemId.Stone, 1), false),
+            new Recipe(RecipeKind.Weapon, ItemId.Crossbow, 1, Cost.Of(ItemId.Wood, 8, ItemId.Iron, 3), true),
+            new Recipe(RecipeKind.Weapon, ItemId.Bolt, 4, Cost.Of(ItemId.Wood, 2, ItemId.Iron, 1), false),
+            new Recipe(RecipeKind.Weapon, ItemId.SteelSword, 1, Cost.Of(ItemId.Wood, 2, ItemId.Iron, 6), true),
+            new Recipe(RecipeKind.Weapon, ItemId.KnightSword, 1, Parts((ItemId.SteelSword, 1), (ItemId.Iron, 8), (ItemId.Gold, 4), (ItemId.Crystal, 1)), true),
+
+            new Recipe(RecipeKind.Armor, ItemId.IronShield, 1, Cost.Of(ItemId.Wood, 6, ItemId.Iron, 5), true),
+            new Recipe(RecipeKind.Armor, ItemId.Gambeson, 1, Cost.Of(ItemId.Cloth, 6), true),
+            new Recipe(RecipeKind.Armor, ItemId.Mail, 1, Cost.Of(ItemId.Iron, 10, ItemId.Cloth, 3), true),
+            new Recipe(RecipeKind.Armor, ItemId.Plate, 1, Parts((ItemId.Mail, 1), (ItemId.Iron, 12), (ItemId.Gold, 3)), true),
+
+            new Recipe(RecipeKind.Supply, ItemId.Bandage, 1, Cost.Of(ItemId.Cloth, 2), false),
+            new Recipe(RecipeKind.Supply, ItemId.Stew, 1, Cost.Of(ItemId.Food, 2, ItemId.Water, 1), false),
+            new Recipe(RecipeKind.Supply, ItemId.Ration, 2, Cost.Of(ItemId.Food, 3, ItemId.Cloth, 1), false),
+            new Recipe(RecipeKind.Supply, ItemId.HealPotion, 1, Cost.Of(ItemId.Water, 1, ItemId.Food, 2, ItemId.Gold, 1), true),
+            new Recipe(RecipeKind.Supply, ItemId.VigorPotion, 1, Cost.Of(ItemId.Water, 2, ItemId.Food, 1, ItemId.Gold, 1), true),
+            new Recipe(RecipeKind.Supply, ItemId.WrathPotion, 2, Cost.Of(ItemId.Water, 1, ItemId.Food, 1, ItemId.Crystal, 1), true),
+            new Recipe(RecipeKind.Supply, ItemId.StonePotion, 2, Cost.Of(ItemId.Water, 1, ItemId.Stone, 6, ItemId.Crystal, 1), true)
         };
     }
 }

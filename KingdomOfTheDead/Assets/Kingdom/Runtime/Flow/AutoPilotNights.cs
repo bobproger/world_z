@@ -212,7 +212,7 @@ namespace Kotd.Game
 
         void Supply()
         {
-            foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 80), (ItemId.Iron, 20), (ItemId.Cloth, 8), (ItemId.Food, 6), (ItemId.Bandage, 4) })
+            foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 80), (ItemId.Iron, 20), (ItemId.Cloth, 8), (ItemId.Food, 6), (ItemId.Bandage, 4), (ItemId.Water, 6) })
                 if (S.Bag.Count(item) < count) S.Bag.Add(item, count - S.Bag.Count(item));
         }
 

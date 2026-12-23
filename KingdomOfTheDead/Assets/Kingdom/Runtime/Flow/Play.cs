@@ -405,7 +405,7 @@ namespace Kotd.Game
             foreach (var b in Session.Buildings)
             {
                 if (!b.IsAlive || b.Footprint.Distance(Session.Hero.Position) > GameSession.ManageRange) continue;
-                float d = b.Footprint.Distance(at) + (b.Def.Type == BuildingType.Foundation ? 0.05f : 0f);
+                float d = b.Footprint.Distance(at) + (b.Def.Type == BuildingType.Foundation ? 0.05f : b.Host != null ? -0.05f : 0f);
                 if (d < bestDistance) { bestDistance = d; best = b; }
             }
             return best;
@@ -440,6 +440,14 @@ namespace Kotd.Game
             if (!Session.Use(item, out problem)) return false;
             if (item == ItemId.Food || item == ItemId.Water) _sound.Effect(item == ItemId.Food ? "Eat" : "Drink", Hero.Chest, .6f);
             else if (item == ItemId.Bandage) _sound.Effect("Heal", Hero.Chest, .6f);
+            else if (item == ItemId.RepairKit) _sound.Effect("Hammer", Hero.Chest, .7f);
+            else if (Provision.Of(item) is Provision p)
+            {
+                _sound.Effect(p.Drink ? "Drink" : "Eat", Hero.Chest, .6f);
+                if (p.Vigor > 0f) Notice?.Invoke("Бодрость: силы уходят втрое медленнее");
+                if (p.Wrath > 0f) Notice?.Invoke("Ярость: удары сильнее в полтора раза");
+                if (p.Stone > 0f) Notice?.Invoke("Каменная кожа: урон меньше на 40%");
+            }
             return true;
         }
 

@@ -328,7 +328,7 @@ namespace Kotd.Game
             {
                 if (!e.Alive || Mathf.Abs(e.Elevation - h.Elevation) > 1.8f) continue;
                 if (!GameSession.CanStrike(h.Position, h.Yaw, e.Position, e.Def.Radius, w.Reach + 0.12f) || !Sees(e.Position, e.Elevation + 0.6f)) continue;
-                Hit?.Invoke(e, _s.StrikeEnemy(e, w.Damage, h.Position));
+                Hit?.Invoke(e, _s.HeroStrike(e, w.Damage, h.Position));
             }
         }
 

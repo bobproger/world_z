@@ -57,8 +57,12 @@ namespace Kotd.Game
                 case BuildingType.Farm:
                     // Low curb with an open front; no invisible collider across crops.
                     float hgt=high ? .36f : .19f;
-                    Box(0f,hgt*.5f,d*.5f-.09f,w,hgt,.18f,Stone);
-                    for(int x=-1;x<=1;x+=2) Box(x*(w*.5f-.09f),hgt*.5f,0f,.18f,hgt,d,high?Stone:Wood);
+                    // Каменный бордюр вокруг плетня; у обеих калиток проход свободен.
+                    for(int x=-1;x<=1;x+=2)
+                    {
+                        Box(x*(w*.5f+.02f),hgt*.5f,0f,.16f,hgt,d+.2f,Stone);
+                        for(int z=-1;z<=1;z+=2) Box(x*(w*.5f+.72f)*.5f,hgt*.5f,z*(d*.5f+.02f),w*.5f-.72f,hgt,.16f,Stone);
+                    }
                     break;
                 case BuildingType.Chest:
                     for(int x=-1;x<=1;x+=2)

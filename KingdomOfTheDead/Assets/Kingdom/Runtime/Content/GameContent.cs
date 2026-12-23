@@ -29,6 +29,8 @@ namespace Kotd.Game
         public string Name, Category;
         public ModelPart[] Parts;
         public Bounds Bounds;
+        /// <summary>Пятно опоры на земле: x вправо, y назад. Под ним кладётся цоколь.</summary>
+        public Rect[] Base;
         public ModelPart Part(string role)
         {
             foreach (var p in Parts) if (p.Role == role) return p;
@@ -82,7 +84,7 @@ namespace Kotd.Game
         public CharacterEntry Tack;
         public CharacterEntry[] Zombies;
         [Header("Материалы")]
-        public Material GhostGood, SettlementDetails;
+        public Material GhostGood, SettlementDetails, Masonry;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;

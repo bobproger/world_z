@@ -16,7 +16,7 @@ namespace Kotd.Core
         public float TowerRange = 18f, TowerDamage = 13f, TowerInterval = 2.4f;
         /// <summary>Хижина лечит героя внутри и у порога, на таком расстоянии от стен.</summary>
         public float HutHealPerSecond = 4f, HutDistance = 2f;
-        public int FarmFood = 3, BagSlots = 20;
+        public int FarmFood = 3, BagSlots = 25;
         public float AutosaveInterval = 60f;
     }
 

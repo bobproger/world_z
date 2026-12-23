@@ -136,7 +136,7 @@ namespace Kotd.Game
                 if (intent.Move && _rise <= 0f && (intent.Straight || s.Heart != null)) _walker.Go(dt, s, nav, intent.Destination, intent.Slack, intent.Run ? Villager.RunPace : Villager.WalkPace, intent.Straight);
                 else _walker.Stand(dt);
                 _walker.Ground(dt);
-                _body.Pivot.localPosition = Vector3.up * _walker.Lift;
+                Settle(dt, intent.Act == VillagerAct.Sleep && !intent.Move);
                 var now = Transform.position.ToMap();
                 _walker.Watch(dt, intent.Move && _rise <= 0f && !intent.Straight);
                 v.Position = now;
@@ -163,6 +163,19 @@ namespace Kotd.Game
             return intent;
         }
 
+        float _lying;
+        /// <summary>Высота тюфяка над тем местом, куда встают ноги: кровать твёрдая, и ноги уже на ней.</summary>
+        const float Bedding = 0.13f;
+
+        /// <summary>Тело над ногами: стоит, а в кровати ложится на спину головой к изголовью.</summary>
+        void Settle(float dt, bool asleep)
+        {
+            _lying = Mathf.MoveTowards(_lying, asleep ? 1f : 0f, dt / 0.9f);
+            float k = Mathf.SmoothStep(0f, 1f, _lying);
+            _body.Pivot.localPosition = new Vector3(0f, _walker.Lift + Bedding * k, Height * 0.49f * k);
+            _body.Pivot.localRotation = Quaternion.Euler(-90f * k, 0f, 0f);
+        }
+
         /// <summary>В мире друга жителя ведёт его телефон: здесь видны присланные шаги, удары и прыжки через стену.</summary>
         VillagerIntent Follow(float dt)
         {
@@ -186,7 +199,7 @@ namespace Kotd.Game
             }
             if (_pose == _climb || _pose == _vault) { _player.Stop(0.2f); _pose = null; }
             _walker.Ground(dt);
-            _body.Pivot.localPosition = Vector3.up * _walker.Lift;
+            Settle(dt, intent.Act == VillagerAct.Sleep && !Moving);
             Animate(dt, intent);
             Hold(intent);
             return intent;
@@ -260,7 +273,7 @@ namespace Kotd.Game
                 bool down = _pose == _fall && _player.Time > _fall.length - 0.05f || _pose == _sit;
                 Pose(down ? _sit : _fall, down ? 0.35f : 0.12f, dt);
             }
-            else if (v.Stage == VillagerStage.Hidden || v.Inside != null && !Moving && !intent.Move || intent.Act == VillagerAct.Sit) Pose(_sit, 0.5f, dt);
+            else if (v.Stage == VillagerStage.Hidden || v.Inside != null && !Moving && !intent.Move && intent.Act == VillagerAct.None || intent.Act == VillagerAct.Sit) Pose(_sit, 0.5f, dt);
             else if (intent.Act == VillagerAct.Warm) Pose(_warm, 0.35f, dt);
             else if (intent.Act == VillagerAct.Talk) Pose(_talk, 0.35f, dt);
             else if (intent.Act == VillagerAct.Strike)
@@ -307,7 +320,7 @@ namespace Kotd.Game
         void Hold(in VillagerIntent intent)
         {
             var v = Villager;
-            bool idle = v.Settled && v.Inside == null && !v.Wounded, dig = intent.Act == VillagerAct.Dig;
+            bool idle = v.Settled && (v.Inside == null || intent.Act == VillagerAct.Hammer) && !v.Wounded, dig = intent.Act == VillagerAct.Dig;
             // Урожай лежит у грядки, пока фермер копает, а не у него в руках.
             bool load = !v.Carried.IsEmpty && !v.Wounded && !dig;
             var item = load ? v.Carried.Item : ItemId.None;
@@ -316,8 +329,8 @@ namespace Kotd.Game
             Wear("Load_Water", item == ItemId.Water);
             // Отдыхает и разговаривает с пустыми руками.
             bool free = idle && !load && intent.Act != VillagerAct.Take && intent.Act < VillagerAct.Sit;
-            Wear("Tool_Axe", free && v.Job == Job.Woodcutter);
-            Wear("Tool_Hammer", free && (v.Job == Job.Builder || v.Job == Job.Miner));
+            Wear("Tool_Axe", free && v.Job == Job.Woodcutter && v.Inside == null);
+            Wear("Tool_Hammer", free && (v.Job == Job.Builder || v.Job == Job.Miner || intent.Act == VillagerAct.Hammer));
             Wear("Tool_Hoe", free && v.Job == Job.Farmer);
             Wear("Tool_Bucket", free && v.Job == Job.WaterCarrier);
             Wear("Tool_Blade", free && v.Job == Job.Guard);

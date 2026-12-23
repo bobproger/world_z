@@ -230,34 +230,104 @@ def tower():
 
 
 def farm():
+    """Огород за плетнём: проход насквозь, по бокам поднятые грядки в дощатых коробах, на каждой своя культура."""
     b = Part('KD_Farm_Body')
-    b.box((4.6, 3.6, 0.5), (0, 0, -0.17), WOOD_DARK, jitter=0.03, tile=3)
-    for i in range(5):
-        b.box((4.1, 0.42, 0.2), (0, -1.36 + i * 0.68, 0.15), WOOD_RED, taper=0.8, jitter=0.025, tile=2.4)
+    # Утоптанный проход и земля между грядками.
+    b.box((4.56, 3.56, 0.5), (0, 0, -0.21), WOOD_DARK, jitter=0.012, tile=3)
+    for i in range(6):
+        b.box((0.62 + rng.uniform(-0.06, 0.06), 0.4, 0.05), (rng.uniform(-0.05, 0.05), -1.5 + i * 0.6, 0.05), STONE, rot=(0, 0, rng.uniform(-0.2, 0.2)), taper=0.88, jitter=0.02, tile=1.2)
+    beds = []
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            b.box((0.13, 0.13, 1.2), (sx * 2.34, sy * 1.84, 0.3), WOOD, jitter=0.01)
+        for i in range(4):
+            x, y, w, d = sx * 1.32, -1.29 + i * 0.86, 1.56, 0.6
+            beds.append((x, y, sx, i))
+            b.box((w, d, 0.22), (x, y, 0.13), WOOD_RED, taper=0.93, jitter=0.015, tile=2.0)
+            for sy in (-1, 1):
+                b.box((w + 0.1, 0.055, 0.2), (x, y + sy * (d / 2 + 0.02), 0.1), WOOD if (i + sy) % 2 else LIGHTWOOD, jitter=0.006)
+            for ex in (-1, 1):
+                b.box((0.055, d + 0.06, 0.2), (x + ex * (w / 2 + 0.03), y, 0.1), WOOD, jitter=0.006)
+                for sy in (-1, 1):
+                    b.box((0.075, 0.075, 0.34), (x + ex * (w / 2 + 0.03), y + sy * (d / 2 + 0.02), 0.09), WOOD_DARK, jitter=0.005)
+    # Плетень: колья и лозы, спереди и сзади калитки без створок.
+    X, Y, GAP = 2.32, 1.82, 0.6
+    runs = [((-X, -Y), (-GAP, -Y)), ((GAP, -Y), (X, -Y)), ((-X, Y), (-GAP, Y)), ((GAP, Y), (X, Y)), ((-X, -Y), (-X, Y)), ((X, -Y), (X, Y))]
+    for (x0, y0), (x1, y1) in runs:
+        n = max(3, round(math.hypot(x1 - x0, y1 - y0) / 0.42))
+        dx, dy = (x1 - x0) / n, (y1 - y0) / n
+        nx, ny = (-dy / math.hypot(dx, dy), dx / math.hypot(dx, dy))
+        for k in range(n + 1):
+            h = rng.uniform(0.92, 1.04)
+            b.prism(5, 0.042, 0.032, -0.45, h, (x0 + dx * k, y0 + dy * k), WOOD, cap=LIGHTWOOD, twist=rng.uniform(0, 1), lean=(rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02)))
+        for row in range(6):
+            z = 0.16 + row * 0.13
+            cell = (WOOD, LIGHTWOOD, WOOD_RED)[row % 3]
+            for k in range(n):
+                s0, s1 = (1 if (k + row) % 2 else -1), (-1 if (k + row) % 2 else 1)
+                o = 0.05
+                b.beam((x0 + dx * k + nx * o * s0, y0 + dy * k + ny * o * s0, z + rng.uniform(-0.012, 0.012)),
+                       (x0 + dx * (k + 1) + nx * o * s1, y0 + dy * (k + 1) + ny * o * s1, z + rng.uniform(-0.012, 0.012)), 0.04, cell, 0.1)
     for sy in (-1, 1):
-        for z in (0.42, 0.72):
-            b.beam((-2.4, sy * 1.84, z), (2.4 if sy > 0 else -0.6, sy * 1.84, z + 0.03), 0.07, LIGHTWOOD, 0.1)
-            if sy < 0:
-                b.beam((0.6, sy * 1.84, z), (2.4, sy * 1.84, z), 0.07, LIGHTWOOD, 0.1)
-    b.box((0.12, 0.12, 1.2), (-0.6, -1.84, 0.3), WOOD)
-    b.box((0.12, 0.12, 1.2), (0.6, -1.84, 0.3), WOOD)
+        for sx in (-1, 1):
+            b.box((0.13, 0.13, 1.75), (sx * GAP, sy * Y, 0.42), WOOD_DARK, jitter=0.008)
+            b.prism(5, 0.1, 0.0, 1.29, 1.42, (sx * GAP, sy * Y), LIGHTWOOD, tip=True)
+    b.beam((-GAP - 0.18, -Y, 1.2), (GAP + 0.18, -Y, 1.22), 0.09, WOOD, 0.11)
+    # Бочка с водой и лейка у калитки, пугало над задней грядкой.
+    b.prism(10, 0.2, 0.2, 0.02, 0.5, (-0.93, 1.66), WOOD, cap=SLATE_D)
+    for z in (0.12, 0.38):
+        b.prism(10, 0.212, 0.212, z, z + 0.05, (-0.93, 1.66), IRON)
+    sx, sy = 1.5, 1.29
+    b.prism(5, 0.035, 0.03, 0.1, 1.72, (sx, sy), WOOD)
+    b.beam((sx - 0.5, sy, 1.3), (sx + 0.5, sy, 1.34), 0.05, WOOD_DARK)
+    b.box((0.4, 0.2, 0.5), (sx, sy, 1.12), WOOD_RED, taper=0.86, jitter=0.02)
+    for q in (-1, 1):
+        b.box((0.32, 0.13, 0.15), (sx + q * 0.34, sy, 1.32), WOOD_RED, jitter=0.015)
+        b.prism(5, 0.05, 0.0, 1.3, 1.36, (sx + q * 0.55, sy), STRAW, tip=True, jitter=0.02)
+    b.prism(8, 0.12, 0.13, 1.44, 1.7, (sx, sy), STRAW, jitter=0.01)
+    b.prism(9, 0.27, 0.25, 1.67, 1.71, (sx, sy), WOOD_DARK)
+    b.prism(8, 0.13, 0.0, 1.71, 1.93, (sx, sy), WOOD_DARK, tip=True, lean=(0.05, 0.02))
+
     crops = Part('KD_Farm_Crops', pivot=(0, 0, 0.22))
-    for i in range(5):
-        for k in range(9):
-            x, y = -1.85 + k * 0.46 + rng.uniform(-0.06, 0.06), -1.36 + i * 0.68 + rng.uniform(-0.04, 0.04)
-            h, a = rng.uniform(0.38, 0.56), rng.uniform(0, 3.14)
-            for q in range(4):
-                t = a + q * math.pi / 2
-                out = Vector((math.cos(t), math.sin(t), 0))
-                side = Vector((-out.y, out.x, 0)) * 0.085
-                foot, knee, tip = Vector((x, y, 0.2)), Vector((x, y, 0.2 + h * 0.6)) + out * 0.1, Vector((x, y, 0.2 + h)) + out * 0.2
-                cell = STRAW if (i + k + q) % 5 == 0 else MOSS
-                for f in ([foot + side * 0.5, foot - side * 0.5, knee - side, knee + side], [knee + side, knee - side, tip]):
-                    crops.face(f, cell)
-                    crops.face(list(reversed(f)), cell)
+
+    def both(pts, cell):
+        crops.face(pts, cell)
+        crops.face(list(reversed(pts)), cell)
+
+    def leaf(x, y, a, reach, rise, width, cell, z=0.23):
+        out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)) * width
+        foot, knee, tip = Vector((x, y, z)), Vector((x, y, z + rise * 0.75)) + out * reach * 0.5, Vector((x, y, z + rise)) + out * reach
+        both([foot + side * 0.35, foot - side * 0.35, knee - side, knee + side], cell)
+        both([knee + side, knee - side, tip], cell)
+
+    for x, y, sx, i in beds:
+        kind = (i + (0 if sx < 0 else 2)) % 4
+        if kind == 0:      # капуста
+            for k in range(4):
+                cx, cy = x - 0.57 + k * 0.38, y + rng.uniform(-0.04, 0.04)
+                crops.prism(7, 0.09, 0.03, 0.22, 0.4, (cx, cy), MOSS, twist=rng.uniform(0, 1), jitter=0.012, tile=3)
+                for q in range(6):
+                    leaf(cx, cy, q * math.pi / 3 + rng.uniform(-0.2, 0.2), 0.19, 0.13, 0.085, MOSS)
+        elif kind == 1:    # пшеница
+            for k in range(11):
+                for r in (-0.17, 0.0, 0.17):
+                    cx, cy, h = x - 0.68 + k * 0.136 + rng.uniform(-0.03, 0.03), y + r + rng.uniform(-0.03, 0.03), rng.uniform(0.62, 0.8)
+                    a = rng.uniform(0, 3.14)
+                    side = Vector((math.cos(a), math.sin(a), 0)) * 0.035
+                    lean = Vector((rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), 0))
+                    foot, top = Vector((cx, cy, 0.22)), Vector((cx, cy, 0.22 + h)) + lean
+                    both([foot - side * 0.4, foot + side * 0.4, top - Vector((0, 0, 0.2)) + side * 0.5, top - Vector((0, 0, 0.2)) - side * 0.5], STRAW)
+                    both([top - Vector((0, 0, 0.22)) - side * 1.3, top - Vector((0, 0, 0.22)) + side * 1.3, top], STRAW)
+        elif kind == 2:    # морковь и репа: низкая ботва
+            for k in range(8):
+                for r in (-0.13, 0.13):
+                    cx, cy = x - 0.65 + k * 0.186, y + r
+                    for q in range(3):
+                        leaf(cx, cy, q * 2.1 + rng.uniform(0, 1), 0.11, 0.24, 0.035, MOSS)
+        else:              # бобы на кольях
+            for k in range(4):
+                cx = x - 0.57 + k * 0.38
+                crops.prism(4, 0.018, 0.014, 0.2, 1.12, (cx, y), LIGHTWOOD, lean=(rng.uniform(-0.03, 0.03), 0))
+                for q in range(9):
+                    leaf(cx, y, q * 2.4, 0.13, 0.06, 0.06, MOSS, 0.3 + q * 0.085)
     return [b, crops]
 
 
@@ -298,13 +368,14 @@ def porch():
     """Крыльцо хижины: начало координат у кромки порога, ступени идут вниз и вперёд. Нижние прячутся в землю, поэтому подходит к любому перепаду."""
     b = Part('KD_Porch_Body')
     rise, run = 0.18, 0.3
-    for i in range(6):
+    steps = 10
+    for i in range(steps):
         y, z = -run * i, -rise * (i + 1)
         b.box((1.46, run + 0.05, 0.08), (rng.uniform(-0.015, 0.015), y - run / 2 - 0.02, z - 0.04), WOOD if i % 2 else LIGHTWOOD, jitter=0.006)
         b.box((1.34, 0.05, rise), (0, y - 0.03, z + rise / 2 - 0.04), WOOD_DARK)
     for sx in (-1, 1):
-        b.beam((sx * 0.7, 0.06, -0.3), (sx * 0.7, -run * 6 - 0.04, -rise * 6 - 0.36), 0.1, WOOD_DARK, 0.34)
-        b.prism(8, 0.075, 0.065, -1.5, 0.92, (sx * 0.78, -run * 3.1), WOOD_RED, cap=LIGHTWOOD)
+        b.beam((sx * 0.7, 0.06, -0.3), (sx * 0.7, -run * steps - 0.04, -rise * steps - 0.36), 0.1, WOOD_DARK, 0.34)
+        b.prism(8, 0.075, 0.065, -2.0, 0.92, (sx * 0.78, -run * 3.1), WOOD_RED, cap=LIGHTWOOD)
         b.beam((sx * 0.78, 0.02, 1.0), (sx * 0.78, -run * 3.1 - 0.1, 0.8), 0.07, WOOD, 0.09)
     return [b]
 

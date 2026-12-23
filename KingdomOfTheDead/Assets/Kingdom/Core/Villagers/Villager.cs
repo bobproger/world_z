@@ -1,7 +1,7 @@
 namespace Kotd.Core
 {
     /// <summary>Что житель делает руками прямо сейчас: по этому слой Unity выбирает клип и предмет в руке.</summary>
-    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down, Sit, Warm, Talk }
+    public enum VillagerAct { None, Chop, Hammer, Dig, Draw, Take, Put, Strike, Down, Sit, Warm, Talk, Sleep }
 
     /// <summary>Что тело сообщает мозгу. Дорогу ищет навигация движка, решения принимает мозг.</summary>
     public struct VillagerSenses
@@ -48,6 +48,11 @@ namespace Kotd.Core
         public bool Hungry;
         /// <summary>Хижина, в которой он ночует: внутри его не достать.</summary>
         public Building Inside;
+        /// <summary>Кровать, в которой он спит, и место в комнате, куда он идёт.</summary>
+        public Building Bunk;
+        public Vec2 Rest;
+        /// <summary>Как выспался: уют дома прошлой ночью, 0…5. Выспавшийся работает быстрее.</summary>
+        public int Rested;
         /// <summary>Лезет через стену и спрыгнет здесь. Сохраняется это место, а не то, где он висит.</summary>
         public Vec2? Landing;
         public Vec2 Foothold => Landing ?? Position;

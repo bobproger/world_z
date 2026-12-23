@@ -18,6 +18,9 @@ namespace Kotd.Core
         public bool PathComplete;
         /// <summary>Постройка, которая перекрывает неполный путь.</summary>
         public Building Barrier;
+        /// <summary>Место вокруг героя, которое дала стая, и надо ли сначала обойти щит.</summary>
+        public Vec2? Post;
+        public bool Around;
     }
 
     public struct ZombieIntent
@@ -48,6 +51,9 @@ namespace Kotd.Core
         public float StateTime { get; private set; }
         float _cooldown;
         bool _contactDone;
+        /// <summary>Сколько уже обходит щит: вечно кружить нельзя.</summary>
+        float _circling;
+        const float Patience = 4.5f;
         Rng _rng;
 
         public ZombieBrain(ZombieDef def, ulong seed) { Def = def; _rng = new Rng(seed); _cooldown = 0.2f; }
@@ -83,7 +89,11 @@ namespace Kotd.Core
 
             intent.Turn = true;
             intent.FaceYaw = face;
-            int attack = _cooldown <= 0f && System.MathF.Abs(Angles.Delta(s.Yaw, face)) < 35f ? PickAttack(gap) : -1;
+            // Щит поднят, а место — сбоку: не бьёт в щит, а идёт вокруг. Надоело — бьёт как придётся.
+            bool post = Target == TargetKind.Hero && s.Post.HasValue;
+            _circling = post && s.Around ? _circling + dt : System.MathF.Max(0f, _circling - dt * 2f);
+            bool circle = post && s.Around && _circling < Patience;
+            int attack = !circle && _cooldown <= 0f && System.MathF.Abs(Angles.Delta(s.Yaw, face)) < 35f ? PickAttack(gap) : -1;
             if (attack >= 0)
             {
                 Enter(ZombieState.Attack);
@@ -93,11 +103,14 @@ namespace Kotd.Core
                 return intent;
             }
 
-            if (gap > ApproachGap)
+            bool ready = gap <= ApproachGap;
+            if (circle || !ready)
             {
                 intent.Move = true;
-                intent.Destination = point;
-                intent.Run = gap > 2.5f || Def.Type == ZombieType.Fast;
+                intent.Destination = post ? s.Post.Value : point;
+                intent.Run = circle || gap > 2.5f || Def.Type == ZombieType.Fast;
+                // Уже на своём месте в заднем ряду: ждёт, а не толкает передних.
+                if (post && !circle && Vec2.Distance(s.Self, s.Post.Value) < 0.25f) intent.Move = false;
             }
             return intent;
         }

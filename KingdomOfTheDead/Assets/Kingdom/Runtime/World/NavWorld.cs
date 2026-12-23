@@ -19,7 +19,11 @@ namespace Kotd.Game
         public const int Indoors = 4;
         /// <summary>Перелаз через стену: только людям.</summary>
         const int Over = 5;
-        public const int ZombieAreas = ~(1 << Gateway | 1 << Over), PeopleAreas = -1, SteedAreas = ~(1 << Indoors | 1 << Over);
+        /// <summary>Огород: в калитку войти можно, но мимо дешевле обойти. Плетень топчут только великаны: в калитку они не пройдут.</summary>
+        const int Garden = 6, Wattle = 7;
+        public const int PeopleAreas = ~(1 << Wattle), SteedAreas = ~(1 << Indoors | 1 << Over | 1 << Garden | 1 << Wattle);
+        const int Dead = ~(1 << Gateway | 1 << Over);
+        public static int Areas(ZombieDef def) => def.Radius > 0.45f ? Dead : Dead & ~(1 << Wattle);
         const float Half = 78f, Shift = 22f;
 
         sealed class Layer
@@ -56,6 +60,7 @@ namespace Kotd.Game
             // мелкая клетка, отступ в две клетки (половина ширины плеч) и просвет ниже их роста. Крупные в двери не пролезают вовсе.
             _small = Create(0.239f, 1.6f, 0.12f);
             _large = Create(0.64f, 2.6f, 0.17f);
+            NavMesh.SetAreaCost(Garden, 8f);
         }
 
         static Layer Create(float radius, float height, float voxel)
@@ -173,8 +178,12 @@ namespace Kotd.Game
             foreach (var b in _session.Buildings)
             {
                 var rotation = Quaternion.Euler(0f, b.Yaw, 0f);
+                // Мебель закрыта стенами своей хижины.
+                if (b.Host != null) continue;
+                float under = b.Def.MaxDrop + 0.3f;
                 if (b.Def.Type == BuildingType.Gate) Gate(b, rotation);
-                else if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + b.Def.Height * 0.5f - 0.4f), rotation, new Vector3(b.Def.Width, b.Def.Height + 0.8f, b.Def.Depth));
+                else if (b.Def.Type == BuildingType.Farm) Plot(b);
+                else if (b.BlocksPath) Solid(b.Position.ToWorld(b.Elevation + (b.Def.Height - under) * 0.5f), rotation, new Vector3(b.Def.Width, b.Def.Height + under, b.Def.Depth));
                 else if (b.Def.Type == BuildingType.Foundation)
                     _sources.Add(new NavMeshBuildSource
                     {
@@ -183,6 +192,24 @@ namespace Kotd.Game
                     });
             }
             Water();
+        }
+
+        /// <summary>Огород: внутрь ведут две калитки, у каждой скат до земли; вплотную к плетню не ходят.</summary>
+        void Plot(Building b)
+        {
+            const float body = 0.22f;
+            void Walk(Vector3 center, Quaternion turn, Vector3 size) =>
+                _sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = size, area = Garden, transform = Matrix4x4.TRS(center, turn, Vector3.one) });
+            var floor = GardenPlot.Floor(b);
+            Walk(floor.Center, floor.Turn, floor.Size);
+            foreach (int end in new[] { -1, 1 })
+                if (GardenPlot.Ramp(_map, b, end, out var center, out var turn, out var size)) Walk(center, turn, size);
+            foreach (var (center, turn, size) in GardenPlot.Fence(b))
+                _sources.Add(new NavMeshBuildSource
+                {
+                    shape = NavMeshBuildSourceShape.ModifierBox, size = size + new Vector3(body * 2f, 2f, body * 2f), area = Wattle,
+                    transform = Matrix4x4.TRS(center, turn, Vector3.one)
+                });
         }
 
         /// <summary>Столбы ворот стоят всегда. Закрытая створка меняет только то, кому можно в проём.</summary>
@@ -262,8 +289,8 @@ namespace Kotd.Game
         /// Есть ли полный путь до цели. goal — точка у поверхности цели, slack — насколько далеко от неё путь ещё считается дошедшим:
         /// сердце и герой за сплошной стеной недостижимы, даже если стена стоит вплотную.
         /// </summary>
-        public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, from, goal, slack, out point);
-        public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = ZombieAreas }, near, distance, out point);
+        public bool TryReach(ZombieDef def, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = Areas(def) }, from, goal, slack, out point);
+        public bool Sample(ZombieDef def, Vector3 near, float distance, out Vector3 point) => Sample(new NavMeshQueryFilter { agentTypeID = AgentType(def), areaMask = Areas(def) }, near, distance, out point);
 
         /// <summary>То же для жителей и коня: закрытые ворота им не преграда, а людям и стены. areas — PeopleAreas или SteedAreas.</summary>
         public bool TryReach(int areas, Vector3 from, Vector3 goal, float slack, out Vector3 point) => Reach(new NavMeshQueryFilter { agentTypeID = PeopleType, areaMask = areas }, from, goal, slack, out point);

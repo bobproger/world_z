@@ -183,6 +183,8 @@ namespace Kotd.Core
             if (v.Hungry && Consume(ItemId.Food)) v.Hungry = !Consume(ItemId.Water);
             // Груз от прежней работы сначала относит.
             if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v) ?? Walk(v);
+            var home = Homely(v);
+            if (home != null) return home;
             var own = Own(v);
             if (own != null) return own;
             // Своего дела сейчас нет. Причину видит игрок, а человек пока помогает там, где нужнее.
@@ -558,6 +560,30 @@ namespace Kotd.Core
             var hut = Shelter(v);
             if (hut != null) return new TakeShelter(_s, v, hut);
             return new Rest(_s, v, Within(2.9f, v.Def.Id * 137.5f), true, 2);
+        }
+
+        /// <summary>Не чаще одной вещи на дом за столько секунд: иначе дом обставился бы за одно утро.</summary>
+        const float HomelyEvery = 75f;
+        readonly Dictionary<Building, double> _furnished = new Dictionary<Building, double>();
+
+        /// <summary>Днём между делами люди обставляют свои хижины: кровати, стол, полка, ковёр.</summary>
+        Errand Homely(Villager v)
+        {
+            if (!v.Carried.IsEmpty || _s.Cycle.Phase != DayPhase.Day || _s.Cycle.TimeToNight < HideBefore + 40f) return null;
+            int huts = 0, people = 0;
+            foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) huts++;
+            if (huts == 0) return null;
+            foreach (var o in People) if (o.Settled && o.Job != Job.Guard) people++;
+            foreach (var b in _s.Buildings)
+            {
+                if (!b.IsAlive || b.Def.Type != BuildingType.Hut || v.Brain.Refuses(b) || Vec2.Distance(b.Position, v.Position) > 30f) continue;
+                if (_furnished.TryGetValue(b, out double last) && _s.PlayTime - last < HomelyEvery) continue;
+                int living = Math.Min(HutBeds + b.Level - 1, Math.Max(1, (people + huts - 1) / huts));
+                if (!HutRoom.Next(b, living, _s.Buildings, out var def, out var at, out float yaw)) continue;
+                _furnished[b] = _s.PlayTime;
+                return new FurnishHome(_s, v, b, def, at, yaw);
+            }
+            return null;
         }
 
         /// <summary>Ближайшая хижина, где ещё есть место.</summary>

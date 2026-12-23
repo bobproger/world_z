@@ -4,7 +4,9 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
-    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44 }
+    public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44,
+        SteelSword = 50, KnightSword = 51, IronShield = 52, Gambeson = 53, Mail = 54, Plate = 55,
+        Stew = 60, Ration = 61, HealPotion = 62, VigorPotion = 63, WrathPotion = 64, StonePotion = 65, RepairKit = 67 }
 
     public readonly struct ItemStack
     {
@@ -17,7 +19,9 @@ namespace Kotd.Core
 
     public static class Items
     {
-        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage, ItemId.Bow, ItemId.Crossbow, ItemId.Arrow, ItemId.Bolt };
+        public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage, ItemId.Bow, ItemId.Crossbow, ItemId.Arrow, ItemId.Bolt,
+            ItemId.SteelSword, ItemId.KnightSword, ItemId.IronShield, ItemId.Gambeson, ItemId.Mail, ItemId.Plate,
+            ItemId.Stew, ItemId.Ration, ItemId.HealPotion, ItemId.VigorPotion, ItemId.WrathPotion, ItemId.StonePotion, ItemId.RepairKit };
 
         public static string Name(ItemId id)
         {
@@ -40,6 +44,19 @@ namespace Kotd.Core
                 case ItemId.Crossbow: return "Арбалет";
                 case ItemId.Arrow: return "Стрелы";
                 case ItemId.Bolt: return "Болты";
+                case ItemId.SteelSword: return "Стальной меч";
+                case ItemId.KnightSword: return "Рыцарский меч";
+                case ItemId.IronShield: return "Окованный щит";
+                case ItemId.Gambeson: return "Стёганка";
+                case ItemId.Mail: return "Кольчуга";
+                case ItemId.Plate: return "Латы";
+                case ItemId.Stew: return "Похлёбка";
+                case ItemId.Ration: return "Дорожный паёк";
+                case ItemId.HealPotion: return "Целебный отвар";
+                case ItemId.VigorPotion: return "Бодрящий отвар";
+                case ItemId.WrathPotion: return "Зелье ярости";
+                case ItemId.StonePotion: return "Зелье каменной кожи";
+                case ItemId.RepairKit: return "Ремонтный набор";
                 default: return "Пусто";
             }
         }
@@ -54,6 +71,8 @@ namespace Kotd.Core
                 case ItemId.Arrow: case ItemId.Bolt: return 30;
                 case ItemId.Gold: return 100;
                 case ItemId.Crystal: case ItemId.Bandage: return 10;
+                case ItemId.Stew: case ItemId.Ration: return 10;
+                case ItemId.HealPotion: case ItemId.VigorPotion: case ItemId.WrathPotion: case ItemId.StonePotion: case ItemId.RepairKit: return 5;
                 default: return 1;
             }
         }
@@ -62,7 +81,7 @@ namespace Kotd.Core
         /// <summary>Чем работает герой с этим предметом в руке. Всё, что не инструмент, — меч: он всегда при нём.</summary>
         public static Tool ToolOf(ItemId id) => id == ItemId.Axe || id == ItemId.StoneAxe ? Tool.Axe : id == ItemId.Pickaxe || id == ItemId.StonePickaxe ? Tool.Pickaxe : Tool.Sword;
         public static bool IsEquipment(ItemId id) => IsTool(id) || ArmoryRules.Ranged(id);
-        public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || IsEquipment(id);
+        public static bool IsUsable(ItemId id) => id == ItemId.Food || id == ItemId.Water || id == ItemId.Bandage || id == ItemId.RepairKit || Provision.Of(id) != null || IsEquipment(id);
         public static bool IsKnown(ItemId id) => Array.IndexOf(All, id) >= 0;
     }
 

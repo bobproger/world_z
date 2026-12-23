@@ -204,10 +204,10 @@ namespace Kotd.Core
 
         public override object Target => _farm;
         public override bool Valid => _farm.IsAlive;
-        /// <summary>Идёт вдоль грядки: место меняется, пока он работает.</summary>
-        public override Vec2 Spot => _farm.Footprint.Point(-0.5f + 1f * (_dig / 10 % 4) / 3f, _dig / 10 % 2 == 0 ? 0.35f : -0.35f);
-        public override float Near => 0.5f;
-        public override Vec2 Face => _farm.Footprint.Point(-0.5f + 1f * (_dig / 10 % 4) / 3f, 0f);
+        /// <summary>Стоит на проходе между грядками и идёт вглубь; поворачивается то к левой грядке, то к правой.</summary>
+        public override Vec2 Spot => _farm.Footprint.Point(0f, 0.62f - 0.42f * (_dig / 10 % 4));
+        public override float Near => 0.6f;
+        public override Vec2 Face => _farm.Footprint.Point(_dig / 10 % 2 == 0 ? 0.55f : -0.55f, 0.62f - 0.42f * (_dig / 10 % 4));
         public override VillagerAct Act => VillagerAct.Dig;
         public override float Beat => 2.25f;
         public override string Going => "Идёт на ферму";
@@ -302,7 +302,28 @@ namespace Kotd.Core
         public override bool Run => true;
         public override string Going => "Бежит в хижину";
         public override string Doing => "Входит в хижину";
-        public override bool Strike() { V.Brain.Enter(_hut); return true; }
+        public override bool Strike() { V.Brain.Enter(_hut, S); return true; }
+    }
+
+    /// <summary>Обставить свой дом: дойти до двери, а внутри мозг ведёт к месту новой вещи.</summary>
+    public sealed class FurnishHome : Errand
+    {
+        readonly Building _hut;
+        readonly BuildingDef _def;
+        readonly Vec2 _at;
+        readonly float _yaw;
+        bool _done;
+        public FurnishHome(GameSession s, Villager v, Building hut, BuildingDef def, Vec2 at, float yaw) : base(s, v) { _hut = hut; _def = def; _at = at; _yaw = yaw; }
+
+        public override object Target => _hut;
+        public override bool Valid => !_done && _hut.IsAlive;
+        public override Vec2 Spot => _hut.Door + Vec2.FromYaw(_hut.Yaw) * 0.9f;
+        public override float Near => 0.6f;
+        public override Vec2 Face => _hut.Position;
+        public override float Beat => 0.4f;
+        public override string Going => "Идёт обставлять дом";
+        public override string Doing => "Входит в хижину";
+        public override bool Strike() { _done = true; V.Brain.Settle(_hut, _def, _at, _yaw); return true; }
     }
 
     /// <summary>Стражник бьётся: подходит к мертвецу и бьёт в контактной фазе, как все.</summary>

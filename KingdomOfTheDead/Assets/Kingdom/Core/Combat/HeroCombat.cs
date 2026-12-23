@@ -98,6 +98,8 @@ namespace Kotd.Core
         public bool Blocking;
         public ItemId Tool = ItemId.None;
         public float InvulnerableTime, RespawnTimer;
+        /// <summary>Сколько секунд ещё действуют зелья: бодрость, ярость, каменная кожа.</summary>
+        public float Vigor, Wrath, Stone;
         float _sinceDamage = 100f, _sinceEffort = 100f;
 
         public bool Alive => Health > 0f;
@@ -107,6 +109,7 @@ namespace Kotd.Core
 
         public bool TrySpend(float stamina)
         {
+            if (Vigor > 0f) stamina *= 0.35f;
             if (Stamina < stamina) return false;
             Stamina -= stamina;
             _sinceEffort = 0f;
@@ -116,7 +119,7 @@ namespace Kotd.Core
         /// <summary>Непрерывный расход (спринт). false, когда силы кончились.</summary>
         public bool Drain(float perSecond, float dt)
         {
-            Stamina = MathF.Max(0f, Stamina - perSecond * dt);
+            Stamina = MathF.Max(0f, Stamina - perSecond * dt * (Vigor > 0f ? 0.35f : 1f));
             _sinceEffort = 0f;
             return Stamina > 0f;
         }
@@ -127,6 +130,9 @@ namespace Kotd.Core
             InvulnerableTime = MathF.Max(0f, InvulnerableTime - dt);
             _sinceDamage += dt;
             _sinceEffort += dt;
+            Vigor = MathF.Max(0f, Vigor - dt);
+            Wrath = MathF.Max(0f, Wrath - dt);
+            Stone = MathF.Max(0f, Stone - dt);
             if (_sinceEffort > 0.7f) Stamina = MathF.Min(MaxStamina, Stamina + (Blocking ? 9f : 24f) * dt);
             // Медленное естественное восстановление только после спокойной паузы.
             // Еда, бинты и безопасный отдых ценнее простого бега от врагов.
@@ -143,6 +149,6 @@ namespace Kotd.Core
         }
 
         public void Heal(float amount) { if (Alive) Health = MathF.Min(MaxHealth, Health + amount); }
-        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; }
+        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; Vigor = Wrath = Stone = 0f; }
     }
 }

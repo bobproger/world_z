@@ -70,6 +70,11 @@ namespace Kotd.Game
         readonly Text _name, _about, _note, _useText, _quiver;
         readonly Button _use, _drop, _tabThings, _tabCraft;
         readonly List<Row> _rows = new List<Row>();
+        /// <summary>Разделы ремесла: в том же порядке, что RecipeKind.</summary>
+        static readonly string[] Kinds = { "Инструменты", "Оружие", "Доспехи", "Еда и зелья" };
+        readonly Button[] _kinds = new Button[4];
+        readonly RectTransform[] _lists = new RectTransform[4];
+        RecipeKind _kind;
         Play _play;
         Building _storage;
         int _selected = -1;
@@ -99,19 +104,26 @@ namespace Kotd.Game
             _quiver = UiKit.Top(ui.Label(_things, "", 25, TextAnchor.MiddleLeft, UiKit.Dim), 44f, 596f, 740f, 32f);
 
             _craft = Area("Ремесло");
-            var craftList = ui.Scroll(_craft, false, out var craftFrame);
-            UiKit.Stretch(craftFrame);
-            craftList.sizeDelta = new Vector2(0f, Recipe.All.Length * 168f);
-            for (int i = 0; i < Recipe.All.Length; i++)
+            for (int i = 0; i < Kinds.Length; i++)
             {
-                var recipe = Recipe.All[i];
-                var back = UiKit.Top(ui.Picture(craftList, "P_Slot", Color.white), 40f, i * 168f, 1210f, 154f);
-                var picture = UiKit.Top(ui.Picture(back.transform, Icons.Of(recipe.Result.Item), Color.white), 24f, 17f, 120f, 120f);
-                picture.preserveAspect = true;
-                UiKit.Top(ui.Label(back.transform, Items.Name(recipe.Result.Item) + (recipe.NeedsWorkbench ? "  (у верстака)" : ""), 38, TextAnchor.MiddleLeft, UiKit.Ink, true), 176f, 22f, 660f, 50f);
-                var row = new Row { Recipe = recipe, Cost = UiKit.Top(ui.Label(back.transform, "", 32, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 80f, 660f, 44f) };
-                row.Make = UiKit.Top(ui.TextButton(back.transform, "Сделать", () => Make(row.Recipe), "I_Craft"), 860f, 29f, 320f, 96f);
-                _rows.Add(row);
+                int kind = i;
+                _kinds[i] = UiKit.Top(ui.TextButton(_craft, Kinds[i], () => { _kind = (RecipeKind)kind; _note.text = ""; Refresh(); }), 40f + i * 304f, 0f, 292f, 82f);
+                var list = ui.Scroll(_craft, false, out _lists[i]);
+                UiKit.Top(_lists[i], 0f, 94f, 1290f, 536f);
+                int n = 0;
+                foreach (var recipe in Recipe.All)
+                {
+                    if (recipe.Kind != (RecipeKind)i) continue;
+                    var back = UiKit.Top(ui.Picture(list, "P_Slot", Color.white), 40f, n++ * 168f, 1210f, 154f);
+                    var picture = UiKit.Top(ui.Picture(back.transform, Icons.Of(recipe.Result.Item), Color.white), 24f, 17f, 120f, 120f);
+                    picture.preserveAspect = true;
+                    UiKit.Top(ui.Label(back.transform, Items.Name(recipe.Result.Item) + (recipe.Result.Count > 1 ? " ×" + recipe.Result.Count : "") + (recipe.NeedsWorkbench ? "  (у верстака)" : ""), 36, TextAnchor.MiddleLeft, UiKit.Ink, true), 176f, 10f, 660f, 46f);
+                    UiKit.Top(ui.Label(back.transform, About(recipe.Result.Item), 25, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 54f, 670f, 50f);
+                    var row = new Row { Recipe = recipe, Cost = UiKit.Top(ui.Label(back.transform, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 104f, 670f, 40f) };
+                    row.Make = UiKit.Top(ui.TextButton(back.transform, "Сделать", () => Make(row.Recipe), "I_Craft"), 860f, 29f, 320f, 96f);
+                    _rows.Add(row);
+                }
+                list.sizeDelta = new Vector2(0f, n * 168f);
             }
             _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 40f, 758f, 1210f, 60f);
         }
@@ -145,6 +157,11 @@ namespace Kotd.Game
             if (store) { _left.Fill(s.Bag, -1); _right.Fill(_storage.Storage, -1); return; }
             if (_crafting)
             {
+                for (int i = 0; i < _lists.Length; i++)
+                {
+                    UiKit.Show(_lists[i], i == (int)_kind);
+                    _kinds[i].GetComponent<Image>().color = i == (int)_kind ? new Color(1f, 0.8f, 0.5f) : new Color(0.62f, 0.6f, 0.58f);
+                }
                 foreach (var r in _rows)
                 {
                     bool sharedAmmo = s.Owner is GuestSide && ArmoryRules.IsAmmo(r.Recipe.Result.Item);
@@ -166,10 +183,18 @@ namespace Kotd.Game
             var item = any ? s.Bag[_selected] : default;
             UiKit.Show(_use, any && Items.IsUsable(item.Item) && !Items.IsTool(item.Item));
             UiKit.Set(_name, any ? item.ToString() : "");
-            UiKit.Set(_about, any ? About(item.Item) : "Коснись ячейки, чтобы рассмотреть вещь");
+            UiKit.Set(_about, any ? About(item.Item) + Worn(s, item.Item) : "Коснись ячейки, чтобы рассмотреть вещь");
             if (!any) return;
             _icon.sprite = Ui.Sprite(Icons.Of(item.Item));
-            _useText.text = ArmoryRules.Ranged(item.Item) ? (s.Hero.Tool == item.Item ? "Убрать" : "Снарядить") : item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : "Перевязать";
+            _useText.text = ArmoryRules.Ranged(item.Item) ? (s.Hero.Tool == item.Item ? "Убрать" : "Снарядить") : item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : item.Item == ItemId.RepairKit ? "Починить" : Provision.Of(item.Item) is Provision p ? (p.Drink ? "Выпить" : "Съесть") : "Перевязать";
+        }
+
+        /// <summary>Действует ли эта вещь сейчас: из мечей и доспехов герой берёт лучшее.</summary>
+        static string Worn(GameSession s, ItemId item)
+        {
+            if (Gear.IsBlade(item)) return Gear.Blade(s.Bag, out _) == item ? "\nСейчас в деле." : "\nВ деле меч получше.";
+            if (Gear.IsArmor(item)) return Gear.Armor(s.Bag, out _) == item ? "\nНадето." : "\nНадет доспех получше.";
+            return "";
         }
 
         static string About(ItemId item)
@@ -193,6 +218,19 @@ namespace Kotd.Game
                 case ItemId.Pickaxe: return "Дробит камень втрое быстрее меча. В каждом третьем находит железо.";
                 case ItemId.StonePickaxe: return "Дробит камень вдвое быстрее меча. В каждом третьем находит железо.";
                 case ItemId.Bandage: return "Возвращает 45 здоровья.";
+                case ItemId.SteelSword: return "Бьёт на 30% сильнее. Действует, пока лежит в сумке.";
+                case ItemId.KnightSword: return "Бьёт на 65% сильнее. Действует, пока лежит в сумке.";
+                case ItemId.IronShield: return "Держит удар вдвое легче и почти ничего не пропускает.";
+                case ItemId.Gambeson: return "Урон по тебе меньше на 12%. Действует из сумки.";
+                case ItemId.Mail: return "Урон по тебе меньше на 25%. Действует из сумки.";
+                case ItemId.Plate: return "Урон по тебе меньше на 38%. Действует из сумки.";
+                case ItemId.Stew: return "Возвращает 55 здоровья и все силы.";
+                case ItemId.Ration: return "Возвращает 35 здоровья и все силы. Хорош в дороге.";
+                case ItemId.HealPotion: return "Возвращает 85 здоровья.";
+                case ItemId.VigorPotion: return "Полторы минуты силы уходят втрое медленнее.";
+                case ItemId.WrathPotion: return "45 секунд удары сильнее в полтора раза.";
+                case ItemId.StonePotion: return "45 секунд урон по тебе меньше на 40%.";
+                case ItemId.RepairKit: return "Сразу чинит ближнюю постройку наполовину.";
                 default: return "";
             }
         }

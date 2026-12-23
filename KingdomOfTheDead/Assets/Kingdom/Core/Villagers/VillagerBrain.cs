@@ -20,6 +20,7 @@ namespace Kotd.Core
         float _beat, _wait, _look;
         bool _placed, _working, _struck, _done, _dark;
         string _excuse, _status = "Прячется";
+        bool _slept;
 
         public VillagerBrain(Villager v) { _v = v; }
 
@@ -77,20 +78,70 @@ namespace Kotd.Core
         }
 
         /// <summary>Вошёл в хижину: с этого шага мертвецам он недоступен, а сам проходит от порога к своему месту.</summary>
-        internal void Enter(Building hut)
+        internal void Enter(Building hut, GameSession s)
         {
             _v.Inside = hut;
+            _craft = null;
+            _v.Bunk = HutRoom.Bed(hut, _v, s);
+            _v.Rest = _v.Bunk != null ? _v.Bunk.Position : HutRoom.Spot(hut, _v, s);
             _walk.Clear();
             _walk.Add(hut.Door);
-            _walk.Add(HutRoom.Bed(hut, _v.Def.Id));
+            _walk.Add(HutRoom.Place(hut, new Vec2(0f, 0.9f)));
+            _walk.Add(_v.Rest);
+        }
+
+        /// <summary>Вошёл обставить дом: встаёт у места новой вещи и мастерит её.</summary>
+        internal void Settle(Building hut, BuildingDef def, Vec2 at, float yaw)
+        {
+            _v.Inside = hut;
+            _v.Bunk = null;
+            _craft = def; _craftAt = at; _craftYaw = yaw;
+            _blows = 0;
+            _beat = 0f;
+            _struck = false;
+            _v.Rest = Errand.Edge(new Obb(at, def.Width, def.Depth, yaw), HutRoom.Place(hut, new Vec2(0f, 0.6f)), 0.42f);
+            _walk.Clear();
+            _walk.Add(hut.Door);
+            _walk.Add(HutRoom.Place(hut, new Vec2(0f, 0.9f)));
+            _walk.Add(_v.Rest);
+        }
+        BuildingDef _craft;
+        Vec2 _craftAt;
+        float _craftYaw;
+        int _blows;
+
+        VillagerIntent Craft(float dt, GameSession s)
+        {
+            const int Blows = 9;
+            const float Pace = 1.1f;
+            var intent = default(VillagerIntent);
+            Status = "Мастерит: " + _craft.Name.ToLowerInvariant();
+            _beat += dt;
+            intent.Turn = true;
+            intent.FaceYaw = (_craftAt - _v.Position).Yaw;
+            intent.Act = VillagerAct.Hammer;
+            intent.Beat = MathF.Min(1f, _beat / Pace);
+            intent.BeatTime = Pace;
+            if (!_struck && _beat >= Pace * 0.5f) { _struck = true; intent.Contact = true; _blows++; }
+            if (_beat < Pace) return intent;
+            _beat = 0f;
+            _struck = false;
+            if (_blows < Blows) return intent;
+            var made = s.Furnish(_v.Inside, _craft, _craftAt, _craftYaw);
+            if (made != null) s.Tell($"{_v.Name}: в доме новая вещь — {made.Def.Name.ToLowerInvariant()}");
+            _craft = null;
+            return intent;
         }
 
         void StepOut(GameSession s)
         {
             var hut = _v.Inside;
-            _v.Inside = null;
+            if (_slept && hut.IsAlive) _v.Rested = _v.Bunk != null ? HutRoom.Comfort(hut, s.Buildings) : 0;
+            _slept = false;
+            _v.Inside = _v.Bunk = null;
             _walk.Clear();
             if (!hut.IsAlive) return;
+            _walk.Add(HutRoom.Place(hut, new Vec2(0f, 0.9f)));
             _walk.Add(hut.Door);
             _walk.Add(hut.Door + Vec2.FromYaw(hut.Yaw) * 1f);
         }
@@ -108,7 +159,8 @@ namespace Kotd.Core
             }
             Forgive(dt);
             if (Vec2.SqrDistance(_mark, _v.Position) > 0.25f) { _mark = _v.Position; Still = 0f; } else Still += dt;
-            if (_v.Inside != null && !_v.Inside.IsAlive) { _v.Inside = null; _walk.Clear(); }
+            if (_v.Inside != null && !_v.Inside.IsAlive) { _v.Inside = _v.Bunk = null; _craft = null; _walk.Clear(); }
+            if (_v.Bunk != null && !_v.Bunk.IsAlive) _v.Bunk = null;
 
             if (_walk.Count > 0)
             {
@@ -128,7 +180,18 @@ namespace Kotd.Core
             bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Phase == DayPhase.Day && s.Cycle.TimeToNight < Settlement.HideBefore;
             if (_v.Inside != null)
             {
-                if (night) { Status = "Спит в хижине"; return intent; }
+                if (_craft != null && !night && !s.Folk.Threatened(_v)) return Craft(dt, s);
+                if (night && _craft != null) { Enter(_v.Inside, s); _walk.RemoveAt(0); return intent; }
+                if (night)
+                {
+                    // После загрузки снова узнаёт кровать, в которой лежал.
+                    if (!_slept && _v.Bunk == null)
+                        foreach (var b in s.Buildings) if (b.Host == _v.Inside && b.Def.Type == BuildingType.Bed && Vec2.Distance(b.Position, _v.Position) < 0.45f) _v.Bunk = b;
+                    _slept = true;
+                    Status = _v.Bunk != null ? "Спит в кровати" : "Спит в хижине";
+                    if (_v.Bunk != null) { intent.Act = VillagerAct.Sleep; intent.Turn = true; intent.FaceYaw = _v.Bunk.Yaw; }
+                    return intent;
+                }
                 StepOut(s);
                 return intent;
             }
@@ -204,7 +267,7 @@ namespace Kotd.Core
             }
 
             _placed = _working = true;
-            float beat = _errand.Beat * (_v.Hungry ? 2f : 1f);
+            float beat = _errand.Beat * (_v.Hungry ? 2f : 1f) * (_errand is Fight || _errand.Idle ? 1f : 1f - 0.05f * _v.Rested);
             _beat += dt;
             Status = _errand.Doing;
             var face = _errand.Face - _v.Position;
@@ -232,18 +295,6 @@ namespace Kotd.Core
             _forgiven.Clear();
             foreach (var key in _refused.Keys) _forgiven.Add(key);
             foreach (var key in _forgiven) if ((_refused[key] -= dt) <= 0f) _refused.Remove(key);
-        }
-    }
-
-    /// <summary>Места внутри хижины игрока: три человека у задней стены и по бокам, проход от двери свободен.</summary>
-    public static class HutRoom
-    {
-        static readonly Vec2[] Places = { new Vec2(-1.7f, -0.9f), new Vec2(1.7f, -0.9f), new Vec2(0f, -1.3f) };
-        public static Vec2 Bed(Building hut, int id)
-        {
-            var p = Places[id % Places.Length];
-            var foot = hut.Footprint;
-            return foot.Center + foot.Right * p.X + foot.Forward * p.Z;
         }
     }
 }

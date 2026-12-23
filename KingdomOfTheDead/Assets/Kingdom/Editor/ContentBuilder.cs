@@ -45,6 +45,7 @@ namespace Kotd.EditorTools
             Interface(c);
             c.GhostGood = _materials.GhostGood;
             c.SettlementDetails = _materials.SettlementPalette;
+            c.Masonry = _materials.Heritage;
             c.GhostBad = _materials.GhostBad;
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
@@ -172,10 +173,18 @@ namespace Kotd.EditorTools
                 switch (def.Type)
                 {
                     case BuildingType.Hut: list.Add(Hut(name, def)); break;
-                    case BuildingType.Storage: list.Add(House(name, "ProvisionBarn")); break;
+                    case BuildingType.Storage: 
+                        var barn = House(name, "ProvisionBarn");
+                        // Сам амбар и въезд перед воротами.
+                        barn.Base = new[] { Rect.MinMaxRect(-3.2f, -4.2f, 3.2f, 4.2f), Rect.MinMaxRect(-0.95f, -5.36f, 0.95f, -4.2f) };
+                        list.Add(barn); break;
                     case BuildingType.Fence: list.Add(Borrowed(name, "Fence_01", "SettlementProps", _materials.Settlement)); break;
                     case BuildingType.Chest: list.Add(Borrowed(name, "Chest_01", "SettlementProps", _materials.Settlement)); break;
                     case BuildingType.Workbench: list.Add(Borrowed(name, "Bench_Joiner", "InteriorFurniture", _materials.Indoor)); break;
+                    case BuildingType.Bed: list.Add(Borrowed(name, "Cot_Rush", "InteriorFurniture", _materials.Indoor)); break;
+                    case BuildingType.Table: list.Add(Borrowed(name, "Table_Trestle", "InteriorFurniture", _materials.Indoor)); break;
+                    case BuildingType.Shelf: list.Add(Borrowed(name, "Shelf_Standing", "InteriorFurniture", _materials.Indoor)); break;
+                    case BuildingType.Rug: list.Add(Borrowed(name, "Rug_Worn_Red", "Textiles", _materials.Textile)); break;
                     case BuildingType.Heart: list.Add(Own(name, "KD_Heart", ("Glow", "_Crystal", _materials.HeartGlow))); break;
                     case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
@@ -205,7 +214,10 @@ namespace Kotd.EditorTools
                 var body = Part(model, "Body", _materials.SettlementPalette, "_Structure", false, file);
                 var door = Part(model, "Door", _materials.SettlementPalette, "_Door", true, file);
                 door.Shut = 0f; door.Open = -90f;
-                list.Add(Finish("Hut_" + tier, "building", body, door));
+                // Каменная ступень модели кончается у z = −3,1; ниже по склону её продолжает то же крыльцо, что у первой хижины.
+                var steps = Part("KD_Porch", "Steps", _materials.Heritage, "_Body", false, Paths.Structures + "KD_Porch.fbx");
+                steps.Pivot = new Vector3(0f, 0.05f, -3.04f);
+                list.Add(Finish("Hut_" + tier, "building", body, door, steps));
             }
             return list.ToArray();
         }
@@ -235,6 +247,8 @@ namespace Kotd.EditorTools
             _report.Check(floor > 0.05f && floor < 0.7f && Mathf.Abs(z + def.DoorOffset) < 0.45f, $"крыльцо хижины у порога: пол {floor:0.00} м, кромка в {-z - def.DoorOffset:0.00} м от двери");
             steps.Pivot = new Vector3(0f, floor, z);
             hut.Parts = new List<ModelPart>(hut.Parts) { steps }.ToArray();
+            // Хворост и лестница у стен к опоре дома не относятся.
+            hut.Base = new[] { Rect.MinMaxRect(-3.2f, -2.72f, 3.2f, 2.7f) };
             return hut;
         }
 
@@ -292,7 +306,24 @@ namespace Kotd.EditorTools
                 b.center += parts[i].Pivot;
                 if (bounds.size == Vector3.zero) bounds = b; else bounds.Encapsulate(b);
             }
-            return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds };
+            return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds, Base = Footing(parts) };
+        }
+
+        /// <summary>Чем модель стоит на земле: всё тело ниже колена.</summary>
+        static Rect[] Footing(ModelPart[] parts)
+        {
+            float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+            foreach (var p in parts)
+            {
+                if (p.Role != "Body" || p.Lods[0] == null) continue;
+                foreach (var v in p.Lods[0].vertices)
+                {
+                    if (v.y + p.Pivot.y > 0.35f) continue;
+                    float x = v.x + p.Pivot.x, z = v.z + p.Pivot.z;
+                    x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z);
+                }
+            }
+            return x1 < x0 ? new Rect[0] : new[] { Rect.MinMaxRect(x0, z0, x1, z1) };
         }
 
         // ---------------------------------------------------------------- файлы карты и интерфейс

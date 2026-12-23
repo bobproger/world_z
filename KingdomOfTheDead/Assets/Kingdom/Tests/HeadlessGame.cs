@@ -117,14 +117,14 @@ namespace Kotd.Tests
             {
                 float near = heart ? S.Heart.Footprint.Radius + 0.75f : 1.0f;
                 w.Complete = _nav.Connected(e.Position, goal, near);
-                w.Barrier = w.Complete ? null : BarrierPicker.Pick(e.Position, goal, S.Buildings);
-                w.Path = w.Barrier != null ? _nav.Find(e.Position, w.Barrier.Footprint.Closest(e.Position), out _, 0.9f) : _nav.Find(e.Position, goal, out _, near);
+                w.Barrier = w.Complete ? null : WeakSpot.Pick(e, goal, S, w.Barrier);
+                w.Path = w.Barrier != null ? _nav.Find(e.Position, w.Barrier.Footprint.Closest(e.Position), out _, 0.9f) : e.Post.HasValue && desired == TargetKind.Hero ? _nav.Find(e.Position, e.Post.Value, out _, 0.4f) : _nav.Find(e.Position, goal, out _, near);
                 w.Next = 1; w.Age = 0; w.For = desired;
             }
             var senses = new ZombieSenses
             {
                 Self = e.Position, Hero = spot, Yaw = e.Yaw, HeroAlive = alive, Heart = S.Heart, PathComplete = w.Complete,
-                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position)
+                Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position), Post = e.Post, Around = e.Around
             };
             var intent = e.Brain.Tick(dt, senses);
             if (intent.Turn) e.Yaw = Angles.MoveTowards(e.Yaw, intent.FaceYaw, 240f * dt);

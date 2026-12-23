@@ -24,11 +24,11 @@ namespace Kotd.Tests
             Assert.That(ok, Is.GreaterThan(400), "свободных мест из 4000 проб");
         }
 
-        /// <summary>Пол хижины не проваливается под землю и не висит: крыльцо в 1,08 м достаёт до земли на любом разрешённом склоне.</summary>
+        /// <summary>Пол хижины не проваливается под землю и не висит: сходни у двери (до 3 м длиной, Doorstep) достают до земли на любом разрешённом склоне.</summary>
         [Test]
         public void HutFloorStaysAboveGroundAndWithinReachOfItsPorch()
         {
-            const float floor = 0.15f, porch = 1.08f;
+            const float floor = 0.15f, porch = 3f * 0.62f;
             var map = TestMap.Shared;
             var def = BuildingDef.Get(BuildingType.Hut);
             var heart = Make(1, BuildingType.Heart, map.Camps[0].Position);

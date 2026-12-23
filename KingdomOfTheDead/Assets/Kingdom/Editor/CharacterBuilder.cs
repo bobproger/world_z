@@ -23,7 +23,9 @@ namespace Kotd.EditorTools
         public CharacterEntry Hero()
         {
             var clips = new List<AnimationClip>();
-            foreach (string f in Assets.Files(Paths.Hero + "Animations", ".fbx")) clips.AddRange(Clips(f));
+            // Модель и движения обязаны быть в одном масштабе: иначе тело сжимается к костям в сто раз.
+            Metres(Paths.Hero + "Hero_Knight.fbx");
+            foreach (string f in Assets.Files(Paths.Hero + "Animations", ".fbx")) { Metres(f); clips.AddRange(Clips(f)); }
             return Entry("Hero", Paths.Hero + "Hero_Knight.fbx", HeroScale, clips, name =>
                 name == "Hero_Bow" || name == "Hero_BowString" || name == "Hero_BowStringRelaxed" || name == "Hero_Crossbow" || name == "Hero_Arrow" || name == "Hero_Bolt" ? _materials.DevelopmentAtlas :
                 name == "Hero_Body" ? _materials.Hero : name.EndsWith("Axe") || name.EndsWith("axe") ? _materials.Heritage : _materials.Equipment);
@@ -89,6 +91,14 @@ namespace Kotd.EditorTools
             entry.MeshMaterials = materials.ToArray();
             if (names.Count == 0) _report.Fail("У персонажа нет сеток: " + file);
             return entry;
+        }
+
+        void Metres(string file)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            var root = model == null ? null : model.transform.Find("Armature");
+            if (root != null && (root.localScale - Vector3.one).magnitude > 0.01f)
+                _report.Fail($"{Path.GetFileName(file)} сохранён не в метрах (масштаб корня {root.localScale.x:0.##}): почини через Tools/assets/hero_units.py");
         }
 
         static List<AnimationClip> Clips(string file)
