@@ -52,6 +52,7 @@ namespace Kotd.EditorTools
             c.FreshRock = _materials.FreshRock;
             c.Line = _materials.Line;
             c.Glow = _materials.Glow;
+            c.Mist = _materials.Mist;
             c.Stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             _report.Line($"кусков земли {c.Ground.Length}, моделей {c.Models.Length}, домов {c.Houses.Length}, построек {c.Buildings.Length}, файлов карты {c.MapNames.Length}");
             if (_baker.Turned.Count > 0) _report.Line("вывернутые грани исправлены: " + string.Join(", ", _baker.Turned));

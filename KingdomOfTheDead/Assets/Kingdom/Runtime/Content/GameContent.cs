@@ -82,7 +82,7 @@ namespace Kotd.Game
         public CharacterEntry[] Zombies;
         [Header("Материалы")]
         public Material GhostGood, SettlementDetails;
-        public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, FreshWood, FreshRock;
+        public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas;
         public TextAsset UiSprites, FontLicense;

@@ -18,7 +18,7 @@ namespace Kotd.EditorTools
         public readonly Material SettlementPalette;
         public readonly Material Hero, Equipment, Villagers, Horse;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Sky, FreshWood, FreshRock;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
@@ -89,6 +89,11 @@ namespace Kotd.EditorTools
             Set(light, "_Blend", 2f);
             Set(light, "_DstBlend", (float)BlendMode.One);
             Glow = Store(light);
+            // Пыль и след клинка: полупрозрачные, цвет из вершин.
+            var mist = Create("Particles/Unlit", "Mist", null);
+            Transparent(mist, false);
+            Set(mist, "_Cull", (float)CullMode.Off);
+            Mist = Store(mist);
 
             var sky = new Material(Find("Skybox/Panoramic")) { name = "Sky" };
             Texture(sky, "_MainTex", map + "Sky/Veyrholm_StylizedSky.png");

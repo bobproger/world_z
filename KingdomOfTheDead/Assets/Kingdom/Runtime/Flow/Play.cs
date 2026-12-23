@@ -80,8 +80,18 @@ namespace Kotd.Game
             var fx = World.Effects;
             Hero.Hit += OnHit;
             Session.Steed.Trampled += OnHit;
-            Steed.Hoof += at => { fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); _sound.Effect("Hoof_Ground", at, 3, .62f); };
-            Hero.Sound += name => _sound.Effect(name, Hero.Transform.position, name == "Sword_Swing" ? 2 : 1, .65f);
+            Steed.Hoof += at => { fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); fx.Mist(at, 0.8f, 1); };
+            Steed.Stepped += (at, gallop) => _sound.Effect(gallop ? "Hoof_Ground" : "Hoof_Walk", at, gallop ? .62f : .42f);
+            fx.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
+            Crowd.Cry = (actor, name) =>
+            {
+                bool falls = name == "Body_Fall";
+                _sound.Effect(name, falls ? actor.Transform.position : actor.Head, falls ? .6f : .85f, GameSound.Throat(actor.Def));
+                if (!falls) return;
+                fx.Pool(actor.Transform.position + Vector3.up * 0.3f, Effects.Rotten, actor.Def.Height * 0.42f);
+                fx.Mist(actor.Transform.position, 0.7f, 2);
+            };
+            Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); };
             Steed.Refused += text => Notice?.Invoke(text);
             Hero.Refused += text => Notice?.Invoke(text);
             Hero.Chopped += (record, rock, r) =>
@@ -121,7 +131,8 @@ namespace Kotd.Game
             {
                 if (Build.Active) Build.Close();
                 Hero.OnStruck(r, actor.Enemy.Position);
-                _sound.Effect(r.Blocked ? "Sword_Hit" : "Hero_Hurt", Hero.Chest, 2, .85f);
+                _sound.Effect(r.Blocked ? "Shield_Block" : "Hero_Hurt", Hero.Chest, .85f);
+                if (!r.Blocked) fx.Bleed(Hero.Chest, (Session.Hero.Position - actor.Enemy.Position).Normalized.ToWorld(0.2f), Effects.Blood, Mathf.Clamp01(r.Dealt / 40f));
                 if (r.Blocked) fx.Clang(Hero.Chest + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * 0.45f);
                 World.Camera.Shake(r.Blocked ? 0.3f : 0.55f);
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
@@ -132,6 +143,8 @@ namespace Kotd.Game
                 var actor = Crowd.Find(enemy);
                 if (actor == null) return;
                 fx.Arrow(tower.Position.ToWorld(tower.Elevation + 5.05f), actor.Chest);
+                _sound.Effect("Arrow_Shot", tower.Position.ToWorld(tower.Elevation + 5.05f), .6f);
+                fx.Hit(actor.Chest, (enemy.Position - tower.Position).Normalized.ToWorld(-0.1f));
                 actor.Flash();
                 EnemyHurt?.Invoke(actor);
             };
@@ -150,16 +163,25 @@ namespace Kotd.Game
                 var actor = People.Find(v);
                 if (actor == null) return;
                 actor.Flinch();
-                fx.Hit(actor.Chest, Vector3.up * 0.3f);
+                _sound.Effect("Villager_Hurt", actor.Chest, .7f, v.Def.Woman ? 1.3f : 1f);
+                fx.Bleed(actor.Chest, Vector3.up * 0.3f, Effects.Blood, 0.4f);
             };
             People.Worked += (actor, act) =>
             {
                 var at = actor.Transform.position + actor.Transform.forward * 0.75f;
+                if (act == VillagerAct.Hammer || act == VillagerAct.Dig) _sound.Effect(act == VillagerAct.Hammer ? "Hammer" : "Dig", at, .5f);
                 if (act == VillagerAct.Hammer) fx.Chips(at + Vector3.up * 1.0f, actor.Transform.forward * -0.3f, Effects.Wood);
                 else if (act == VillagerAct.Dig) fx.Chips(at + Vector3.up * 0.1f, Vector3.up * 0.4f, Effects.Dust);
             };
-            Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); _sound.Effect("Build_Impact", b.Position.ToWorld(b.Elevation), 1, .7f); if(b.Def.Type == BuildingType.Heart) _sound.Narrate("Heart"); };
-            Session.BuildingRemoved += b => { World.Stream.OnBuildingsChanged(b); Near(); };
+            Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); _sound.Effect("Build_Impact", b.Position.ToWorld(b.Elevation), .7f); fx.Mist(b.Position.ToWorld(b.Elevation), 0.8f + b.Footprint.Radius * 0.5f, 4); if(b.Def.Type == BuildingType.Heart) _sound.Narrate("Heart"); };
+            Session.BuildingRemoved += b =>
+            {
+                World.Stream.OnBuildingsChanged(b);
+                Near();
+                _sound.Effect("Building_Collapse", b.Position.ToWorld(b.Elevation), .95f);
+                fx.Mist(b.Position.ToWorld(b.Elevation), 1.2f + b.Footprint.Radius * 0.6f, 9);
+            };
+            Session.Cycle.PhaseChanged += phase => { if (phase == DayPhase.Dawn) _slow = 0.9f; };
             Session.HeroRespawned += () => { Hero.Place(); World.Camera.Snap(World.Camera.Yaw); };
         }
 
@@ -168,7 +190,7 @@ namespace Kotd.Game
         void Splinters(Enemy enemy, Building building)
         {
             var at = building.Footprint.Closest(enemy.Position).ToWorld(building.Elevation + 0.9f);
-            _sound.Effect(building.Def.Type == BuildingType.Heart || building.Level >= 4 ? "Stone_Impact" : "Wood_Impact", at, 2, .55f);
+            _sound.Effect(building.Def.Type == BuildingType.Heart || building.Level >= 4 ? "Stone_Impact" : "Wood_Impact", at, .55f);
             World.Effects.Chips(at, (enemy.Position - building.Position).Normalized.ToWorld(0.3f), building.Def.Type == BuildingType.Heart ? Effects.Rock : Effects.Wood);
         }
 
@@ -186,8 +208,10 @@ namespace Kotd.Game
             var actor = Crowd.Find(enemy);
             if (actor == null || !r.Landed) return;
             actor.Flash();
-            _sound.Effect("Sword_Hit", actor.Chest, 2, .75f);
-            World.Effects.Hit(actor.Chest, (enemy.Position - Session.Hero.Position).Normalized.ToWorld(0.2f));
+            _sound.Effect(enemy.Def.Armor > 0.2f ? "Sword_Hit" : "Flesh_Hit", actor.Chest, .8f);
+            World.Effects.Bleed(actor.Chest, (enemy.Position - Session.Hero.Position).Normalized.ToWorld(0.2f), Effects.Rotten, r.Killed ? 1f : 0.5f);
+            // Удар на миг «вязнет» в теле.
+            _stop = r.Killed ? 0.09f : 0.045f;
             if (enemy.Def.Armor > 0.2f) World.Effects.Clang(actor.Chest);
             World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
             EnemyHurt?.Invoke(actor);
@@ -197,7 +221,8 @@ namespace Kotd.Game
         Vector3 OnStruck(VhmpRecord record, bool rock, HarvestResult r, Vec2 from, bool hero)
         {
             var at = World.Wounds.Struck(record, rock, r, from, hero);
-            _sound.Effect(rock ? "Stone_Impact" : "Wood_Impact", at, 2, .75f);
+            _sound.Effect(rock ? "Stone_Impact" : "Wood_Impact", at, .75f);
+            if (rock && r.Finished) { _sound.Effect("Rock_Break", at, .9f); World.Effects.Mist(record.Position.ToWorld(record.Elevation), 1.1f, 5); }
             // Камень стал меньше — и упереться в него можно только там, где он ещё есть.
             if (r.Finished || rock) World.Near.Dirty = true;
             if (!r.Finished) return at;
@@ -231,6 +256,8 @@ namespace Kotd.Game
             _sound.WorldTick(dt, Hero.Footsteps);
             if (!Guest) Nav.Tick(dt);
             Steed.Tick(dt, Nav);
+            _snort -= dt;
+            if (_snort <= 0f) { _snort = UnityEngine.Random.Range(14f, 32f); if (Session.Steed.Owned) _sound.Effect("Horse_Snort", Steed.Transform.position, .6f); }
             Gather(dt);
             Hero.Tick(dt, c, World.Camera.Yaw);
             Crowd.Tick(dt);
@@ -284,7 +311,7 @@ namespace Kotd.Game
             var i = Current;
             if (!i.Exists || Hero.Busy) return;
             if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { ScreenWanted?.Invoke(i); return; }
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }
@@ -296,9 +323,14 @@ namespace Kotd.Game
             {
                 bool wasOpen = i.Building != null ? i.Building.DoorOpen : i.House != null && Session.Opened.Contains(i.House.Id);
                 Interactor.Use(Session, i);
-                _sound.Effect(wasOpen ? "Door_Close" : "Door_Open", i.Position.ToWorld(i.Elevation), 1, .65f);
+                _sound.Effect(wasOpen ? "Door_Close" : "Door_Open", i.Position.ToWorld(i.Elevation), .65f);
             }
-            else Interactor.Use(Session, i);
+            else
+            {
+                Interactor.Use(Session, i);
+                bool chest = i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Container;
+                _sound.Effect(chest ? "Chest_Open" : "Pickup", i.Position.ToWorld(i.Elevation), .6f);
+            }
             _look = 0f;
             if (i.Kind != InteractionKind.Loot) return;
             int index = World.Stream.PropTable.IndexOf(i.Prop);
@@ -320,10 +352,28 @@ namespace Kotd.Game
         {
             var item = Session.BestHeal();
             if (item == ItemId.None) return;
-            if (!Session.Use(item, out string problem) && problem != null) Notice?.Invoke(problem);
+            if (Session.Use(item, out string problem)) _sound.Effect("Heal", Hero.Chest, .6f);
+            else if (problem != null) Notice?.Invoke(problem);
         }
 
-        public void CallSteed() { if (!Session.Steed.Call(out string problem)) Notice?.Invoke(problem); }
+        public void CallSteed()
+        {
+            if (Session.Steed.Call(out string problem)) _sound.Effect("Horse_Neigh", Steed.Transform.position, .9f);
+            else Notice?.Invoke(problem);
+        }
+
+        float _stop, _slow, _snort = 9f;
+        /// <summary>Киношное время одиночной игры: удар на миг застывает, а смерть последнего мертвеца ночи видна замедленно. С другом время общее, его не трогаем.</summary>
+        public float Flow(float dt, bool together)
+        {
+            float real = dt;
+            if (together) { _stop = _slow = 0f; return dt; }
+            if (_slow > 0f) dt *= 0.35f;
+            if (_stop > 0f) dt *= 0.12f;
+            _stop -= real;
+            _slow -= real;
+            return dt;
+        }
 
         /// <summary>Графы анимации и NavMesh сами не освобождаются: Unity держит их, пока их не удалят. При закрытии игры сцены уже может не быть.</summary>
         public void Release()

@@ -11,16 +11,20 @@ namespace Kotd.Game
         sealed class Bolt { public LineRenderer Line; public Vector3 From, To; public float Time; }
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
+        /// <summary>Что слышно: имя звука, где, громкость.</summary>
+        public System.Action<string, Vector3, float> Heard;
         /// <summary>Просьба встряхнуть камеру: сила 0–1.</summary>
         public System.Action<float> Shake;
         /// <summary>Дерево легло: откуда, в какую сторону, какой длины. Кого придавило, решает партия.</summary>
         public System.Action<Vector3, Vector3, float> TreeLanded;
 
         public static readonly Color Wood = new Color(0.62f, 0.45f, 0.28f), Rock = new Color(0.55f, 0.57f, 0.55f), Dark = new Color(0.32f, 0.12f, 0.1f), Dust = new Color(0.55f, 0.5f, 0.42f), Fire = new Color(1f, 0.62f, 0.25f), Steel = new Color(1f, 0.92f, 0.7f), FreshWood = new Color(0.86f, 0.7f, 0.46f), Rust = new Color(0.62f, 0.34f, 0.2f);
+        /// <summary>Кровь живых и почерневшая кровь мертвецов.</summary>
+        public static readonly Color Blood = new Color(0.52f, 0.03f, 0.03f), Rotten = new Color(0.3f, 0.03f, 0.035f), Haze = new Color(0.72f, 0.66f, 0.56f, 0.34f);
         /// <summary>На каком угле смыкается зарубка: дальше ствол опирается на край пня.</summary>
         const float Closed = 27.5f;
 
@@ -31,6 +35,63 @@ namespace Kotd.Game
             _debris = Particles("Щепа", content.Chip, 1.4f, Splinter(), true);
             _leaves = Particles("Листва", content.Chip, 0.13f, Leaf(), false);
             _sparks = Particles("Искры", content.Particle, 0.5f, null, false);
+            _blood = Particles("Кровь", content.Chip, 1.7f, Splinter(), true);
+            _stains = Particles("Пятна", content.Chip, 0f, Blot(), false);
+            var lie = _stains.rotationBySpeed;
+            lie.enabled = false;
+            var main = _stains.main;
+            main.maxParticles = 70;
+            // Пятно растекается, лежит и под конец впитывается.
+            var spread = _stains.sizeOverLifetime;
+            spread.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.25f), new Keyframe(0.05f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
+            _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = Puff() }, -0.02f, null, false);
+            var puff = _mist.GetComponent<ParticleSystemRenderer>();
+            puff.renderMode = ParticleSystemRenderMode.Billboard;
+            main = _mist.main;
+            main.maxParticles = 60;
+            var swell = _mist.sizeOverLifetime;
+            swell.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.3f, 0.8f), new Keyframe(1f, 1f)));
+            var melt = _mist.colorOverLifetime;
+            melt.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
+            melt.color = fade;
+            var drag = _mist.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = 0.35f;
+            drag.dampen = 0.09f;
+        }
+
+        /// <summary>Мягкое облачко: круг, гаснущий к краю.</summary>
+        static Texture2D Puff()
+        {
+            const int N = 32;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Облачко", wrapMode = TextureWrapMode.Clamp };
+            var c = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float r = Mathf.Clamp01(1f - new Vector2((x + 0.5f) / N * 2f - 1f, (y + 0.5f) / N * 2f - 1f).magnitude);
+                    c[y * N + x] = new Color32(255, 255, 255, (byte)(255f * r * r * (3f - 2f * r)));
+                }
+            t.SetPixels32(c);
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>Неровное плоское пятно лицом вверх.</summary>
+        static Mesh Blot()
+        {
+            const int N = 11;
+            var rim = new Vector3[N];
+            for (int i = 0; i < N; i++)
+            {
+                float a = i * Mathf.PI * 2f / N, r = 0.62f + 0.38f * Mathf.Abs(Mathf.Sin(i * 2.4f + 0.7f));
+                rim[i] = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+            }
+            var v = new Vector3[N * 3];
+            for (int i = 0; i < N; i++) { v[i * 3] = Vector3.zero; v[i * 3 + 1] = rim[(i + 1) % N]; v[i * 3 + 2] = rim[i]; }
+            return Facets("Пятно", v);
         }
 
         /// <summary>Щепка: плоский клин с гранями, один на дерево, камень и крошку.</summary>
@@ -141,7 +202,47 @@ namespace Kotd.Game
         }
 
         public void Chips(Vector3 at, Vector3 towards, Color color) => Burst(_debris, at, towards * 1.2f, color, 7, 1.5f, 1.1f, 0.055f);
-        public void Hit(Vector3 at, Vector3 away) { Burst(_debris, at, away * 1.4f, Dark, 8, 1.3f, 0.8f, 0.05f); }
+        public void Hit(Vector3 at, Vector3 away) => Bleed(at, away, Rotten, 0.5f);
+
+        /// <summary>Удар по телу: брызги по ходу клинка и пятна на земле. power 0–1: царапина или смертельная рана.</summary>
+        public void Bleed(Vector3 at, Vector3 away, Color color, float power)
+        {
+            Burst(_blood, at, away * Mathf.Lerp(5f, 9f, power), color, (int)Mathf.Lerp(6f, 22f, power), Mathf.Lerp(1.1f, 2f, power), 0.9f, 0.05f);
+            int spots = power > 0.8f ? 4 : 2;
+            for (int i = 0; i < spots; i++)
+            {
+                var side = away * Random.Range(1f, 6f) + new Vector3(Random.Range(-0.4f, 0.4f), 0f, Random.Range(-0.4f, 0.4f));
+                Stain(at + side, color, Random.Range(0.1f, 0.22f) * (1f + power));
+            }
+        }
+
+        /// <summary>Лужа под павшим.</summary>
+        public void Pool(Vector3 at, Color color, float size) => Stain(at, color, size);
+
+        void Stain(Vector3 above, Color color, float size)
+        {
+            if (!Physics.Raycast(above + Vector3.up * 0.4f, Vector3.down, out var ground, 3.2f, Layers.SolidMask, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.5f) return;
+            _stains.Emit(new ParticleSystem.EmitParams
+            {
+                position = ground.point + ground.normal * 0.025f, velocity = Vector3.zero, startLifetime = Random.Range(14f, 20f), startSize = size,
+                rotation3D = (Quaternion.FromToRotation(Vector3.up, ground.normal) * Quaternion.Euler(0f, Random.value * 360f, 0f)).eulerAngles,
+                startColor = Color.Lerp(color, color * 0.7f, Random.value)
+            }, 1);
+        }
+
+        /// <summary>Облако пыли у земли: упало дерево, рухнула стена, проскакал конь.</summary>
+        public void Mist(Vector3 at, float size, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var flat = Random.insideUnitCircle;
+                _mist.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + new Vector3(flat.x * size * 0.4f, 0.12f + Random.value * size * 0.2f, flat.y * size * 0.4f), velocity = new Vector3(flat.x, 0.25f, flat.y) * size,
+                    startLifetime = Random.Range(1f, 1.9f), startSize = size * Random.Range(0.8f, 1.4f), startColor = Haze
+                }, 1);
+            }
+        }
         public void Clang(Vector3 at) => Burst(_sparks, at, Vector3.zero, Steel, 10, 2.4f, 0.28f, 0.04f);
         public void Crumble(Vector3 at, Color color, float size) => Burst(_debris, at + Vector3.up * size * 0.4f, Vector3.zero, color, 26, 1.6f + size, 1.5f, 0.075f);
         public void Embers(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.7f, Fire, 2, 0.35f, 1.1f, 0.04f);
@@ -151,6 +252,7 @@ namespace Kotd.Game
         /// <summary>Удар по камню: крошка, а если в камне жила — и рыжая пыль.</summary>
         public void RockChips(Vector3 at, Vector3 towards, bool ore)
         {
+            Mist(at, 0.45f, 1);
             Burst(_debris, at, towards * 2.6f, Rock, 9, 1.4f, 1.6f, 0.06f);
             Burst(_sparks, at, towards * 2f, Steel, 6, 2.2f, 0.24f, 0.035f);
             if (ore) Burst(_debris, at, towards * 2f, Rust, 5, 1.1f, 1.6f, 0.055f);
@@ -176,6 +278,7 @@ namespace Kotd.Game
             body.SetPositionAndRotation(cut, Space3.FromMap(tree.YawDeg));
             body.localScale = Vector3.one * tree.Scale;
             var dir = side.ToWorld(0f);
+            Heard?.Invoke("Tree_Crack", cut, 0.95f);
             // Склон: ствол ложится вдоль земли, а не под прямым углом к вертикали.
             float drop = cut.y - ground;
             _falling.Add(new Falling
@@ -224,7 +327,8 @@ namespace Kotd.Game
                     if (f.Angle < f.Rest - 0.01f) continue;
                     f.Landed = true;
                     f.Time = 0f;
-                    for (int k = 1; k <= 4; k++) Crumble(f.Lip + f.Side * (k * f.Length * 0.18f), Dust, 0.5f);
+                    for (int k = 1; k <= 4; k++) { var along = f.Lip + f.Side * (k * f.Length * 0.18f); Crumble(along, Dust, 0.5f); Mist(along, 1.5f, 3); }
+                    Heard?.Invoke("Tree_Land", f.Lip + f.Side * (f.Length * 0.5f), 1f);
                     Leaves(f.Lip + f.Side * (f.Length * 0.62f) + Vector3.up * 0.8f, f.Length * 0.17f, f.Species, 40);
                     Shake?.Invoke(0.5f);
                     TreeLanded?.Invoke(f.Lip, f.Side, f.Length);
@@ -262,6 +366,9 @@ namespace Kotd.Game
             _debris.Clear();
             _sparks.Clear();
             _leaves.Clear();
+            _blood.Clear();
+            _stains.Clear();
+            _mist.Clear();
         }
     }
 }

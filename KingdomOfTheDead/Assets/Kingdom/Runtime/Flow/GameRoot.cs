@@ -400,6 +400,7 @@ namespace Kotd.Game
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             DesktopInput.Read(Controls, _settings.Sensitivity);
+            dt = Play.Flow(dt, Together);
             Play.Tick(dt, Controls);
             _host?.Send(real, Play.Hero.Pose());
             _guest?.Send(real, Play.Hero.Pose(), Play.Steed.Pose());

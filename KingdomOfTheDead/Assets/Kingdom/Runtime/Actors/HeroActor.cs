@@ -68,6 +68,7 @@ namespace Kotd.Game
 
             _visual = new CharacterBody(entry, Transform);
             _look = new HeroLook(entry, _visual);
+            _look.Trail(content.Mist);
             _hop = entry.Clip("Jump_Up");
             _leapLeft = entry.Clip("Leap_Left");
             _leapRight = entry.Clip("Leap_Right");
@@ -470,7 +471,7 @@ namespace Kotd.Game
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
 
-        void Tools() => _look.Hold(_s.Hero.Tool);
+        void Tools() { _look.Hold(_s.Hero.Tool); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()

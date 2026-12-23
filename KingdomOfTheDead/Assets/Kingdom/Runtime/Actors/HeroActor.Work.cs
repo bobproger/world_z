@@ -51,6 +51,7 @@ namespace Kotd.Game
             _velocity = new Vec2(0f, 0f);
             _lean = _aim.Lean;
             _player.Play(_strokes[_aim.Stroke], 0.11f, 0f);
+            Sound?.Invoke("Axe_Swing");
         }
 
         void Work(float dt, Controls c, float tilt, Vec2 course)

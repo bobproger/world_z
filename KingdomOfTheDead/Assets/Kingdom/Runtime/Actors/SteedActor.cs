@@ -49,12 +49,15 @@ namespace Kotd.Game
         SteedGait _gait;
         AnimationClip _act;
         float _speed, _vy, _air, _wet, _pitch, _lift, _scan, _slide, _swing, _leap = -1f, _ask, _fidget = 5f, _hoof;
+        int _beat = -1;
         bool _saddled, _flying, _shown = true;
         /// <summary>Где конь был в прошлом кадре: NavMeshAgent двигает его между кадрами игры.</summary>
         Vec2 _was;
 
         /// <summary>Копыто ударило о землю на галопе: место для пыли.</summary>
         public event Action<Vector3> Hoof;
+        /// <summary>Копыто встало на землю; true — на скаку.</summary>
+        public event Action<Vector3, bool> Stepped;
         /// <summary>Почему конь не послушался.</summary>
         public event Action<string> Refused;
 
@@ -449,6 +452,10 @@ namespace Kotd.Game
             if (_leap < 0f) _phase[2] = Mathf.Repeat(_phase[2] + SteedMotion.Cycles(SteedGait.Gallop, Mathf.Max(pace, 2.4f)) * dt, 1f);
             for (int i = 0; i < 3; i++) _player.Move(i, _weight[i], _phase[i]);
             _player.Tick(dt);
+            // Шагом четыре удара копыт на круг, на скаку три.
+            int beat = _gait == SteedGait.Walk ? (int)(_phase[1] * 4f) : _gait == SteedGait.Gallop ? 4 + (int)(_phase[2] * 3f) : -1;
+            if (beat != _beat && beat >= 0 && !_flying && pace > 0.2f) Stepped?.Invoke(Transform.position, _gait == SteedGait.Gallop);
+            _beat = beat;
             if (_gait != SteedGait.Gallop || _flying || _wet > 0.02f || pace < Steed.ChargeSpeed) return;
             _hoof -= dt;
             if (_hoof > 0f) return;

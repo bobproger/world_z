@@ -13,6 +13,8 @@ namespace Kotd.Game
         const float CorpseTime = 5f, SinkTime = 1.6f;
         public readonly ZombieDef Def;
         public Enemy Enemy { get; private set; }
+        /// <summary>Замахнулся или падает: имя звука.</summary>
+        public System.Action<ZombieActor, string> Cry;
         public readonly Transform Transform;
         readonly CharacterBody _body;
         readonly ClipPlayer _player;
@@ -237,7 +239,7 @@ namespace Kotd.Game
             _shownTime = brain.StateTime;
             if (entered)
             {
-                if (brain.State == ZombieState.Attack) _player.Play(_attacks[brain.AttackIndex], 0.12f);
+                if (brain.State == ZombieState.Attack) { _player.Play(_attacks[brain.AttackIndex], 0.12f); Cry?.Invoke(this, "Zombie_Attack"); }
                 else if (brain.State == ZombieState.Hit) _player.Play(_hit, 0.06f);
                 else _player.Stop(0.18f);
             }
@@ -261,8 +263,13 @@ namespace Kotd.Game
                 _agent.enabled = false;
                 _collider.enabled = false;
                 _player.Play(_death, 0.1f);
+                Cry?.Invoke(this, "Zombie_Death");
             }
+            float was = _dead;
             _dead += dt;
+            // Тело легло на землю.
+            float lands = _death.length * 0.7f;
+            if (was < lands && _dead >= lands) Cry?.Invoke(this, "Body_Fall");
             _player.Tick(dt);
             float sink = _dead - _death.length - CorpseTime;
             if (sink > 0f) _body.Pivot.localPosition = Vector3.up * (_lift - sink * 0.45f);
