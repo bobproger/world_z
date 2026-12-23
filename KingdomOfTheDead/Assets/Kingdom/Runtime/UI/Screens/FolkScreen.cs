@@ -8,9 +8,9 @@ namespace Kotd.Game
     /// <summary>Жители: кто чем занят и какую работу кому дать. Работа меняется одним касанием значка.</summary>
     public sealed class FolkScreen : Modal
     {
-        const float Width = 1320f, Inner = Width - 100f, RowHeight = 128f, Cell = 104f;
-        static readonly Job[] Choice = { Job.None, Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard };
-        static readonly string[] Icons = { "I_Wait", "Item_Axe", "I_Build", "Build_Farm", "I_Water", "I_Block" };
+        const float Width = 1320f, Inner = Width - 100f, RowHeight = 128f, Cell = 88f;
+        static readonly Job[] Choice = { Job.None, Job.Woodcutter, Job.Builder, Job.Farmer, Job.WaterCarrier, Job.Guard, Job.Miner };
+        static readonly string[] Icons = { "I_Wait", "Item_Axe", "I_Build", "Build_Farm", "I_Water", "I_Block", "Item_Pickaxe" };
 
         sealed class Row
         {

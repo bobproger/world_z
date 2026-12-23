@@ -9,12 +9,12 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 2; // Stateful Opus voice; same Cloudflare relay protocol.
+        public const int Version = 3; // Building levels and upgrade order, Opus voice unchanged.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -373,6 +373,14 @@ namespace Kotd.Core
                     break;
                 }
                 case Deed.Cancel: { int id = (int)r.UInt(); foreach (var p in _s.Folk.Plans) if (p.Site.Id == id) { _s.Cancel(p); break; } break; }
+                case Deed.Upgrade:
+                {
+                    var b = FindBuilding((int)r.UInt());
+                    int expected = r.Byte();
+                    if (!g.Who.Alive) break;
+                    if (!_s.UpgradeFor(b, expected, g.Who.Position, false, out problem)) Tell(g, problem);
+                    break;
+                }
                 case Deed.Repaired: { var b = FindBuilding((int)r.UInt()); float add = Num.Clamp(r.Cm(), 0f, 1000f); if (b != null) _s.Mend(b, add); break; }
                 case Deed.Demolish: { var b = FindBuilding((int)r.UInt()); if (b != null && !_s.Demolish(b, out problem)) Tell(g, problem); break; }
                 case Deed.Door:
@@ -399,7 +407,7 @@ namespace Kotd.Core
                 }
                 case Deed.Dropped: { var s = r.Stack(); var at = r.Place(); float y = r.Cm(); if (!s.IsEmpty) _s.Drop(s, at, y); break; }
                 case Deed.Call: { var v = _s.Folk.Get((int)r.UInt()); if (v != null && !_s.Folk.Call(v, out problem)) Tell(g, problem); break; }
-                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, 5); if (v != null) _s.Folk.Assign(v, job); break; }
+                case Deed.Assign: { var v = _s.Folk.Get((int)r.UInt()); var job = (Job)Num.Clamp(r.Byte(), 0, 6); if (v != null) _s.Folk.Assign(v, job); break; }
                 case Deed.Mounted:
                     if (r.Bool()) { g.Horse.Clear(); if (!_s.Steed.Lend(g.Who)) g.News.Byte((int)News.Unseat); }
                     else if (_s.Steed.Rider == g.Who) _s.Steed.Return();

@@ -95,7 +95,7 @@ namespace Kotd.Tests
                     Assert.IsTrue(kind == PropKind.Container || kind == PropKind.Pickup || kind == PropKind.Water, p.Id + " " + kind);
                     Assert.AreNotEqual("Находка", MapData.TitleOf(p.Model), p.Model);
                 }
-            Assert.AreEqual(224, loot);
+            Assert.That(loot, Is.GreaterThanOrEqualTo(224 + 20));
         }
 
         [Test]

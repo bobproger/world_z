@@ -122,14 +122,14 @@ namespace Kotd.Game
 
         public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
-        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = "Коснись стопки, чтобы переложить её"; }
+        public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : "Коснись стопки, чтобы переложить её"; }
 
         public override void Refresh()
         {
             if (_play == null) return;
             var s = _play.Session;
             bool store = _storage != null && _storage.IsAlive;
-            Title.text = store ? _storage.Def.Name : _crafting ? "Ремесло" : "Сумка";
+            Title.text = store ? $"{_storage.Name} · ур. {_storage.Level}" : _crafting ? "Ремесло" : "Сумка";
             UiKit.Show(_tabThings, !store);
             UiKit.Show(_tabCraft, !store);
             _tabThings.GetComponent<Image>().color = _crafting ? new Color(0.62f, 0.6f, 0.58f) : new Color(1f, 0.8f, 0.5f);

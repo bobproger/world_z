@@ -15,6 +15,8 @@ namespace Kotd.Game
         readonly Hud _hud;
         readonly RectTransform _frame, _info;
         readonly Text _title, _reason;
+        readonly Button _upgrade;
+        readonly Text _upgradeText;
         readonly List<Card> _cards = new List<Card>();
         readonly ActionButton _left, _right;
         readonly Image _confirm, _plan;
@@ -54,6 +56,9 @@ namespace Kotd.Game
             UiKit.Stretch(back.rectTransform);
             _title = UiKit.Fit(ui.Label(_info, "", 34, TextAnchor.MiddleLeft, UiKit.Ink, true), 18);
             _reason = UiKit.Fit(ui.Label(_info, "", 31, TextAnchor.MiddleLeft, UiKit.Dim), 16);
+            _upgrade = ui.TextButton(_info, "Улучшить", Upgrade, "I_Build");
+            _upgradeText = UiKit.TextOf(_upgrade);
+            UiKit.Show(_upgrade, false);
         }
 
         public void Bind(Play play) => _play = play;
@@ -63,8 +68,9 @@ namespace Kotd.Game
             UiKit.Put(_frame, HudLayout.Palette(width));
             var info = HudLayout.PaletteInfo(width);
             UiKit.Put(_info, info);
-            UiKit.Top(_title, 18f, 5f, info.W - 36f, 48f);
-            UiKit.Top(_reason, 18f, 54f, info.W - 36f, 44f);
+                        UiKit.Top(_title, 18f, 5f, Mathf.Max(100f, info.W - 236f), 48f);
+            UiKit.Top(_reason, 18f, 54f, Mathf.Max(100f, info.W - 236f), 44f);
+            UiKit.Top(_upgrade, Mathf.Max(120f, info.W - 210f), 8f, 198f, 88f);
         }
 
         /// <summary>Открывается на том, что нужно сейчас: без сердца — сердце, иначе частокол.</summary>
@@ -96,6 +102,15 @@ namespace Kotd.Game
             else _hud.Say(b.Def.Name + ": разобрано");
         }
 
+        void Upgrade()
+        {
+            var b = _play.Build.Pointed;
+            if (b == null) return;
+            bool guest = _play.Session.Owner != null;
+            if (!_play.Session.Upgrade(b, out string problem)) _hud.Say(problem);
+            else if (guest) _hud.Say("Запрос улучшения отправлен хозяину");
+        }
+
         public void Tick(bool on)
         {
             UiKit.Show(_frame, on);
@@ -119,8 +134,23 @@ namespace Kotd.Game
             UiKit.Set(_title, $"{build.Def.Name}: {build.Def.Cost}");
             var pointed = build.Pointed;
             UiKit.Set(_reason, build.Result.Ok ? build.Def.Hint : build.Result.Error == PlacementError.NoResources ? "Не хватает: " + pool.Missing(build.Def.Cost) + (build.CanPlan ? ". Можно поручить строителю" : "")
-                : pointed != null ? $"{pointed.Def.Name}: {pointed.Health:0} из {pointed.Def.MaxHealth:0}" : build.Result.Message);
-            _reason.color = build.Result.Ok ? UiKit.Green : build.CanPlan ? UiKit.Amber : UiKit.Red;
+                : pointed != null ? $"{pointed.Def.Name}: {pointed.Health:0} из {pointed.MaxHealth:0}" : build.Result.Message);
+            bool upgradable = pointed != null && pointed.NextTier != null;
+            UiKit.Show(_upgrade, upgradable);
+            if (pointed != null)
+            {
+                UiKit.Set(_title, $"{pointed.Name} · ур. {pointed.Level}/{pointed.Def.MaxLevel} · {pointed.Health:0}/{pointed.MaxHealth:0}");
+                if (upgradable)
+                {
+                    var next = pointed.NextTier;
+                    string problem = _play.Session.UpgradeProblem(pointed, _play.Session.Hero.Position, _play.Session.Owner == null);
+                    UiKit.Set(_reason, problem ?? $"След.: {next.Name} — {next.Cost}");
+                    _upgradeText.text = $"Улучшить {pointed.Level + 1}";
+                    _reason.color = problem == null ? UiKit.Green : UiKit.Amber;
+                }
+                else UiKit.Set(_reason, pointed.Def.MaxLevel > 1 ? "Максимальный уровень" : pointed.Def.Hint);
+            }
+            else _reason.color = build.Result.Ok ? UiKit.Green : build.CanPlan ? UiKit.Amber : UiKit.Red;
             _plan.color = build.CanPlan ? new Color(1f, 0.86f, 0.55f) : new Color(1f, 0.62f, 0.55f, 0.75f);
             _confirm.color = build.Result.Ok ? new Color(0.72f, 1f, 0.62f) : new Color(1f, 0.62f, 0.55f, 0.75f);
         }

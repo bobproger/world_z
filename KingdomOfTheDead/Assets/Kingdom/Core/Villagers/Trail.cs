@@ -155,7 +155,7 @@ namespace Kotd.Core
             if (!Passable(_map, p)) return false;
             foreach (var o in _obstacles) if (Vec2.SqrDistance(o.Position, p) < (o.Radius + _radius) * (o.Radius + _radius)) return false;
             // Ворота житель открывает сам, через стену перелезает, остальное обходит.
-            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && !(_climbs && Climb.Over(b.Def)) && b.Footprint.Distance(p) < _radius + 0.05f) return false;
+            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && !(_climbs && Climb.Over(b)) && b.Footprint.Distance(p) < _radius + 0.05f) return false;
             return true;
         }
 
@@ -163,7 +163,7 @@ namespace Kotd.Core
         /// <summary>Во сколько раз дороже обычного идти через эту точку: стена стоит Climb.Toll метров на всю свою толщину.</summary>
         public static float Toll(IReadOnlyList<Building> buildings, Vec2 p, float radius)
         {
-            foreach (var b in buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(p) < radius) return 1f + Climb.Toll / (b.Def.Depth + radius * 2f);
+            foreach (var b in buildings) if (b.BlocksPath && Climb.Over(b) && b.Footprint.Distance(p) < radius) return 1f + Climb.Toll / (b.Def.Depth + radius * 2f);
             return 1f;
         }
     }

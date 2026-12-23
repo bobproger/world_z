@@ -313,7 +313,7 @@ namespace Kotd.Game
             // Отдыхает и разговаривает с пустыми руками.
             bool free = idle && !load && intent.Act != VillagerAct.Take && intent.Act < VillagerAct.Sit;
             Wear("Tool_Axe", free && v.Job == Job.Woodcutter);
-            Wear("Tool_Hammer", free && v.Job == Job.Builder);
+            Wear("Tool_Hammer", free && (v.Job == Job.Builder || v.Job == Job.Miner));
             Wear("Tool_Hoe", free && v.Job == Job.Farmer);
             Wear("Tool_Bucket", free && v.Job == Job.WaterCarrier);
             Wear("Tool_Blade", free && v.Job == Job.Guard);

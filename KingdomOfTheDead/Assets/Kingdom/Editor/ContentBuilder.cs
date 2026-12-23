@@ -42,6 +42,7 @@ namespace Kotd.EditorTools
             MapFiles(c);
             Interface(c);
             c.GhostGood = _materials.GhostGood;
+            c.SettlementDetails = _materials.SettlementPalette;
             c.GhostBad = _materials.GhostBad;
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
@@ -96,6 +97,8 @@ namespace Kotd.EditorTools
                 string name = Path.GetFileNameWithoutExtension(f);
                 list.Add(Simple(name, "prop", name.StartsWith("Wildflowers") ? _materials.SettlementLeaves : _materials.Settlement, f));
             }
+            foreach (string name in new[] { "KD_RaidCart", "KD_RaidBarricade", "KD_RaidDoor", "KD_RaidSupplies", "KD_RaidRemains" })
+                list.Add(Simple(name, "prop", _materials.SettlementPalette, Paths.Structures + name + "_Body.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
             foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));
@@ -166,6 +169,8 @@ namespace Kotd.EditorTools
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
                     case BuildingType.Tower: list.Add(Own(name, "KD_Watchtower")); break;
+                    case BuildingType.Mine: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Mine_Body.fbx")); break;
+                    case BuildingType.Well: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Well_Body.fbx")); break;
                     case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
                     case BuildingType.Gate:
                         var gate = Own(name, "KD_Palisade_Gate", ("Door", "_Leaf", _materials.Heritage));
@@ -176,6 +181,8 @@ namespace Kotd.EditorTools
                     default: _report.Fail("Для постройки нет модели: " + def.Name); break;
                 }
             }
+            for (int tier = 2; tier <= BuildingDef.Get(BuildingType.Palisade).MaxLevel; tier++)
+                list.Add(Simple("Palisade_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Wall_Tier{tier}_Body.fbx"));
             return list.ToArray();
         }
 
@@ -266,6 +273,7 @@ namespace Kotd.EditorTools
             }
             foreach (string name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes", "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv",
                 "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
+            foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv" }) Take(name);
             foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
             // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
             foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));

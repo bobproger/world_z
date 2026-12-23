@@ -6,11 +6,17 @@ namespace Kotd.Core
     /// <summary>Ячейки со стопками. Любая операция либо проходит целиком, либо честно возвращает остаток: предметы не появляются и не исчезают.</summary>
     public sealed class Inventory
     {
-        readonly ItemStack[] _slots;
+        ItemStack[] _slots;
         public event Action Changed;
 
         public Inventory(int slots) { _slots = new ItemStack[slots]; }
         public int SlotCount => _slots.Length;
+        public void Expand(int slots)
+        {
+            if (slots <= _slots.Length) return;
+            Array.Resize(ref _slots, slots);
+            Changed?.Invoke();
+        }
         public ItemStack this[int i] => _slots[i];
 
         public int Count(ItemId item)

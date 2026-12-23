@@ -7,7 +7,7 @@ namespace Kotd.Game
     /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
     public sealed class SettlementView
     {
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops; public Vector3 GlowAt; public float Grow, Shake, Health; }
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops; public Vector3 GlowAt; public float Grow, Shake, Health; public int Level; public MeshRenderer Trim; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -18,6 +18,7 @@ namespace Kotd.Game
         readonly Dictionary<int, View> _views = new Dictionary<int, View>();
         readonly List<Ruin> _ruins = new List<Ruin>();
         float _wait;
+        readonly SettlementTrim _trim = new SettlementTrim();
         /// <summary>Идёт ли через эту дверь житель: он откроет её и закроет за собой. 0 — никто, 1 — с фасада, −1 — сзади.</summary>
         public System.Func<Building, int> Passing;
 
@@ -35,7 +36,7 @@ namespace Kotd.Game
         {
             var t = _root.Child($"{b.Def.Name} {b.Id}").transform;
             t.SetPositionAndRotation(b.Position.ToWorld(b.Elevation), Space3.Facade(b.Yaw));
-            var model = new ModelView(_content.Building(b.Def.Type), t, Layers.Buildings);
+            var model = new ModelView(_content.Building(b.Def.Type, b.Level), t, Layers.Buildings);
             switch (b.Def.Type)
             {
                 // По этим моделям ходят внутри или вплотную: стены точные.
@@ -49,22 +50,45 @@ namespace Kotd.Game
                 default:
                     var box = t.gameObject.AddComponent<BoxCollider>();
                     t.gameObject.layer = Layers.Buildings;
-                    box.center = new Vector3(0f, b.Def.Height * 0.5f - 0.25f, 0f);
-                    box.size = new Vector3(b.Def.Width, b.Def.Height + 0.5f, b.Def.Depth);
+                    float height = b.Def.Type == BuildingType.Palisade && b.Level > 1 ? model.Entry.Bounds.max.y : b.Def.Height;
+                    box.center = new Vector3(0f, height * 0.5f - 0.25f, 0f);
+                    box.size = new Vector3(b.Def.Width, height + 0.5f, b.Def.Depth);
                     break;
             }
-            var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health };
+            var v = new View { Building = b, Model = model, Grow = grown, Health = b.Health, Level = b.Level };
             var glow = model.Renderer("Glow");
             if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
             var crops = model.Renderer("Extra");
             if (crops != null) v.Crops = crops.transform;
+            AddTrim(v);
             _views[b.Id] = v;
             Pose(v);
+        }
+
+        void AddTrim(View v)
+        {
+            if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
+            var mesh = _trim.For(v.Building);
+            if (mesh != null && _content.SettlementDetails != null)
+                v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
         }
 
         void Hurt(Building b)
         {
             if (!_views.TryGetValue(b.Id, out var v)) return;
+            if (v.Level != b.Level)
+            {
+                // Wall upgrades have actual new meshes; other tiers keep original geometry and get visual reinforcements.
+                if (b.Def.Type == BuildingType.Palisade)
+                {
+                    v.Model.Root.gameObject.SetActive(false);
+                    Object.Destroy(v.Model.Root.gameObject);
+                    Add(b, 1f);
+                    _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Rock, 0.65f);
+                    return;
+                }
+                v.Level = b.Level; AddTrim(v);
+            }
             // Этим же событием партия сообщает о ремонте: тогда прочность выросла.
             if (b.Health < v.Health) v.Shake = 1f;
             else _effects.Clang(b.Position.ToWorld(b.Elevation + 1f));
@@ -133,7 +157,14 @@ namespace Kotd.Game
             foreach (var v in _views.Values)
             {
                 float d = Vector3.Distance(v.Model.Root.position, camera);
-                v.Model.SetLod(d > profile.BuildingFar ? -1 : d < profile.BuildingLod ? 0 : 1, d < profile.ShadowDistance + 6f);
+                bool near = d <= profile.BuildingFar;
+                bool shadows = d < profile.ShadowDistance + 6f;
+                v.Model.SetLod(!near ? -1 : d < profile.BuildingLod ? 0 : 1, shadows);
+                if (v.Trim != null)
+                {
+                    v.Trim.enabled = near;
+                    v.Trim.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
             }
         }
 

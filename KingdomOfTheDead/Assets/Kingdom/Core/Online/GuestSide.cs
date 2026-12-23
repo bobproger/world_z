@@ -392,6 +392,7 @@ namespace Kotd.Core
         public void Mark(BuildingDef def, Vec2 p, float yaw) { Do(Deed.Mark); Site(def, p, yaw); }
         void Site(BuildingDef def, Vec2 p, float yaw) { _deeds.Byte((int)def.Type); _deeds.Place(p); _deeds.Angle(yaw); }
         public void Cancel(Plan plan) { Do(Deed.Cancel); _deeds.UInt((uint)plan.Site.Id); }
+        public void Upgrade(Building b, int expectedLevel) { Stock(); Do(Deed.Upgrade); _deeds.UInt((uint)b.Id); _deeds.Byte(expectedLevel); }
         public void Repaired(Building b, float add) { Do(Deed.Repaired); _deeds.UInt((uint)b.Id); _deeds.Cm(add); }
         public void Demolish(Building b) { Do(Deed.Demolish); _deeds.UInt((uint)b.Id); }
         public void Door(Building b) { Do(Deed.Door); _deeds.UInt((uint)b.Id); _deeds.Byte((b.DoorOpen ? 1 : 0) | (b.DoorBack ? 2 : 0)); }

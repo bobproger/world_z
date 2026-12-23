@@ -73,7 +73,7 @@ namespace Kotd.Tests
             GridNav Grid(bool gates, bool climbs)
             {
                 var walls = new List<Obb>();
-                foreach (var b in S.Buildings) if (b.BlocksPath && (!gates || b.Def.Type != BuildingType.Gate) && !(climbs && Climb.Over(b.Def))) walls.Add(b.Footprint.Grow(0.35f));
+                foreach (var b in S.Buildings) if (b.BlocksPath && (!gates || b.Def.Type != BuildingType.Gate) && !(climbs && Climb.Over(b))) walls.Add(b.Footprint.Grow(0.35f));
                 return new GridNav(center, 74, step, p =>
                 {
                     if (!PlanningGrid.InBounds(p) || trunks.Contains(Key(p)) || Map.Grid.IsWater(p) && Map.WaterDepth(p) > MapData.WadeDepth) return false;
@@ -172,7 +172,7 @@ namespace Kotd.Tests
             Navigate();
             var net = horse ? _horse : _folk;
             // Перелезть через стену дольше, чем пройти то же место шагом.
-            if (!horse) foreach (var b in S.Buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(at) < 0.4f) { step = Math.Min(step, 2f * Climb.Gap(b.Def) / new Climb(b.Def).Length * dt); Climbed = true; break; }
+            if (!horse) foreach (var b in S.Buildings) if (b.BlocksPath && Climb.Over(b) && b.Footprint.Distance(at) < 0.4f) { step = Math.Min(step, 2f * Climb.Gap(b.Def) / new Climb(b.Def).Length * dt); Climbed = true; break; }
             bool last = Vec2.Distance(t.Way.Target, goal) < 0.1f;
             t.Age += dt;
             if (t.On != net || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)

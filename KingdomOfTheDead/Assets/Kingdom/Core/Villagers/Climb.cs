@@ -21,6 +21,7 @@ namespace Kotd.Core
         public float Length => Vault ? FenceTime : WallTime;
 
         public static bool Over(BuildingDef d) => d.IsWall && d.Type != BuildingType.Gate;
+        public static bool Over(Building b) => Over(b.Def) && !(b.Def.Type == BuildingType.Palisade && b.Level >= 4);
         /// <summary>На таком расстоянии от середины стены он стоит перед ней и за ней, м.</summary>
         public static float Gap(BuildingDef d) => d.Depth * 0.5f + 0.42f;
 

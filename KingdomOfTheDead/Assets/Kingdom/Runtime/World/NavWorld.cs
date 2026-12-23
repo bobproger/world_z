@@ -208,7 +208,7 @@ namespace Kotd.Game
             Unlink();
             foreach (var b in _session.Buildings)
             {
-                if (!b.BlocksPath || !Climb.Over(b.Def) || Mathf.Abs(b.Position.X - _center.X) > Half - 4f || Mathf.Abs(b.Position.Z - _center.Z) > Half - 4f) continue;
+                if (!b.BlocksPath || !Climb.Over(b) || Mathf.Abs(b.Position.X - _center.X) > Half - 4f || Mathf.Abs(b.Position.Z - _center.Z) > Half - 4f) continue;
                 float gap = Climb.Gap(b.Def);
                 Vec2 a = b.Position + b.Footprint.Forward * gap, c = b.Position - b.Footprint.Forward * gap;
                 _links.Add(NavMesh.AddLink(new NavMeshLinkData
@@ -224,7 +224,7 @@ namespace Kotd.Game
         /// <summary>Стена под серединой перелаза. null — её уже нет.</summary>
         public Building WallAt(Vec2 middle)
         {
-            foreach (var b in _session.Buildings) if (b.BlocksPath && Climb.Over(b.Def) && b.Footprint.Distance(middle) < 0.35f) return b;
+            foreach (var b in _session.Buildings) if (b.BlocksPath && Climb.Over(b) && b.Footprint.Distance(middle) < 0.35f) return b;
             return null;
         }
         /// <summary>Занять стену: false — через неё уже лезут.</summary>

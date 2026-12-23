@@ -83,6 +83,26 @@ namespace Kotd.Tests
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);
 
+        [Test] public void GuestUpgradeIsHostAuthoritative()
+        {
+            var p = new Pair();
+            var h = p.H.Heart;
+            var chest = new Building(444, BuildingDef.Get(BuildingType.Storage), h.Position + new Vec2(10f,0f), h.Elevation, 0f);
+            p.H.Buildings.Add(chest);
+            foreach (var part in h.NextTier.Cost.Parts) chest.Storage.Add(part.Item, part.Count);
+            p.Enter();
+            p.G.Hero.Position = h.Position + new Vec2(2.5f,0f);
+            p.Run(0.8f);
+            Assert.IsTrue(p.G.Upgrade(p.G.Heart, out string reason), reason);
+            // Send duplicate request before world snapshot arrives; only expected level 1 can be applied.
+            Assert.IsTrue(p.G.Upgrade(p.G.Heart, out _));
+            p.Run(2f);
+            Assert.AreEqual(2,p.H.Heart.Level);
+            Assert.AreEqual(2,p.G.Heart.Level);
+            Assert.AreEqual(p.H.Heart.MaxHealth,p.G.Heart.MaxHealth);
+            Assert.True(chest.Storage.IsEmpty);
+        }
+
         [Test] public void GuestSeesTheWorldAndTheHost()
         {
             var p = new Pair();

@@ -140,6 +140,7 @@ namespace Kotd.Core
             TowerTick(dt);
             HutTick(dt);
             Folk.Tick(dt);
+            MineTick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -382,7 +383,8 @@ namespace Kotd.Core
                 if (wait <= 0f)
                 {
                     Enemy target = null;
-                    float best = Config.TowerRange * Config.TowerRange;
+                    float range = Config.TowerRange + (b.Level - 1) * 3f;
+                    float best = range * range;
                     foreach (var e in Enemies)
                     {
                         float d = Vec2.SqrDistance(e.Position, b.Position);
@@ -391,7 +393,7 @@ namespace Kotd.Core
                     if (target != null)
                     {
                         TowerShot?.Invoke(b, target);
-                        StrikeEnemy(target, Config.TowerDamage, b.Position);
+                        StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position);
                         wait = Config.TowerInterval;
                     }
                     else wait = 0f;
@@ -543,11 +545,99 @@ namespace Kotd.Core
             BuildingRemoved?.Invoke(b);
         }
 
+        public ResourcePool UpgradeResources(bool includeBag = true)
+        {
+            var stores = new List<Inventory>();
+            if (includeBag) stores.Add(Bag);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null) stores.Add(b.Storage);
+            return new ResourcePool(stores, Loose, TakeLoose);
+        }
+
+        public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
+        {
+            if (b == null || !b.IsAlive || !Buildings.Contains(b) || Status == SessionStatus.Defeat) return "Постройки больше нет";
+            if (b.Footprint.Distance(at) > 3f) return "Подойди ближе";
+            var next = b.NextTier;
+            if (next == null) return "Максимальный уровень";
+            int unlock = b.Def.Type == BuildingType.Palisade ? (b.Level >= 4 ? 3 : b.Level >= 2 ? 2 : 1) : b.Level + 1;
+            if (b != Heart && (Heart == null || Heart.Level < unlock)) return "Сначала улучши сердце поселения";
+            var pool = UpgradeResources(includeBag);
+            return pool.Has(next.Cost) ? null : "Не хватает: " + pool.Missing(next.Cost);
+        }
+
+        public bool Upgrade(Building b, out string problem)
+        {
+            problem = Hero.Alive ? UpgradeProblem(b, Hero.Position, Owner == null) : "Герой не может строить";
+            if (problem != null) return false;
+            if (Owner != null) { Owner.Upgrade(b, b.Level); return true; }
+            return UpgradeFor(b, b.Level, Hero.Position, true, out problem);
+        }
+
+        internal bool UpgradeFor(Building b, int expected, Vec2 at, bool includeBag, out string problem)
+        {
+            problem = UpgradeProblem(b, at, includeBag);
+            if (problem != null) return false;
+            if (b.Level != expected) { problem = "Уровень уже изменился"; return false; }
+            if (!UpgradeResources(includeBag).Spend(b.NextTier.Cost)) { problem = "Не хватает материала"; return false; }
+            b.SetLevel(b.Level + 1, true);
+            BuildingsVersion++;
+            BuildingHurt?.Invoke(b);
+            Tell(b.Name + ": улучшено до уровня " + b.Level);
+            return true;
+        }
+
+        internal bool MineHasRoom(Building b)
+        {
+            if (!b.IsAlive || b.Def.Type != BuildingType.Mine || b.Storage == null) return false;
+            int iron = b.Level == 3 ? 2 : 1, stone = b.Level >= 2 ? 2 : 1;
+            if (b.Storage.Count(ItemId.Iron) + iron > 12 * (1 << (b.Level - 1)) ||
+                b.Storage.Count(ItemId.Stone) + stone > 20 * (1 << (b.Level - 1))) return false;
+            // Sum space in individual stacks plus empty slots, don't count one empty slot twice.
+            int empty = 0, ironRoom = 0, stoneRoom = 0;
+            for (int i = 0; i < b.Storage.SlotCount; i++)
+            {
+                var s = b.Storage[i];
+                if (s.IsEmpty) empty++;
+                else if (s.Item == ItemId.Iron) ironRoom += Items.MaxStack(ItemId.Iron) - s.Count;
+                else if (s.Item == ItemId.Stone) stoneRoom += Items.MaxStack(ItemId.Stone) - s.Count;
+            }
+            int needed = (Math.Max(0, iron - ironRoom) + Items.MaxStack(ItemId.Iron) - 1) / Items.MaxStack(ItemId.Iron)
+                + (Math.Max(0, stone - stoneRoom) + Items.MaxStack(ItemId.Stone) - 1) / Items.MaxStack(ItemId.Stone);
+            return empty >= needed;
+        }
+
+        void MineTick(float dt)
+        {
+            if (Cycle.Phase != DayPhase.Day) return;
+            foreach (var b in Buildings)
+                if (b.Def.Type == BuildingType.Mine) AdvanceMine(b, dt);
+        }
+
+        internal bool AdvanceMine(Building b, float effort)
+        {
+            if (Cycle.Phase != DayPhase.Day || !MineHasRoom(b)) return false;
+            float duration = b.Level == 1 ? 85f : b.Level == 2 ? 62f : 50f;
+            b.MineProgress = MathF.Min(duration, b.MineProgress + effort);
+            if (b.MineProgress < duration) return true;
+            int iron = b.Level == 3 ? 2 : 1, stone = b.Level >= 2 ? 2 : 1;
+            b.Storage.Add(ItemId.Iron, iron);
+            b.Storage.Add(ItemId.Stone, stone);
+            b.MineCycles++;
+            if (b.Level == 3)
+            {
+                var rng = Rng.For(Seed, "mine", b.Id * 100003 + b.MineCycles);
+                if (rng.Chance(0.14f) && b.Storage.Count(ItemId.Gold) < 20) b.Storage.Add(ItemId.Gold, 1);
+                if (rng.Chance(0.04f) && b.Storage.Count(ItemId.Crystal) < 4) b.Storage.Add(ItemId.Crystal, 1);
+            }
+            b.MineProgress = 0f;
+            return true;
+        }
+
         /// <summary>Ремонт порциями по четверти прочности; цена пропорциональна восстановленному.</summary>
         public bool Repair(Building b, out string problem)
         {
             problem = null;
-            if (!b.IsAlive || b.Health >= b.Def.MaxHealth) { problem = "Ремонт не нужен"; return false; }
+            if (!b.IsAlive || b.Health >= b.MaxHealth) { problem = "Ремонт не нужен"; return false; }
             float add = b.RepairStep;
             var cost = b.RepairCost;
             var pool = Resources();
@@ -565,7 +655,7 @@ namespace Kotd.Core
             if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
             if (b.Storage != null && !b.Storage.IsEmpty) { problem = "Сначала забери вещи"; return false; }
             if (Owner != null) { Owner.Demolish(b); return true; }
-            var refund = b.Def.Cost.Scaled(0.5f * b.Health / b.Def.MaxHealth, false);
+            var refund = b.Invested.Scaled(0.5f * b.Health / b.MaxHealth, false);
             Remove(b);
             foreach (var p in refund.Parts) Gain(p);
             return true;
@@ -584,7 +674,7 @@ namespace Kotd.Core
         void HarvestFarms()
         {
             foreach (var b in Buildings)
-                if (b.Def.Type == BuildingType.Farm && b.IsAlive) Gain(new ItemStack(ItemId.Food, Config.FarmFood));
+                if (b.Def.Type == BuildingType.Farm && b.IsAlive) Gain(new ItemStack(ItemId.Food, Config.FarmFood * b.Level));
         }
 
         // ---------------------------------------------------------------- добыча и предметы

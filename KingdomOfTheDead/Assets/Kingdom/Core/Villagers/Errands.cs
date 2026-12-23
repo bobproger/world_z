@@ -175,7 +175,7 @@ namespace Kotd.Core
         public Mend(GameSession s, Villager v, Building b) : base(s, v) { _b = b; }
 
         public override object Target => _b;
-        public override bool Valid => _b.IsAlive && _b.Health < _b.Def.MaxHealth && S.Resources().Has(_b.RepairCost);
+        public override bool Valid => _b.IsAlive && _b.Health < _b.MaxHealth && S.Resources().Has(_b.RepairCost);
         public override Vec2 Spot => Edge(_b.Footprint, V.Position, 0.62f);
         public override Vec2 Face => _b.Footprint.Closest(V.Position);
         public override VillagerAct Act => VillagerAct.Hammer;
@@ -187,7 +187,7 @@ namespace Kotd.Core
         {
             if (++_blow < Blows) return false;
             _blow = 0;
-            return !S.Repair(_b, out _) || _b.Health >= _b.Def.MaxHealth;
+            return !S.Repair(_b, out _) || _b.Health >= _b.MaxHealth;
         }
     }
 
@@ -224,6 +224,22 @@ namespace Kotd.Core
         }
     }
 
+    /// <summary>Рабочий доходит до входа в шахту; каждый удар ускоряет добычу, пока вагонетка не заполнится.</summary>
+    public sealed class DigMine : Errand
+    {
+        readonly Building _mine;
+        public DigMine(GameSession s, Villager v, Building mine) : base(s, v) { _mine = mine; }
+        public override object Target => _mine;
+        public override bool Valid => S.Cycle.Phase == DayPhase.Day && S.MineHasRoom(_mine);
+        public override Vec2 Spot => _mine.Position + Vec2.FromYaw(_mine.Yaw) * (_mine.Def.Depth * 0.5f + 0.55f);
+        public override Vec2 Face => _mine.Position;
+        public override VillagerAct Act => VillagerAct.Hammer;
+        public override float Beat => 2.2f;
+        public override string Going => "Идёт к руднику";
+        public override string Doing => "Добывает руду";
+        public override bool Strike() => !S.AdvanceMine(_mine, 5f);
+    }
+
     /// <summary>Набрать воды там, где она есть на самом деле: у колодца или на берегу ручья.</summary>
     public sealed class FetchWater : Errand
     {
@@ -233,7 +249,8 @@ namespace Kotd.Core
         int _dip;
         public FetchWater(GameSession s, Villager v, Spring spring) : base(s, v) { _spring = spring; }
 
-        public override object Target => _spring;
+        public override object Target => (object)_spring.Well ?? _spring;
+        public override bool Valid => _spring.Well == null || _spring.Well.IsAlive;
         public override Vec2 Spot => _spring.Bank;
         public override float Near => 0.7f;
         public override Vec2 Face => _spring.Water;

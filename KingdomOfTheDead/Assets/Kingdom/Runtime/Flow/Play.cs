@@ -264,7 +264,7 @@ namespace Kotd.Game
             People.Show(eye, World.Profile, dt);
             Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
-            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.Def.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
+            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
         }
 
         // ---------------------------------------------------------------- действия
