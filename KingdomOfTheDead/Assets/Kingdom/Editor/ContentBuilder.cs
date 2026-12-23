@@ -99,6 +99,8 @@ namespace Kotd.EditorTools
             }
             foreach (string name in new[] { "KD_RaidCart", "KD_RaidBarricade", "KD_RaidDoor", "KD_RaidSupplies", "KD_RaidRemains" })
                 list.Add(Simple(name, "prop", _materials.SettlementPalette, Paths.Structures + name + "_Body.fbx"));
+            foreach (string name in new[] { "KD_ShrineRuin", "KD_GraveCross", "KD_GraveSlab", "KD_BurnedWall", "KD_WaySign", "KD_CampAshes" })
+                list.Add(Simple(name, "prop", _materials.WeatheredStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
             foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));

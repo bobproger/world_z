@@ -900,5 +900,177 @@
     ],
     "hinge": null,
     "solid_near": "simple bounds for large props; leave small debris non-colliding"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_ShrineRuin",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_ShrineRuin_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_ShrineRuin_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      1460,
+      700
+    ],
+    "height_m": 2.81,
+    "radius_m": 1.7989400351317995,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_GraveCross",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_GraveCross_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_GraveCross_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      384,
+      182
+    ],
+    "height_m": 1.391,
+    "radius_m": 0.5551173299402569,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_GraveSlab",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_GraveSlab_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_GraveSlab_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      404,
+      184
+    ],
+    "height_m": 1.406,
+    "radius_m": 0.5615015583237504,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_BurnedWall",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_BurnedWall_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_BurnedWall_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      1676,
+      804
+    ],
+    "height_m": 2.406,
+    "radius_m": 1.6568442896059967,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_WaySign",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_WaySign_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_WaySign_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      296,
+      212
+    ],
+    "height_m": 1.883,
+    "radius_m": 0.657419196555744,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_CampAshes",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_CampAshes_LOD0.fbx",
+      "Assets/Kingdom/Buildings/FBX/KD_CampAshes_LOD1.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Veyrholm_WeatheredAtlas.png",
+    "triangles": [
+      492,
+      236
+    ],
+    "height_m": 0.273,
+    "radius_m": 0.8760001426940524,
+    "interaction": "Static story decoration; loot remains separate"
+  },
+  {
+    "kind": "prop",
+    "name": "KD_RaidCart",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_RaidCart_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Settlement_Palette.png",
+    "triangles": [
+      814
+    ],
+    "height_m": 1.84,
+    "radius_m": 1.8431020047734743
+  },
+  {
+    "kind": "prop",
+    "name": "KD_RaidBarricade",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_RaidBarricade_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Settlement_Palette.png",
+    "triangles": [
+      300
+    ],
+    "height_m": 1.36,
+    "radius_m": 1.5970597985047397
+  },
+  {
+    "kind": "prop",
+    "name": "KD_RaidDoor",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_RaidDoor_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Settlement_Palette.png",
+    "triangles": [
+      312
+    ],
+    "height_m": 0.38,
+    "radius_m": 1.495275894275033
+  },
+  {
+    "kind": "prop",
+    "name": "KD_RaidSupplies",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_RaidSupplies_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Settlement_Palette.png",
+    "triangles": [
+      792
+    ],
+    "height_m": 0.75,
+    "radius_m": 1.2279759769637189
+  },
+  {
+    "kind": "prop",
+    "name": "KD_RaidRemains",
+    "category": "Story",
+    "fbx": [
+      "Assets/Kingdom/Buildings/FBX/KD_RaidRemains_Body.fbx"
+    ],
+    "texture": "Assets/Kingdom/Buildings/Textures/Settlement_Palette.png",
+    "triangles": [
+      3373
+    ],
+    "height_m": 0.236,
+    "radius_m": 1.1401747673054339
   }
 ]

@@ -1,0 +1,86 @@
+[
+  {
+    "file": "KD_BurnedWall_LOD0.fbx",
+    "triangles": 1676,
+    "min_z": -0.013693852350115776,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_BurnedWall_LOD1.fbx",
+    "triangles": 804,
+    "min_z": -0.013693852350115776,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_CampAshes_LOD0.fbx",
+    "triangles": 492,
+    "min_z": 7.861831363698002e-08,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_CampAshes_LOD1.fbx",
+    "triangles": 236,
+    "min_z": 7.861831363698002e-08,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_GraveCross_LOD0.fbx",
+    "triangles": 384,
+    "min_z": -3.634217549119967e-08,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_GraveCross_LOD1.fbx",
+    "triangles": 182,
+    "min_z": 0.007011616602540016,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_GraveSlab_LOD0.fbx",
+    "triangles": 404,
+    "min_z": -0.023255517706274986,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_GraveSlab_LOD1.fbx",
+    "triangles": 184,
+    "min_z": -0.014688017778098583,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_ShrineRuin_LOD0.fbx",
+    "triangles": 1460,
+    "min_z": -1.3338687665509497e-07,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_ShrineRuin_LOD1.fbx",
+    "triangles": 700,
+    "min_z": 0.012385597452521324,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_WaySign_LOD0.fbx",
+    "triangles": 296,
+    "min_z": -0.010460268706083298,
+    "material_count": 1,
+    "uv": "normalized"
+  },
+  {
+    "file": "KD_WaySign_LOD1.fbx",
+    "triangles": 212,
+    "min_z": -0.010460268706083298,
+    "material_count": 1,
+    "uv": "normalized"
+  }
+]

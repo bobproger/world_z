@@ -8,7 +8,7 @@ namespace Kotd.Game
     /// <summary>Карта острова: рисуется из высот, неразведанное скрыто, метки — герой, сердце, конь, деревня и места для лагеря.</summary>
     public sealed class MapScreen : Modal
     {
-        const float Width = 1080f, Height = 810f;
+        const float Width = 1024f, Height = 768f;
         readonly RawImage _land, _fog;
         readonly RectTransform _marks;
         readonly System.Collections.Generic.List<UnityEngine.UI.Image> _friends = new System.Collections.Generic.List<UnityEngine.UI.Image>();
@@ -16,7 +16,10 @@ namespace Kotd.Game
         readonly List<(MapPoint Site, RectTransform Pin)> _exploration = new List<(MapPoint, RectTransform)>();
         readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
         readonly Image _hero, _heart, _steed;
-        readonly Text _where;
+        readonly Text _where, _siteInfo;
+        readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
+        int _lastFogCount=-1;
+        MapPoint? _selected;
         Texture2D _landTexture, _fogTexture;
         Play _play;
 
@@ -24,7 +27,7 @@ namespace Kotd.Game
         {
             Title.rectTransform.anchoredPosition = new Vector2(44f, -14f);
             var frame = UiKit.Rect(Panel, "Карта");
-            UiKit.Top(frame, 55f, 116f, Width, Height);
+            UiKit.Top(frame, 83f, 108f, Width, Height);
             _land = UiKit.Rect(frame, "Остров").gameObject.AddComponent<RawImage>();
             UiKit.Stretch(_land.rectTransform);
             _fog = UiKit.Rect(frame, "Неизвестное").gameObject.AddComponent<RawImage>();
@@ -35,11 +38,14 @@ namespace Kotd.Game
             _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
             _steed = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
-            _where = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Dim), 55f, 934f, Width, 48f);
+            _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 83f, 878f, Width, 42f);
+            _siteInfo=UiKit.Top(ui.Label(Panel,"Коснись открытой метки, чтобы узнать о месте",24,TextAnchor.MiddleCenter,UiKit.Ink),83f,924f,Width,74f);
+            _siteInfo.horizontalOverflow=HorizontalWrapMode.Wrap;
         }
 
         public void Open(Play play)
         {
+            if (_play != play) { _lastFogCount=-1; _selected=null; }
             _play = play;
             if (_landTexture == null) Paint(play.World.Map);
         }
@@ -58,8 +64,12 @@ namespace Kotd.Game
             foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f), Vec2.Distance(c.Position, map.VillageCenter) < 220f);
             foreach (var site in map.ExplorationSites)
             {
-                Pin(site.Position, site.Name, "I_Pin", new Color32(214, 168, 116, 255), true);
+                Pin(site.Position, ShortName(site), "I_Pin", new Color32(214, 168, 116, 255), true, true);
                 var pin = _pins[_pins.Count - 1];
+                var button=pin.gameObject.AddComponent<Button>();
+                button.targetGraphic=pin.GetComponent<Image>();
+                var picked=site;
+                button.onClick.AddListener(()=> { _selected=picked; Refresh(); });
                 pin.gameObject.SetActive(false);
                 _exploration.Add((site, pin));
             }
@@ -68,13 +78,24 @@ namespace Kotd.Game
             _hero.transform.SetAsLastSibling();
         }
 
-        void Pin(Vec2 at, string name, string icon, Color color, bool above)
+        static string ShortName(MapPoint site)
         {
-            var pin = Ui.Picture(_marks, icon, color);
-            Place(pin.rectTransform, at, 34f);
-            var label = Ui.Label(pin.transform, name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
+            switch(site.Id)
+            {
+                case "KD-E-NW": return "Северный дозор";
+                case "KD-E-W": return "Лесной стан";
+                case "KD-E-S": return "Часовня";
+                case "KD-E-SE": return "Рыбацкий приют";
+                default:return site.Name;
+            }
+        }
+        void Pin(Vec2 at, string name, string icon, Color color, bool above, bool touch=false)
+        {
+            var pin = Ui.Picture(_marks, icon, color, touch);
+            Place(pin.rectTransform, at, touch ? 46f : 34f);
+            var label = Ui.Label(pin.transform, name, touch ? 22 : 26, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Center(label, 0f, above ? 34f : -34f, 340f, 38f);
+            UiKit.Center(label, 0f, above ? 36f : -34f, touch ? 220f : 280f, 38f);
             _pins.Add(pin.rectTransform);
             _spots.Add((OnMap(at), above));
         }
@@ -111,14 +132,22 @@ namespace Kotd.Game
         {
             if (_play == null) return;
             var s = _play.Session;
-            var pixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
-            for (int r = 0; r < ExplorationMap.Rows; r++)
-                for (int c = 0; c < ExplorationMap.Columns; c++)
-                    pixels[r * ExplorationMap.Columns + c] = new Color32(24, 22, 22, s.Explored.IsSeen(c, r) ? (byte)0 : (byte)226);
-            _fogTexture.SetPixels32(pixels);
-            _fogTexture.Apply(false);
-            foreach (var item in _exploration)
-                item.Pin.gameObject.SetActive(s.Explored.IsSeen(item.Site.Position));
+            if(_lastFogCount!=s.Explored.SeenCount)
+            {
+                _lastFogCount=s.Explored.SeenCount;
+                for(int r=0;r<ExplorationMap.Rows;r++) for(int c=0;c<ExplorationMap.Columns;c++)
+                    _fogPixels[r*ExplorationMap.Columns+c]=new Color32(24,22,22,s.Explored.IsSeen(c,r)?(byte)0:(byte)226);
+                _fogTexture.SetPixels32(_fogPixels);_fogTexture.Apply(false);
+            }
+            int discovered=0;
+            foreach(var item in _exploration)
+            {
+                bool seen=s.Explored.IsSeen(item.Site.Position);
+                if(seen)discovered++;
+                item.Pin.gameObject.SetActive(seen);
+                var picture=item.Pin.GetComponent<Image>();
+                picture.color=_selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white : new Color32(214,168,116,255);
+            }
             Place(_hero.rectTransform, s.Hero.Position, 46f);
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
             while (_friends.Count < s.Friends.Count) _friends.Add(Ui.Picture(_marks, "I_Folk", new Color32(120, 215, 255, 255)));
@@ -136,9 +165,12 @@ namespace Kotd.Game
             if (steed) { Place(_steed.rectTransform, s.Steed.Position, 48f); _steed.rectTransform.anchoredPosition = Aside(OnMap(s.Steed.Position), s); }
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря. Строить можно почти везде";
-            int discovered = _exploration.FindAll(x => s.Explored.IsSeen(x.Site.Position)).Count;
+            
             if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count}";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
+            _siteInfo.text=_selected.HasValue && s.Explored.IsSeen(_selected.Value.Position)
+                ? $"{_selected.Value.Name} ({Vec2.Distance(s.Hero.Position,_selected.Value.Position):0} м). {_selected.Value.Description}"
+                : "Коснись открытой метки, чтобы узнать о месте";
         }
     }
 }

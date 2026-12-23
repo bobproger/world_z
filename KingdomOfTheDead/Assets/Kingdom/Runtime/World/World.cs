@@ -24,7 +24,8 @@ namespace Kotd.Game
         readonly UnityEngine.Light _sun;
         FilmLook _film;
         Vector3? _lamp;
-        float _lampWait;
+        float _lampWait, _windWait;
+        readonly System.Collections.Generic.List<VhmpRecord> _windTrees = new System.Collections.Generic.List<VhmpRecord>();
 
         public World(GameContent content, Camera camera, UnityEngine.Light sun, Transform root)
         {
@@ -86,6 +87,20 @@ namespace Kotd.Game
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
             Effects.Tick(dt);
+            // Modest world-life effect, cosmetic and not synchronized. Off on weak-device profile.
+            if(session!=null && Profile!=LodProfile.Low && daylight>.20f && (_windWait-=dt)<=0f)
+            {
+                _windWait=1.1f;_windTrees.Clear();Map.Nearby(focus,12f,_windTrees,null);
+                if(_windTrees.Count>0)
+                {
+                    var t=_windTrees[(int)(Time.time*2f)%_windTrees.Count];
+                    if(session.Harvest.StateOf(t.Id)==HarvestState.Intact)
+                    {
+                        var p=t.Position + Vec2.FromYaw((Time.time*41f)%360f)*1.8f;
+                        Effects.WindLeaf(p.ToWorld(Map.Elevation(p)+3.1f));
+                    }
+                }
+            }
             Wounds.Tick(dt, eye);
             Light.Apply(daylight, sun, Profile.Land, Time.time);
             if (_film != null) _film.Daylight(daylight);

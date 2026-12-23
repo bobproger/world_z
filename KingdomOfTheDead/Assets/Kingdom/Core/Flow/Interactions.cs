@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -89,6 +89,7 @@ namespace Kotd.Core
                             string title = MapData.TitleOf(p.Model);
                             if (kind == PropKind.Water) Consider(new Interaction(InteractionKind.Water, title, "Набрать воды", p.Position, p.Elevation, p), d, reach, 0.15f);
                             else if (kind == PropKind.Lamp) Consider(new Interaction(InteractionKind.Lamp, title, s.Opened.Contains(p.Id) ? "Погасить" : "Зажечь", p.Position, p.Elevation, p), d, reach, 0.2f);
+                            else if (kind == PropKind.Inspect) Consider(new Interaction(InteractionKind.Inspect,title,"Осмотреть",p.Position,p.Elevation,p),d,reach,.38f,false);
                             else if (!s.Loot.IsEmptied(p.Id))
                                 Consider(new Interaction(InteractionKind.Loot, title, kind == PropKind.Container ? "Открыть" : "Взять", p.Position, p.Elevation, p), d, reach, 0f);
                         }
@@ -168,6 +169,7 @@ namespace Kotd.Core
         {
             switch (i.Kind)
             {
+                case InteractionKind.Inspect: s.Say(MapData.StoryClue(i.Prop.Model)); return true;
                 case InteractionKind.Loot: s.TakeLoot(i.Prop.Id, i.Prop.LootTable); return true;
                 case InteractionKind.Pile: s.PickUp(i.Pile); return true;
                 case InteractionKind.Water: if (i.Building == null || i.Building.IsAlive) s.DrawWater(); return true;

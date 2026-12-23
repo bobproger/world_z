@@ -19,6 +19,31 @@ namespace Kotd.Core
         /// <summary>Все предметы карты подряд: реквизит, мебель, следы. Номер в списке — часть ключа.</summary>
         public readonly List<PropPlacement> PropTable = new List<PropPlacement>();
         GameSession _session;
+        readonly Dictionary<int,List<(Vec2 at,float radius)>> _story = new Dictionary<int,List<(Vec2,float)>>();
+        Vec2 _readyAt;
+        float _readyRange;
+        bool _complete;
+        static int StoryCell(int x,int z) => (z+1000)*4096+x+1000;
+        static int Coord(float v) => (int)MathF.Floor(v/8f);
+        void RegisterStory(PropPlacement p)
+        {
+            if(!MapData.IsStoryRuin(p.Model))return;
+            float radius=MapData.SolidRadius(p.Model)*p.Scale*.90f;
+            for(int z=Coord(p.Position.Z-radius);z<=Coord(p.Position.Z+radius);z++)
+                for(int x=Coord(p.Position.X-radius);x<=Coord(p.Position.X+radius);x++)
+                {
+                    int key=StoryCell(x,z);
+                    if(!_story.TryGetValue(key,out var list)) _story[key]=list=new List<(Vec2,float)>();
+                    list.Add((p.Position,radius));
+                }
+        }
+        bool StoryCover(Vec2 p,FieldClass cls)
+        {
+            if(cls==FieldClass.Tree || cls==FieldClass.Rock)return false;
+            if(!_story.TryGetValue(StoryCell(Coord(p.X),Coord(p.Z)),out var list))return false;
+            foreach(var v in list) if(Vec2.SqrDistance(v.at,p)<v.radius*v.radius)return true;
+            return false;
+        }
 
         /// <summary>model — номер модели в поле по имени; −1, если модели нет.</summary>
         public FieldStreamer(MapData map, List<FieldModel> models, Func<string, int> model)
@@ -31,7 +56,7 @@ namespace Kotd.Core
                 {
                     int index = model(p.Model);
                     if (index >= 0) Props.Add(FieldItem.Place((ushort)index, p.Position.X, p.Position.Z, p.Elevation, p.YawDeg, p.Scale, PropBase | (uint)PropTable.Count));
-                    PropTable.Add(p);
+                    PropTable.Add(p); RegisterStory(p);
                 }
         }
 
@@ -42,9 +67,13 @@ namespace Kotd.Core
         public void Bind(GameSession session)
         {
             _session = session;
+            _complete = false;
             _detached.Clear();
             foreach (int key in new List<int>(_loaded)) Drop(key);
+            Props.ResetCoverage();
             for (int i = 0; i < PropTable.Count; i++) RefreshProp(i);
+            if(session!=null) foreach(var b in session.Buildings)
+                Props.Cover(b.Position,b.Footprint.Radius+1f,session.Buildings);
         }
 
         /// <summary>
@@ -53,6 +82,9 @@ namespace Kotd.Core
         /// </summary>
         public bool Update(Vec2 center, float range, int budget)
         {
+            // 24m streaming prefetch allows a short camera travel without repeated chunk searches.
+            if (_complete && MathF.Abs(_readyRange-range)<.01f && Vec2.SqrDistance(_readyAt,center)<64f) return true;
+            _complete=false;
             List<int> far = null;
             foreach (int key in _loaded)
                 if (Distance(center, key % MapData.ChunksEast, key / MapData.ChunksEast) > range + 96f) (far ??= new List<int>()).Add(key);
@@ -70,7 +102,7 @@ namespace Kotd.Core
                         float d = Distance(center, e, n);
                         if (d < bestDistance) { bestDistance = d; best = key; }
                     }
-                if (best < 0) return true;
+                if (best < 0) { _readyAt=center; _readyRange=range; _complete=true; return true; }
                 if (budget-- <= 0) return false;
                 Load(best);
             }
@@ -96,7 +128,12 @@ namespace Kotd.Core
             {
                 var s = chunk.Shrubs[i];
                 int model = _model(s.Model);
-                if (model >= 0) Nature.Add(FieldItem.Place((ushort)model, s.East, s.North, s.Elevation, s.YawDeg, s.Scale, ShrubBase | (uint)key << 20 | (uint)i));
+                if (model >= 0)
+                {
+                    var item=FieldItem.Place((ushort)model, s.East,s.North,s.Elevation,s.YawDeg,s.Scale,ShrubBase | (uint)key << 20 | (uint)i);
+                    item.StaticCovered=StoryCover(item.Position, Nature.Models[model].Class);
+                    Nature.Add(item);
+                }
             }
             if (_session != null && _session.Buildings.Count > 0)
                 foreach (var b in _session.Buildings) Nature.Cover(b.Position, b.Footprint.Radius + 1f, _session.Buildings);
@@ -110,6 +147,7 @@ namespace Kotd.Core
                 if (model < 0) continue;
                 var item = FieldItem.Place((ushort)model, r.East, r.North, r.Elevation, r.YawDeg, r.Scale, r.Id.Key);
                 if (_session != null) item.State = StateOf(r.Id, _session.Harvest.StateOf(r.Id));
+                item.StaticCovered=StoryCover(item.Position,Nature.Models[model].Class);
                 Nature.Add(item);
             }
         }

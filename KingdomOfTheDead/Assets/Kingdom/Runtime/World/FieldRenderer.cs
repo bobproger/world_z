@@ -20,7 +20,7 @@ namespace Kotd.Game
             public Material Material;
             public bool Shadows;
             public Matrix4x4[] Items = new Matrix4x4[32];
-            public int Count;
+            public int Count, Triangles;
             public void Add(in Matrix4x4 m)
             {
                 if (Count == Items.Length) Array.Resize(ref Items, Count * 2);
@@ -46,6 +46,13 @@ namespace Kotd.Game
         readonly Plane[] _planes = new Plane[6];
         readonly ClipPlane[] _clip = new ClipPlane[6];
         float _shadowDistance;
+        readonly FieldDetailGovernor _governor = new FieldDetailGovernor();
+        LodProfile _profile;
+        Vector3 _lastPos; Quaternion _lastRotation;
+        float _age, _lastFov, _lastAspect, _lastDetail=1f;
+        uint _natureRevision, _propRevision;
+        public int VisibleTriangles { get; private set; }
+        public int Traversals { get; private set; }
         public int Drawn { get; private set; }
         public int Calls { get; private set; }
 
@@ -57,7 +64,8 @@ namespace Kotd.Game
             {
                 var e = entries[i];
                 _index[e.Name] = i;
-                float radius = Mathf.Max(Mathf.Max(-e.Bounds.min.x, e.Bounds.max.x), Mathf.Max(-e.Bounds.min.z, e.Bounds.max.z));
+                float rx=Mathf.Max(-e.Bounds.min.x,e.Bounds.max.x), rz=Mathf.Max(-e.Bounds.min.z,e.Bounds.max.z);
+                float radius=Mathf.Sqrt(rx*rx+rz*rz);
                 Models.Add(new FieldModel(e.Name, Field.ClassOf(e.Category, e.Name), Mathf.Max(0.05f, e.Bounds.max.y), radius));
                 var look = _looks[i] = new Look();
                 var whole = e.Part("Whole");
@@ -79,7 +87,10 @@ namespace Kotd.Game
         {
             var list = new Batch[part.Lods.Length * 2];
             for (int i = 0; i < list.Length; i++)
-                _batches.Add(list[i] = new Batch { Mesh = part.Lods[i / 2], Material = part.Material, Shadows = i % 2 == 1 });
+                {
+                var mesh=part.Lods[i/2];
+                _batches.Add(list[i]=new Batch{ Mesh=mesh, Material=part.Material, Shadows=i%2==1, Triangles=(int)mesh.GetIndexCount(0)/3 });
+            }
             return list;
         }
 
@@ -88,9 +99,22 @@ namespace Kotd.Game
 
         public void Render(Camera camera, FieldStreamer stream, LodProfile profile, float dt)
         {
-            foreach (var b in _batches) b.Count = 0;
-            Drawn = Calls = 0;
-            _shadowDistance = profile.ShadowDistance;
+            Calls=0; _age+=dt;
+            bool profileChanged=_profile!=profile;
+            if(profileChanged) _governor.Reset();
+            var p=camera.transform.position; var q=camera.transform.rotation;
+            bool animate=_lids.Count>0;
+            bool rebuild=profileChanged || animate || _natureRevision!=stream.Nature.Revision || _propRevision!=stream.Props.Revision
+                || _age>=profile.RefreshSeconds || Vector3.SqrMagnitude(p-_lastPos)>profile.RefreshTranslation*profile.RefreshTranslation
+                || Quaternion.Angle(q,_lastRotation)>profile.RefreshAngle || Mathf.Abs(camera.fieldOfView-_lastFov)>.05f
+                || Mathf.Abs(camera.aspect-_lastAspect)>.002f || Mathf.Abs(_lastDetail-_governor.Scale)>.04f;
+            if(rebuild)
+            {
+            foreach(var b in _batches)b.Count=0;
+            Drawn=0; Traversals++;
+            _profile=profile;_shadowDistance=profile.ShadowDistance;
+            _natureRevision=stream.Nature.Revision;_propRevision=stream.Props.Revision;
+            _lastPos=p;_lastRotation=q;_lastFov=camera.fieldOfView;_lastAspect=camera.aspect;_lastDetail=_governor.Scale;
             if (_lids.Count > 0)
             {
                 _done.Clear();
@@ -99,11 +123,15 @@ namespace Kotd.Game
             }
 
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
-            for (int i = 0; i < 6; i++) _clip[i] = new ClipPlane { X = _planes[i].normal.x, Y = _planes[i].normal.y, Z = _planes[i].normal.z, D = _planes[i].distance };
-            var p = camera.transform.position;
-            var view = new FieldView { X = p.x, Y = p.y, Z = p.z, Planes = _clip, KeepRadius = profile.ShadowDistance * 0.75f };
+            for (int i = 0; i < 6; i++) _clip[i] = new ClipPlane { X = _planes[i].normal.x, Y = _planes[i].normal.y, Z = _planes[i].normal.z, D = _planes[i].distance + (profile==LodProfile.Low?3f:2f) };
+            var view = new FieldView { X = p.x, Y = p.y, Z = p.z, Planes = _clip, KeepRadius = profile.ShadowDistance * 0.75f, DetailScale=_lastDetail };
             stream.Nature.Visit(view, profile, this);
             stream.Props.Visit(view, profile, this);
+            VisibleTriangles=0;
+            foreach(var b in _batches) VisibleTriangles+=b.Count*b.Triangles;
+            _governor.Observe(VisibleTriangles,profile.FieldTriangleBudget,Mathf.Max(.01f,_age));
+            _age=0f;
+            }
 
             var bounds = new Bounds(p, Vector3.one * (profile.MaxRange * 2f + 60f));
             foreach (var b in _batches)
@@ -124,7 +152,7 @@ namespace Kotd.Game
             var look = _looks[item.Model];
             float c = item.Cos * fade, s = item.Sin * fade;
             var m = new Matrix4x4 { m00 = c, m02 = s, m03 = item.X, m11 = item.Scale * fade, m13 = item.Y, m20 = -s, m22 = c, m23 = item.Z, m33 = 1f };
-            bool shadows = distance < _shadowDistance && Casts(model.Class);
+            bool shadows = Casts(model.Class,distance);
             if (model.Class == FieldClass.Stain) m.m13 += 0.012f;
             Pick(item.State == FieldItem.Changed ? look.Changed : look.Normal, lod, shadows).Add(m);
             Drawn++;
@@ -137,6 +165,14 @@ namespace Kotd.Game
         static Batch Pick(Batch[] list, int lod, bool shadows) => list[Mathf.Min(lod, list.Length / 2 - 1) * 2 + (shadows ? 1 : 0)];
 
         /// <summary>Трава, следы и мелочь тени не отбрасывают: на телефоне это дорого и почти незаметно.</summary>
-        static bool Casts(FieldClass c) => c == FieldClass.Tree || c == FieldClass.Bush || c == FieldClass.Rock || c == FieldClass.Shrub || c == FieldClass.LargeProp || c == FieldClass.Interior;
+        bool Casts(FieldClass c,float distance)
+        {
+            if(distance>=_shadowDistance)return false;
+            if(c==FieldClass.Tree)return true;
+            if(c==FieldClass.Rock || c==FieldClass.LargeProp)return distance < (_profile==LodProfile.Low?_shadowDistance*.62f:_shadowDistance);
+            if(c==FieldClass.Bush || c==FieldClass.Shrub || c==FieldClass.Interior)
+                return _profile!=LodProfile.Low && distance<_shadowDistance*(_profile==LodProfile.Medium?.55f:1f);
+            return false;
+        }
     }
 }

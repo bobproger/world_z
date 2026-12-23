@@ -14,11 +14,13 @@ namespace Kotd.Tests
             Vec2 sum = new Vec2(0,0);
             foreach(var h in original) sum += h.Position;
             Assert.That(Vec2.Distance(sum*(1f/original.Count),map.VillageCenter),Is.LessThan(.001f));
-            Assert.AreEqual(6,map.ExplorationSites.Count);
+            Assert.AreEqual(9,map.ExplorationSites.Count);
             Assert.AreEqual(original.Count+6,map.Village.Count);
             foreach(var site in map.ExplorationSites)
             {
                 Assert.IsFalse(map.IsWater(site.Position),site.Name);
+                Assert.IsTrue(map.Grid.IsRoute(site.Position),site.Name);
+                Assert.That(site.Description.Length, Is.GreaterThan(10),site.Name);
                 Assert.That(Vec2.Distance(site.Position,map.VillageCenter),Is.GreaterThan(150));
                 Assert.IsTrue(map.Props.Any(p=>p.Id.StartsWith(site.Id+"-") && p.HasLoot),site.Name);
             }
@@ -42,6 +44,36 @@ namespace Kotd.Tests
             Assert.That(ledger.Take(p0.Id,p0.LootTable,bag,out var left).Count,Is.GreaterThan(0));
             Assert.IsFalse(left);
             Assert.IsEmpty(ledger.Take(p0.Id,p0.LootTable,bag,out left));
+        }
+
+        [Test] public void StoryInspectionIsLocalAndDoesNotCreateLoot()
+        {
+            var map=TestMap.Fresh();var session=Game.New();
+            var prop=map.Props.Find(p=>p.Model=="KD_ShrineRuin");
+            Assert.IsNotNull(prop);
+            Assert.AreEqual(PropKind.Inspect,MapData.KindOf(prop));
+            string message=null;
+            session.Message += text=>message=text;
+            var act=new Interactor(map);
+            session.Hero.Position=prop.Position+new Vec2(0,-2.0f);
+            session.Hero.Elevation=prop.Elevation;session.Hero.Yaw=0;
+            Assert.IsTrue(act.Use(session,new Interaction(InteractionKind.Inspect,MapData.TitleOf(prop.Model),"Осмотреть",prop.Position,prop.Elevation,prop)));
+            Assert.That(message,Does.Contain("Алтарь"));
+            Assert.IsFalse(session.Loot.IsOpened(prop.Id));
+        }
+
+        [Test] public void ArrivalAnnouncesNewLocationOnlyOnce()
+        {
+            var map=TestMap.Fresh();var s=Game.New();s.Folk.Enter(map);
+            var site=map.ExplorationSites.Find(x=>x.Id=="KD-E-GR");
+            int notices=0;s.Message+=m=>{if(m.Contains(site.Name))notices++;};
+            s.Hero.Position=site.Position;s.Hero.Elevation=site.Elevation;
+            s.Tick(.1f); s.Tick(.1f);
+            Assert.AreEqual(1,notices);Assert.IsTrue(s.Explored.IsSeen(site.Position));
+            var save=SaveCodec.Decode(SaveCodec.Encode(s),s.Config,map.Grid);
+            save.Folk.Enter(map);save.Message+=m=>{if(m.Contains(site.Name))notices++;};
+            save.Tick(.1f);
+            Assert.AreEqual(1,notices,"сохранённая разведка не объявляется повторно");
         }
 
         [Test] public void NewMapPinsHavePersistentFog()

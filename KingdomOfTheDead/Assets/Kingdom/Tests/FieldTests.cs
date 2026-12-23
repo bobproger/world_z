@@ -24,7 +24,7 @@ namespace Kotd.Tests
                     if (kind == "building") continue;
                     var tris = a["triangles"].Items.Select(t => t.Int).ToArray();
                     if (kind == "tree") Add(name, "tree", Species.Get(name).Height, Species.Get(name).Height * 0.42f, tris);
-                    else Add(name, kind == "nature" ? a["category"].Str : "prop", 1f, 0.8f, tris);
+                    else Add(name, kind == "nature" ? a["category"].Str : "prop", a["height_m"].Exists?a["height_m"].Float:1f, a["radius_m"].Exists?a["radius_m"].Float:.8f, tris);
                 }
                 foreach (var s in new[] { "Hazel", "Willow", "Juniper", "Bilberry" }) Add("V7_Shrub_" + s, "shrub", 1.8f, 1.2f, new[] { 308, 90, 38 });
                 foreach (var p in map.Furniture) if (IndexOf(p.Model) < 0) Add(p.Model, "interior", 1.6f, 1f, new[] { 474 });
@@ -93,7 +93,8 @@ namespace Kotd.Tests
             var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
             Assert.IsTrue(stream.Update(new Vec2(0, 0), 5000f, 200), "все чанки загружены");
             Assert.That(stream.Nature.Count, Is.GreaterThan(140000));
-            Assert.That(stream.Props.Count, Is.EqualTo(910 + 109 + 18));
+            foreach (var p in map.Props.Concat(map.Furniture).Concat(map.Stains)) Assert.That(catalog.IndexOf(p.Model),Is.GreaterThanOrEqualTo(0),p.Model);
+            Assert.That(stream.Props.Count, Is.EqualTo(map.Props.Count+map.Furniture.Count+map.Stains.Count));
 
             const int creatures = 14 * 3100 + 4700, playerBase = 40 * 404 + 6000, water = 23100;
             var rng = new Rng(5);
@@ -105,12 +106,15 @@ namespace Kotd.Tests
                 var p = c + new Vec2(rng.Range(-60, 60), rng.Range(-60, 60));
                 if (PlanningGrid.InBounds(p) && map.Grid.IsRoute(p)) points.Add((p, rng.Range(0, 360)));
             }
+            foreach (var s in map.ExplorationSites)
+                for(int i=0;i<8;i++) points.Add((s.Position+Vec2.FromYaw(i*45)*4f,i*45f));
             foreach (var profile in LodProfile.All)
             {
                 var totals = new List<int>(); int batches = 0, items = 0;
                 foreach (var (p, yaw) in points)
                 {
-                    var view = View(p, map.Grid.Elevation(p), yaw, 20f / 9f, profile.ShadowDistance);
+                    var view = View(p, map.Grid.Elevation(p), yaw, 20f / 9f, profile.ShadowDistance*.75f);
+                    for(int i=0;i<view.Planes.Length;i++)view.Planes[i].D+=profile==LodProfile.Low?3f:2f;
                     var counter = new Counter { Catalog = catalog };
                     stream.Nature.Visit(view, profile, counter);
                     stream.Props.Visit(view, profile, counter);
@@ -126,7 +130,37 @@ namespace Kotd.Tests
                 totals.Sort();
                 TestContext.WriteLine($"{profile.Name}: медиана {totals[totals.Count / 2]:N0}, 95% {totals[totals.Count * 95 / 100]:N0}, максимум {totals[^1]:N0}; пачек до {batches}, объектов до {items}");
                 Assert.That(totals[totals.Count * 95 / 100], Is.LessThan(profile == LodProfile.Low ? 210000 : 250000), profile.Name);
+                Assert.That(totals[^1],Is.LessThanOrEqualTo(250000),profile.Name + " sampled maximum");
             }
+        }
+
+        [Test] public void DecorationGovernorPreservesInteractiveObjectsAndNearGrass()
+        {
+            var map=TestMap.Fresh();
+            var catalog=new Catalog(map);
+            var g=new FieldDetailGovernor();
+            for(int i=0;i<25;i++)g.Observe(170000,93000,.1f);
+            Assert.That(g.Scale,Is.EqualTo(FieldDetailGovernor.Minimum).Within(.001f));
+            for(int i=0;i<80;i++)g.Observe(50000,93000,.1f);
+            Assert.That(g.Scale,Is.EqualTo(1f).Within(.001f));
+            var models=new List<FieldModel>{ new FieldModel("Grass",FieldClass.Grass,.5f,.3f),new FieldModel("Chest",FieldClass.LargeProp,1f,.5f) };
+            var field=new Field(models);
+            field.Add(FieldItem.Place(0,0,0,0,0,1,1));
+            field.Add(FieldItem.Place(0,19,0,0,0,1,2));
+            field.Add(FieldItem.Place(1,19,0,0,0,1,3));
+            var view=new FieldView{X=0,Y=0,Z=0,Planes=new ClipPlane[0],DetailScale=FieldDetailGovernor.Minimum};
+            var sink=new Keys();field.Visit(view,LodProfile.Low,sink);
+            Assert.That(sink.Found,Does.Contain(1UL));Assert.That(sink.Found,Does.Not.Contain(2UL));Assert.That(sink.Found,Does.Contain(3UL));
+            var masked=FieldItem.Place(0,1,0,1,0,1,4);masked.StaticCovered=true;field.Add(masked);
+            field.ResetCoverage();sink.Found.Clear();field.Visit(view,LodProfile.Low,sink);
+            Assert.That(sink.Found,Does.Not.Contain(4UL),"камень не прорастает травой после загрузки");
+            var rev=field.Revision;field.SetState(3,FieldItem.Hidden);Assert.That(field.Revision,Is.GreaterThan(rev));
+            rev=field.Revision;field.SetState(3,FieldItem.Hidden);Assert.AreEqual(rev,field.Revision);
+        }
+        sealed class Keys : IFieldSink
+        {
+            public readonly List<ulong> Found=new List<ulong>();
+            public void Draw(in FieldItem item,FieldModel model,int lod,float fade,float distance)=>Found.Add(item.Key);
         }
 
         [Test]

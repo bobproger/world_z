@@ -124,11 +124,22 @@ namespace Kotd.Core
             RespawnTick(dt);
         }
 
+        readonly HashSet<string> _announcedSites = new HashSet<string>();
+        bool _siteHistoryReady;
         void Reveal()
         {
-            // Метки открываются только после разведки. Состояние уже сохраняется в тумане войны.
-            Explored.Reveal(Hero.Position);
-            foreach (var f in Friends) if (f.Here) Explored.Reveal(f.Position);
+            var map=Folk.Map;
+            if (!_siteHistoryReady && map!=null)
+            {
+                _siteHistoryReady=true;
+                foreach(var site in map.ExplorationSites)
+                    if(Explored.IsSeen(site.Position)) _announcedSites.Add(site.Id);
+            }
+            bool changed=Explored.Reveal(Hero.Position);
+            foreach(var f in Friends) if(f.Here) changed|=Explored.Reveal(f.Position);
+            if(!changed || map==null)return;
+            foreach(var site in map.ExplorationSites)
+                if(Explored.IsSeen(site.Position) && _announcedSites.Add(site.Id)) Say("Открыто место: "+site.Name);
         }
 
         /// <summary>Удар гостя виден сразу, а жив ли враг, решает хозяин.</summary>

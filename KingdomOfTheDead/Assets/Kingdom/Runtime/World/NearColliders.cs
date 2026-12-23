@@ -65,7 +65,7 @@ namespace Kotd.Game
                 for (int dx = -1; dx <= 1; dx++)
                     if (_props.TryGetValue(Key(hero + new Vec2(dx * Radius, dz * Radius)), out var list))
                         foreach (var p in list)
-                            if (!FieldStreamer.IsTaken(session, p)) Model(p.Model, p.Position, p.Elevation, p.YawDeg, p.Scale, 0.94f);
+                            if (Vec2.SqrDistance(hero,p.Position)<(Radius+3f)*(Radius+3f) && !FieldStreamer.IsTaken(session,p)) Model(p.Model,p.Position,p.Elevation,p.YawDeg,p.Scale,.94f);
             for (int i = _usedCapsules; i < _capsules.Count; i++) _capsules[i].enabled = false;
             for (int i = _usedBoxes; i < _boxes.Count; i++) _boxes[i].enabled = false;
         }
