@@ -18,7 +18,7 @@ namespace Kotd.Core
         readonly List<Vec2> _walk = new List<Vec2>();
         Errand _errand;
         float _beat, _wait;
-        bool _placed, _working, _struck, _done;
+        bool _placed, _working, _struck, _done, _dark;
         string _excuse;
 
         public VillagerBrain(Villager v) { _v = v; }
@@ -129,6 +129,9 @@ namespace Kotd.Core
         VillagerIntent Work(float dt, GameSession s, in VillagerSenses senses, bool night)
         {
             var intent = default(VillagerIntent);
+            // Стемнело: мирный бросает начатое сразу, а груз донесёт. Стражник каждый раз и так выбирает заново.
+            if (night && !_dark && _v.Job != Job.Guard && !(_errand is Deliver || _errand is TakeShelter)) { _errand = null; _wait = 0f; }
+            _dark = night;
             // Дорога кончилась дальше, чем достаёт рука: для дела это то же, что закрытый проход.
             bool stuck = senses.Arrived && _errand != null && Vec2.Distance(_v.Position, _errand.Spot) > _errand.Near;
             if (_errand != null && !_working && (senses.Blocked || stuck))

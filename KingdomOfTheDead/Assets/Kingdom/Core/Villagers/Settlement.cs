@@ -278,7 +278,11 @@ namespace Kotd.Core
                 float d = Vec2.Distance(w.Bank, home);
                 if (d < best && !v.Brain.Refuses(w)) { best = d; spring = w; }
             }
-            return spring != null ? new FetchWater(_s, v, spring) : v.Brain.Excuse(_springs.Count == 0 ? "Вода слишком далеко" : "Нет прохода к воде");
+            if (spring == null) return v.Brain.Excuse(_springs.Count == 0 ? "Вода слишком далеко" : "Нет прохода к воде");
+            // Туда и обратно с ведром, с запасом на обходы. Не успевает до ночи — ждёт у сердца, а не встречает её в лесу.
+            float trip = (Vec2.Distance(v.Position, spring.Bank) + best) * 1.3f / Villager.WalkPace + 12f;
+            if (_s.Cycle.Phase == DayPhase.Day && _s.Cycle.TimeToNight < trip) return new Stroll(_s, v, Post(v, 4.6f), 4, "Скоро ночь: за водой утром");
+            return new FetchWater(_s, v, spring);
         }
 
         /// <summary>Настоящие места водозабора карты: колодец, корыта и берег ручья у отмеченных точек.</summary>

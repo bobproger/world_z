@@ -55,13 +55,13 @@ namespace Kotd.Core
             var hero = s.Hero.Position;
 
             // Сама дверь или постройка — преграда для взгляда, поэтому прямая видимость нужна только предметам.
-            void Consider(in Interaction i, float distance, float reach, float bias, bool item = true)
+            void Consider(in Interaction i, float distance, float reach, float bias, bool item = true, float lift = 0f)
             {
                 if (distance > reach || MathF.Abs(i.Elevation - s.Hero.Elevation) > 1.9f) return;
                 float turn = distance < 0.4f ? 0f : MathF.Abs(Angles.Delta(s.Hero.Yaw, (i.Position - hero).Yaw)) / 180f;
                 float score = distance / reach + turn * 0.8f + bias;
                 if (score >= bestScore) return;
-                if (item && sight != null && !sight(i.Position, i.Elevation)) return;
+                if (item && sight != null && !sight(i.Position, i.Elevation + lift)) return;
                 bestScore = score;
                 best = i;
             }
@@ -87,10 +87,11 @@ namespace Kotd.Core
             {
                 float d = Vec2.Distance(v.Position, hero);
                 if (d > 2.2f) continue;
-                if (v.Stage == VillagerStage.Hidden) Consider(new Interaction(InteractionKind.Survivor, v.Name, "Позвать", v.Position, v.Elevation, person: v), d, 2.2f, 0f);
+                // Человек важнее мешка у его ног. Смотрим ему в грудь, а не под ноги: там может стоять что угодно.
+                if (v.Stage == VillagerStage.Hidden) Consider(new Interaction(InteractionKind.Survivor, v.Name, "Позвать", v.Position, v.Elevation, person: v), d, 2.2f, -0.35f, lift: 0.7f);
                 // Встречный житель не должен перехватывать кнопку у сундука и двери.
                 else if (v.Settled && v.Inside == null && !v.Wounded)
-                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Дать работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f);
+                    Consider(new Interaction(InteractionKind.Villager, v.Name, v.Job == Job.None ? "Дать работу" : Jobs.Name(v.Job), v.Position, v.Elevation, person: v), d, 1.8f, 0.5f, lift: 0.7f);
             }
 
             foreach (var h in _map.Village)

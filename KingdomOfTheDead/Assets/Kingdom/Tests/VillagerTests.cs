@@ -300,6 +300,28 @@ namespace Kotd.Tests
             Assert.That(distant, Is.GreaterThan(3));
         }
 
+        /// <summary>Застигнутый сумерками на любом деле бросает его и к ночи уже в хижине.</summary>
+        [TestCase(Job.Farmer), TestCase(Job.Woodcutter), TestCase(Job.Builder), TestCase(Job.WaterCarrier)]
+        public void DuskInterruptsWork(Job job)
+        {
+            var g = Camp();
+            var at = g.S.Heart.Position;
+            Put(g, BuildingType.Hut, at + new Vec2(-9f, 6f), 180f);
+            Put(g, BuildingType.Farm, at + new Vec2(9f, 6f));
+            var v = Settle(g, 2, job);
+            if (job == Job.Builder)
+            {
+                foreach (var p in BuildingDef.Get(BuildingType.Storage).Cost.Parts) g.S.Bag.Add(p.Item, p.Count);
+                for (int i = 0; i < 40 && g.S.Folk.Plans.Count == 0; i++) g.S.Mark(BuildingDef.Get(BuildingType.Storage), at + Vec2.FromYaw(i * 30f) * (14f + i * 0.3f), 0f, g.Map, out _);
+                Assert.AreEqual(1, g.S.Folk.Plans.Count);
+            }
+            Run(g, 60f, () => v.Brain.Errand != null && v.Status == v.Brain.Errand.Doing);
+            // Сумерки наступают посреди работы, а не между делами.
+            g.S.Cycle.SkipTo(job == Job.WaterCarrier ? 200f : Settlement.HideBefore + 4f);
+            Run(g, 220f, () => g.S.Cycle.Phase != DayPhase.Day || g.S.Cycle.TimeToNight < 2f);
+            Assert.IsNotNull(v.Inside, $"{Jobs.Name(job)}: {v.Status}, до сердца {Vec2.Distance(v.Position, at):0} м");
+        }
+
         [Test]
         public void CiviliansHideAndGuardFights()
         {

@@ -119,6 +119,8 @@ namespace Kotd.Core
         public override Vec2 Face => _depot.Position;
         public override VillagerAct Act => VillagerAct.Put;
         public override float Beat => 1.4f;
+        /// <summary>В сумерках и ночью с грузом бежит: мертвецы не ждут.</summary>
+        public override bool Run => S.Cycle.Phase != DayPhase.Day || S.Cycle.TimeToNight < Settlement.HideBefore;
         public override string Going => "Несёт: " + Items.Name(V.Carried.Item).ToLowerInvariant();
         public override string Doing => Store ? "Складывает" : "Складывает у сердца";
 
