@@ -6,6 +6,8 @@ using System.Text;
 using Kotd.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
+// С 6000.2 свой EntityId есть и у Unity: здесь нужен номер предмета карты.
+using EntityId = Kotd.Core.EntityId;
 
 namespace Kotd.Game
 {
