@@ -239,6 +239,7 @@ namespace Kotd.Game
                 if (!SaddleStrike.Reaches(steed.Position, steed.Yaw, _slashOnRight, e.Position, e.Def.Radius) || !Sees(e.Position, e.Elevation + 0.6f)) continue;
                 Hit?.Invoke(e, _s.HeroStrike(e, SaddleStrike.Damage(steed.Speed), steed.Position));
             }
+            StrikeGame(SaddleStrike.Damage(steed.Speed), b => SaddleStrike.Reaches(steed.Position, steed.Yaw, _slashOnRight, b.Position, b.Def.Radius), steed.Position, steed.Elevation);
         }
 
         // ---------------------------------------------------------------- показ

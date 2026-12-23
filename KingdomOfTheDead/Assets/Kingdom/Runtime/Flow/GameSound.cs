@@ -149,8 +149,12 @@ namespace Kotd.Game
             }
             _forest.volume=Mathf.MoveTowards(_forest.volume,Loud*_forestLevel,Time.unscaledDeltaTime*.35f);
             _birds.volume=Mathf.MoveTowards(_birds.volume,Loud*_birdLevel,Time.unscaledDeltaTime*.35f);
-            _fire.volume=Mathf.MoveTowards(_fire.volume,Loud*(_s.Heart!=null?.5f:0f),Time.unscaledDeltaTime*.35f);
-            if(_s.Heart!=null) _fire.transform.position=_s.Heart.Position.ToWorld(_s.Heart.Elevation+1f);
+            // Один треск огня на всех: он у ближайшего из горящих — сердца или костра.
+            var blaze=_s.Heart; float near=blaze!=null?Vec2.Distance(blaze.Position,_s.Hero.Position):float.MaxValue;
+            foreach(var b in _s.Buildings)
+                if(Hearth.Is(b) && Hearth.Lit(b)) { float d=Vec2.Distance(b.Position,_s.Hero.Position); if(d<near) { near=d; blaze=b; } }
+            _fire.volume=Mathf.MoveTowards(_fire.volume,Loud*(blaze!=null?.5f:0f),Time.unscaledDeltaTime*.35f);
+            if(blaze!=null) _fire.transform.position=blaze.Position.ToWorld(blaze.Elevation+(blaze==_s.Heart?1f:.3f));
             _stream.volume=Mathf.MoveTowards(_stream.volume,Loud*_water,Time.unscaledDeltaTime*.35f);
         }
         /// <summary>Голоса леса поодиночке и с разных сторон: днём дятел и вороны, ночью сова и волки, у воды лягушки.</summary>

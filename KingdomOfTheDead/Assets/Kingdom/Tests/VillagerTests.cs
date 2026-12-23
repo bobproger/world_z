@@ -88,7 +88,7 @@ namespace Kotd.Tests
         public void SurvivorCrossesStreamAtFord()
         {
             // Ветровая терраса за ручьём: перейти можно только на мелководье, оно тянется от 10 до 46 м к северу.
-            var g = Camp(1, new GameConfig { DayLength = 3000f });
+            var g = Camp(1, new GameConfig { DayLength = 3000f, Refugees = false });
             var v = g.S.Folk.Get(1);
             Assert.IsTrue(g.S.Folk.Call(v, out string problem), problem);
             bool ford = false;
@@ -222,7 +222,7 @@ namespace Kotd.Tests
         [Test]
         public void HelperFindsWorkByNeed()
         {
-            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            var g = Camp(0, new GameConfig { DayLength = 3000f, Refugees = false });
             g.S.Bag.Restore(new List<ItemStack>());
             var v = Settle(g, 7, Job.None);
             var seen = new HashSet<string>();
@@ -237,7 +237,7 @@ namespace Kotd.Tests
         [Test]
         public void HelperRaisesPlansFromYardPile()
         {
-            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            var g = Camp(0, new GameConfig { DayLength = 3000f, Refugees = false });
             g.S.Bag.Restore(new List<ItemStack>());
             Settle(g, 7, Job.None);
             var plan = g.S.Mark(BuildingDef.Get(BuildingType.Palisade), g.S.Heart.Position + new Vec2(0, 9), 0f, g.Map, out var r);
@@ -250,7 +250,7 @@ namespace Kotd.Tests
         [Test]
         public void IdlePeopleNeverStandStill()
         {
-            var g = Camp(0, new GameConfig { DayLength = 3000f });
+            var g = Camp(0, new GameConfig { DayLength = 3000f, Refugees = false });
             g.Ring(g.S.Heart.Position, 9f, false);
             Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(-4f, 2f), 180f);
             // Запасов вдоволь: работы нет ни у кого.
@@ -369,7 +369,7 @@ namespace Kotd.Tests
         {
             int Harvest(int water)
             {
-                var g = Camp(0, new GameConfig { DayLength = 3000f });
+                var g = Camp(0, new GameConfig { DayLength = 3000f, Refugees = false });
                 var v = Settle(g, 3, Job.Farmer);
                 Run(g, 5f);
                 StringAssert.Contains("ферма", v.Status);
@@ -391,7 +391,7 @@ namespace Kotd.Tests
         {
             int Water(int camp, out float far)
             {
-                var g = Camp(camp, new GameConfig { DayLength = 3000f });
+                var g = Camp(camp, new GameConfig { DayLength = 3000f, Refugees = false });
                 Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(4, 0));
                 g.S.Bag.Restore(new List<ItemStack>());
                 var v = Settle(g, 7, Job.WaterCarrier);

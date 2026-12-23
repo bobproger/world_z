@@ -34,6 +34,7 @@ namespace Kotd.Game
 
         Mode _mode = Mode.Move;
         Enemy _target;
+        Beast _game;
         HeroMotion.JumpClip _jump;
         Vec2 _velocity, _push;
         float _vy, _time, _phase, _shownSpeed, _buffer, _sinceAttack = 9f, _magnet, _contact, _airTime, _depth, _flinchImmune, _length, _useAt, _fall;
@@ -273,7 +274,8 @@ namespace Kotd.Game
         {
             var h = _s.Hero;
             _target = Nearest(3.3f);
-            if (_target == null && !InFight)
+            _game = _target == null ? Prey(2.8f) : null;
+            if (_target == null && _game == null && !InFight)
             {
                 var found = FindHarvest();
                 if (found.Exists) return StartWork(found);
@@ -290,6 +292,7 @@ namespace Kotd.Game
             _contact = (attack.Windows[0].Start + attack.Windows[0].End) * 0.5f;
             _magnet = 0f;
             if (_target != null) _magnet = Mathf.Clamp(Vec2.Distance(_target.Position, h.Position) - _target.Def.Radius - attack.Windows[0].Reach * 0.8f, 0f, 1.1f);
+            else if (_game != null) _magnet = Mathf.Clamp(Vec2.Distance(_game.Position, h.Position) - _game.Def.Radius - attack.Windows[0].Reach * 0.7f, 0f, 1.3f);
             _player.Play(_attacks[index], 0.1f, 0f);
             Sound?.Invoke("Sword_Swing");
             _player.StopUpper(0.1f);
@@ -304,7 +307,7 @@ namespace Kotd.Game
             if (_run.Time < _contact)
             {
                 // До контакта корпус доворачивается к цели и подшагивает на недостающее расстояние.
-                float face = _target != null && _target.Alive ? (_target.Position - h.Position).Yaw : tilt > 0.3f ? course.Yaw : h.Yaw;
+                float face = _target != null && _target.Alive ? (_target.Position - h.Position).Yaw : _game != null && _game.Alive ? (_game.Position - h.Position).Yaw : tilt > 0.3f ? course.Yaw : h.Yaw;
                 h.Yaw = Angles.MoveTowards(h.Yaw, face, 760f * dt);
                 step += _magnet * dt / _contact;
             }
@@ -330,6 +333,30 @@ namespace Kotd.Game
                 if (!GameSession.CanStrike(h.Position, h.Yaw, e.Position, e.Def.Radius, w.Reach + 0.12f) || !Sees(e.Position, e.Elevation + 0.6f)) continue;
                 Hit?.Invoke(e, _s.HeroStrike(e, w.Damage, h.Position));
             }
+            StrikeGame(w.Damage, b => GameSession.CanStrike(h.Position, h.Yaw, b.Position, b.Def.Radius, w.Reach + 0.12f), h.Position, h.Elevation);
+        }
+
+        /// <summary>Тем же взмахом достаётся и зверю.</summary>
+        void StrikeGame(float damage, Predicate<Beast> reaches, Vec2 from, float elevation)
+        {
+            foreach (var b in _s.Wild.Beasts)
+                if (b.Present && b.Alive && Mathf.Abs(b.Elevation - elevation) < 1.8f && reaches(b) && Sees(b.Position, b.Elevation + 0.3f)) _s.HeroStrike(b, damage, from);
+        }
+
+        /// <summary>Зверь перед лицом: к нему взмах доворачивается, как к врагу.</summary>
+        Beast Prey(float range)
+        {
+            var h = _s.Hero;
+            Beast best = null;
+            foreach (var b in _s.Wild.Beasts)
+            {
+                if (!b.Present || !b.Alive) continue;
+                float d = Vec2.Distance(b.Position, h.Position) - b.Def.Radius;
+                if (d > range || Mathf.Abs(Angles.Delta(h.Yaw, (b.Position - h.Position).Yaw)) > 75f) continue;
+                range = d;
+                best = b;
+            }
+            return best;
         }
 
         Enemy Nearest(float range)

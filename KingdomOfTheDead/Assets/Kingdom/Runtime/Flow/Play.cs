@@ -17,6 +17,8 @@ namespace Kotd.Game
         public readonly SteedActor Steed;
         public readonly Crowd Crowd;
         public readonly People People;
+        /// <summary>Дикие звери рядом с героем.</summary>
+        public readonly Herd Herd;
         public readonly PlanView Plans;
         /// <summary>Герои других игроков.</summary>
         public readonly List<FriendActor> Friends = new List<FriendActor>();
@@ -79,7 +81,8 @@ namespace Kotd.Game
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);
-            new PileViews(world.Field, map, session, root);
+            new PileViews(world.Content, world.Field, map, session, root);
+            Herd = new Herd(world.Content, map, session, root);
             Wire();
             world.Camera.Snap(session.Hero.Yaw);
         }
@@ -139,12 +142,36 @@ namespace Kotd.Game
                 Nav.MarkDirty();
             };
             Session.BlowTaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
-            void Struck(ZombieActor actor, HitReport r)
+            Session.Gored += (beast, r) => Taken(beast.Position, r);
+            Herd.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
+            Session.Wild.Startled += beast =>
+            {
+                if (!Near(beast.Position.ToWorld(beast.Elevation), 26f)) return;
+                string cry = beast.Def.Kind == BeastKind.Boar ? (beast.State == BeastState.Charge ? "Boar_Charge" : "Boar_Grunt") : beast.Def.Kind == BeastKind.Hen ? "Hen_Alarm" : beast.Def.Kind == BeastKind.Hare ? "Hare_Thump" : null;
+                if (cry != null) _sound.Effect(cry, beast.Position.ToWorld(beast.Elevation + beast.Def.Aim), .8f);
+            };
+            Session.Wild.Wounded += (beast, r, from) =>
+            {
+                var actor = Herd.Find(beast);
+                if (actor == null || !r.Landed) return;
+                actor.Flash();
+                _sound.Effect("Flesh_Hit", actor.Chest, .8f);
+                if (beast.Def.Kind == BeastKind.Boar) _sound.Effect(r.Killed ? "Boar_Death" : "Boar_Hurt", actor.Chest, .85f);
+                if (beast.Def.Kind == BeastKind.Hen) _sound.Effect("Hen_Alarm", actor.Chest, .8f);
+                float small = Mathf.Clamp(beast.Def.Aim, 0.35f, 1f);
+                fx.Bleed(actor.Chest, (beast.Position - from).Normalized.ToWorld(0.2f), Effects.Blood, (r.Killed ? 0.8f : 0.45f) * small);
+                if (r.Killed) { fx.Pool(actor.Transform.position + Vector3.up * 0.3f, Effects.Blood, 0.7f * small); _sound.Effect("Body_Fall", actor.Transform.position, .45f * small); }
+                if (Vec2.Distance(Session.Hero.Position, from) > 0.6f || Vec2.Distance(beast.Position, from) > 4f) return;
+                _stop = r.Killed ? 0.07f : 0.04f;
+                World.Camera.Shake(r.Killed ? 0.34f : 0.22f);
+            };
+            void Struck(ZombieActor actor, HitReport r) => Taken(actor.Enemy.Position, r);
+            void Taken(Vec2 from, HitReport r)
             {
                 if (Build.Active) Build.Close();
-                Hero.OnStruck(r, actor.Enemy.Position);
+                Hero.OnStruck(r, from);
                 _sound.Effect(r.Blocked ? "Shield_Block" : "Hero_Hurt", Hero.Chest, .85f);
-                if (!r.Blocked) fx.Bleed(Hero.Chest, (Session.Hero.Position - actor.Enemy.Position).Normalized.ToWorld(0.2f), Effects.Blood, Mathf.Clamp01(r.Dealt / 40f));
+                if (!r.Blocked) fx.Bleed(Hero.Chest, (Session.Hero.Position - from).Normalized.ToWorld(0.2f), Effects.Blood, Mathf.Clamp01(r.Dealt / 40f));
                 if (r.Blocked) fx.Clang(Hero.Chest + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * 0.45f);
                 World.Camera.Shake(r.Blocked ? 0.3f : 0.55f);
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
@@ -333,6 +360,7 @@ namespace Kotd.Game
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);
             People.Show(eye, World.Profile, dt);
+            Herd.Tick(dt, eye);
             Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
             World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, World.Lamp, Session.Cycle.Daylight, Time.time);
@@ -370,9 +398,10 @@ namespace Kotd.Game
             }
             else
             {
+                var tended = i.Kind == InteractionKind.Hearth ? Session.HearthNext(i.Building) : HearthStep.None;
                 Interactor.Use(Session, i);
                 bool chest = i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Container;
-                string name = chest ? "Chest_Open" : i.Kind == InteractionKind.Blueprint ? "Page" : i.Prop != null && MapData.KindOf(i.Prop) == PropKind.Water ? "Bucket" : "Pickup";
+                string name = tended == HearthStep.Light && Hearth.Lit(i.Building) ? "Fire_Light" : tended >= HearthStep.Light ? "Wood_Impact" : tended == HearthStep.Put && Hearth.Lit(i.Building) ? "Meat_Sizzle" : i.Kind == InteractionKind.Catch ? "Splash" : chest ? "Chest_Open" : i.Kind == InteractionKind.Blueprint ? "Page" : i.Prop != null && MapData.KindOf(i.Prop) == PropKind.Water ? "Bucket" : "Pickup";
                 _sound.Effect(name, i.Position.ToWorld(i.Elevation), .6f);
             }
             _look = 0f;
@@ -383,6 +412,14 @@ namespace Kotd.Game
             if (!Session.Loot.IsEmptied(i.Prop.Id)) return;
             World.Near.Dirty = true;
             if (MapData.SolidRadius(i.Prop.Model) > 0f) Nav.MarkDirty();
+        }
+
+        /// <summary>Костёр и верша из карточки постройки: то же, что кнопкой рядом.</summary>
+        public void Tend(Building b)
+        {
+            if (Hero.Busy || !Session.Hero.Alive) return;
+            var i = new Interaction(Hearth.Is(b) ? InteractionKind.Hearth : InteractionKind.Catch, b.Name, "", b.Position, b.Elevation, building: b);
+            Hero.StartUse(i.Position, false, () => Apply(i));
         }
 
         /// <summary>Открыть карточку постройки: рядом стоящей или той, на которую смотрят в стройке.</summary>
@@ -544,6 +581,7 @@ namespace Kotd.Game
             Steed.Dispose();
             Crowd.Dispose();
             People.Dispose();
+            Herd.Dispose();
             Nav.Dispose();
         }
 

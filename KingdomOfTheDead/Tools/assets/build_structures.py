@@ -1,6 +1,6 @@
 """Недостающие в комплекте модели построек. Метры, перёд = -Y, опора в центре низа, UV в атласе Veyrholm_BuiltHeritage (4x4).
 
-KD_Heart, KD_Foundation, KD_Camp_1…5, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe, KD_StoneAxe, KD_StonePickaxe.
+KD_Heart, KD_Foundation, KD_Camp_1…5, KD_Palisade, KD_Palisade_Gate, KD_Watchtower, KD_Farm, KD_Stable, KD_Porch, KD_Axe, KD_Pickaxe, KD_StoneAxe, KD_StonePickaxe, KD_Campfire, KD_FishTrap, KD_Meat.
 Запуск: python build_structures.py <выходная папка> [папка для контрольных рендеров] [атлас.png] [имена через запятую]
 """
 import math, os, random, sys
@@ -676,9 +676,139 @@ def camp(level):
     return [b]
 
 
+def chunk(b, at, size, cell, bone=False, turn=0.0):
+    """Кусок мяса: гранёный бочонок вдоль оси X; с костью — окорок."""
+    x, y, z = at
+    prev = None
+    for s, r in ((-0.5, 0.45), (-0.28, 0.92), (0.12, 1.0), (0.5, 0.5)):
+        ring = [Vector((x + s * size[0], y + size[1] / 2 * r * math.cos(k * math.pi / 3 + turn), z + size[2] / 2 * r * math.sin(k * math.pi / 3 + turn))) for k in range(6)]
+        if prev:
+            for k in range(6):
+                n = (k + 1) % 6
+                b.face([prev[k], prev[n], ring[n], ring[k]], cell)
+        else:
+            b.face(ring[::-1], cell)
+        prev = ring
+    b.face(prev, cell)
+    if bone:
+        b.beam((x + 0.42 * size[0], y, z), (x + 0.88 * size[0], y, z), 0.035, PLASTER)
+        for s in (-1, 1):
+            b.box((0.05, 0.045, 0.05), (x + 0.9 * size[0], y + s * 0.022, z), PLASTER)
+
+
+def campfire():
+    """Костёр: круг из камней, поленья шалашом, две рогатины и вертел. Мясо и угли — отдельные детали: их показывает игра."""
+    b = Part('KD_Campfire_Body')
+    b.prism(10, 0.56, 0.44, -0.06, 0.035, (0, 0), WOOD_DARK, cap=SLATE_D, jitter=0.02)
+    for k in range(11):
+        a = k * 2 * math.pi / 11 + rng.uniform(-0.05, 0.05)
+        r, s = 0.56 + rng.uniform(-0.02, 0.03), rng.uniform(0.85, 1.15)
+        b.box((0.20 * s, 0.27, 0.19 * s), (r * math.cos(a), r * math.sin(a), 0.055), (STONE, SLATE_L, STONE)[k % 3], rot=(rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), a), taper=0.72, jitter=0.022)
+    for k in range(6):
+        a = k * math.pi / 3 + 0.2
+        r = 0.34
+        b.beam((r * math.cos(a), r * math.sin(a), 0.03), (0.05 * math.cos(a + 0.5), 0.05 * math.sin(a + 0.5), 0.36), 0.075, (WOOD_DARK, WOOD, WOOD_RED)[k % 3], 0.07)
+    b.beam((-0.30, 0.10, 0.06), (0.30, -0.06, 0.07), 0.085, WOOD_DARK, 0.08)
+    for s in (-1, 1):
+        x = s * 0.70
+        b.beam((x, 0, -0.35), (x, 0, 0.90), 0.055, WOOD, 0.055)
+        for q in (-1, 1):
+            b.beam((x, 0, 0.80), (x, q * 0.10, 0.99), 0.035, WOOD)
+    b.beam((-0.82, 0, 0.92), (0.82, 0, 0.92), 0.028, WOOD_DARK, 0.028)
+    b.beam((0.80, 0, 0.92), (0.80, 0, 0.80), 0.026, WOOD_DARK)
+    # запасные поленья рядом
+    for k, (y, z) in enumerate(((0.62, 0.05), (0.72, 0.05), (0.67, 0.13))):
+        b.beam((-0.27, y, z), (0.24, y + 0.03, z), 0.085, (WOOD, WOOD_RED, WOOD_DARK)[k], 0.08)
+    raw, done = Part('KD_Campfire_Raw', pivot=(0, 0, 0.92)), Part('KD_Campfire_Done', pivot=(0, 0, 0.92))
+    for x, w in ((-0.36, 0.20), (-0.12, 0.23)):
+        chunk(raw, (x, 0, 0.92), (w, 0.15, 0.14), TILE_RED, turn=0.3)
+    for x, w in ((0.14, 0.22), (0.38, 0.19)):
+        chunk(done, (x, 0, 0.92), (w, 0.14, 0.13), WOOD_DARK, turn=0.7)
+        done.beam((x - 0.05, -0.066, 0.95), (x + 0.05, -0.070, 0.94), 0.016, WOOD_RED)
+    coals = Part('KD_Campfire_Coals', material='KD_HeartGlow')
+    for k in range(9):
+        a, r = rng.uniform(0, 6.28), rng.uniform(0.02, 0.30)
+        coals.box((0.09, 0.08, 0.05), (r * math.cos(a), r * math.sin(a), 0.055), TILE_CLAY if k % 2 else TILE_RED, rot=(0, 0, a), taper=0.6, jitter=0.012)
+    return [b, raw, done, coals]
+
+
+def fish(b, at, length, yaw, cell=SLATE_L, tilt=0.0):
+    x, y, z = at
+    m = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'Y')
+    prof = ((-0.5, 0.02, 0.03), (-0.34, 0.085, 0.13), (-0.05, 0.10, 0.17), (0.28, 0.045, 0.07), (0.38, 0.02, 0.035))
+    prev = None
+    for s, w, h in prof:
+        ring = [m @ Vector((s * length, w * length * cx, h * length * cz)) for cx, cz in ((0, -1), (1, 0), (0, 1), (-1, 0))]
+        if prev:
+            for k in range(4):
+                n = (k + 1) % 4
+                b.face([prev[k], prev[n], ring[n], ring[k]], cell if k in (1, 2) else PLASTER)
+        prev = ring
+    tail = [m @ Vector((0.36 * length, 0, 0)), m @ Vector((0.52 * length, 0, 0.11 * length)), m @ Vector((0.47 * length, 0, 0)), m @ Vector((0.52 * length, 0, -0.11 * length))]
+    b.face(tail, cell)
+    b.face(tail[::-1], cell)
+
+
+def fishtrap():
+    """Верша: мосток на сваях, рама с плетёной ловушкой, удочка и корзина. Рыба в корзине — отдельная деталь."""
+    b = Part('KD_FishTrap_Body')
+    for i in range(7):
+        x = -0.96 + i * 0.32
+        b.box((0.30, 1.05 + rng.uniform(-0.05, 0.05), 0.055), (x, 0.30 + rng.uniform(-0.02, 0.02), 0.16), (WOOD, LIGHTWOOD, WOOD_RED)[i % 3], jitter=0.008)
+    for y in (-0.12, 0.72):
+        b.beam((-1.08, y, 0.09), (1.08, y, 0.09), 0.09, WOOD_DARK, 0.09)
+    for x in (-1.0, 1.0):
+        for y in (-0.12, 0.72):
+            b.prism(6, 0.07, 0.065, -1.4, 0.30, (x, y), WOOD_DARK, cap=LIGHTWOOD)
+    # рама и плетёная верша, висит на верёвке над водой
+    for x in (-0.86, 0.16):
+        b.prism(6, 0.055, 0.045, -1.2, 1.62, (x, -0.55), WOOD, cap=LIGHTWOOD)
+        b.beam((x, -0.14, 0.12), (x, -0.55, 0.80), 0.05, WOOD_DARK)
+    b.beam((-1.0, -0.55, 1.55), (0.30, -0.55, 1.55), 0.065, WOOD_DARK)
+    for x in (-0.62, -0.08):
+        b.beam((x, -0.55, 1.55), (x, -0.55, 0.92), 0.018, STRAW)
+    L, x0, zc, yc = 0.86, -0.78, 0.74, -0.55
+    radii = (0.10, 0.17, 0.22, 0.23, 0.22)
+    rings = [[Vector((x0 + L * i / 4, yc + r * math.cos(k * math.pi / 5), zc + r * math.sin(k * math.pi / 5))) for k in range(10)] for i, r in enumerate(radii)]
+    for k in range(10):
+        for i in range(4):
+            b.beam(rings[i][k], rings[i + 1][k], 0.018, STRAW)
+    for i in range(1, 5):
+        for k in range(10):
+            b.beam(rings[i][k], rings[i][(k + 1) % 10], 0.026, STRAW if i % 2 else LIGHTWOOD)
+    # удочка в рогатке
+    b.beam((0.72, 0.62, 0.16), (0.80, -1.30, 1.55), 0.030, LIGHTWOOD)
+    b.beam((0.80, -1.30, 1.55), (0.81, -1.34, 0.30), 0.008, PLASTER)
+    b.box((0.05, 0.05, 0.08), (0.81, -1.34, 0.30), TILE_RED)
+    b.beam((0.73, 0.02, 0.10), (0.755, -0.02, 0.62), 0.045, WOOD_DARK)
+    # корзина
+    for k in range(3):
+        b.prism(10, 0.235 + 0.02 * k, 0.25 + 0.02 * k, 0.19 + 0.095 * k, 0.28 + 0.095 * k, (-0.55, 0.36), STRAW if k % 2 else LIGHTWOOD, cap=WOOD_DARK)
+    for k in range(10):
+        a = k * math.pi / 5
+        b.beam((-0.55 + 0.30 * math.cos(a), 0.36 + 0.30 * math.sin(a), 0.47), (-0.55 + 0.30 * math.cos(a + math.pi / 5), 0.36 + 0.30 * math.sin(a + math.pi / 5), 0.47), 0.045, STRAW, 0.07)
+    catch = Part('KD_FishTrap_Catch')
+    for x, y, z, yaw, tilt in ((-0.62, 0.32, 0.51, 0.4, 0.15), (-0.50, 0.42, 0.53, 2.2, -0.2), (-0.52, 0.30, 0.57, 1.3, 0.1), (0.10, 0.30, 0.225, 0.2, 0.0)):
+        fish(catch, (x, y, z), 0.40, yaw, tilt=tilt)
+    # Фасад смотрит на строителя, то есть на берег: рама с вершей — с другой стороны, над водой.
+    for part in (b, catch):
+        bmesh.ops.rotate(part.bm, verts=part.bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, 'Z'))
+    return [b, catch]
+
+
+def meat():
+    """Добыча на земле: окорок и два куска на шкуре."""
+    b = Part('KD_Meat_Body')
+    b.prism(9, 0.33, 0.29, 0.0, 0.025, (0, 0), WOOD_RED, jitter=0.03)
+    chunk(b, (-0.05, 0.05, 0.10), (0.30, 0.17, 0.15), TILE_RED, bone=True, turn=0.2)
+    chunk(b, (0.02, -0.13, 0.075), (0.19, 0.13, 0.11), TILE_CLAY, turn=0.8)
+    chunk(b, (-0.17, -0.10, 0.07), (0.16, 0.12, 0.10), TILE_RED, turn=0.5)
+    return [b]
+
+
 MODELS = {'KD_Heart': heart, 'KD_Foundation': foundation, 'KD_Palisade': palisade, 'KD_Palisade_Gate': gate, 'KD_Watchtower': tower,
           'KD_Farm': farm, 'KD_Stable': stable, 'KD_Porch': porch, 'KD_Axe': lambda: tool('Axe'), 'KD_Pickaxe': lambda: tool('Pickaxe'),
-          'KD_StoneAxe': lambda: stone_tool('Axe'), 'KD_StonePickaxe': lambda: stone_tool('Pickaxe'), **{f'KD_Camp_{n}': (lambda n=n: camp(n)) for n in range(1, 6)}}
+          'KD_StoneAxe': lambda: stone_tool('Axe'), 'KD_StonePickaxe': lambda: stone_tool('Pickaxe'), 'KD_Campfire': campfire, 'KD_FishTrap': fishtrap, 'KD_Meat': meat, **{f'KD_Camp_{n}': (lambda n=n: camp(n)) for n in range(1, 6)}}
 
 for name, make in MODELS.items():
     if ONLY and name not in ONLY:

@@ -123,6 +123,10 @@ namespace Kotd.Game
             var post = S.Folk.People.FindAll(v => v.Job == Job.Archer);
             Stand(S.Anchor(tower).Entry + (S.Anchor(tower).Entry - tower.Position).Normalized * 4f);
             string told = "";
+            var door = S.Anchor(tower);
+            foreach (var c in Physics.OverlapCapsule(door.Entry.ToWorld(door.Floor + .4f), door.Entry.ToWorld(door.Floor + 1.45f), .31f, Layers.BarrierMask, QueryTriggerInteraction.Ignore))
+                Note($"  у входа в башню мешает {c.name} ({c.GetType().Name}, слой {LayerMask.LayerToName(c.gameObject.layer)}, родитель {c.transform.parent?.name}), пол {door.Floor:0.00}, башня {tower.Elevation:0.00}");
+            foreach (var o in S.Buildings) if (o != tower && o.Footprint.Distance(door.Entry) < 1.2f) Note($"  рядом со входом {o.Name}, {o.Footprint.Distance(door.Entry):0.00} м");
             for (float t = 0f; t < 60f && !post.Exists(v => v.Brain.OnLadder); t += Frame)
             {
                 string now = string.Join("; ", post.ConvertAll(v => $"{v.Name}: {v.Status}, до входа {Vec2.Distance(v.Position, S.Anchor(tower).Entry):0} м, отказ {v.Brain.Refuses(tower)}, вход {S.Anchor(tower).Valid}"));

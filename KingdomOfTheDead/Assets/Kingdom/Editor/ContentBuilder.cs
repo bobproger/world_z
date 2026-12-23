@@ -30,6 +30,7 @@ namespace Kotd.EditorTools
             c.Models = Models();
             c.ArrowModel = Ammunition("KD_Arrow");
             c.BoltModel = Ammunition("KD_Bolt");
+            c.MeatModel = Simple("KD_Meat", "item", _materials.Heritage, Paths.Structures + "KD_Meat.fbx");
             _report.Progress("Дома и постройки", 0.6f);
             c.Houses = Houses();
             c.Buildings = Buildings();
@@ -40,6 +41,7 @@ namespace Kotd.EditorTools
             c.Villager = characters.Villager();
             c.Horse = characters.Horse();
             c.Tack = characters.Tack(c.Horse);
+            c.Beasts = characters.Beasts();
             _report.Progress("Карта и интерфейс", 0.8f);
             MapFiles(c);
             Interface(c);
@@ -186,6 +188,8 @@ namespace Kotd.EditorTools
                     case BuildingType.Shelf: list.Add(Borrowed(name, "Shelf_Standing", "InteriorFurniture", _materials.Indoor)); break;
                     case BuildingType.Rug: list.Add(Borrowed(name, "Rug_Worn_Red", "Textiles", _materials.Textile)); break;
                     case BuildingType.Heart: list.Add(Own(name, "KD_Heart", ("Glow", "_Crystal", _materials.HeartGlow))); break;
+                    case BuildingType.Campfire: list.Add(Own(name, "KD_Campfire", ("Raw", "_Raw", _materials.Heritage), ("Done", "_Done", _materials.Heritage), ("Coals", "_Coals", _materials.HeartGlow))); break;
+                    case BuildingType.FishTrap: list.Add(Own(name, "KD_FishTrap", ("Catch", "_Catch", _materials.Heritage))); break;
                     case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;

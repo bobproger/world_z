@@ -120,6 +120,16 @@ save('Bucket', [cut(417752, .15, 1.8, low=90), cut(417992, .03, 1.8, low=90)], -
 clank = [cut(386117, 0, .75), cut(386114, 0, .7, 1, .8), cut(386111, 0, .9, 1, .8)]
 save('Craft', [mix((0, clank[0]), (.42, clank[1]), (.84, clank[0])), mix((0, clank[2]), (.45, clank[0]))], -17)
 # --- голоса леса
+# --- звери и костёр: кабан — свиньи с фермы, взятые ниже и тяжелее; у оленя голоса нет, его слышно по копытам
+save('Boar_Grunt', [cut(233169, .0, .95, .86, low=80), cut(233170, .02, .9, .84, low=80), cut(233171, .2, .9, .86, low=80), cut(233172, .06, .85, .84, low=80), cut(233173, .55, 1.5, .92, low=60, attack=.02)], -22)
+save('Boar_Charge', [cut(352698, 1.56, 1.2, .8, low=80, attack=.01), cut(352698, 2.4, 1.1, .8, low=80, attack=.01), cut(233181, .2, 1.2, .82, low=70, attack=.01)], -15)
+save('Boar_Hurt', [cut(233153, .12, .95, .84, low=90, attack=.01), cut(233176, 1.05, .7, .84, low=90, attack=.01)], -15)
+save('Boar_Death', [cut(233152, 1.3, 1.5, .8, low=90, attack=.01, fade=.5), cut(233149, .1, 1.6, .8, low=90, attack=.03, fade=.5)], -14)
+save('Hen_Cluck', [cut(233092, .2, .9, low=200), cut(233093, .28, 1.2, low=200), cut(233097, 1.1, .75, low=200), cut(353252, 2.5, 1.2, low=200, attack=.02)], -23)
+save('Hen_Alarm', [cut(316920, .0, 1.15, low=250, attack=.01), cut(349177, 5.22, 1.5, low=200, attack=.02), cut(353252, 3.0, 1.6, 1.08, low=200, attack=.02)], -17)
+save('Hare_Thump', [cut(386007, .62, .4), cut(386007, 3.85, .4)], -22)
+save('Fire_Light', [mix((0, cut(434537, .33, 1.2, .9, .5, .6, 200)), (.35, cut(186374, .9, 3., 1, 1., .5, 60, .25)))], -17)
+save('Meat_Sizzle', [cut(341938, .05, 2.4, .95, low=300, attack=.05, fade=.6), cut(341938, 2.6, 2.6, .95, low=300, attack=.2, fade=.6), cut(341937, 3.3, 2.8, .95, low=300, attack=.2, fade=.6)], -24)
 save('Wild_Woodpecker', [cut(389304, .8, 1.7, low=300, attack=.02, fade=.2), cut(434196, 3.35, 2.4, low=300, attack=.02, fade=.2)], -20)
 save('Wild_Crow', [cut(389609, .3, 1.6, low=300, attack=.03), cut(389609, 1.85, 2., low=300, attack=.03), cut(346318, .35, 2.2, low=400, attack=.03)], -20)
 save('Wild_Owl', [cut(398734, 1.05, 2.8, low=180, attack=.05)], -20)

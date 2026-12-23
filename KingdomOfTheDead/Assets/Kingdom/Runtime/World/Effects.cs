@@ -11,7 +11,7 @@ namespace Kotd.Game
         sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration; public bool Active, MeshShown; }
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _flame;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
@@ -47,7 +47,19 @@ namespace Kotd.Game
             // Пятно растекается, лежит и под конец впитывается.
             var spread = _stains.sizeOverLifetime;
             spread.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.25f), new Keyframe(0.05f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
-            _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = Puff() }, -0.02f, null, false);
+            var soft = Puff();
+            _flame = Particles("Пламя", new Material(content.Glow) { mainTexture = soft }, 0f, null, false);
+            _flame.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+            // Язык пламени у дров жёлтый и широкий, кверху сужается и краснеет.
+            var tongue = _flame.sizeOverLifetime;
+            tongue.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.22f, 1f), new Keyframe(1f, 0.12f)));
+            var heat = _flame.colorOverLifetime;
+            heat.enabled = true;
+            var warm = new Gradient();
+            warm.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.78f, 0.32f), 0f), new GradientColorKey(new Color(1f, 0.46f, 0.1f), 0.4f), new GradientColorKey(new Color(0.85f, 0.14f, 0.03f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.12f), new GradientAlphaKey(0.6f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            heat.color = warm;
+            _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = soft }, -0.02f, null, false);
             var puff = _mist.GetComponent<ParticleSystemRenderer>();
             puff.renderMode = ParticleSystemRenderMode.Billboard;
             main = _mist.main;
@@ -253,6 +265,26 @@ namespace Kotd.Game
                 }, 1);
             }
         }
+        /// <summary>Один язык пламени костра.</summary>
+        public void Flame(Vector3 at, float strength, float size)
+        {
+            var flat = Random.insideUnitCircle * 0.17f;
+            // У середины пламя выше, по краям ниже: вместе выходит язык, а не столб.
+            float high = strength * Mathf.Lerp(1f, 0.55f, flat.magnitude / 0.17f);
+            _flame.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(flat.x, Random.value * 0.05f, flat.y), velocity = new Vector3(-flat.x * 0.7f, Random.Range(0.75f, 1.25f) * high, -flat.y * 0.7f),
+                startLifetime = Random.Range(0.42f, 0.72f), startSize = Random.Range(0.26f, 0.4f) * size * Mathf.Lerp(0.8f, 1f, strength), startColor = Color.white
+            }, 1);
+        }
+
+        /// <summary>Дымок над костром: редкий и светлый, готовку не закрывает.</summary>
+        public void Smoke(Vector3 at) => _mist.Emit(new ParticleSystem.EmitParams
+        {
+            position = at + Random.insideUnitSphere * 0.08f, velocity = new Vector3(Random.Range(-0.08f, 0.16f), Random.Range(0.55f, 0.8f), Random.Range(-0.08f, 0.08f)),
+            startLifetime = Random.Range(2.2f, 3.4f), startSize = Random.Range(0.5f, 0.85f), startColor = new Color(0.62f, 0.62f, 0.64f, 0.2f)
+        }, 1);
+
         public void Clang(Vector3 at) => Burst(_sparks, at, Vector3.zero, Steel, 10, 2.4f, 0.28f, 0.04f);
         public void Crumble(Vector3 at, Color color, float size) => Burst(_debris, at + Vector3.up * size * 0.4f, Vector3.zero, color, 26, 1.6f + size, 1.5f, 0.075f);
         public void Embers(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.7f, Fire, 2, 0.35f, 1.1f, 0.04f);

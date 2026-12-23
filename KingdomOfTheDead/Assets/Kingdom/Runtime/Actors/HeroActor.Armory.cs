@@ -78,6 +78,18 @@ namespace Kotd.Game
                 best = score;
                 id = e.Id;
             }
+            foreach (var b in _s.Wild.Beasts)
+            {
+                if (!GameSession.AimsAt(origin, elevation, yaw, pitch, _armed, b, UsingBallista) ||
+                    Physics.Linecast(origin.ToWorld(elevation + 1.2f), b.Position.ToWorld(b.Elevation + b.Def.Aim), Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
+                var offset = b.Position - origin;
+                float vertical = Mathf.Atan2(b.Elevation - elevation - .6f, offset.Length) * Mathf.Rad2Deg;
+                // Мертвец важнее оленя: при равном прицеле стрела уходит во врага.
+                float score = 6f + Mathf.Abs(Angles.Delta(yaw, offset.Yaw)) + Mathf.Abs(pitch - vertical) + offset.Length * .08f;
+                if (score >= best) continue;
+                best = score;
+                id = b.AimId;
+            }
             return id;
         }
 

@@ -77,12 +77,14 @@ namespace Kotd.Game
         public TextAsset[] MapFiles;
         public GroundPart[] Ground;
         public ModelEntry[] Models, Houses, Buildings;
-        public ModelEntry ArrowModel, BoltModel;
+        public ModelEntry ArrowModel, BoltModel, MeatModel;
         [Header("Персонажи")]
         public CharacterEntry Hero, Villager, Horse;
         /// <summary>Седло и уздечка в осях модели коня: отдельные детали без костей и клипов.</summary>
         public CharacterEntry Tack;
         public CharacterEntry[] Zombies;
+        /// <summary>Звери по порядку BeastKind.</summary>
+        public CharacterEntry[] Beasts;
         [Header("Материалы")]
         public Material GhostGood, SettlementDetails, Masonry;
         public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;

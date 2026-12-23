@@ -7,7 +7,7 @@ namespace Kotd.Game
     /// <summary>Постройки игрока на сцене: появление, двери, дрожь от ударов, разрушение. Прочность и цены считает партия.</summary>
     public sealed class SettlementView
     {
-        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
+        sealed class View { public Building Building; public ModelView Model; public Transform Glow, Crops, BallistaTop, Raw, Done, Coals, Catch; public float Turned, Flame, Sizzle; public Vector3 GlowAt; public float Grow, Shake, Health, Tilt; public int Level; public MeshRenderer Trim; public PlinthMesh[] Stones; }
         sealed class Ruin { public Transform Root; public float Time; }
 
         readonly GameContent _content;
@@ -88,6 +88,10 @@ namespace Kotd.Game
             if (glow != null) { v.Glow = glow.transform; v.GlowAt = v.Glow.localPosition; }
             var crops = model.Renderer("Extra");
             if (crops != null) v.Crops = crops.transform;
+            v.Raw = model.Renderer("Raw")?.transform;
+            v.Done = model.Renderer("Done")?.transform;
+            v.Coals = model.Renderer("Coals")?.transform;
+            v.Catch = model.Renderer("Catch")?.transform;
             AddTrim(v);
             _views[b.Id] = v;
             Pose(v);
@@ -193,6 +197,8 @@ namespace Kotd.Game
                     v.Glow.localRotation = Quaternion.Euler(0f, time * 26f % 360f, 0f);
                     if (Random.value < dt * 5f) _effects.Embers(v.Glow.position + Random.insideUnitSphere * 0.4f);
                 }
+                if (v.Coals != null) Hearthside(v, dt, camera);
+                if (v.Catch != null) Seen(v.Catch, v.Building.Storage.Count(ItemId.Food) > 0);
                 if (v.Crops != null)
                 {
                     // Урожай дают утром, поэтому грядки поднимаются за день.
@@ -225,6 +231,40 @@ namespace Kotd.Game
                     v.Trim.enabled = near;
                     v.Trim.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
+            }
+        }
+
+        static void Seen(Transform t, bool on) { if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
+
+        /// <summary>Костёр: мясо на вертеле, угли, пламя и дымок видны только тогда, когда они есть на самом деле.</summary>
+        void Hearthside(View v, float dt, Vector3 camera)
+        {
+            var b = v.Building;
+            bool lit = Hearth.Lit(b);
+            Seen(v.Raw, Hearth.Raw(b) > 0);
+            Seen(v.Done, Hearth.Ready(b) > 0);
+            Seen(v.Coals, lit);
+            if (Hearth.Cooking(b))
+            {
+                v.Turned = Mathf.Repeat(v.Turned + 46f * dt, 360f);
+                v.Raw.localRotation = Quaternion.Euler(v.Turned, 0f, 0f);
+                if (v.Done != null) v.Done.localRotation = v.Raw.localRotation;
+                v.Sizzle -= dt;
+                if (v.Sizzle <= 0f) { v.Sizzle = Random.Range(2.6f, 5f); _effects.Heard?.Invoke("Meat_Sizzle", v.Model.Root.position + Vector3.up * 0.9f, .45f); }
+            }
+            if (!lit || v.Grow < 1f) return;
+            var at = v.Model.Root.position;
+            float far = (at - camera).sqrMagnitude;
+            if (far > 60f * 60f) return;
+            // Издали огоньков меньше, но они крупнее: рисовать их всё равно некому считать.
+            float rate = far < 20f * 20f ? 30f : 14f;
+            // Последнее полено догорает низким пламенем.
+            float strength = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(Hearth.Fuel(b) / 30f));
+            for (v.Flame += dt * rate; v.Flame >= 1f; v.Flame--)
+            {
+                _effects.Flame(at + Vector3.up * 0.12f, strength, rate < 20f ? 1.35f : 1f);
+                if (Random.value < 0.07f) _effects.Smoke(at + Vector3.up * 1.05f);
+                if (Random.value < 0.05f) _effects.Embers(at + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f);
             }
         }
 

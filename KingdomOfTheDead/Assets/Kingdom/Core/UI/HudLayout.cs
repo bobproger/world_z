@@ -95,6 +95,6 @@ namespace Kotd.Core
     public static class Icons
     {
         public static string Of(ItemId id) => "Item_" + id;
-        public static string Of(BuildingType type) => type switch { BuildingType.Mine=>"Item_Iron", BuildingType.Well=>"Item_Water", BuildingType.SignalPost=>"Build_Tower", BuildingType.Ballista=>"Build_Tower", BuildingType.LumberCamp=>"Item_Wood", BuildingType.HealingTent=>"Item_Bandage", BuildingType.FishRack=>"Item_Food", BuildingType.ForgeWorkshop=>"Build_Workbench", BuildingType.WardStone=>"Item_Crystal", BuildingType.Campfire=>"Item_Food", BuildingType.FishTrap=>"Item_Food", _=>"Build_"+type };
+        public static string Of(BuildingType type) => type switch { BuildingType.Mine=>"Item_Iron", BuildingType.Well=>"Item_Water", BuildingType.SignalPost=>"Build_Tower", BuildingType.Ballista=>"Build_Tower", BuildingType.LumberCamp=>"Item_Wood", BuildingType.HealingTent=>"Item_Bandage", BuildingType.FishRack=>"Item_Food", BuildingType.ForgeWorkshop=>"Build_Workbench", BuildingType.WardStone=>"Item_Crystal", _=>"Build_"+type };
     }
 }

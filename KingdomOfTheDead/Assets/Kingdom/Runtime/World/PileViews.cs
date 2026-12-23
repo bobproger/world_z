@@ -8,13 +8,14 @@ namespace Kotd.Game
     public sealed class PileViews
     {
         readonly Dictionary<int, GameObject> _views = new Dictionary<int, GameObject>();
-        readonly ModelEntry _sack;
+        readonly ModelEntry _sack, _meat;
         readonly Transform _root;
         readonly GameMap _map;
 
-        public PileViews(FieldRenderer field, GameMap map, GameSession session, Transform parent)
+        public PileViews(GameContent content, FieldRenderer field, GameMap map, GameSession session, Transform parent)
         {
             _sack = field.Entry("Sack_01");
+            _meat = content.MeatModel;
             _map = map;
             _root = parent.Child("Вещи на земле").transform;
             foreach (var p in session.Piles) Add(p);
@@ -25,10 +26,14 @@ namespace Kotd.Game
         void Add(Pile p)
         {
             if (_sack == null || _views.ContainsKey(p.Id)) return;
-            var t = _root.Child("Мешок " + p.Id).transform;
+            // Добыча со зверя лежит куском мяса, а не мешком.
+            bool meat = _meat?.Parts != null && _meat.Parts.Length > 0 && p.Items.Count > 0;
+            foreach (var item in p.Items) if (item.Item != ItemId.RawMeat) meat = false;
+            var model = meat ? _meat : _sack;
+            var t = _root.Child((meat ? "Мясо " : "Мешок ") + p.Id).transform;
             t.SetPositionAndRotation(p.Position.ToWorld(_map.Elevation(p.Position)), Quaternion.Euler(0f, p.Id * 77f, 0f));
-            t.localScale = Vector3.one * 0.7f;
-            foreach (var part in _sack.Parts) t.MeshChild(part.Role, part.Lods[0], part.Material, 0).transform.localPosition = part.Pivot;
+            t.localScale = Vector3.one * (meat ? 1.15f : 0.7f);
+            foreach (var part in model.Parts) t.MeshChild(part.Role, part.Lods[0], part.Material, 0).transform.localPosition = part.Pivot;
             _views[p.Id] = t.gameObject;
         }
     }

@@ -66,7 +66,7 @@ namespace Kotd.Core
 
     public static class PlacementRules
     {
-        public const float HeartRadius = 60f, MinSampleStep = 0.5f;
+        public const float HeartRadius = 60f, ShoreRadius = 260f, MinSampleStep = 0.5f;
 
         /// <summary>
         /// Полная проверка пятна застройки в непрерывных координатах: уклон, вода, деревня, деревья, камни, предметы, другие постройки.
@@ -120,12 +120,19 @@ namespace Kotd.Core
             world.Obstacles(position, foot.Radius + 1.5f, scratch);
             foreach (var o in scratch)
                 if (foot.Distance(o.Position) < o.Radius) return new PlacementResult(o.Kind, elevation);
+            bool station = SiegeRules.Station(def.Type);
+            var entry = station ? SiegeRules.Entry(def.Type, position, yaw) : default;
+            if (station) foreach (var o in scratch)
+                if (Vec2.Distance(entry, o.Position) < o.Radius + SiegeRules.Doorway) return new PlacementResult(o.Kind, elevation, "Вход перекрыт: поверни или отодвинь");
 
             foreach (var b in buildings)
             {
                 // Мебель стоит внутри чужого пятна: мешает сама хижина, а не её стол.
                 if (!b.IsAlive || b == platform || b.Host != null) continue;
                 var other = b.Footprint;
+                // К лестнице башни должен оставаться подход, иначе на неё никто не поднимется.
+                if (station && b.Def.Blocks && other.Distance(entry) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Вход перекрыт: поверни или отодвинь");
+                if (def.Blocks && SiegeRules.Station(b) && foot.Distance(SiegeRules.Entry(b.Def.Type, b.Position, b.Yaw)) < SiegeRules.Doorway) return new PlacementResult(PlacementError.Building, elevation, "Здесь закроет вход: " + b.Name);
                 // Соседние секции стен стыкуются и под углом: разрешено касание концов на 0,35 м.
                 if (def.IsWall && b.Def.IsWall)
                 {
@@ -144,7 +151,8 @@ namespace Kotd.Core
             else
             {
                 if (heart == null) return new PlacementResult(PlacementError.NeedsHeart, elevation);
-                if (Vec2.Distance(position, heart.Position) > HeartRadius) return new PlacementResult(PlacementError.TooFarFromHeart, elevation);
+                // Вода не везде у сердца, поэтому верше позволено стоять дальше остального.
+                if (Vec2.Distance(position, heart.Position) > (def.Shore ? ShoreRadius : HeartRadius)) return new PlacementResult(PlacementError.TooFarFromHeart, elevation);
             }
             return new PlacementResult(PlacementError.None, elevation);
         }

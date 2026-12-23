@@ -121,6 +121,13 @@ namespace Kotd.Game
                 float d = Vec2.Distance(p.Position, focus);
                 if (d < bestDistance) { bestDistance = d; best = p.Position.ToWorld(p.Elevation + 0.3f); }
             }
+            // Свой горящий костёр светит так же, как фонарь.
+            foreach (var b in session.Buildings)
+            {
+                if (!Hearth.Is(b) || !Hearth.Lit(b)) continue;
+                float d = Vec2.Distance(b.Position, focus);
+                if (d < bestDistance) { bestDistance = d; best = b.Position.ToWorld(b.Elevation + 0.75f); }
+            }
             return best;
         }
     }

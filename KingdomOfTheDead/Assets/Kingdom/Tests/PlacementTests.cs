@@ -111,6 +111,39 @@ namespace Kotd.Tests
             Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart), "разрушенное сердце не считается");
         }
 
+        /// <summary>К лестнице башни и к баллисте всегда остаётся подход: ни соседняя постройка, ни дерево его не закрывают.</summary>
+        [Test]
+        public void NothingStandsInFrontOfTowerLadder()
+        {
+            var map = TestMap.Shared;
+            var c = map.Camps[0].Position;
+            var heart = Make(1, BuildingType.Heart, c);
+            int towers = 0, refused = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                var p = c + Vec2.FromYaw(i * 137.5f) * (6f + i * 0.06f);
+                float yaw = i * 40f % 360f;
+                if (Check(map, BuildingType.Tower, p, yaw, heart) != PlacementError.None) continue;
+                towers++;
+                var tower = Make(2, BuildingType.Tower, p, yaw);
+                var entry = SiegeRules.Entry(BuildingType.Tower, p, yaw);
+                foreach (var type in new[] { BuildingType.Camp, BuildingType.Hut, BuildingType.Chest, BuildingType.Palisade })
+                    for (int k = 0; k < 12; k++)
+                    {
+                        var at = entry + Vec2.FromYaw(k * 30f) * (k % 4 * 1.5f);
+                        if (Check(map, type, at, k * 25f, heart, tower) == PlacementError.None)
+                            Assert.That(new Obb(at, BuildingDef.Get(type).Width, BuildingDef.Get(type).Depth, k * 25f).Distance(entry), Is.GreaterThanOrEqualTo(SiegeRules.Doorway), type.ToString());
+                        else refused++;
+                    }
+                // И наоборот: башню нельзя повернуть лестницей в хижину.
+                var wall = Make(3, BuildingType.Chest, entry);
+                Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Tower, p, yaw, heart, wall));
+            }
+            TestContext.WriteLine($"башен {towers}, отказов рядом {refused}");
+            Assert.That(towers, Is.GreaterThan(30));
+            Assert.That(refused, Is.GreaterThan(100));
+        }
+
         [Test]
         public void WallsJoinButDoNotStack()
         {

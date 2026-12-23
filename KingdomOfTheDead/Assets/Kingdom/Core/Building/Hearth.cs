@@ -23,7 +23,7 @@ namespace Kotd.Core
         /// <summary>Строка над кнопкой: что в костре и на сколько хватит дров.</summary>
         public static string State(Building b)
         {
-            string text = Lit(b) ? Raw(b) > 0 ? $"жарится {Raw(b)} · {(int)(Num.Clamp01(b.WorkProgress) * 100f)}%" : "горит" : Raw(b) > 0 ? $"потух, сырого {Raw(b)}" : "не горит";
+            string text = Lit(b) ? Raw(b) > 0 ? $"жарится {Raw(b)} · {(int)(Num.Clamp01(b.WorkProgress) * 100f)}%" : "горит" : Raw(b) > 0 ? $"не горит, сырого {Raw(b)}" : "не горит";
             if (Ready(b) > 0) text += $" · готово {Ready(b)}";
             if (Lit(b)) { int s = (int)MathF.Ceiling(Fuel(b) / 5f) * 5; text += $" · дров на {s / 60}:{s % 60:00}"; }
             return "Костёр: " + text;

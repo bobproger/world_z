@@ -55,6 +55,18 @@ namespace Kotd.EditorTools
             return list;
         }
 
+        /// <summary>Олень, кабан, заяц и курица в порядке BeastKind.</summary>
+        public CharacterEntry[] Beasts()
+        {
+            var list = new List<CharacterEntry>();
+            foreach (var d in BeastDef.All)
+            {
+                string file = Paths.Animals + d.Kind + ".fbx";
+                list.Add(Entry(d.Kind.ToString(), file, 1f, Clips(file), _ => _materials.Animals));
+            }
+            return list.ToArray();
+        }
+
         public CharacterEntry Horse()
         {
             string file = Paths.Horse + "RidingHorse.fbx";

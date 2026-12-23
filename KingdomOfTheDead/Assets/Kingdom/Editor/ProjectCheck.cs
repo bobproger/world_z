@@ -42,6 +42,7 @@ namespace Kotd.EditorTools
             }
             Villagers(content.Villager, report);
             Steed(content, report);
+            Beasts(content, report);
             Shaders(content, report);
         }
 
@@ -61,6 +62,20 @@ namespace Kotd.EditorTools
         /// Конь, его сбруя и клипы всадника сделаны друг под друга: гнездо обязано быть на той высоте, от которой нарисованы посадка и езда,
         /// а у каждой детали сбруи — своя кость.
         /// </summary>
+        /// <summary>У каждого зверя все движения и ходы той длины, под которую ядро считает время.</summary>
+        static void Beasts(GameContent c, Report report)
+        {
+            if (c.Beasts == null || c.Beasts.Length != BeastDef.All.Length) { report.Fail("Не все звери собраны"); return; }
+            foreach (var d in BeastDef.All)
+            {
+                var e = c.Beasts[(int)d.Kind - 1];
+                if (e?.Model == null) { report.Fail("Нет модели: " + d.Name); continue; }
+                foreach (string clip in new[] { "Idle", "Walk", "Run", "Death" }) if (System.Array.Find(e.Clips, x => x != null && x.name == clip) == null) report.Fail($"{d.Name}: нет клипа {clip}");
+                Clip(e, "Graze", Wildlife.GrazeTime(d.Kind), report);
+                if (d.Fights) Clip(e, "Attack", d.AttackTime, report);
+            }
+        }
+
         static void Steed(GameContent c, Report report)
         {
             Character(c.Horse, SteedActor.Height, report);
@@ -111,6 +126,8 @@ namespace Kotd.EditorTools
             Need(c.Villager?.Model, "жители");
             Need(c.Horse?.Model, "конь");
             Need(c.Tack?.Model, "сбруя");
+            foreach (var b in c.Beasts) Need(b.Model, b.Name);
+            if (c.MeatModel?.Parts == null || c.MeatModel.Parts.Length == 0) report.Fail("Нет модели мяса"); else Need(c.MeatModel.Parts[0].Lods[0], "мясо");
             foreach (var z in c.Zombies) Need(z.Model, z.Name);
             if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет трёх ассетов URP");
             else foreach (var p in c.Pipelines) Need(p, "ассет URP");
@@ -246,6 +263,7 @@ namespace Kotd.EditorTools
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
             foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack }) foreach (var m in list.MeshMaterials) Take(m);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
+            foreach (var b in c.Beasts) foreach (var m in b.MeshMaterials) Take(m);
             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Take(m);
             int bad = 0;
             foreach (var s in shaders)

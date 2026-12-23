@@ -52,12 +52,16 @@ namespace Kotd.Tests
             var former = restored.HeroStation;
             restored.StationGroundBlocked = null;
             var old = restored.Anchor(former);
+            // Перед лестницей узкая преграда: спускаются чуть сбоку. Занято всё — не спускаются вовсе.
             restored.StationGroundBlocked = (p, y) => Vec2.Distance(p, old.Entry) < .2f;
+            Assert.That(restored.Anchor(former).Valid);
+            Assert.That(Vec2.Distance(restored.Anchor(former).Entry, old.Entry), Is.EqualTo(.55f).Within(.01f));
+            restored.StationGroundBlocked = (p, y) => Vec2.Distance(p, old.Entry) < 1.2f;
             Assert.That(restored.ToggleStation(null), Does.Contain("перекрыт"));
             restored.DamageBuilding(former, former.Health + 1);
             Assert.That(restored.HeroStation, Is.Null);
             Assert.That(restored.Hero.Elevation, Is.EqualTo(restored.Grid.Elevation(restored.Hero.Position)));
-            Assert.That(Vec2.Distance(restored.Hero.Position, old.Entry), Is.GreaterThan(.2f));
+            Assert.That(Vec2.Distance(restored.Hero.Position, old.Entry), Is.GreaterThan(1.2f));
         }
 
         [Test]

@@ -16,6 +16,11 @@ namespace Kotd.Core
     {
         public const float Reach = 1.2f, ClimbSeconds = 2.9f, DescendSeconds = 2.3f, ChargeSeconds = .9f, RecoverSeconds = 1.4f, AimArc = 58f;
         public static bool Station(Building b) => b != null && (b.Def.Type == BuildingType.Tower || b.Def.Type == BuildingType.Ballista);
+        public static bool Station(BuildingType type) => type == BuildingType.Tower || type == BuildingType.Ballista;
+        /// <summary>Где стоят перед лестницей башни или ложем баллисты.</summary>
+        public static Vec2 Entry(BuildingType type, Vec2 position, float yaw) => position + Vec2.FromYaw(yaw) * (type == BuildingType.Tower ? 1.95f : 1.63f);
+        /// <summary>Просвет, который обязан остаться у входа.</summary>
+        public const float Doorway = 0.45f;
         public static float Aim(Building b, float yaw) => b.Def.Type == BuildingType.Ballista
             ? (b.Yaw + 180f) + Num.Clamp(Angles.Delta(b.Yaw + 180f, yaw), -AimArc, AimArc) : yaw;
     }
@@ -38,10 +43,21 @@ namespace Kotd.Core
             if (StationGeometry != null) return StationGeometry(b);
             var face = Vec2.FromYaw(b.Yaw);
             bool tower = b.Def.Type == BuildingType.Tower;
-            var entry = b.Position + face * (tower ? 1.95f : 1.63f);
+            var entry = SiegeRules.Entry(b.Def.Type, b.Position, b.Yaw);
             float ground = StationGround?.Invoke(entry) ?? Grid.Elevation(entry);
+            bool free = FreeGround(b, entry, ground);
+            // Прямо перед лестницей что-то стоит, как в старых сохранениях: подойти можно и чуть сбоку.
+            for (int i = 0; i < 4 && !free; i++)
+            {
+                var aside = SiegeRules.Entry(b.Def.Type, b.Position, b.Yaw) + Vec2.FromYaw(b.Yaw + 90f) * ((i % 2 == 0 ? 1f : -1f) * (i < 2 ? 0.55f : 1.05f));
+                float level = StationGround?.Invoke(aside) ?? Grid.Elevation(aside);
+                if (!FreeGround(b, aside, level)) continue;
+                entry = aside;
+                ground = level;
+                free = true;
+            }
             return new StationAnchor(entry, ground, tower ? b.Position : b.Position + face * 1.064f,
-                b.Elevation + (tower ? (b.Level == 2 ? 3.75f : 3.76f) : .191f), FreeGround(b, entry, ground));
+                b.Elevation + (tower ? (b.Level == 2 ? 3.75f : 3.76f) : .191f), free);
         }
 
         internal string EnterStation(string key, Building b, Vec2 feet, float floor, bool alive, bool riding, float now)
