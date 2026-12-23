@@ -93,7 +93,7 @@ namespace Kotd.Tests
             var stream = new FieldStreamer(map, catalog.Models, catalog.IndexOf);
             Assert.IsTrue(stream.Update(new Vec2(0, 0), 5000f, 200), "все чанки загружены");
             Assert.That(stream.Nature.Count, Is.GreaterThan(140000));
-            Assert.That(stream.Props.Count, Is.EqualTo(910 + 109 + 18));
+            Assert.That(stream.Props.Count, Is.EqualTo(910 + 109 + 18 + 58), "вещи деревни и шести новых мест");
 
             const int creatures = 14 * 3100 + 4700, playerBase = 40 * 404 + 6000, water = 23100;
             var rng = new Rng(5);

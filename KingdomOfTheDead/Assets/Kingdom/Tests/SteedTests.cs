@@ -188,8 +188,13 @@ namespace Kotd.Tests
             // Сесть можно, только подойдя: действие появляется рядом.
             var hand = new Interactor(g.Map);
             Assert.AreNotEqual(InteractionKind.Steed, hand.Find(g.S).Kind);
-            g.S.Hero.Position = h.Position + Vec2.FromYaw(h.Yaw + 90f) * 1.2f;
             g.S.Hero.Elevation = h.Elevation;
+            // У корыта стоят ящики: с их стороны рука тянется к ящику, с другой — к седлу.
+            foreach (float side in new[] { 90f, -90f })
+            {
+                g.S.Hero.Position = h.Position + Vec2.FromYaw(h.Yaw + side) * 1.2f;
+                if (hand.Find(g.S).Kind == InteractionKind.Steed) break;
+            }
             Assert.AreEqual(InteractionKind.Steed, hand.Find(g.S).Kind);
             StringAssert.Contains("Сесть", hand.Find(g.S).Verb);
             Assert.IsTrue(h.Mount());
