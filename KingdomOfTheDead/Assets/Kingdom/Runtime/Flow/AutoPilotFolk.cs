@@ -33,7 +33,7 @@ namespace Kotd.Game
             Raise(BuildingType.Heart, camp, 0f);
             Check("Сердце поставлено", S.Heart != null);
             if (S.Heart == null) yield break;
-            // Замкнутый частокол: в поселение и обратно — только через закрытые ворота.
+            // Замкнутый частокол с закрытыми воротами: створку люди открывают сами.
             int walls = 0;
             foreach (var (type, at, yaw) in Fortress()) if (type != BuildingType.Tower && Raise(type, camp + at, yaw) != null) walls++;
             var hut = Raise(BuildingType.Hut, camp + new Vec2(-5.2f, 5.2f), 180f);
@@ -55,6 +55,7 @@ namespace Kotd.Game
             yield return Assign();
             yield return Plans(camp);
             yield return Work(chest);
+            yield return Climbs();
             yield return Reload();
             yield return Evening(hut);
             yield return Dawn();
@@ -206,6 +207,7 @@ namespace Kotd.Game
             S.Folk.TreeStruck += (v, tree, r) => { if (r.Finished) felled++; };
             float start = _clock, dry = 99f;
             var acts = new Dictionary<VillagerAct, string> { [VillagerAct.Chop] = "woodcutter", [VillagerAct.Hammer] = "builder", [VillagerAct.Dig] = "farmer", [VillagerAct.Draw] = "water" };
+            _always = () => { foreach (var v in S.Folk.People) if (v.Settled && v.Brain.Doing == VillagerAct.Draw) dry = Mathf.Min(dry, Shore(v.Position)); };
             string done = "";
             bool Ready(ref string text, string name, bool ok) { if (ok && !text.Contains(name)) text += $" {name} {_clock - start:0} с;"; return ok; }
             while (_clock - start < 330f)
@@ -213,10 +215,10 @@ namespace Kotd.Game
                 Observe();
                 foreach (var v in S.Folk.People)
                 {
-                    var actor = Game.Play.People.Find(v);
-                    if (actor == null || !acts.TryGetValue(actor.Act, out string name)) continue;
-                    if (actor.Act == VillagerAct.Draw) dry = Mathf.Min(dry, Shore(v.Position));
-                    acts.Remove(actor.Act);
+                    // Вдали тело не анимируется, поэтому спрашиваем о самом деле, а не о движении.
+                    var act = v.Settled ? v.Brain.Doing : VillagerAct.None;
+                    if (!acts.TryGetValue(act, out string name)) continue;
+                    acts.Remove(act);
                     yield return See(v, name);
                     break;
                 }
@@ -228,6 +230,7 @@ namespace Kotd.Game
                 if (all && acts.Count == 0) break;
                 yield return null;
             }
+            _always = null;
             Check("Лесоруб валит лес и носит дрова", done.Contains("дерево") && done.Contains("дрова"), $"деревьев {felled}, дров {wood}→{Stock(ItemId.Wood)}");
             Check("Строитель поставил намеченное", done.Contains("стена"), $"планов осталось {S.Folk.Plans.Count}, построек {walls}→{S.Buildings.Count}");
             Check("Фермер собрал урожай", done.Contains("еда"), $"еды {food}→{Stock(ItemId.Food)}");
@@ -253,6 +256,7 @@ namespace Kotd.Game
             if (actor == null) yield break;
             // Герой рядом: вдали тело не считает анимацию.
             Stand(v.Position + Vec2.FromYaw(v.Yaw + 160f) * 3.4f);
+            float side = Side(v.Position + Vec2.FromYaw(v.Yaw) * 1.5f, v.Elevation + 0.95f, v.Yaw, 3.6f);
             var left = actor.Transform.GetComponentsInChildren<Transform>();
             var foot = System.Array.Find(left, t => t.name == "Left_Foot");
             var from = v.Position;
@@ -260,7 +264,7 @@ namespace Kotd.Game
             yield return Film(name, 16, 2, () =>
             {
                 var at = v.Position.ToWorld(v.Elevation + 0.95f);
-                return (at + Vec2.FromYaw(v.Yaw + 90f).ToWorld(0.1f) * 3.6f, at);
+                return (at + Vec2.FromYaw(v.Yaw + side).ToWorld(0.1f) * 3.6f, at);
             }, () =>
             {
                 if (!actor.Moving || foot == null) return;
@@ -269,8 +273,75 @@ namespace Kotd.Game
                 max = Mathf.Max(max, ahead);
             });
             Game.World.Camera.Watch = null;
+            if (Vec2.Distance(from, v.Position) < 0.8f) { Note($"  {name}: {v.Name} никуда не идёт, {v.Status}"); yield break; }
             // Без видеокарты кости не двигаются: там походку не проверить.
             Check($"Ноги переступают, {name}", max - min > 0.35f || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null, $"{v.Name}: прошёл {Vec2.Distance(from, v.Position):0.0} м, шаг стопы {max - min:0.00} м, скорость {actor.Speed:0.0} м/с, {v.Status}");
+        }
+
+        /// <summary>С какой стороны от идущего видно лучше: угол от направления yaw, при котором между камерой и точкой ничего нет.</summary>
+        float Side(Vec2 at, float height, float yaw, float distance)
+        {
+            var target = at.ToWorld(height);
+            foreach (float side in new[] { 90f, -90f, 60f, -60f, 120f, -120f, 35f, -35f, 150f, -150f })
+            {
+                var eye = target + Vec2.FromYaw(yaw + side).ToWorld(0.1f) * distance;
+                if (!Physics.Linecast(eye, target, Layers.BarrierMask) && !Physics.CheckSphere(eye, 0.3f, Layers.BarrierMask)) return side;
+            }
+            return 90f;
+        }
+
+        /// <summary>Глухой частокол без ворот: выйти наружу и вернуться можно только через верх. Раньше люди здесь вставали навсегда.</summary>
+        IEnumerator Climbs()
+        {
+            foreach (var gate in S.Buildings.FindAll(b => b.Def.Type == BuildingType.Gate))
+            {
+                S.Demolish(gate, out _);
+                Raise(BuildingType.Palisade, gate.Position, gate.Yaw);
+            }
+            yield return Wait(1.5f);
+            int gates = S.Buildings.FindAll(b => b.Def.Type == BuildingType.Gate).Count, over = 0;
+            var on = new HashSet<Villager>();
+            VillagerActor film = null;
+            float start = _clock;
+            while (_clock - start < 150f && (over < 4 || film == null))
+            {
+                Observe();
+                foreach (var v in S.Folk.People)
+                {
+                    var actor = Game.Play.People.Find(v);
+                    if (actor == null || (v.Landing != null) == on.Contains(v)) continue;
+                    if (v.Landing == null) { on.Remove(v); over++; continue; }
+                    on.Add(v);
+                    if (film != null) continue;
+                    film = actor;
+                    yield return ClimbFilm(actor);
+                }
+                yield return null;
+            }
+            Check("Через глухую стену перелезают", gates == 0 && over >= 2 && film != null, $"ворот {gates}, перелезли {over} раз за {_clock - start:0} с");
+            Roll();
+            Walkers("глухая стена");
+        }
+
+        /// <summary>Весь перелаз сбоку: ладони лежат на верху стены, ноги её не задевают.</summary>
+        IEnumerator ClimbFilm(VillagerActor actor)
+        {
+            var v = actor.Villager;
+            var to = v.Landing.Value;
+            var middle = (v.Position + to) * 0.5f;
+            float yaw = (to - v.Position).Yaw, ground = v.Elevation;
+            // Камера снаружи наискось: соседние звенья стены не закрывают обзор.
+            float side = Side(middle, ground + 2.7f, yaw, 4.6f);
+            Stand(to + Vec2.FromYaw(yaw + side) * 5f);
+            var hand = System.Array.Find(actor.Transform.GetComponentsInChildren<Transform>(), t => t.name == "Right_Hand");
+            float high = 0f;
+            yield return Film("climb", 24, 4, () =>
+            {
+                var at = middle.ToWorld(ground + 1.7f);
+                return (at + Vec2.FromYaw(yaw + side).ToWorld(0.12f) * 4.6f, at);
+            }, () => { if (hand != null && v.Landing != null) high = Mathf.Max(high, hand.position.y - ground); });
+            Game.World.Camera.Watch = null;
+            Note($"  {v.Name}: перелез {(v.Landing == null ? "до конца" : "ещё лезет")}, ладонь поднималась на {high:0.00} м, стоит {v.Position}, цель {to}");
         }
 
         void Roll() { foreach (var v in S.Folk.People) if (v.Settled) Note($"  {v.Name}, {Jobs.Name(v.Job)}: {v.Status}, несёт {v.Carried.Count} {v.Carried.Item}, {v.Position}, до сердца {Vec2.Distance(v.Position, S.Heart.Position):0} м"); }
@@ -393,7 +464,7 @@ namespace Kotd.Game
                 bool idle = actor != null && actor.Wants && Vec2.Distance(v.Position, w.Mark) < 0.5f;
                 if (!idle) { w.Mark = v.Position; w.Idle = 0f; }
                 else if ((w.Idle += Frame) > w.Longest) { w.Longest = w.Idle; w.Where = $"({v.Name} {v.Position}, {v.Status})"; }
-                if (w.Broke.Length > 0 || v.Brain.InDoorway || v.Inside != null) continue;
+                if (w.Broke.Length > 0 || v.Brain.InDoorway || v.Inside != null || v.Landing != null) continue;
                 foreach (var b in S.Buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Grow(-0.15f).Contains(v.Position)) w.Broke = $"; {v.Name} внутри «{b.Def.Name}» {v.Position}, {v.Status}";
                 foreach (var h in Map.Village) if (h.Id != v.Def.House && h.Footprint.Grow(-0.3f).Contains(v.Position)) w.Broke = $"; {v.Name} сквозь дом {h.Id} {v.Position}, {v.Status}";
                 _trunks.Clear();

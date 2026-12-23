@@ -94,6 +94,7 @@ namespace Kotd.Game
         {
             _clock += Frame;
             _frames.Add(Time.unscaledDeltaTime);
+            _always?.Invoke();
             while (_steps.Count > 0)
             {
                 bool more;
@@ -174,6 +175,9 @@ namespace Kotd.Game
         /// <summary>Кадр в счёте игры: длинный кадр она замедляет, а не прыгает через него. На медленном телефоне настоящих секунд уходит больше.</summary>
         static float Frame => Mathf.Min(Time.timeScale > 0f ? Time.deltaTime : Time.unscaledDeltaTime, 0.05f);
         float _clock;
+
+        /// <summary>Замер на каждом кадре, чем бы ни был занят сценарий: пока снимается один житель, другой успевает сделать дело.</summary>
+        Action _always;
 
         /// <summary>Ждёт условия не дольше limit секунд игры.</summary>
         static IEnumerator Until(Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += Frame) yield return null; }

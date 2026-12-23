@@ -172,7 +172,7 @@ namespace Kotd.Game
             Check("Старый пень исчез", S.Harvest.StateOf(r.Id) == HarvestState.Removed);
         }
 
-        /// <summary>Лента: count кадров, каждый every-й шаг игры. Камера — сторонняя, интерфейс спрятан.</summary>
+        /// <summary>Лента: count кадров, каждый every-й шаг игры. Камера сторонняя, интерфейс виден: по нему понятно, что это игра.</summary>
         IEnumerator Film(string name, int count, int every, Func<(Vector3 From, Vector3 To)> camera, Action each = null)
         {
             int sparse = OnDemandRendering.renderFrameInterval;
