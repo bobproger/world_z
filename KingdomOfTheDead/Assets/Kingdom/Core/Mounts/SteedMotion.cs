@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kotd.Core
+{
+    public enum SteedGait { Stand, Walk, Gallop }
+
+    /// <summary>
+    /// Ход коня под седлом. В комплекте у него два хода, шаг и галоп, поэтому до половины джойстика он идёт шагом, дальше — лёгким галопом,
+    /// а на спринте — во весь опор. Конь тяжёлый: разгоняется и поворачивает плавно и только вперёд, на месте разворачивается шагом.
+    /// </summary>
+    public static class SteedMotion
+    {
+        public const float Walk = 1.4f, Canter = 5.4f, Gallop = 10f, Acceleration = 5.5f, Braking = 9f;
+        /// <summary>Половина ширины груди и вынос морды и крупа от середины, м.</summary>
+        public const float HalfWidth = 0.38f, Nose = 1.16f, Rump = 0.86f;
+        /// <summary>Замеры по модели: путь за один цикл шага и галопа без скольжения копыт, м.</summary>
+        public const float WalkStride = 0.957f, GallopStride = 2.68f;
+        /// <summary>Быстрее этого шаг сменяется галопом, медленнее второго числа — обратно. Между ними ход прежний, иначе он бы дёргался.</summary>
+        const float ToGallop = 2.7f, ToWalk = 2.0f;
+        /// <summary>Скорость разворота, когда просят повернуть почти назад.</summary>
+        const float Wheel = 1.2f;
+
+        public static float SpeedFor(float tilt, bool sprint) => tilt < 0.12f ? 0f : sprint ? Gallop : tilt < 0.5f ? Walk : Num.Lerp(Canter * 0.8f, Canter, (tilt - 0.5f) / 0.4f);
+
+        /// <summary>Поворот, °/с: на галопе дуга шире, чем на шагу.</summary>
+        public static float TurnAt(float speed) => speed < Canter ? Num.Lerp(150f, 98f, speed / Canter) : Num.Lerp(98f, 72f, (speed - Canter) / (Gallop - Canter));
+
+        /// <summary>Один шаг езды: джойстик задаёт скорость и курс, конь к ним стремится.</summary>
+        public static void Ride(ref float speed, ref float yaw, float tilt, bool sprint, float course, float dt)
+        {
+            float want = SpeedFor(tilt, sprint);
+            if (want > 0f)
+            {
+                float off = MathF.Abs(Angles.Delta(yaw, course));
+                if (off > 50f) want = MathF.Min(want, Num.Lerp(want, Wheel, (off - 50f) / 45f));
+                yaw = Angles.MoveTowards(yaw, course, TurnAt(speed) * dt);
+            }
+            speed = Toward(speed, want, dt);
+        }
+
+        public static float Toward(float speed, float want, float dt)
+        {
+            float step = (want > speed ? Acceleration : Braking) * dt;
+            return MathF.Abs(want - speed) <= step ? want : speed + MathF.Sign(want - speed) * step;
+        }
+
+        public static SteedGait GaitFor(float speed, SteedGait now)
+        {
+            if (speed < 0.12f) return SteedGait.Stand;
+            return speed > (now == SteedGait.Gallop ? ToWalk : ToGallop) ? SteedGait.Gallop : SteedGait.Walk;
+        }
+
+        /// <summary>
+        /// Циклов в секунду. До лёгкого галопа копыта не скользят вовсе. Во весь опор ноги не успели бы за такой скоростью ни у одного коня,
+        /// поэтому частота растёт медленнее: копыто касается земли на миг, и это не видно.
+        /// </summary>
+        public static float Cycles(SteedGait gait, float speed)
+        {
+            if (gait == SteedGait.Stand) return 0f;
+            if (gait == SteedGait.Walk) return MathF.Min(speed / WalkStride, 2.3f);
+            return speed <= Canter ? speed / GallopStride : Canter / GallopStride + (speed - Canter) * 0.13f;
+        }
+
+        /// <summary>
+        /// Поправка курса, °: конь сам огибает ствол или камень, в который его направили на скорости. Сильнее 34° не уводит, поэтому
+        /// направление всегда выбирает всадник.
+        /// </summary>
+        public static float Avoid(Vec2 at, float yaw, float speed, IReadOnlyList<Obstacle> near)
+        {
+            if (speed < 2f) return 0f;
+            var forward = Vec2.FromYaw(yaw);
+            var right = Vec2.FromYaw(yaw + 90f);
+            float nearest = MathF.Max(3f, speed * 0.85f), turn = 0f;
+            foreach (var o in near)
+            {
+                var d = o.Position - at;
+                float along = Vec2.Dot(d, forward), side = Vec2.Dot(d, right), need = o.Radius + HalfWidth + 0.3f;
+                if (along < 0.3f || along > nearest || MathF.Abs(side) >= need) continue;
+                nearest = along;
+                turn = (side >= 0f ? -1f : 1f) * MathF.Atan2(need - MathF.Abs(side), along) * Angles.Rad2Deg;
+            }
+            return Num.Clamp(turn * 1.5f, -34f, 34f);
+        }
+
+        // ---------------------------------------------------------------- прыжок
+
+        /// <summary>
+        /// Клип прыжка сам поднимает копыта, поэтому контроллер добавляет лишь невысокую дугу: вместе они проходят над оградой 0,95 м.
+        /// Клип начинается не с нуля: первые 0,2 с в нём — ещё обычный скок.
+        /// </summary>
+        public const float JumpFrom = 0.20f, JumpLaunch = 0.50f, JumpSpeed = 3.1f, JumpLength = 1.458f, JumpMinSpeed = 3.6f;
+
+        /// <summary>На сколько клип поднимает нижнее копыто над корнем модели в момент t, м. По замерам клипа Gallop_Jump.</summary>
+        public static float HoofLift(float t)
+        {
+            float best = 0f;
+            for (int i = 1; i < Hoof.Length; i++)
+                if (t >= Hoof[i - 1].X && t <= Hoof[i].X) best = Num.Lerp(Hoof[i - 1].Z, Hoof[i].Z, (t - Hoof[i - 1].X) / (Hoof[i].X - Hoof[i - 1].X));
+            return best;
+        }
+        static readonly Vec2[] Hoof = { new Vec2(0.50f, 0f), new Vec2(0.55f, 0.12f), new Vec2(0.73f, 0.59f), new Vec2(0.91f, 0.52f), new Vec2(1.09f, 0.13f), new Vec2(1.14f, 0f) };
+    }
+}

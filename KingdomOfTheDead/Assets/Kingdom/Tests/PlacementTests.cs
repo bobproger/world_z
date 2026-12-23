@@ -105,7 +105,8 @@ namespace Kotd.Tests
             Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Chest, c + new Vec2(1.6f, 0), 0, heart));
             Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart));
             Assert.AreEqual(PlacementError.TooFarFromHeart, Check(map, BuildingType.Chest, map.Camps[4].Position, 0, heart));
-            Assert.AreEqual(PlacementError.Locked, Check(map, BuildingType.Stable, c, 0, heart));
+            var closed = new BuildingDef { Type = BuildingType.Fence, Name = "Закрытое", Width = 1f, Depth = 1f, Height = 1f, MaxHealth = 1f, Cost = Cost.Free, Locked = "позже" };
+            Assert.AreEqual(PlacementError.Locked, PlacementRules.Check(closed, c + new Vec2(5f, 0f), 0, map, new[] { heart }, new List<Obstacle>()).Error);
             heart.Health = 0;
             Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart), "разрушенное сердце не считается");
         }

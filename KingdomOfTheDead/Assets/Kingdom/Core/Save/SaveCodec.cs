@@ -47,6 +47,7 @@ namespace Kotd.Core
                     ["paid"] = p.Paid, ["done"] = p.Progress
                 });
             var h = s.Hero;
+            var steed = s.Steed;
             return Json.Write(new Map
             {
                 ["version"] = Version, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
@@ -57,6 +58,10 @@ namespace Kotd.Core
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
                     ["tool"] = (int)h.Tool, ["respawn"] = h.RespawnTimer, ["bag"] = Slots(s.Bag)
+                },
+                ["steed"] = new Map
+                {
+                    ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
                 ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode()
@@ -129,6 +134,11 @@ namespace Kotd.Core
             s.Hero.RespawnTimer = hero["respawn"].Float;
             s.Bag.Restore(ReadStacks(hero["bag"]));
             if (s.Hero.Tool != ItemId.None && s.Bag.Count(s.Hero.Tool) == 0) s.Hero.Tool = ItemId.None;
+
+            // Конь появился в версии 0.3: в старых сохранениях он ещё ждёт в деревне.
+            var steed = root["steed"];
+            if (steed.Exists)
+                s.Steed.Restore(new Vec2(steed["x"].Float, steed["z"].Float), steed["y"].Float, steed["yaw"].Float, steed["owned"].Bool, steed["ridden"].Bool && s.Hero.Alive, (SteedErrand)Num.Clamp(steed["errand"].Int, 0, 3));
 
             var day = root["day"];
             s.Cycle.Restore((DayPhase)Num.Clamp(day["phase"].Int, 0, 3), day["n"].Int, day["t"].Float);

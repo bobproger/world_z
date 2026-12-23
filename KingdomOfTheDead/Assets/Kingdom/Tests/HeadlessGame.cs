@@ -52,10 +52,13 @@ namespace Kotd.Tests
             return built;
         }
 
+        /// <summary>Своя сетка нужна, пока по поселению ходят жители или конь.</summary>
+        bool People => S.Folk.Count > 0 || S.Steed.Owned;
+
         void Navigate()
         {
             var center = S.Heart != null ? S.Heart.Position : S.Hero.Position;
-            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f && (_folk != null || S.Folk.Count == 0) && _navFelled == S.Harvest.ChangedCount) return;
+            if (_nav != null && _navVersion == S.BuildingsVersion && Vec2.Distance(center, _navCenter) < 15f && (_folk != null || !People) && _navFelled == S.Harvest.ChangedCount) return;
             _navVersion = S.BuildingsVersion;
             _navCenter = center;
             _trees.Clear();
@@ -82,7 +85,7 @@ namespace Kotd.Tests
                 });
             }
             _nav = Grid(false);
-            _folk = S.Folk.Count > 0 ? Grid(true) : null;
+            _folk = People ? Grid(true) : null;
             _navFelled = S.Harvest.ChangedCount;
             foreach (var w in _walks.Values) w.Age = 99;
         }
@@ -93,6 +96,7 @@ namespace Kotd.Tests
             S.Tick(dt);
             Bot?.Tick(dt);
             foreach (var v in S.Folk.People) if (v.Stage != VillagerStage.Hidden) Move(v, dt);
+            MoveSteed(dt);
             if (S.Enemies.Count == 0) return;
             Navigate();
             for (int i = S.Enemies.Count - 1; i >= 0; i--)
@@ -120,7 +124,7 @@ namespace Kotd.Tests
             }
             var senses = new ZombieSenses
             {
-                Self = e.Position, Hero = S.Hero.Position, Yaw = e.Yaw, HeroAlive = S.Hero.Alive, Heart = S.Heart, PathComplete = w.Complete,
+                Self = e.Position, Hero = S.HeroSpot(e.Position), Yaw = e.Yaw, HeroAlive = S.Hero.Alive, Heart = S.Heart, PathComplete = w.Complete,
                 Barrier = w.Barrier, Prey = S.Folk.Nearest(e.Position)
             };
             var intent = e.Brain.Tick(dt, senses);
@@ -143,14 +147,53 @@ namespace Kotd.Tests
             if (hit.Landed) Bot?.OnHit(hit);
         }
 
-        // ---------------------------------------------------------------- жители
+        // ---------------------------------------------------------------- жители и конь
 
         sealed class Trip { public Journey Way; public List<Vec2> Path = new List<Vec2>(); public int Next; public Vec2 Goal = new Vec2(-9999, 0); public GridNav On; public bool Blocked, Arrived; public float Age; }
         readonly Dictionary<int, Trip> _trips = new Dictionary<int, Trip>();
-        /// <summary>Наибольшая глубина, где побывал хоть один житель, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
+        Trip _steed;
+        /// <summary>Наибольшая глубина, где побывал хоть один житель или конь, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
         public float FolkDeepest, FolkJump;
+        static readonly Vec2 Nowhere = new Vec2(-9999, 0);
 
-        /// <summary>То же, что делает в игре VillagerActor: у сердца — по навигации поселения, дальше — по тропе, в дверях — по прямой.</summary>
+        /// <summary>То же, что делает в игре Walker: у сердца — по навигации поселения, дальше — по тропе.</summary>
+        Vec2 Travel(Trip t, Vec2 at, Vec2 goal, float near, float slack, float step, float dt)
+        {
+            t.Blocked = t.Arrived = false;
+            if (!t.Way.Choose(at, goal, S.Heart != null ? S.Heart.Position : Nowhere)) { t.Blocked = t.Way.Trail.Failed; return at; }
+            if (t.Way.ByTrail)
+            {
+                t.Goal = Nowhere;
+                at = t.Way.Trail.Walk(at, step);
+                t.Arrived = t.Way.Arrived;
+                return at;
+            }
+            Navigate();
+            bool last = Vec2.Distance(t.Way.Target, goal) < 0.1f;
+            t.Age += dt;
+            if (t.On != _folk || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
+            {
+                // Сначала вплотную, как в игре, а если не пускают — на допустимое расстояние.
+                float close = last ? Math.Max(0.55f, near) : 1.5f;
+                t.On = _folk; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
+                if (last && !_folk.Connected(at, t.Goal, close)) close = Math.Max(close, slack);
+                if (!_folk.Connected(at, t.Goal, close)) { t.Blocked = true; t.Path.Clear(); return at; }
+                t.Path = _folk.Find(at, t.Goal, out _, close);
+            }
+            while (step > 0 && t.Next < t.Path.Count)
+            {
+                var to = t.Path[t.Next] - at;
+                float d = to.Length;
+                if (d <= step) { at = t.Path[t.Next++]; step -= d; continue; }
+                at += to * (step / d);
+                step = 0;
+            }
+            t.Arrived = last && t.Next >= t.Path.Count;
+            return at;
+        }
+
+        static Vec2 Straight(Vec2 at, Vec2 to, float step) { var d = to - at; return d.Length <= step ? to : at + d * (step / d.Length); }
+
         void Move(Villager v, float dt)
         {
             if (!_trips.TryGetValue(v.Def.Id, out var t)) _trips[v.Def.Id] = t = new Trip { Way = new Journey(Map, S.Buildings) };
@@ -162,50 +205,52 @@ namespace Kotd.Tests
             float step = (intent.Run ? Villager.RunPace : Villager.WalkPace) * dt;
             if (intent.Straight)
             {
-                var to = intent.Destination - v.Position;
-                v.Position = to.Length <= step ? intent.Destination : v.Position + to * (step / to.Length);
+                v.Position = Straight(v.Position, intent.Destination, step);
                 v.Elevation = v.Hideout.Elevation;
-                t.Goal = new Vec2(-9999, 0);
+                t.Goal = Nowhere;
             }
             else
             {
                 if (S.Heart == null) return;
-                if (!t.Way.Choose(v.Position, intent.Destination, S.Heart.Position)) { t.Blocked = t.Way.Trail.Failed; return; }
-                if (t.Way.ByTrail)
-                {
-                    v.Position = t.Way.Trail.Walk(v.Position, step);
-                    t.Arrived = t.Way.Arrived;
-                    t.Goal = new Vec2(-9999, 0);
-                }
-                else
-                {
-                    Navigate();
-                    bool last = Vec2.Distance(t.Way.Target, intent.Destination) < 0.1f;
-                    t.Age += dt;
-                    if (t.On != _folk || Vec2.Distance(t.Goal, t.Way.Target) > 0.4f || t.Next >= t.Path.Count && t.Age > 0.5f)
-                    {
-                        // Сначала вплотную, как в игре, а если не пускают — на допустимое расстояние.
-                        float near = last ? Math.Max(0.55f, intent.Near) : 1.5f;
-                        t.On = _folk; t.Goal = t.Way.Target; t.Next = 1; t.Age = 0f;
-                        if (last && !_folk.Connected(v.Position, t.Goal, near)) near = Math.Max(near, intent.Slack);
-                        if (!_folk.Connected(v.Position, t.Goal, near)) { t.Blocked = true; t.Path.Clear(); return; }
-                        t.Path = _folk.Find(v.Position, t.Goal, out _, near);
-                    }
-                    while (step > 0 && t.Next < t.Path.Count)
-                    {
-                        var to = t.Path[t.Next] - v.Position;
-                        float d = to.Length;
-                        if (d <= step) { v.Position = t.Path[t.Next++]; step -= d; continue; }
-                        v.Position += to * (step / d);
-                        step = 0;
-                    }
-                    t.Arrived = last && t.Next >= t.Path.Count;
-                }
+                v.Position = Travel(t, v.Position, intent.Destination, intent.Near, intent.Slack, step, dt);
                 v.Elevation = Map.Grid.Elevation(v.Position);
                 FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(v.Position));
             }
             if (Vec2.Distance(before, v.Position) > 0.001f) v.Yaw = (v.Position - before).Yaw;
             FolkJump = Math.Max(FolkJump, Vec2.Distance(before, v.Position) - Villager.RunPace * dt);
+        }
+
+        /// <summary>Конь без всадника. Под седлом его ведёт Ride.</summary>
+        void MoveSteed(float dt)
+        {
+            var h = S.Steed;
+            if (h.Ridden) return;
+            _steed ??= new Trip { Way = new Journey(Map, S.Buildings, Steed.Radius) };
+            var t = _steed;
+            var intent = h.Tick(dt, t.Blocked, t.Arrived);
+            t.Blocked = t.Arrived = false;
+            if (intent.Turn) h.Yaw = Angles.MoveTowards(h.Yaw, intent.FaceYaw, 90f * dt);
+            if (!intent.Move) return;
+            var before = h.Position;
+            float step = intent.Pace * dt;
+            if (intent.Straight) { h.Carry(Straight(before, intent.Destination, step), Map.Grid.Elevation(before)); t.Goal = Nowhere; }
+            else
+            {
+                var at = Travel(t, before, intent.Destination, 0.1f, intent.Slack, step, dt);
+                h.Carry(at, Map.Grid.Elevation(at));
+                FolkDeepest = Math.Max(FolkDeepest, Map.WaterDepth(at));
+            }
+            if (!intent.Back && Vec2.Distance(before, h.Position) > 0.001f) h.Yaw = (h.Position - before).Yaw;
+            FolkJump = Math.Max(FolkJump, Vec2.Distance(before, h.Position) - step);
+        }
+
+        /// <summary>Езда: джойстик отклонён на tilt в сторону course.</summary>
+        public void Ride(float tilt, bool sprint, float course, float dt)
+        {
+            var h = S.Steed;
+            SteedMotion.Ride(ref h.Speed, ref h.Yaw, tilt, sprint, course, dt);
+            var at = h.Position + Vec2.FromYaw(h.Yaw) * (h.Speed * dt);
+            h.Carry(at, Map.Grid.Elevation(at));
         }
     }
 

@@ -16,6 +16,7 @@ namespace Kotd.Core
 
         readonly MapData _map;
         readonly IReadOnlyList<Building> _buildings;
+        readonly float _radius;
         readonly List<Obstacle> _obstacles = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
         Task<List<Vec2>> _planning;
@@ -24,7 +25,8 @@ namespace Kotd.Core
         bool _last;
         Vec2 _goal;
 
-        public Trail(MapData map, IReadOnlyList<Building> buildings) { _map = map; _buildings = buildings; }
+        /// <summary>radius — ширина того, кто идёт: коню между стволами нужно больше места, чем человеку.</summary>
+        public Trail(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius) { _map = map; _buildings = buildings; _radius = radius; }
 
         /// <summary>Дороги нет: ни моста, ни брода, ни прохода.</summary>
         public bool Failed { get; private set; }
@@ -148,9 +150,9 @@ namespace Kotd.Core
         bool Clear(Vec2 p)
         {
             if (!Passable(_map, p)) return false;
-            foreach (var o in _obstacles) if (Vec2.SqrDistance(o.Position, p) < (o.Radius + Villager.Radius) * (o.Radius + Villager.Radius)) return false;
+            foreach (var o in _obstacles) if (Vec2.SqrDistance(o.Position, p) < (o.Radius + _radius) * (o.Radius + _radius)) return false;
             // Ворота житель открывает сам, остальное обходит.
-            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Distance(p) < Villager.Radius + 0.05f) return false;
+            foreach (var b in _buildings) if (b.BlocksPath && b.Def.Type != BuildingType.Gate && b.Footprint.Distance(p) < _radius + 0.05f) return false;
             return true;
         }
     }
@@ -163,6 +165,8 @@ namespace Kotd.Core
     {
         /// <summary>Радиус вокруг сердца, где есть навигация поселения.</summary>
         public const float Region = 66f;
+        /// <summary>Выход на тропу — с запасом за границей: к точке подходят не вплотную, и без запаса идущий застрял бы, не дойдя до границы полметра.</summary>
+        const float Outside = Region + 4f;
         public readonly Trail Trail;
         /// <summary>true — идти по тропе методом Trail.Walk, false — к точке Target по навигации поселения.</summary>
         public bool ByTrail { get; private set; }
@@ -170,7 +174,7 @@ namespace Kotd.Core
         /// <summary>По тропе дальше не пройти: она кончилась у цели.</summary>
         public bool Arrived => ByTrail && Trail.Arrived;
 
-        public Journey(MapData map, IReadOnlyList<Building> buildings) { Trail = new Trail(map, buildings); }
+        public Journey(MapData map, IReadOnlyList<Building> buildings, float radius = Villager.Radius) { Trail = new Trail(map, buildings, radius); }
 
         /// <summary>false — дороги нет или она ещё считается (тогда Trail.Failed = false).</summary>
         public bool Choose(Vec2 self, Vec2 goal, Vec2 center)
@@ -182,7 +186,7 @@ namespace Kotd.Core
             if (!Trail.Poll() || Trail.Failed) return false;
             // Из-за стен и ворот выводит навигация, а не тропа.
             ByTrail = !here;
-            if (here) { Trail.Rest(); Target = Trail.Exit(center, Region + 1f); }
+            if (here) { Trail.Rest(); Target = Trail.Exit(center, Outside); }
             return true;
         }
     }

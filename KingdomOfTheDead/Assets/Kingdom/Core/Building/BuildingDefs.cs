@@ -51,8 +51,8 @@ namespace Kotd.Core
                 Cost = Cost.Of(ItemId.Wood, 10, ItemId.Water, 2, ItemId.Food, 2), MaxDrop = 0.45f, Blocks = false },
             new BuildingDef { Type = BuildingType.Storage, Name = "Амбар", Hint = "40 ячеек, участвует в стройке", Width = 6.4f, Depth = 8.6f, Height = 6.0f, MaxHealth = 700,
                 Cost = Cost.Of(ItemId.Wood, 40, ItemId.Stone, 16, ItemId.Iron, 4), MaxDrop = 0.8f, StorageSlots = 40 },
-            new BuildingDef { Type = BuildingType.Stable, Name = "Конюшня", Hint = "Для верхового коня", Width = 5.4f, Depth = 3.6f, Height = 3.1f, MaxHealth = 350,
-                Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f, Locked = "Откроется вместе с верховым конём" }
+            new BuildingDef { Type = BuildingType.Stable, Name = "Конюшня", Hint = "Конь ночует дома и слышит зов отовсюду", Width = 5.4f, Depth = 3.6f, Height = 3.1f, MaxHealth = 350,
+                Cost = Cost.Of(ItemId.Wood, 28, ItemId.Stone, 6), MaxDrop = 0.5f }
         };
 
         /// <summary>Дверь дома Старого Брода: её не строят, но мертвецы бьют по ней, как по стене.</summary>

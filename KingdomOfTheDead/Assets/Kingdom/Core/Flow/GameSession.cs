@@ -66,6 +66,8 @@ namespace Kotd.Core
         public readonly ExplorationMap Explored = new ExplorationMap();
         /// <summary>Жители и планы построек.</summary>
         public readonly Settlement Folk;
+        /// <summary>Верховой конь: один на весь остров.</summary>
+        public readonly Steed Steed;
         /// <summary>Открытые двери домов и крышки на карте, по ID.</summary>
         public readonly HashSet<string> Opened = new HashSet<string>();
 
@@ -99,6 +101,7 @@ namespace Kotd.Core
             Bag = new Inventory(config.BagSlots);
             Loot = new LootLedger(seed);
             Folk = new Settlement(this);
+            Steed = new Steed(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -126,6 +129,7 @@ namespace Kotd.Core
             TowerTick(dt);
             HutTick(dt);
             Folk.Tick(dt);
+            Steed.Charge(dt);
             RespawnTick(dt);
         }
 
@@ -232,6 +236,14 @@ namespace Kotd.Core
             return distance < targetRadius + 0.25f || MathF.Abs(Angles.Delta(yaw, d.Yaw)) <= halfArc;
         }
 
+        /// <summary>Куда бить героя: в седле его закрывает тело коня, и мертвец достаёт до ближайшей к нему точки этого тела.</summary>
+        public Vec2 HeroSpot(Vec2 from)
+        {
+            if (!Steed.Ridden) return Hero.Position;
+            var forward = Vec2.FromYaw(Steed.Yaw);
+            return Steed.Position + forward * Num.Clamp(Vec2.Dot(from - Steed.Position, forward), -0.6f, 0.65f);
+        }
+
         /// <summary>Контактная фаза удара зомби: промах, блок щитом, урон герою или постройке.</summary>
         public HitReport ResolveEnemyContact(Enemy enemy)
         {
@@ -239,7 +251,7 @@ namespace Kotd.Core
             var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
             if (enemy.Brain.Target == TargetKind.Hero)
             {
-                if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, Hero.Position, HeroState.Radius, attack.Reach + 0.15f, 55f)) return default;
+                if (!Hero.Alive || !CanStrike(enemy.Position, enemy.Yaw, HeroSpot(enemy.Position), HeroState.Radius, attack.Reach + 0.15f, 55f)) return default;
                 var side = Shield.SideOf(Hero.Yaw, Hero.Position, enemy.Position);
                 float damage = attack.Damage;
                 bool blocked = false;
@@ -257,6 +269,7 @@ namespace Kotd.Core
                 {
                     Hero.Blocking = false;
                     Hero.RespawnTimer = Config.RespawnDelay;
+                    if (Steed.Ridden) Steed.Dismount();
                     HeroDied?.Invoke();
                 }
                 return new HitReport(true, dealt, !Hero.Alive, !blocked, blocked, side);
@@ -434,7 +447,7 @@ namespace Kotd.Core
             if (Occupied(site.Def, site.Position, site.Yaw)) return false;
             Folk.RemovePlan(plan);
             Add(site);
-            Say(site.Def.Name + ": построено");
+            Built(site);
             return true;
         }
 
@@ -447,8 +460,14 @@ namespace Kotd.Core
             if (!result.Ok || !Resources().Spend(def.Cost)) return null;
             var b = new Building(_nextBuilding++, def, position, result.Elevation, yaw);
             Add(b);
-            Say(def.Name + ": построено");
+            Built(b);
             return b;
+        }
+
+        void Built(Building b)
+        {
+            Say(b.Def.Name + ": построено");
+            if (b.Def.Type == BuildingType.Stable) Steed.OnStableBuilt();
         }
 
         void Add(Building b)
@@ -695,6 +714,8 @@ namespace Kotd.Core
                 if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай топор на верстаке" : "Построй верстак";
                 if (Folk.Workers(Job.None) > 0) return "Дай жителям работу: осмотри сердце";
                 if (Folk.Count < Folk.Beds && Folk.HiddenCount > 0) return $"Найди выживших в домах Старого Брода: {Folk.Count} из {Folk.Beds}";
+                if (!Steed.Owned) return "В Старом Броде за кузницей ждёт конь";
+                if (Steed.Stable == null) return "Построй конюшню: конь придёт на зов отовсюду";
                 return $"Готовься к ночи {Cycle.Day}";
             }
         }

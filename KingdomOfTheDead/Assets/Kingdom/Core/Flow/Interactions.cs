@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -66,6 +66,18 @@ namespace Kotd.Core
                 best = i;
             }
 
+            if (s.Steed.Ridden)
+            {
+                // Из седла достать можно только створку ворот. За остальным надо слезть.
+                foreach (var b in s.Buildings)
+                {
+                    if (!b.IsAlive || b.Def.Type != BuildingType.Gate) continue;
+                    float d = b.Footprint.Distance(hero);
+                    if (d < 3.4f) Consider(new Interaction(InteractionKind.Door, b.Def.Name, b.DoorOpen ? "Закрыть" : "Открыть", b.Footprint.Closest(hero), b.Elevation, building: b), d, 3.4f, 0f, false);
+                }
+                return best;
+            }
+
             for (int dz = -1; dz <= 1; dz++)
                 for (int dx = -1; dx <= 1; dx++)
                     if (_props.TryGetValue(Cell(hero + new Vec2(dx * 8f, dz * 8f)), out var cell))
@@ -80,6 +92,9 @@ namespace Kotd.Core
                             else if (!s.Loot.IsEmptied(p.Id))
                                 Consider(new Interaction(InteractionKind.Loot, title, kind == PropKind.Container ? "Открыть" : "Взять", p.Position, p.Elevation, p), d, reach, 0f);
                         }
+
+            var steed = s.Steed;
+            Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), Vec2.Distance(steed.Position, hero), Steed.MountReach, -0.1f, lift: 0.8f);
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, "Вещи", "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 
