@@ -1,0 +1,5 @@
+parts/
+__pycache__/
+audio/v_*.wav
+audio/mix.wav
+audio/voice_only.wav
