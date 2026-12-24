@@ -1,0 +1,151 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+@@ -800,7 +800,7 @@
+             problem = null;
+             if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
+             if (!b.IsAlive || !Buildings.Contains(b)) { problem = "Постройки больше нет"; return false; }
+-            if (Topped(b)) { problem = "Сначала убери постройки сверху"; return false; }
++            if (Topped(b)) { problem = "Сначала убери постройки или отмени планы сверху"; return false; }
+             if (Owner != null) { Owner.Demolish(b); return true; }
+             foreach (var item in Inner(b)) Demolish(item, out _);
+             var refund = Refund(b);
+@@ -819,7 +819,10 @@
+         bool Topped(Building b)
+         {
+             if (b.Def.Type != BuildingType.Foundation) return false;
+-            foreach (var o in Buildings) if (o != b && o.IsAlive && o.Def.Type != BuildingType.Foundation && o.Elevation > b.Elevation + 0.1f && b.Footprint.Grow(0.05f).Contains(o.Position)) return true;
++            bool RestsOn(Building o) => o != b && o.IsAlive && o.Def.Type != BuildingType.Foundation && o.Elevation > b.Elevation + 0.1f && b.Footprint.Grow(0.05f).Contains(o.Position);
++            foreach (var o in Buildings) if (RestsOn(o)) return true;
++            // План уже занял место и сохранил высоту площадки, в том числе до первого удара строителя.
++            foreach (var plan in Folk.Plans) if (RestsOn(plan.Site)) return true;
+             return false;
+         }
+ 
+@@ -830,7 +833,7 @@
+             if (b == Heart) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сердце нельзя переставить");
+             // Иначе стену можно было бы переставлять прямо перед мертвецами.
+             if (Cycle.Phase == DayPhase.Night) return new PlacementResult(PlacementError.Locked, b.Elevation, "Ночью не переставить: дождись утра");
+-            if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки сверху");
++            if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки или отмени планы сверху");
+             foreach (var v in Folk.People) if (v.Inside == b) return new PlacementResult(PlacementError.Locked, b.Elevation, "Внутри люди: подожди, пока выйдут");
+             foreach (var v in Folk.People) if (v.Bunk == b && v.Inside != null) return new PlacementResult(PlacementError.Locked, b.Elevation, "Здесь спят");
+             if (Homemade(b.Def, position) is string home) return new PlacementResult(PlacementError.Locked, b.Elevation, home);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+@@ -680,6 +680,114 @@
+             Assert.IsTrue(p.G.Opened.Contains("дом"));
+         }
+ 
++        (Building foundation, Vec2 elsewhere, Villager worker) PrepareFoundation(Pair p)
++        {
++            var s=p.H;var map=p.Game.Map;var home=s.Heart.Position;
++            s.Hero.Position=home+new Vec2(-5,0);p.G.Hero.Position=home+new Vec2(0,-5);
++            var worker=s.Folk.People[0];worker.Stage=VillagerStage.Settled;worker.Job=Job.Builder;worker.Position=home+new Vec2(-5,-5);
++            worker.Elevation=map.Elevation(worker.Position);
++            s.Bag.Add(ItemId.Wood,60);s.Bag.Add(ItemId.Stone,30);
++            p.Run(1.2f,still:true);
++            var floor=BuildingDef.Get(BuildingType.Foundation);var workbench=BuildingDef.Get(BuildingType.Workbench);
++            Building foundation=null;
++            for(int i=0;i<200&&foundation==null;i++)
++            {
++                var at=home+Vec2.FromYaw(17f*i)*(7f+.08f*i);
++                var check=s.CheckPlacement(floor,at,0,map);if(!check.Ok)continue;
++                var b=new Building(9000,floor,at,check.Elevation,0);
++                var buildings=new List<Building>(s.Buildings){b};
++                var plan=PlacementRules.Check(workbench,at,0,map,buildings,new List<Obstacle>());
++                if(!plan.Ok || plan.Elevation<=map.Elevation(at)+.1f)continue;
++                foundation=s.Build(floor,at,0,map,out _);
++            }
++            Assert.IsNotNull(foundation,"valid floor and workshop site on actual terrain");
++            Vec2 elsewhere=default;bool valid=false;
++            for(int i=0;i<200&&!valid;i++)
++            {
++                var at=home+Vec2.FromYaw(19f*i)*(12f+.1f*i);
++                if(Vec2.Distance(at,foundation.Position)<6f)continue;
++                if(!s.CheckMove(foundation,at,0,map).Ok)continue;
++                elsewhere=at;valid=true;
++            }
++            Assert.IsTrue(valid,"free destination before plan");
++            p.Run(1.2f,still:true);
++            Assert.IsTrue(p.G.Folk.CanPlan);
++            return(foundation,elsewhere,worker);
++        }
++
++        [TestCase(false,false),TestCase(false,true),TestCase(true,false),TestCase(true,true)]
++        public void FoundationSupportsGuestPlanUntilCancelled(bool paid,bool demolish)
++        {
++            var p=new Pair();p.Enter();var s=p.H;var map=p.Game.Map;
++            var (foundation,elsewhere,worker)=PrepareFoundation(p);
++            var at=foundation.Position;var d=BuildingDef.Get(BuildingType.Workbench);
++            int before=s.Resources().Count(ItemId.Wood);
++            int guestBefore=p.G.Bag.Count(ItemId.Wood);
++            p.G.Mark(d,at,0,p.There,out var marked);Assert.IsTrue(marked.Ok,marked.Message);
++            p.Run(1.2f,still:true);Assert.AreEqual(1,s.Folk.Plans.Count);
++            var plan=s.Folk.Plans[0];Assert.That(plan.Site.Elevation,Is.EqualTo(foundation.Elevation+foundation.Def.Height).Within(.01f));
++            var job=new RaisePlan(s,worker,plan);
++            if(paid){Assert.IsFalse(job.Strike());Assert.IsTrue(plan.Paid);}
++            p.Run(1.2f,still:true);
++            int pendingWood=s.Resources().Count(ItemId.Wood);
++            Assert.AreEqual(before-(paid?d.Cost.Parts[0].Count:0),pendingWood);
++            var guestFloor=Same(p.G,foundation);
++            var preview=p.G.CheckMove(guestFloor,elsewhere,0,p.There);
++            bool allowed=demolish?s.Demolish(foundation,out _):s.Move(foundation,elsewhere,0,map,out _);
++            if(allowed)
++            {
++                // Baseline: actual builder can finish the orphaned site at the saved top elevation.
++                for(int i=0;i<100 && s.Folk.Plans.Contains(plan);i++)job.Strike();
++                float height=plan.Site.Elevation-map.Elevation(at);
++                TestContext.WriteLine($"Orphan plan: paid={paid} demolish={demolish} finished={s.Buildings.Contains(plan.Site)} elevationAboveGround={height:F3}");
++            }
++            Assert.IsFalse(allowed,"foundation must not be removed or moved while a planned building depends on it");
++            Assert.AreEqual(PlacementError.Locked,preview.Error,"guest preview rejects moving supporting foundation");
++            Assert.AreEqual(pendingWood,s.Resources().Count(ItemId.Wood),"failed removal costs nothing");
++            Assert.AreEqual(at,foundation.Position);Assert.AreEqual(1,s.Folk.Plans.Count);
++
++            // Existing save data preserves the dependency and paid status; guest cancellation refunds at most once.
++            var loaded=SaveCodec.Decode(SaveCodec.Encode(s),s.Config,map.Grid);loaded.Folk.Enter(map);
++            var savedFloor=Same(loaded,foundation);
++            Assert.AreEqual(PlacementError.Locked,loaded.CheckMove(savedFloor,elsewhere,0,map).Error);
++            Assert.IsFalse(loaded.Demolish(savedFloor,out _));
++            Assert.AreEqual(paid,loaded.Folk.Plans[0].Paid);
++            p.G.Cancel(p.G.Folk.Plans[0]);p.Run(1.2f,still:true);
++            Assert.AreEqual(0,s.Folk.Plans.Count);Assert.AreEqual(0,p.G.Folk.Plans.Count);
++            int returned=paid?d.Cost.Parts[0].Count:0;
++            Assert.AreEqual(before-returned,s.Resources().Count(ItemId.Wood));
++            Assert.AreEqual(guestBefore+returned,p.G.Bag.Count(ItemId.Wood),"guest who cancelled receives actual refund");
++            Assert.AreEqual(before+guestBefore,s.Resources().Count(ItemId.Wood)+p.G.Bag.Count(ItemId.Wood),"cancelled paid plan returns exact wood once");
++            s.Cancel(plan);p.Run(1.2f,still:true);
++            Assert.AreEqual(before+guestBefore,s.Resources().Count(ItemId.Wood)+p.G.Bag.Count(ItemId.Wood));
++            Assert.IsTrue(s.CheckMove(foundation,elsewhere,0,map).Ok);
++            if(demolish)Assert.IsTrue(s.Demolish(foundation,out _));
++            else Assert.IsTrue(s.Move(foundation,elsewhere,0,map,out _));
++            p.Run(1.2f,still:true);
++            Assert.AreEqual(demolish?0:1,s.Buildings.FindAll(x=>x.Def.Type==BuildingType.Foundation).Count);
++            Assert.AreEqual(demolish?0:1,p.G.Buildings.FindAll(x=>x.Def.Type==BuildingType.Foundation).Count);
++        }
++
++        [TestCase(false),TestCase(true)]
++        public void GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(bool demolish)
++        {
++            var p=new Pair();p.Enter();var s=p.H;
++            var (foundation,elsewhere,worker)=PrepareFoundation(p);
++            var at=foundation.Position;var guestFloor=Same(p.G,foundation);
++            p.G.Mark(BuildingDef.Get(BuildingType.Workbench),at,0,p.There,out var marked);
++            Assert.IsTrue(marked.Ok);Assert.AreEqual(0,p.G.Folk.Plans.Count,"planned site still in transit");
++            int before=s.Resources().Count(ItemId.Wood);
++            // The two deeds arrive together at the host. The guest cannot see its own plan yet.
++            bool queued=demolish?p.G.Demolish(guestFloor,out _):p.G.Move(guestFloor,elsewhere,0,p.There,out _);
++            Assert.IsTrue(queued,"local mirror has not received the plan");
++            p.Run(2f,still:true);
++            TestContext.WriteLine($"Stale guest: demolish={demolish}, foundationExists={s.Buildings.Contains(foundation)}, moved={!at.Equals(foundation.Position)}, plans={s.Folk.Plans.Count}");
++            Assert.IsTrue(s.Buildings.Contains(foundation),"host rejects demolition of support");
++            Assert.AreEqual(at,foundation.Position,"host rejects stale pending move");
++            Assert.AreEqual(before,s.Resources().Count(ItemId.Wood));
++            Assert.AreEqual(1,s.Folk.Plans.Count);Assert.AreEqual(1,p.G.Folk.Plans.Count);
++        }
++
+         [Test] public void HorseCarriesOnlyOne()
+         {
+             var p = new Pair();

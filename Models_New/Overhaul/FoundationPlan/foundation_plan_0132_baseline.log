@@ -1,0 +1,95 @@
+  Kotd.Core -> Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 4 of 4 NUnit test cases using Current Discovery mode, Non-Explicit run
+Orphan plan: paid=False demolish=False finished=True elevationAboveGround=0.375
+
+Orphan plan: paid=False demolish=True finished=True elevationAboveGround=0.375
+
+Orphan plan: paid=True demolish=False finished=True elevationAboveGround=0.375
+
+Orphan plan: paid=True demolish=True finished=True elevationAboveGround=0.375
+
+  Failed FoundationSupportsGuestPlanUntilCancelled(False,False) [627 ms]
+  Error Message:
+     foundation must not be removed or moved while a planned building depends on it
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+
+1)    at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+
+
+  Standard Output Messages:
+ Orphan plan: paid=False demolish=False finished=True elevationAboveGround=0.375
+
+
+  Failed FoundationSupportsGuestPlanUntilCancelled(False,True) [172 ms]
+  Error Message:
+     foundation must not be removed or moved while a planned building depends on it
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+1)    at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+
+  Standard Output Messages:
+ Orphan plan: paid=False demolish=True finished=True elevationAboveGround=0.375
+
+
+  Failed FoundationSupportsGuestPlanUntilCancelled(True,False) [164 ms]
+  Error Message:
+     foundation must not be removed or moved while a planned building depends on it
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+1)    at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+
+  Standard Output Messages:
+ Orphan plan: paid=True demolish=False finished=True elevationAboveGround=0.375
+
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Failed FoundationSupportsGuestPlanUntilCancelled(True,True) [193 ms]
+  Error Message:
+     foundation must not be removed or moved while a planned building depends on it
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+1)    at Kotd.Tests.OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Boolean paid, Boolean demolish) in Assets/Kingdom/Tests/OnlineTests.cs:line 650
+   at InvokeStub_OnlineTests.FoundationSupportsGuestPlanUntilCancelled(Object, Span`1)
+
+
+  Standard Output Messages:
+ Orphan plan: paid=True demolish=True finished=True elevationAboveGround=0.375
+
+
+
+Test Run Failed.
+Total tests: 4
+     Failed: 4
+ Total time: 2.6090 Seconds

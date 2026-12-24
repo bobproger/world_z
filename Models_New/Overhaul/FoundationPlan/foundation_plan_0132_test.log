@@ -1,0 +1,52 @@
+  Kotd.Core -> Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 29 of 29 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed FoundationSupportsGuestPlanUntilCancelled(False,False) [1 s]
+  Passed FoundationSupportsGuestPlanUntilCancelled(False,True) [517 ms]
+  Passed FoundationSupportsGuestPlanUntilCancelled(True,False) [266 ms]
+Stale guest: demolish=False, foundationExists=True, moved=False, plans=1
+
+Stale guest: demolish=True, foundationExists=True, moved=False, plans=1
+
+  Passed FoundationSupportsGuestPlanUntilCancelled(True,True) [457 ms]
+  Passed GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(False) [338 ms]
+  Passed GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(True) [271 ms]
+  Passed GuestChopsAndBuildsInTheSameWorld [455 ms]
+  Passed FelledTreeFreesGroundOnlyAfterStumpIsGone [110 ms]
+  Passed ForbiddenGroundIsRejected [11 ms]
+  Passed FoundationCarriesBuildings [8 ms]
+  Passed HeartFitsEveryCampAndManyOtherPlaces [291 ms]
+  Passed HutFloorStaysAboveGroundAndWithinReachOfItsPorch [982 ms]
+  Passed NeighboursAndHeartRules [1 ms]
+башен 352, отказов рядом 12513
+
+  Passed NothingStandsInFrontOfTowerLadder [2 s]
+  Passed PreviewSpendsNothingAndConfirmSpendsOnce [8 ms]
+  Passed WallsJoinButDoNotStack [2 ms]
+  Passed DamagedFileFallsBackToPreviousSave [6 ms]
+  Passed DefeatReturnsToEveningAndDropsPendingSaves [22 ms]
+  Passed ForeignAndBrokenDataIsRejectedWithMessage [23 ms]
+  Passed JsonKeepsNumbersAndText [18 ms]
+  Passed LateBackgroundWriteNeverReplacesNewerSave [26 ms]
+  Passed LoadedNightContinuesToDawn [12 ms]
+  Passed LoadingDoesNotDuplicateAnything [8 ms]
+  Passed SaveRestoresEverythingExactly [5 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v010_day") [53 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v010_night") [542 ms]
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed SavesOfReleasedVersionsStillOpen("v020_day") [910 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v020_night") [1 s]
+  Passed UnreadableSaveFallsBackAndNeverThrows [7 ms]
+
+Test Run Successful.
+Total tests: 29
+     Passed: 29
+ Total time: 11.9184 Seconds
