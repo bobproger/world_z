@@ -173,14 +173,14 @@ namespace Kotd.Game
             // Уровни лагеря и второй лагерь.
             // Чертёж сердца 4 лежит на другом конце острова: здесь проверяется сам лагерь, а не поиск чертежа.
             S.Config.Endless = true;
-            for (int level = 2; level <= yard.Def.MaxLevel; level++)
+            for (int level = 2; level <= 5; level++)
             {
                 if (!Promote(S.Heart, level) || !Promote(yard, level)) break;
                 yield return Wait(0.6f);
                 yield return Around(yard, "camp_" + level);
             }
             S.Config.Endless = false;
-            Check("Лагерь улучшен до пятого уровня", yard.Level == yard.Def.MaxLevel, $"уровень {yard.Level}, мест {CampRules.Capacity(yard.Level)}");
+            Check("Лагерь улучшен до пятого уровня", yard.Level == 5, $"уровень {yard.Level} из {yard.Def.MaxLevel}, мест {CampRules.Capacity(yard.Level)}");
 
             // Беженцы: есть место и еда — приходят сами.
             if (S.Cycle.Phase != DayPhase.Day) yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
