@@ -1,0 +1,16 @@
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 3 of 3 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed AdmitsExactlyEightPhysicalFrontsAndRejectsInvalidViews [1 s]
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed ReadingReflectsActualExistingStockWithoutMutatingAnything [428 ms]
+  Passed WaterBoardIsNotASecondSourceOrAnOracleAndGuestStockIsConfirmedOnly [492 ms]
+
+Test Run Successful.
+Total tests: 3
+     Passed: 3
+ Total time: 6.4943 Seconds

@@ -1,0 +1,294 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
+@@ -3,7 +3,7 @@
+ 
+ namespace Kotd.Core
+ {
+-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience, HallProp }
++    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience, HallProp, DistrictReading = 150 }
+ 
+     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
+     public readonly struct Interaction
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+@@ -0,0 +1,124 @@
++using System;
++using System.Collections.Generic;
++
++namespace Kotd.Core
++{
++    /// <summary>Читаем существующие запасы, не добавляем новых складов, товаров, профессий, заданий или сделок.</summary>
++    public sealed class DistrictLedger
++    {
++        public const float Reach = 1.45f, VerticalReach = .78f;
++        public enum Kind { Board, Wood, Repair, Bread, Cloth, Water }
++        public readonly struct Desk
++        {
++            public readonly CityLivingLayout.Spot Spot;
++            public readonly Vec2 FacingPoint;
++            public readonly Kind Type;
++            internal Desk(CityLivingLayout.Spot spot, Vec2 aim, Kind type) { Spot=spot; FacingPoint=aim; Type=type; }
++            public string Title => Type==Kind.Water ? "Городской колодец" : Type==Kind.Board ? "Доска ремесленников" : Type==Kind.Wood ? "Лесной двор" :
++                Type==Kind.Repair ? "Мастерская колёсника" : Type==Kind.Bread ? "Городская пекарня" : "Красильня";
++            public string Verb => Type==Kind.Water ? "Узнать о воде" : Type==Kind.Board ? "Прочесть указатель" : "Посмотреть запасы";
++        }
++        readonly List<Desk> _desks = new List<Desk>(8);
++        public IReadOnlyList<Desk> Desks => _desks;
++        public DistrictLedger(CityLivingLayout layout)
++        {
++            foreach (var s in layout.Spots)
++            {
++                Kind k;
++                switch(s.Action) {
++                    case "At_DrawWater": k=Kind.Water; break;
++                    case "At_ReadNotice": k=Kind.Board; break;
++                    case "At_TimberDispatch": k=Kind.Wood; break;
++                    case "At_Repair": k=Kind.Repair; break;
++                    case "At_BreadOven": k=Kind.Bread; break;
++                    case "At_TradeTextile": k=Kind.Cloth; break;
++                    default: continue;
++                }
++                if(!s.Player) continue;
++                string id=s.Id.Substring(0,s.Id.LastIndexOf('/'));
++                foreach(var p in s.Town.Pieces)
++                    if(p.Id==id) { _desks.Add(new Desk(s,p.At,k)); break; }
++            }
++        }
++
++        /// <summary>Фронтальная точка, не фасад, проверяется на видимость. Другие действия HUD имеют приоритет.</summary>
++        public bool Find(Town town, Vec2 p, float height, float yaw, Func<Vec2,float,bool> sight, out Desk desk)
++        {
++            desk=default;
++            if(town==null || !Finite(height) || !Finite(yaw) || !Finite(p.X) || !Finite(p.Z) ||
++               MathF.Abs(height-town.Elevation)>VerticalReach) return false;
++            float best=float.MaxValue; bool found=false;
++            foreach(var d in _desks)
++            {
++                if(!SameTown(d.Spot.Town,town))continue;
++                Vec2 from=p-d.Spot.Approach;
++                if(from.SqrLength>Reach*Reach)continue;
++                Vec2 side=(d.Spot.Approach-d.FacingPoint).Normalized;
++                if(Vec2.Dot(from,side)<-.40f)continue; // нельзя читать сквозь табличку сзади
++                float turn=MathF.Abs(Angles.Delta(yaw,(d.FacingPoint-p).Yaw));
++                if(turn>78f)continue;
++                if(sight!=null && !sight(d.Spot.Approach,town.Elevation+.67f))continue; // Hero.Sees добавляет 35см
++                float score=from.Length+turn*.008f;
++                if(score>=best)continue;
++                desk=d;best=score;found=true;
++            }
++            return found;
++        }
++        // Session deserialization or headless tooling can construct a second Town object for the identical map.
++        // Match a town identity and its physical layout, never a reference or an index alone.
++        static bool SameTown(Town a,Town b) => a!=null && b!=null && a.Key==b.Key &&
++            Vec2.SqrDistance(a.Center,b.Center)<.0001f && MathF.Abs(Angles.Delta(a.GateYaw,b.GateYaw))<.01f &&
++            MathF.Abs(a.Elevation-b.Elevation)<.01f;
++        static bool Finite(float a)=>!float.IsNaN(a)&&!float.IsInfinity(a);
++
++        static string Direction(Vec2 towards)
++        {
++            var angle=(towards.Yaw%360f+360f+22.5f)%360f;
++            switch((int)(angle/45f)) { case 0:return "С";case 1:return "СВ";case 2:return "В";case 3:return "ЮВ";
++                case 4:return "Ю";case 5:return "ЮЗ";case 6:return "З";default:return "СЗ"; }
++        }
++        // No map markers or new resources. Mention only author-placed approaches in cells the player has actually seen.
++        // Verify the exact fresh-water query used by InteractionKind.Water (sea never qualifies).
++        public static bool KnownBank(MapData map, ExplorationMap fog, Vec2 at, out Vec2 nearest)
++        {
++            nearest=default;if(map==null || fog==null)return false;
++            float best=float.MaxValue;
++            foreach(var bank in map.WaterAccess) {
++                Vec2 p=bank.Position;if(!fog.IsSeen(p))continue;
++                bool wet=map.IsFreshWater(p);
++                for(int step=1;step<=3 && !wet;step++)
++                    for(int angle=0;angle<360 && !wet;angle+=45) {
++                        Vec2 edge=p+Vec2.FromYaw(angle)*(step*1.5f);
++                        if(fog.IsSeen(edge)&&map.IsFreshWater(edge))wet=true;
++                    }
++                if(!wet)continue;
++                float dist=Vec2.SqrDistance(p,at);
++                if(dist<best) {best=dist;nearest=p;}
++            }
++            return best<float.MaxValue;
++        }
++        public static string Read(in Desk d, Realm r, bool networkGuest=false, MapData map=null, ExplorationMap fog=null)
++        {
++            if(r==null || !SameTown(r.Town,d.Spot.Town)) return "";
++            Vec2 at=d.Spot.Approach,towards=default;float near=float.MaxValue;
++            foreach(var v in r.Town.Counters){float n=Vec2.Distance(v,at);if(n<near){near=n;towards=v-at;}}
++            string market=near==float.MaxValue ? "" : $"Рыночный прилавок: {(int)MathF.Round(near)} м ({Direction(towards)}).";
++            if(d.Type==Kind.Board)return (r.Town.Key=="North" ? "Под синей кровлей чинят колёса. За мастерской сложена древесина." :
++                "Под зелёным навесом красят ткань. Печь пекарни стоит за навесом.")+"\n"+market;
++            ItemId item=d.Type==Kind.Wood ? ItemId.Wood : d.Type==Kind.Repair ? ItemId.RepairKit :
++                d.Type==Kind.Bread ? ItemId.Food : d.Type==Kind.Water ? ItemId.Water : ItemId.Cloth;
++            bool known=r.HasConfirmedDisplayCount(item,networkGuest);int count=r.ConfirmedDisplayCount(item,networkGuest);
++            const string pending="Ведомость ещё не получена.";
++            if(d.Type==Kind.Water) {
++                int lot=Trade.Lot(item);
++                string stock=!known ? pending : count<lot ? "На рынке нет полной партии воды." : $"На рынке: {count} воды, партия {lot}.";
++                string river=KnownBank(map,fog,at,out var bank) ?
++                    $"Известный берег: {(int)MathF.Round(Vec2.Distance(at,bank))} м по прямой ({Direction(bank-at)})." :
++                    "У ручья доступно действие «Набрать воды».";
++                return stock+"\n"+market+"\n"+river;
++            }
++            string label=d.Type==Kind.Wood ? "Древесина" : d.Type==Kind.Repair ? "Ремонтные наборы" : d.Type==Kind.Bread ? "Еда" : "Ткань";
++            return $"Городской запас · {r.Name}\n"+(known ? $"{label}: {count}"+(count==0 ? " (нет в наличии)." : ".") : pending)+"\n"+market;
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+@@ -43,6 +43,9 @@
+         /// <summary>Нужен экран: хранилище, верстак, сердце, жители.</summary>
+         public event Action<Interaction> ScreenWanted;
+         public event Action<string, string> HallReading;
++        readonly DistrictLedger _districtLedger;
++        readonly Func<Vec2,float,bool> _districtSight;
++        DistrictLedger.Desk _districtDesk;
+         HallAnchor _hallPoint;
+         CastleHallLayer _hallLayer;
+         public event Action<string> Notice;
+@@ -93,6 +96,8 @@
+             Plans = new PlanView(world.Content, session.Folk, root);
+             Build = new BuildMode(world.Content, map, session, world.Camera, root);
+             Interactor = new Interactor(map);
++            _districtLedger = new DistrictLedger(world.Village.Towns.Living);
++            _districtSight = Hero.Sees;
+             new PileViews(world.Content, world.Field, map, session, root);
+             Herd = new Herd(world.Content, map, session, root);
+             Flock = new Flock(world.Content, map, session, world.Effects, root);
+@@ -441,6 +446,7 @@
+                 // A courtier, merchant, dropped item or other real action always has precedence.
+                 if (!Current.Exists && !Build.Active && !Hero.Attacking && !Hero.Busy && Session.Hero.Alive && !Session.Steed.Ridden && Session.HeroStation == null)
+                     Current = FindHallObject();
++                if (!Current.Exists) Current = FindDistrictDesk();
+                 Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
+                 Own = Build.Active || Hero.InFight ? null : Interactor.FindOwn(Session);
+             }
+@@ -549,11 +555,32 @@
+             HallReading?.Invoke(i.Title, _hallPoint.Action == HallAction.Chart ? AudienceAdvice.Clue(Session, realm) : AudienceAdvice.Supply(realm));
+         }
+ 
++        Interaction FindDistrictDesk()
++        {
++            if (Build.Active || Hero.Attacking || Hero.Busy || Hero.InFight || !Session.Hero.Alive ||
++                Session.Steed.Ridden || Session.HeroStation != null) return default;
++            var h=Session.Hero;var realm=Session.Realms.At(h.Position);
++            if (realm==null || !_districtLedger.Find(realm.Town,h.Position,h.Elevation,h.Yaw,_districtSight,out var desk))
++                return default;
++            _districtDesk=desk;
++            return new Interaction(InteractionKind.DistrictReading,desk.Title,desk.Verb,desk.Spot.Approach,realm.Town.Elevation,venue:new Venue(realm));
++        }
++
++        void ReadDistrict(in Interaction i)
++        {
++            if (i.Venue.Realm==null || _districtDesk.Spot.Id==null || Interactor.Find(Session,_districtSight).Exists) return;
++            // A cached HUD prompt is not permission: recheck the authoring ID, range, floor, facing, occlusion and present stock.
++            var id=_districtDesk.Spot.Id;var fresh=FindDistrictDesk();
++            if (!fresh.Exists || fresh.Venue.Realm!=i.Venue.Realm || _districtDesk.Spot.Id!=id) return;
++            HallReading?.Invoke(fresh.Title,DistrictLedger.Read(_districtDesk,i.Venue.Realm,Guest,_map,Session.Explored));
++        }
++
+         public void Interact()
+         {
+             var i = Current;
+             if (!i.Exists) return;
+             if (i.Kind == InteractionKind.HallProp) { ReadHall(i); return; }
++            if (i.Kind == InteractionKind.DistrictReading) { ReadDistrict(i); return; }
+             if (i.Kind == InteractionKind.Station)
+             {
+                 if (Hero.StationTransition || Session.HeroStation == null && Hero.Busy) return;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+@@ -0,0 +1,85 @@
++using System;
++using System.Linq;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class DistrictLedgerTests
++    {
++        static (DistrictLedger lookup, HeadlessGame game) Map()
++        {
++            var g = new HeadlessGame(TestMap.Fresh(), 372, new GameConfig { Refugees=false }) {Bot=null};
++            g.S.Folk.Enter(g.Map);
++            return (new DistrictLedger(new CityLivingLayout(g.Map.Towns)),g);
++        }
++
++        [Test] public void AdmitsExactlyEightPhysicalFrontsAndRejectsInvalidViews()
++        {
++            var (ledger,g)=Map();
++            Assert.AreEqual(8,ledger.Desks.Count);
++            foreach(var desk in ledger.Desks)
++            {
++                var spot=desk.Spot; var t=spot.Town; var p=spot.Approach;
++                var forward=(desk.FacingPoint-p).Normalized;float yaw=forward.Yaw;
++                Assert.IsTrue(ledger.Find(t,p,t.Elevation,yaw,(xy,h)=>true,out var hit),spot.Id);
++                Assert.AreEqual(spot.Id,hit.Spot.Id);
++                Assert.IsFalse(t.Solid(p,.38f));
++                Assert.IsFalse(ledger.Find(t,p,t.Elevation,yaw+180f,null,out _),"Указатель за спиной");
++                Assert.IsFalse(ledger.Find(t,p,t.Elevation,yaw,(xy,h)=>false,out _),"Сквозь преграду");
++                Assert.IsFalse(ledger.Find(t,p,t.Elevation+2f,yaw,null,out _),"Другой этаж");
++                Assert.IsFalse(ledger.Find(t,p-forward*1.7f,t.Elevation,yaw,null,out _),"Слишком далеко");
++                Assert.IsFalse(ledger.Find(t,p+forward*.63f,t.Elevation,yaw,null,out _),"Обратная сторона");
++                Assert.IsFalse(ledger.Find(t,p,t.Elevation,float.NaN,null,out _));
++            }
++            Assert.IsFalse(ledger.Find(null,new Vec2(0,0),0,0,null,out _));
++        }
++
++        [Test] public void ReadingReflectsActualExistingStockWithoutMutatingAnything()
++        {
++            var (ledger,g)=Map(); var s=g.S;
++            var realm=s.Realms.Get(1);Assert.NotNull(realm);
++            var desk=ledger.Desks.Single(x=>x.Type==DistrictLedger.Kind.Cloth);
++            int original=realm.Count(ItemId.Cloth);
++            int purse=s.Purse;
++            string first=DistrictLedger.Read(desk,realm);
++            StringAssert.Contains("Ткань: "+original+".",first);StringAssert.Contains("прилавок:",first);
++            for(int i=0;i<20;i++)Assert.AreEqual(first,DistrictLedger.Read(desk,realm));
++            Assert.AreEqual(original,realm.Count(ItemId.Cloth));Assert.AreEqual(purse,s.Purse);
++            var wrong=s.Realms.Get(0);Assert.AreEqual("",DistrictLedger.Read(desk,wrong));
++            // Only the real pre-existing transaction at its own counter can change this inventory.
++            s.Hero.Position=realm.Town.Counters[0];s.Hero.Elevation=realm.Town.Elevation;s.Bag.Add(ItemId.Gold,100);
++            Assert.IsTrue(s.Realms.Buy(s.Realms.Here(s.Hero.Position),ItemId.Cloth,out string why),why);
++            StringAssert.Contains("Ткань: "+(original-Trade.Lot(ItemId.Cloth))+".",DistrictLedger.Read(desk,realm));
++            Assert.AreEqual(Trade.Lot(ItemId.Cloth),s.Bag.Count(ItemId.Cloth));
++            var board=ledger.Desks.Single(x=>x.Spot.Town.Key==realm.Town.Key && x.Type==DistrictLedger.Kind.Board);
++            StringAssert.Contains("зелёным навесом",DistrictLedger.Read(board,realm));
++        }
++
++        [Test] public void WaterBoardIsNotASecondSourceOrAnOracleAndGuestStockIsConfirmedOnly()
++        {
++            var (ledger,g)=Map();var s=g.S;
++            var desk=ledger.Desks.Single(x=>x.Type==DistrictLedger.Kind.Water&&x.Spot.Town.Key=="Gold");
++            var north=ledger.Desks.Single(x=>x.Type==DistrictLedger.Kind.Water&&x.Spot.Town.Key=="North");
++            var gold=s.Realms.Get(1);var n=s.Realms.Get(0);
++            int bag=s.Bag.Count(ItemId.Water), treasury=s.Purse;
++            var fog=new ExplorationMap();
++            string txt=DistrictLedger.Read(desk,gold,false,g.Map,fog);
++            StringAssert.Contains("200 воды, партия 10",txt);StringAssert.Contains("У ручья",txt);
++            Assert.AreEqual(0,fog.SeenCount);
++            StringAssert.DoesNotContain("Известный берег",txt);
++            StringAssert.Contains("нет полной партии",DistrictLedger.Read(north,n,false,g.Map,fog));
++            foreach(var p in g.Map.WaterAccess) fog.Reveal(p.Position,32f);
++            Assert.IsTrue(DistrictLedger.KnownBank(g.Map,fog,desk.Spot.Approach,out var known));
++            Assert.IsTrue(fog.IsSeen(known));
++            StringAssert.Contains("по прямой",DistrictLedger.Read(desk,gold,false,g.Map,fog));
++            var guest=new Realm(gold.Index,gold.Def,gold.Town);
++            StringAssert.Contains("Ведомость ещё не получена",DistrictLedger.Read(desk,guest,true));
++            guest.Restore(ItemId.Water,20);
++            guest.Put(ItemId.Water,10);
++            StringAssert.Contains("20 воды",DistrictLedger.Read(desk,guest,true));
++            Assert.AreEqual(bag,s.Bag.Count(ItemId.Water));Assert.AreEqual(treasury,s.Purse);
++            Assert.AreEqual(200,gold.Count(ItemId.Water));Assert.AreEqual(0,n.Count(ItemId.Water));
++        }
++    }
++}

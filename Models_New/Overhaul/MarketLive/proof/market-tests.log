@@ -1,0 +1,20 @@
+  Kotd.Core -> overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+overhaul_camera/market-work/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 3 of 3 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed GuestAndHostSeeTheSameCounterOnlyWhenTradeIsConfirmed [2 s]
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed GuestTradesOnceAndTheTreasuryIsShared [849 ms]
+  Passed CountersHideStockBelowOneLotAndUseTheActualFactionUsual [308 ms]
+
+Test Run Successful.
+Total tests: 3
+     Passed: 3
+ Total time: 7.5139 Seconds

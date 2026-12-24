@@ -1,0 +1,61 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotPerf.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotPerf.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotPerf.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotPerf.cs
+@@ -84,6 +84,7 @@
+                     Note($"RENDER {key}; {profile.Name}, заданный scale {profile.RenderScale:0.00}, цель {Application.targetFrameRate} FPS; {Screen.width}×{Screen.height}, {SystemInfo.graphicsDeviceType}, людей {S.Folk.Count}, врагов {enemiesMin}..{enemiesMax}, фаза {phase} → {S.Cycle.Phase}, стабильна={stablePhase}, построек {S.Buildings.Count}, {S.Climate.Weather}");
+                     Note(readings);
+                     Note($"Скрипты: {scripts}");
++                    if (Has("-kotdMeshBudget")) Note(MeshBudgetSnapshot());
+                 }
+                 // Speed() собирал unscaledDeltaTime только в реальном, полночастотном окне.
+                 Speed(key + " (полный рендер)");
+@@ -95,6 +96,49 @@
+                 OnDemandRendering.renderFrameInterval = oldInterval;
+                 if (rotate) Game.World.Camera.Yaw = oldYaw;
+             }
++        }
++
++        /// <summary>
++        /// Отдельный снимок ПОСЛЕ окна FPS. Не GPU-счётчик, а консервативная
++        /// оценка отправляемой геометрии основной камеры: только Mesh/SkinnedMesh и поле.
++        /// Невидимые за стеной объекты в AABB-фрустуме могут войти. Частицы/Canvas не считаем.
++        /// </summary>
++        string MeshBudgetSnapshot()
++        {
++            var world = Game.World;
++            var camera = world.Camera.Camera;
++            var planes = GeometryUtility.CalculateFrustumPlanes(camera);
++            long terrain = 0, architecture = 0, playerBuildings = 0, creatures = 0, otherMesh = 0;
++            long skinned = 0;
++            int renderers = 0, unknown = 0;
++            foreach (var r in world.Root.GetComponentsInChildren<Renderer>(false))
++            {
++                int layer = r.gameObject.layer;
++                if (!r.enabled || r.forceRenderingOff || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly ||
++                    (camera.cullingMask & (1 << layer)) == 0 || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
++                Mesh mesh = null;
++                if (r is SkinnedMeshRenderer skin) mesh = skin.sharedMesh;
++                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var filter)) mesh = filter.sharedMesh;
++                if (mesh == null) { unknown++; continue; }
++                long triangles = 0;
++                for (int i = 0; i < mesh.subMeshCount; i++)
++                {
++                    if (mesh.GetTopology(i) == MeshTopology.Triangles) triangles += mesh.GetIndexCount(i) / 3L;
++                    else unknown++; // например, геометрия линий или нестандартного эффекта
++                }
++                renderers++;
++                if (r is SkinnedMeshRenderer) skinned += triangles; // доля общей суммы, не прибавлять снова
++                if (layer == Layers.Ground) terrain += triangles;
++                else if (layer == Layers.Static) architecture += triangles;
++                else if (layer == Layers.Buildings) playerBuildings += triangles;
++                else if (layer == Layers.Creatures || layer == Layers.Rider) creatures += triangles;
++                else otherMesh += triangles;
++            }
++            long nonField = terrain + architecture + playerBuildings + creatures + otherMesh;
++            // Graphics.RenderMeshInstanced поля не имеет Renderer в иерархии.
++            // Field содержит запас для теней/краёв фрустума; не скрытое точное число.
++            long field = world.Field.VisibleTriangles, estimate = nonField + field;
++            return $"MESH SNAPSHOT (AABB, не точный visible/pass): рельеф {terrain}, статичная архитектура {architecture}, постройки игрока {playerBuildings}, существа/экипировка {creatures}, прочие меши {otherMesh}, всего Mesh/Skinned {nonField} (skinned — часть: {skinned}), FIELD отправлено {field}; оценка известных мешей {estimate}, условный остаток от 250000: {250000 - estimate}; renderers {renderers}, пропущенных типов/топологий {unknown}. Occlusion/частицы/Canvas не измерены.";
+         }
+ 
+         /// <summary>Только автопрогон. Нет постоянных recorders, аллокаций или новых вызовов GPU в обычной игре.</summary>

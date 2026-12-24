@@ -1,0 +1,190 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
+@@ -153,7 +153,27 @@
+         public int Count(ItemId item) => _stock.TryGetValue(item, out float n) ? (int)n : 0;
+         public IEnumerable<KeyValuePair<ItemId, float>> Stock => _stock;
+         internal void Put(ItemId item, float n) => _stock[item] = MathF.Max(0f, (_stock.TryGetValue(item, out float was) ? was : 0f) + n);
+-        internal void Restore(ItemId item, float n) => _stock[item] = MathF.Max(0f, n);
++        internal void Restore(ItemId item, float n)
++        {
++            _stock[item] = MathF.Max(0f, n);
++            _seenStock[item] = (int)_stock[item]; // save-load and authoritative realm snapshots only
++        }
++
++        /// <summary>Read-only visual bucket for a sample counter: no trade, prediction or new network data.</summary>
++        readonly Dictionary<ItemId, int> _seenStock = new Dictionary<ItemId, int>();
++        public bool HasConfirmedDisplayCount(ItemId item, bool networkGuest) => !networkGuest || _seenStock.ContainsKey(item);
++        public int ConfirmedDisplayCount(ItemId item, bool networkGuest)
++        {
++            if (!networkGuest) return Count(item);
++            return _seenStock.TryGetValue(item, out var count) ? count : 0;
++        }
++
++        public int DisplayStock(ItemId item, bool networkGuest = false)
++        {
++            float usual = Usual(item); int count = ConfirmedDisplayCount(item, networkGuest);
++            if (usual <= 0 || count < Trade.Lot(item)) return 0;
++            return count * 2f < usual ? 1 : 2;
++        }
+ 
+         public string Mood => Standing >= 70f ? "союзник" : Standing >= 40f ? "друг" : Standing >= 20f ? "добрый сосед" : "сосед";
+ 
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -376,6 +376,15 @@
+             {
+                 string stem = "KD_" + side + "_";
+                 foreach (string model in new[] { "House_A", "House_B", "Trade", "Stall", "Tower", "Wall" }) Whole(stem + model, material);
++                // Variant of the actual faction stall, same dimensions/UVs. Only its tabletop stock was separated.
++                string supply = stem + "SupplyStall";
++                var sf = Levels(supply);
++                list.Add(Finish(supply, "realm",
++                    Part(supply, "Body", material, "Body", false, sf),
++                    Part(supply, "LeftLow", material, "LeftLow", false, sf),
++                    Part(supply, "LeftAdd", material, "LeftAdd", false, sf),
++                    Part(supply, "RightLow", side == "North" ? _materials.Carts : material, "RightLow", false, sf),
++                    Part(supply, "RightAdd", side == "North" ? _materials.Carts : material, "RightAdd", false, sf)));
+                 Whole(stem + "Gatehouse", material, "Gate_L", "Gate_R");
+                 if (side == "Gold") { Whole(stem + "Keep", material, "Door_L", "Door_R"); Whole(stem + "Works", material, "Sails"); }
+                 else { Whole(stem + "Keep", material); Whole(stem + "Works", material); }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -12,7 +12,24 @@
+     /// </summary>
+     public sealed class Towns
+     {
+-        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public Vector3 Center; public bool High; }
++        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public StockDisplay Stock; public Vector3 Center; public bool High; }
++        // One sample stall per city; renderer references are resolved once at city creation.
++        sealed class StockDisplay
++        {
++            readonly Renderer _l0, _l1, _r0, _r1;
++            public StockDisplay(ModelView view) {
++                _l0 = view.Renderer("LeftLow"); _l1 = view.Renderer("LeftAdd");
++                _r0 = view.Renderer("RightLow"); _r1 = view.Renderer("RightAdd");
++            }
++            public void Set(Realm realm, bool near, bool networkGuest) {
++                bool north = realm != null && realm.Def.Key == "North";
++                int l = near && realm != null ? realm.DisplayStock(north ? ItemId.Iron : ItemId.Food, networkGuest) : 0;
++                int r = near && realm != null ? realm.DisplayStock(north ? ItemId.Stone : ItemId.Cloth, networkGuest) : 0;
++                State(_l0, l >= 1); State(_l1, l >= 2); State(_r0, r >= 1); State(_r1, r >= 2);
++            }
++            static void State(Renderer r, bool show) { if (r != null && r.enabled != show) r.enabled = show; }
++        }
++
+         sealed class Side { public Mesh[] Lods; public MeshFilter Filter; public MeshRenderer Renderer; public Vector3 Center; public int Lod = -1; }
+         sealed class City
+         {
+@@ -48,6 +65,7 @@
+             string prefix = Prefix(town);
+             ModelEntry wall = content.Realm(prefix + "Wall"), tower = content.Realm(prefix + "Tower");
+             var group = new List<(ModelEntry Model, TownPiece Piece)>();
++            int stalls = 0;
+             foreach (var p in town.Pieces)
+             {
+                 if (p.Model == "Wall" || p.Model == "Tower")
+@@ -64,7 +82,10 @@
+                 }
+                 var t = root.Child(p.Model).transform;
+                 t.SetPositionAndRotation(p.At.ToWorld(town.Elevation), Space3.Facade(p.Yaw));
+-                var view = new ModelView(content.Realm(prefix + p.Model), t, Layers.Static);
++                bool supply = p.Model == "Stall" && stalls++ == 2;
++                var view = new ModelView(content.Realm(prefix + (supply ? "SupplyStall" : p.Model)), t, Layers.Static);
++                StockDisplay stock = supply ? new StockDisplay(view) : null;
++                stock?.Set(null, false, false);
+                 if (p.Model != "Banner") view.AddMeshCollider("Body");
+                 // Ворота города и замка днём и ночью распахнуты внутрь.
+                 foreach (var (leaf, turn) in new[] { ("Gate_L", -96f), ("Gate_R", 96f), ("Door_L", -92f), ("Door_R", 92f) })
+@@ -78,7 +99,7 @@
+                     int k = town.Key == "Gold" ? 2 : 0;
+                     hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial);
+                 }
+-                city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
++                city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Stock = stock, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
+                 if (p.Model == "Keep") Lamps.Add(p.At.ToWorld(town.Elevation + 2.6f));
+             }
+             Lamps.Add(town.Square.ToWorld(town.Elevation + 2.8f));
+@@ -136,7 +157,7 @@
+             g.AddComponent<BoxCollider>().size = new Vector3(b.HalfWidth * 2f, height + 1f, b.HalfDepth * 2f);
+         }
+ 
+-        public void Tick(float dt, Vector3 camera, LodProfile profile, float time, Effects effects)
++        public void Tick(float dt, Vector3 camera, LodProfile profile, float time, Effects effects, GameSession session = null)
+         {
+             foreach (var c in _cities)
+             {
+@@ -176,6 +197,7 @@
+                     int level = q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2;
+                     p.View.SetLod(level, q < profile.ShadowDistance + size);
+                     if (p.Hall != null) p.Hall.SetKeepLod(level);
++                    if (p.Stock != null) p.Stock.Set(session?.Realms.Get(c.Town.Key == "Gold" ? 1 : 0), level >= 0 && q < Mathf.Min(24f, profile.BuildingLod + 5f), session?.Owner != null);
+                 }
+                 foreach (var s in c.Walls)
+                 {
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs
+@@ -93,7 +93,7 @@
+             Meter.Lap("участки");
+             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
+             Village.Tick(dt, eye, Profile, session);
+-            Village.Towns.Tick(dt, eye, Profile, Time.time, Effects);
++            Village.Towns.Tick(dt, eye, Profile, Time.time, Effects, session);
+             Village.Landmarks.Tick(dt, eye, Profile);
+             Meter.Lap("земля и деревня");
+             Effects.Tick(dt);
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
+@@ -142,6 +142,26 @@
+             }
+         }
+ 
++        [Test]
++        public void CountersHideStockBelowOneLotAndUseTheActualFactionUsual()
++        {
++            var g = Fresh(heart: false);
++            foreach (var r in g.S.Realms.All)
++            foreach (var item in r.Def.Key == "Gold" ? new[] { ItemId.Food, ItemId.Cloth } : new[] { ItemId.Iron, ItemId.Stone })
++            {
++                var unsynced = new Realm(r.Index, r.Def, r.Town);
++                Assert.IsFalse(unsynced.HasConfirmedDisplayCount(item, true));
++                Assert.IsTrue(unsynced.HasConfirmedDisplayCount(item, false));
++                unsynced.Restore(item, 0); Assert.IsTrue(unsynced.HasConfirmedDisplayCount(item, true));
++                int lot = Trade.Lot(item), half = (int)r.Def.Goods.First(x => x.Item == item).Usual / 2;
++                foreach (var t in new[] { (0,0), (lot-1,0), (lot,1), (half-1,1), (half,2), (half+1,2) }) {
++                    r.Restore(item, t.Item1);
++                    for (int i = 0; i < 100; i++) Assert.AreEqual(t.Item2, r.DisplayStock(item));
++                    Assert.AreEqual(t.Item1, r.Count(item));
++                }
++            }
++        }
++
+         // ---------------------------------------------------------------- цены
+ 
+         [Test]
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+@@ -224,6 +224,24 @@
+             Assert.IsNull(his.Horse); Assert.IsNull(mine.Horse);
+             Assert.Less(Vec2.Distance(mine.Position, his.Position), 0.1f);
+             Assert.AreEqual(30, his.Cargo.Count(ItemId.Stone));
++        }
++
++        [Test] public void GuestAndHostSeeTheSameCounterOnlyWhenTradeIsConfirmed()
++        {
++            var p = new Pair(); p.Enter();
++            var mine = p.H.Realms.Get(0); var mirror = p.G.Realms.Get(0);
++            var vault = Raise(p.H, 763, BuildingType.Treasury, p.H.Heart.Position + new Vec2(-16, 0), p.H.Heart.Elevation);
++            vault.Storage.Add(ItemId.Gold, 100);
++            mine.Restore(ItemId.Iron, Trade.Lot(ItemId.Iron));
++            p.G.Hero.Position = mirror.Town.Counters[2]; p.G.Hero.Elevation = mirror.Town.Elevation; p.Run(1.5f);
++            var v = p.G.Realms.Here(p.G.Hero.Position); Assert.IsTrue(v.Exists);
++            Assert.AreEqual(1, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true));
++            Assert.IsTrue(p.G.Realms.Buy(v, ItemId.Iron, out string why), why);
++            Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true), "No speculative disappearance on a guest.");
++            p.Run(1.5f); Assert.AreEqual(0, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(0, mirror.DisplayStock(ItemId.Iron, true));
++            Assert.IsTrue(p.G.Realms.Sell(v, ItemId.Iron, out why), why);
++            Assert.AreEqual(0, mirror.DisplayStock(ItemId.Iron, true), "No speculative reappearance on a guest.");
++            p.Run(1.5f); Assert.AreEqual(1, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true));
+         }
+ 
+         [Test] public void GuestTradesOnceAndTheTreasuryIsShared()

@@ -1,0 +1,13 @@
+  Kotd.Core -> overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+overhaul_camera/market-work/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs(332,27): warning CS0169: The field 'Play._blaze' is never used [overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+overhaul_camera/market-work/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs(67,16): warning CS0414: The field 'GameRoot._refused' is assigned but its value is never used [overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+  PatchedRuntime -> overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/.build/bin/PatchedRuntime/Kotd.Runtime.dll
+
+Build succeeded.
+
+overhaul_camera/market-work/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs(332,27): warning CS0169: The field 'Play._blaze' is never used [overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+overhaul_camera/market-work/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs(67,16): warning CS0414: The field 'GameRoot._refused' is assigned but its value is never used [overhaul_camera/market-work/KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:32.96
