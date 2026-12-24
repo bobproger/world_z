@@ -299,6 +299,27 @@ namespace Kotd.Game
             eye.Yaw = piece.Yaw + 180f; eye.Pitch = 2f;
             yield return Wait(1.4f);
             yield return Shot(key + "works");
+            // Крупно: прохожий идёт прямо на камеру, куры у сеновала.
+            int seen = 0;
+            foreach (var man in town.People)
+            {
+                if (man.Role != ResidentRole.Folk || !man.Walks || seen > 1) continue;
+                Game.World.Camera.Watch = () =>
+                {
+                    var p = man.At(Time.time, out float yaw, out _);
+                    var from = p + Vec2.FromYaw(yaw + 24f) * 2.6f;
+                    return (from.ToWorld(Map.Elevation(from) + 1.55f), p.ToWorld(Map.Elevation(p) + 1.2f));
+                };
+                yield return Wait(0.6f);
+                yield return Shot(key + "folk" + seen++);
+            }
+            if (Game.World.Village.Towns.AnyHen(town) is Vector3)
+            {
+                Game.World.Camera.Watch = () => { var hen = Game.World.Village.Towns.AnyHen(town) ?? Vector3.zero; return (hen + new Vector3(2.2f, 1.3f, 1.6f), hen + Vector3.up * 0.2f); };
+                yield return Wait(0.6f);
+                yield return Shot(key + "hens");
+            }
+            Game.World.Camera.Watch = null;
         }
 
         IEnumerator CaravanStory(Vec2 home)

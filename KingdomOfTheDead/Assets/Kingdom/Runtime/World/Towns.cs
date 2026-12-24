@@ -203,6 +203,9 @@ namespace Kotd.Game
             }
         }
 
+        /// <summary>Где сейчас первая курица города: для съёмки протокола.</summary>
+        public Vector3? AnyHen(Town town) { foreach (var c in _cities) if (c.Town == town && c.Hens != null && c.Hens.Count > 0) return c.Hens[0].Transform.position; return null; }
+
         static void RaiseYard(City city, GameContent content, List<TownPiece> things)
         {
             var middle = new Vec2(0f, 0f);

@@ -100,7 +100,7 @@ namespace Kotd.EditorTools
                         var c = (uv[t[i]] + uv[t[i + 1]] + uv[t[i + 2]]) / 3f;
                         int column = Mathf.Clamp((int)(Mathf.Repeat(c.x, 1f) * 4f), 0, 3), row = Mathf.Clamp((int)(Mathf.Repeat(c.y, 1f) * 5f), 0, 4);
                         bool fur = column == 2 && row == 3, gold = column == 0 && row == 2, jewel = row == 1 && column >= 2;
-                        if (name != "Guard_North" && (fur || (gold || jewel) && bottom[Find(t[i])] - low > 1.15f)) continue;
+                        if (name != "Guard_North" && (fur || jewel || gold && bottom[Find(t[i])] - low > 1.15f)) continue;
                     }
                     for (int k = 0; k < 3; k++)
                     {

@@ -281,7 +281,7 @@ namespace Kotd.EditorTools
                 var skin = body.Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 var animator = body.Animator;
                 int count = 0;
-                foreach (var (distance, index) in new[] { (0f, 0), (15f, 1), (50f, 2), (0f, 0) })
+                foreach (var (distance, index) in new[] { (0f, 0), (11f, 1), (50f, 2), (0f, 0) })
                 {
                     body.ArtLod(true, distance, LodProfile.Low);
                     var lod = entry.ApprovedArt.Lods[index];

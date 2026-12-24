@@ -124,7 +124,7 @@ namespace Kotd.Game
         public bool ArtLod(bool shown, float distance, LodProfile profile, bool mounted = false)
         {
             if (_poses == null) return false;
-            float near = profile == LodProfile.Low ? 8f : 10f, far = profile == LodProfile.Low ? 22f : 26f;
+            float near = profile == LodProfile.Low ? 3.5f : profile == LodProfile.Medium ? 6f : 10f, far = profile == LodProfile.Low ? 14f : profile == LodProfile.Medium ? 20f : 26f;
             if (_horseArt) { near = profile == LodProfile.Low ? 9f : 16f; far = profile == LodProfile.Low ? 26f : 38f; }
             ApplyArtLod(mounted ? 0 : ApprovedActorPolicy.ChooseLod(distance, _artLod, near, far));
             if (_artRenderer.enabled != shown) _artRenderer.enabled = shown;
