@@ -131,6 +131,24 @@ namespace Kotd.Game
             return true;
         }
 
+        /// <summary>Переодеть прежнее тело жителя в новое: кости те же, поэтому движения и вещи в руках не меняются.</summary>
+        public void Wear(Renderer near, Renderer far, FolkLook look)
+        {
+            if (look == null || near == null || far == null) return;
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in Model.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+            Put((SkinnedMeshRenderer)near, look.Near, look.NearPaint);
+            Put((SkinnedMeshRenderer)far, look.Far, look.FarPaint);
+            void Put(SkinnedMeshRenderer r, FolkSkin skin, Material[] paint)
+            {
+                r.sharedMesh = skin.Mesh;
+                r.bones = System.Array.ConvertAll(skin.Bones, n => bones[n]);
+                r.rootBone = bones.TryGetValue(skin.Root, out var root) ? root : r.rootBone;
+                r.localBounds = skin.Bounds;
+                r.sharedMaterials = paint;
+            }
+        }
+
         /// <summary>Сетки другого файла на том же скелете надеваются на кости этого тела.</summary>
         public List<Renderer> Graft(GameObject model, System.Func<string, Material> material)
         {

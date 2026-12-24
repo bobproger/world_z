@@ -194,7 +194,7 @@ namespace Kotd.EditorTools
             return t;
         }
 
-        static Material Lit(string name, string color, string metal, string normal, float smoothness, float cutoff = 0f)
+        public static Material Lit(string name, string color, string metal, string normal, float smoothness, float cutoff = 0f)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) throw new InvalidOperationException("нет URP Lit");

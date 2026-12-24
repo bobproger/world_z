@@ -45,6 +45,7 @@ namespace Kotd.Game
                     _body.Renderers.RemoveAt(i);
                     Object.Destroy(r.gameObject);
                 }
+                _body.Wear(_near, _far, content.FolkOf(mine));
             }
             else if (name.StartsWith("Guard"))
             {

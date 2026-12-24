@@ -37,7 +37,7 @@ namespace Kotd.Game
 
         bool Needed(Villager v, float range) => v.Stage != VillagerStage.Gone && (v.Ours || Vec2.Distance(v.Position, _session.Hero.Position) < range);
 
-        VillagerActor Spawn(Villager v) => _active[v] = new VillagerActor(_content.Villager, v, _map, _session, _root) { Stepped = (a, at) => Stepped?.Invoke(a, at) };
+        VillagerActor Spawn(Villager v) => _active[v] = new VillagerActor(_content.Villager, v, _map, _session, _root, _content.FolkOf(VillagerActor.BodyName(v))) { Stepped = (a, at) => Stepped?.Invoke(a, at) };
 
         public void Tick(float dt)
         {

@@ -115,6 +115,7 @@ namespace Kotd.EditorTools
             c.Harness = characters.Harness(c.Horse);
             c.DragonParts = characters.DragonParts(c.Hero);
             c.Royals = characters.Royals(c.Villager);
+            c.Folk = FolkBuilder.Build(c.Villager, _report);
             // Detail уже содержит все пять мастей в ApprovedArt; старые карты нужны только fallback V1.
             c.HorseCoats = c.Horse.ApprovedArt != null && c.Horse.ApprovedArt.Horse ? null : _materials.Coats;
             c.Beasts = characters.Beasts();

@@ -66,7 +66,7 @@ namespace Kotd.Game
         public Vector3 Chest => Transform.position + Vector3.up * 1.1f;
         public float Speed => _speed;
 
-        public VillagerActor(CharacterEntry entry, Villager v, GameMap map, GameSession session, Transform parent)
+        public VillagerActor(CharacterEntry entry, Villager v, GameMap map, GameSession session, Transform parent, FolkLook look = null)
         {
             Villager = v;
             _map = map;
@@ -96,6 +96,7 @@ namespace Kotd.Game
                 _body.Renderers.RemoveAt(i);
                 Object.Destroy(r.gameObject);
             }
+            _body.Wear(_near, _far, look);
             _strap = Quaternion.Inverse(_body.Bone("UpperChest").rotation) * Transform.rotation;
             _left = _body.Bone("Left_Hand");
             _right = _body.Bone("Right_Hand");
@@ -467,7 +468,8 @@ namespace Kotd.Game
                 _player.Run(on);
             }
             // Запас в метр, чтобы на границе тело не мигало.
-            _distant = _far != null && distance > (_distant ? FarFrom - 1f : FarFrom);
+            float from = profile == LodProfile.Low ? 8f : profile == LodProfile.Medium ? 11f : FarFrom;
+            _distant = _far != null && distance > (_distant ? from - 1f : from);
             _near.enabled = on && !_distant;
             if (_far != null) _far.enabled = on && _distant;
             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;

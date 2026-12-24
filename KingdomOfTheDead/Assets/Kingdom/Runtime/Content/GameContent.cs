@@ -41,6 +41,24 @@ namespace Kotd.Game
     public enum GroundKind { Land, Ocean, Stream, Road, Foundation }
 
     [Serializable]
+    public sealed class FolkSkin
+    {
+        public Mesh Mesh;
+        public string[] Bones, Slots;
+        public string Root;
+        public Bounds Bounds;
+    }
+
+    /// <summary>Вид одного жителя: тело вблизи и вдали и его краски. Надевается на скелет прежнего жителя.</summary>
+    [System.Serializable]
+    public sealed class FolkLook
+    {
+        public string Name;
+        public FolkSkin Near, Far;
+        public Material[] NearPaint, FarPaint;
+    }
+
+    [System.Serializable]
     public sealed class GroundPart
     {
         public string Name;
@@ -92,6 +110,9 @@ namespace Kotd.Game
             HallLayerFrames[index] : Quaternion.identity;
         public GameObject[] HallLayers;
         public Material HallMaterial, PavingNorth, PavingGold, TownEarth, Meadow;
+        /// <summary>Новый вид жителей по имени тела. Пусто — остаются прежние.</summary>
+        public FolkLook[] Folk;
+        public FolkLook FolkOf(string body) { if (Folk != null) foreach (var f in Folk) if (f.Name == body) return f; return null; }
         /// <summary>Живой луг: пять лоскутов и сетка, где луг, а где лес.</summary>
         public Mesh[] MeadowPatches;
         [HideInInspector] public byte[] GroundCover, GroundRoads;
