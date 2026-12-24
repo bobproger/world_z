@@ -95,7 +95,7 @@ namespace Kotd.EditorTools
             bool royalV4 = ApprovedActorPolicy.RoyalPath(assetPath);
             bool horseDetail = ApprovedActorPolicy.HorsePath(assetPath);
             bool groom = royalV4 && ApprovedActorPolicy.RoyalGroom(name) || horseDetail && ApprovedActorPolicy.HorseGroom(name);
-            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || horseDetail && ApprovedActorPolicy.HorseData(name) || normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || horseDetail && ApprovedActorPolicy.HorseData(name) || normal || name == "Surface_Grain" || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
             t.textureShape = TextureImporterShape.Texture2D;
@@ -115,13 +115,13 @@ namespace Kotd.EditorTools
             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
-            bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || living || name.EndsWith("Road_Detail");
+            bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || living || name.EndsWith("Road_Detail") || name == "Surface_Grain";
             t.filterMode = ground ? FilterMode.Trilinear : FilterMode.Bilinear;
             t.anisoLevel = ground ? 4 : 1;
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = royalV4 && name.EndsWith("_Color") ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             // Настольная сборка — для проверок: пусть показывает людей и коня с теми же картинками, что телефон.
             if (royalV4 || horseDetail) t.maxTextureSize = size;

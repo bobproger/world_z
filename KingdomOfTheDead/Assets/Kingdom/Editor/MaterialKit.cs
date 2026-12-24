@@ -95,7 +95,7 @@ namespace Kotd.EditorTools
             North = World("North", Paths.RealmArt + "North_Atlas.png", from: 2.6f);
             Gold = World("Gold", Paths.RealmArt + "Gold_Atlas.png", from: 2.6f);
             // Baked short-range ambient visibility. No new pass, realtime light or AO texture.
-            Set(North, "_RealmOcclusion", .40f); Set(Gold, "_RealmOcclusion", .40f);
+            Set(North, "_RealmOcclusion", .45f); Set(Gold, "_RealmOcclusion", .45f);
             EditorUtility.SetDirty(North); EditorUtility.SetDirty(Gold);
             Trade = World("Trade", Paths.RealmArt + "Player_Atlas.png", from: 1.9f);
             // Скалы и мосты ветер не качает; горная сосна осенью не желтеет, берёза — да.
@@ -200,7 +200,22 @@ namespace Kotd.EditorTools
             Set(m, "_Fall", fall); Set(m, "_Leaf", leaf); Set(m, "_SnowCap", cap); Set(m, "_SnowFrom", from); Set(m, "_Sway", sway);
             Set(m, "_Cull", (float)(bothSides ? CullMode.Off : CullMode.Back));
             m.doubleSidedGI = bothSides;
+            if (!bothSides && SurfaceGrain.Knows(System.IO.Path.GetFileNameWithoutExtension(texture)))
+            {
+                // Доски, камень и штукатурка с настоящей фактурой; у замков кладка уже нарисована, поэтому слабее.
+                bool castle = name == "North" || name == "Gold";
+                Texture(m, "_Grain", Paths.RealmArt + "Surface_Grain.png");
+                Set(m, "_Rough", castle ? 0.9f : 1.35f); Set(m, "_Grime", castle ? 0.55f : 0.75f); Set(m, "_RealmOcclusion", 0.55f);
+            }
             return Store(m);
+        }
+
+        /// <summary>Имя картинки постройки, если на ней есть фактура.</summary>
+        public string Atlas(Material m)
+        {
+            if (m == null || !m.HasProperty("_Grain") || m.IsKeywordEnabled("_ALPHATEST_ON")) return null;
+            var map = m.GetTexture("_BaseMap");
+            return map != null && SurfaceGrain.Knows(map.name) ? map.name : null;
         }
 
         /// <summary>Листва вырезана по прозрачности, кора из той же картинки остаётся сплошной.</summary>

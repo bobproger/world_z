@@ -13,6 +13,9 @@ Shader "Kingdom/Painted"
         _Sway ("Качает ветер, м", Float) = 0
         _Moss ("Мох сверху", Range(0,1)) = 0
         _RealmOcclusion ("Local ambient relief", Range(0,0.6)) = 0
+        [NoScaleOffset] _Grain ("Фактура: дерево, камень, штукатурка", 2D) = "gray" {}
+        _Rough ("Сила фактуры", Range(0,3)) = 0
+        _Grime ("Грязь у земли", Range(0,1)) = 0
         _Cull ("Грани", Float) = 2
     }
     SubShader
@@ -30,10 +33,12 @@ Shader "Kingdom/Painted"
             half4 _BaseColor;
             half _Fall, _Leaf, _SnowCap, _Moss;
             float _SnowFrom, _Sway, _Cull, _RealmOcclusion;
+            half _Rough, _Grime;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
 
-        struct Attributes { float4 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uvAux : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Attributes { float4 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uvAux : TEXCOORD1; float2 uvGrain : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
         float3 WorldAt(float3 os)
         {
@@ -64,7 +69,8 @@ Shader "Kingdom/Painted"
                 float2 uv : TEXCOORD1;
                 half4 normalWS : TEXCOORD2;      // w — своё число дерева
                 half4 lightAndFog : TEXCOORD3;
-                float2 heightAndOcc : TEXCOORD4;
+                float4 heightAndOcc : TEXCOORD4; // высота, затенение, место на фактуре
+                half4 grain : TEXCOORD5;         // дерево, камень, штукатурка, тон куска
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -79,7 +85,9 @@ Shader "Kingdom/Painted"
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
                 o.normalWS.w = KotdHash(floor(origin.xz * 2.0));
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.heightAndOcc = float2(v.positionOS.y, saturate(v.uvAux.x) * _RealmOcclusion);
+                o.heightAndOcc = float4(v.positionOS.y, saturate(v.uvAux.x) * _RealmOcclusion, v.uvGrain);
+                float kind = floor(v.uvAux.y);
+                o.grain = half4(kind == 1.0, kind == 2.0, kind == 3.0, frac(v.uvAux.y) - 0.5) * (_Rough > 0.0h ? 1.0h : 0.0h);
             #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 o.lightAndFog.rgb = VertexLighting(o.positionWS, o.normalWS.xyz);
             #endif
@@ -99,6 +107,17 @@ Shader "Kingdom/Painted"
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 || leafy > 0.5h ? 1.0h : -1.0h);
             #else
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 ? 1.0h : -1.0h);
+            #endif
+            #if !defined(_ALPHATEST_ON)
+                half laid = dot(i.grain.xyz, half3(1, 1, 1));
+                if (laid > 0.5h)
+                {
+                    // Волокно, зерно и потёки; у каждой доски и камня свой тон; у земли сыро и грязно.
+                    half g = dot(SAMPLE_TEXTURE2D(_Grain, sampler_Grain, i.heightAndOcc.zw).rgb, i.grain.xyz) - 0.5h;
+                    a *= max(0.12h, 1.0h + g * _Rough * dot(i.grain.xyz, half3(1.25h, 1.0h, 0.75h))) * (1.0h + i.grain.w * dot(i.grain.xyz, half3(0.34h, 0.20h, 0.06h)));
+                    half low = (half)saturate(1.0 - i.heightAndOcc.x * 0.9) * (half)step(-0.6, i.heightAndOcc.x);
+                    a = lerp(a, a * half3(0.50h, 0.49h, 0.36h), saturate(low * low * (0.75h - g * 1.6h)) * _Grime);
+                }
             #endif
                 if (_Fall > 0.0h) a = KotdFoliage(a, _Fall, _Leaf, i.normalWS.w);
                 // Мох садится на верх камня пятнами: где камень на картинке светлее, там голо.

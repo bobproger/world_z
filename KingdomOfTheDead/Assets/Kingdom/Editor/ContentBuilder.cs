@@ -553,7 +553,7 @@ namespace Kotd.EditorTools
                 return Simple(name, "building", _materials.DevelopmentAtlas, path + "_Body.fbx", path + "_LOD1.fbx");
             var body = Part(name, "Body", _materials.DevelopmentAtlas, null, false, path + "_Base.fbx");
             var pivot = new Vector3(0f, 1.59390f, .23957f);
-            var mesh = Mesh(name + "_AimTop", pivot, Nodes(path + "_Top.fbx").ToArray());
+            var mesh = Mesh(name + "_AimTop", pivot, Nodes(path + "_Top.fbx").ToArray(), _materials.DevelopmentAtlas);
             var top = new ModelPart { Role = "AimTop", Material = _materials.DevelopmentAtlas, Pivot = pivot, Lods = new[] { mesh } };
             // Split meshes stay animated at distance; single-mesh LOD would freeze the visual turn.
             return Finish(name, "building", body, top);
@@ -607,15 +607,15 @@ namespace Kotd.EditorTools
                 var nodes = Nodes(files[i]).FindAll(n => node == null ? !n.Name.Contains("Lid") : n.Name.Contains(node));
                 if (nodes.Count == 0) { _report.Fail($"В {files[i]} нет части {node}"); continue; }
                 if (i == 0 && ownPivot) part.Pivot = nodes[0].Origin;
-                part.Lods[i] = Mesh($"{model}_{role}_LOD{i}", part.Pivot, nodes.ToArray());
+                part.Lods[i] = Mesh($"{model}_{role}_LOD{i}", part.Pivot, nodes.ToArray(), material);
             }
             return part;
         }
 
         /// <summary>Хижина и дом, сундук и сундук деревни берут одну и ту же сетку.</summary>
-        Mesh Mesh(string name, Vector3 pivot, MeshBaker.Node[] nodes)
+        Mesh Mesh(string name, Vector3 pivot, MeshBaker.Node[] nodes, Material material = null)
         {
-            if (!_meshes.TryGetValue(name, out var mesh)) _meshes[name] = mesh = _baker.Bake(name, pivot, false, nodes);
+            if (!_meshes.TryGetValue(name, out var mesh)) _meshes[name] = mesh = _baker.Bake(name, pivot, false, _materials.Atlas(material), nodes);
             return mesh;
         }
 

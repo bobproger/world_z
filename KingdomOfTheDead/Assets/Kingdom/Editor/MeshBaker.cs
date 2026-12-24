@@ -80,7 +80,10 @@ namespace Kotd.EditorTools
         /// Склеивает узлы в одну сетку относительно pivot и записывает её в проект.
         /// keepAll сохраняет цвета вершин, вторую развёртку и касательные: они нужны только земле, воде и дорогам.
         /// </summary>
-        public Mesh Bake(string name, Vector3 pivot, bool keepAll, params Node[] nodes)
+        public Mesh Bake(string name, Vector3 pivot, bool keepAll, params Node[] nodes) => Bake(name, pivot, keepAll, null, nodes);
+
+        /// <summary>atlas — картинка постройки: по ней на доски и камни ложится фактура.</summary>
+        public Mesh Bake(string name, Vector3 pivot, bool keepAll, string atlas, params Node[] nodes)
         {
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -118,7 +121,9 @@ namespace Kotd.EditorTools
             }
             // Static architecture only. The UV1 lane stores a short-range, editor-baked
             // ambient-occlusion amount. Terrain UVs, animated doors/sails, people and LOD topology stay untouched.
-            if (!keepAll && RealmAmbientBake.Applies(name))
+            var shade = new Vector2[positions.Count];
+            bool shaded = !keepAll && (RealmAmbientBake.Applies(name) || atlas != null && name.Contains("_Body_LOD")), grained = !keepAll && SurfaceGrain.Knows(atlas);
+            if (shaded)
             {
                 var xyz = new float[positions.Count * 3];
                 var nrm = new float[xyz.Length];
@@ -128,11 +133,16 @@ namespace Kotd.EditorTools
                     xyz[k] = p.x; xyz[k + 1] = p.y; xyz[k + 2] = p.z;
                     nrm[k] = n.x; nrm[k + 1] = n.y; nrm[k + 2] = n.z;
                 }
-                var occ = RealmAmbientBake.Compute(xyz, nrm, triangles.ToArray());
-                var channel = new List<Vector2>(occ.Length);
-                foreach (byte amount in occ) channel.Add(new Vector2(amount / 255f, 0f));
-                baked.SetUVs(1, channel);
+                var occ = RealmAmbientBake.Remembered(xyz, nrm, triangles.ToArray());
+                for (int i = 0; i < occ.Length; i++) shade[i].x = occ[i] / 255f;
             }
+            if (grained)
+            {
+                SurfaceGrain.Lay(atlas, positions, uv, triangles, out var mark, out var place);
+                for (int i = 0; i < mark.Length; i++) shade[i].y = mark[i];
+                baked.SetUVs(2, place);
+            }
+            if (shaded || grained) baked.SetUVs(1, shade);
             baked.SetTriangles(triangles, 0);
             baked.RecalculateBounds();
             baked.Optimize();

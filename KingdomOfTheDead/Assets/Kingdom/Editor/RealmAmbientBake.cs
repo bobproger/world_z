@@ -78,6 +78,21 @@ namespace Kotd.EditorTools
             }
         }
 
+        /// <summary>То же, но посчитанное однажды лежит в Library: одинаковая сетка второй раз не считается.</summary>
+        internal static byte[] Remembered(float[] xyz, float[] nrm, int[] ii)
+        {
+            const string folder = "Library/KotdAmbient/";
+            var raw = new byte[(xyz.Length + nrm.Length + ii.Length) * 4 + 8];
+            Buffer.BlockCopy(xyz, 0, raw, 0, xyz.Length * 4); Buffer.BlockCopy(nrm, 0, raw, xyz.Length * 4, nrm.Length * 4); Buffer.BlockCopy(ii, 0, raw, (xyz.Length + nrm.Length) * 4, ii.Length * 4);
+            raw[raw.Length - 1] = Samples; raw[raw.Length - 2] = (byte)(Radius * 20f);
+            string key; using (var md5 = System.Security.Cryptography.MD5.Create()) key = BitConverter.ToString(md5.ComputeHash(raw)).Replace("-", "");
+            string file = folder + key + ".bytes";
+            if (System.IO.File.Exists(file)) { var old = System.IO.File.ReadAllBytes(file); if (old.Length == xyz.Length / 3) return old; }
+            var fresh = Compute(xyz, nrm, ii);
+            System.IO.Directory.CreateDirectory(folder); System.IO.File.WriteAllBytes(file, fresh);
+            return fresh;
+        }
+
         // Dimensionless amount blocked in [0,1]. The shader scales this only on indirect ambient light.
         internal static byte[] Compute(float[] xyz,float[] nrm,int[] ii)
         {
