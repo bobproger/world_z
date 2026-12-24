@@ -78,7 +78,7 @@ namespace Kotd.Game
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
             if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed") || Has("-kotdTour") || Has("-kotdBuild") || (Has("-kotdHome") || Has("-kotdYard"))) RunFast();
-            _steps.Push(Has("-kotdHost") ? HostStory() : Has("-kotdJoin") ? JoinStory() : Has("-kotdTour") ? TourStory() : Has("-kotdMic") ? MicStory() : Has("-kotdFx") ? FxStory() : (Has("-kotdHome") || Has("-kotdYard")) ? HomeStory() : Has("-kotdBuild") ? BuildStory() : Has("-kotdNights") ? TenNights() : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
+            _steps.Push(Has("-kotdHost") ? HostStory() : Has("-kotdJoin") ? JoinStory() : Has("-kotdTour") ? TourStory() : Has("-kotdMic") ? MicStory() : Has("-kotdFx") ? FxStory() : (Has("-kotdHome") || Has("-kotdYard")) ? HomeStory() : Has("-kotdBuild") ? BuildStory() : Has("-kotdNights") ? (Has("-kotdLate") ? LateNights(5, 8) : Has("-kotdLast") ? LateNights(9, WaveTable.Goal) : TenNights()) : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
