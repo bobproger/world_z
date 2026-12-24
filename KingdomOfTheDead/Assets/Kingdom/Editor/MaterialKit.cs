@@ -121,9 +121,12 @@ namespace Kotd.EditorTools
             {
                 string stem = $"{Paths.Zombies}{zombieKinds[i]}/Zombie_{zombieKinds[i]}";
                 string color = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "_BaseColor.png") != null ? stem + "_BaseColor.png" : stem + "_BaseColor.jpg";
+                // Поверх росписи запечены гниль, грязь и рельеф (Tools/assets/build_zombie_rot.py).
+                bool rot = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "_Rot.jpg") != null;
+                if (rot) color = stem + "_Rot.jpg";
                 var m = Create("Simple Lit", "Zombie_" + zombieKinds[i], color);
                 Matte(m);
-                var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "_Normal.png");
+                var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + (rot ? "_Rot_Normal.png" : "_Normal.png"));
                 if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
                 Zombies[i] = Store(m);
             }
@@ -131,7 +134,7 @@ namespace Kotd.EditorTools
             GhostGood = Ghost("GhostGood", new Color(0.32f, 0.95f, 0.42f, 0.46f));
             GhostBad = Ghost("GhostBad", new Color(1f, 0.26f, 0.2f, 0.46f));
             // Намеченное для строителей стоит часами: бледнее превью и другого цвета.
-            GhostPlan = Ghost("GhostPlan", new Color(1f, 0.74f, 0.36f, 0.3f));
+            GhostPlan = Ghost("GhostPlan", new Color(1f, 0.74f, 0.36f, 0.3f), 0.05f);
             // Частицы и стрелы берут цвет из вершин.
             Particle = Store(Create("Particles/Unlit", "Particle", null));
             Chip = Store(Create("Particles/Simple Lit", "Chip", null));
@@ -264,11 +267,12 @@ namespace Kotd.EditorTools
         }
 
         /// <summary>Превью постройки: видно и днём, и ночью, поэтому слегка светится само.</summary>
-        Material Ghost(string name, Color color)
+        /// <param name="shine">Собственный свет: план — намёк, а выбор места читается и ночью.</param>
+        Material Ghost(string name, Color color, float shine = 0.14f)
         {
             var m = Create("Simple Lit", name, null);
             m.SetColor("_BaseColor", color);
-            Emission(m, new Color(color.r, color.g, color.b) * 0.3f);
+            Emission(m, new Color(color.r, color.g, color.b) * shine);
             Transparent(m, false);
             return Store(m);
         }

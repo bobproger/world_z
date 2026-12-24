@@ -98,7 +98,8 @@ for kind in KINDS:
     p = P[filled] / scale; c = base[filled]; ao_, head_, hand_ = W[filled].T
     hi, lo = c.max(1), c.min(1); lum = c @ np.array([.3, .59, .11], "f4"); sat = (hi - lo) / np.maximum(hi, .02)
     warm = (c[:, 0] - c[:, 1]) / np.maximum(hi - lo, .02)          # 0 — желтовато-зелёное, 1 — красно-бурое
-    metal = step(.20, .09, sat) * step(.12, .22, lum); skin = (1 - metal) * step(.62, .42, warm); cloth = np.clip(1 - metal - skin, 0, 1)
+    # У рыцарей железо серо-бурое, у остальных серое — это тряпьё.
+    iron_ = kind in ("Knight", "King", "Armored"); metal = step(.38, .24, sat) * step(.10, .20, lum) if iron_ else step(.20, .09, sat) * step(.12, .22, lum); skin = (1 - metal) * step(.62, .42, warm); cloth = np.clip(1 - metal - skin, 0, 1)
     big, mid = noise(p, 2.2), noise(p, 6.5, 1); fine = noise(p, 26, 0, 11); grain = noise(p, 60, 1, 5)
     warp = np.column_stack([noise(p, 5, 0, 3), noise(p, 5, 1, 9), noise(p, 5, 0, 21)]) * .035
     vein = np.exp(-(noise(p + warp, 4.2, 1, 17) / .075) ** 2) * step(-.4, .7, noise(p, 3, 0, 40))
@@ -119,12 +120,12 @@ for kind in KINDS:
     mud = step(.42, .04, p[:, 2] + .06 * mid) * .75; color = mix(color, np.array([.17, .125, .075], "f4"), mud * (.6 + .4 * step(-.6, .6, fine)))
     # Засохшая кровь: рот, подтёки на грудь, руки.
     d = P[filled] / scale - mouth / scale; near = np.sqrt((d[:, 0] * 1.15) ** 2 + (d[:, 1] * .8) ** 2 + (d[:, 2] * np.where(d[:, 2] > 0, 2.2, .52)) ** 2)
-    drip = noise(p, (22, 22, 3.2), 1, 15); blood = step(.30, .06, near - .05 * drip - .03 * fine) * step(-.5, .5, drip + .8 - near * 4) + step(.45, 1.0, hand_ * 1.1 + .28 * mid + .12 * fine) * .9 + step(1.75, 2.1, noise(p, 8, 1, 44) + .3 * fine) * .8
-    blood = np.clip(blood, 0, 1) * .88; color = mix(color, np.array([.155, .024, .018], "f4") * (1 + .5 * step(-1, 1, fine))[:, None], blood)
+    drip = noise(p, (22, 22, 3.2), 1, 15); blood = step(.17, .03, near - .035 * drip - .02 * fine) * step(-.7, .5, drip + .9 - near * 6) + step(.75, 1.25, hand_ * .8 + .34 * mid + .16 * fine + .1 * drip) * .85 + step(1.9, 2.4, noise(p, 8, 1, 44) + .3 * fine) * .7
+    blood = np.clip(blood, 0, 1) * .84; color = mix(color, np.array([.155, .024, .018], "f4") * (1 + .5 * step(-1, 1, fine))[:, None], blood)
     dark = .36 + .64 * np.clip(ao_, 0, 1) ** 1.35; color *= dark[:, None]
     color = color * (1 - keep[:, None]) + c * 1.04 * keep[:, None]
     # Прежняя яркость картинки в целом: ночью зомби обязан читаться.
-    color *= (lum.mean() * .90) / max(float((color @ np.array([.3, .59, .11], "f4")).mean()), .01) * .5 + .5
+    color *= (lum.mean() * 1.12) / max(float((color @ np.array([.3, .59, .11], "f4")).mean()), .01) * .5 + .5
     img = np.zeros((N, N, 3), "f4"); img[filled] = color; img = grow(img, filled.copy())
     Image.fromarray((np.clip(img, 0, 1) * 255).round().astype("uint8")).save(f"{ROOT}{kind}/Zombie_{kind}_Rot.jpg", quality=93)
 

@@ -110,6 +110,8 @@ namespace Kotd.Game
             return false;
         }
 
+        readonly System.Collections.Generic.HashSet<ZombieType> _faces = new System.Collections.Generic.HashSet<ZombieType>();
+
         IEnumerator NightOf(int night, int built)
         {
             _watched.Clear();
@@ -128,6 +130,18 @@ namespace Kotd.Game
                 int here = 0;
                 foreach (var e in S.Enemies) if (e.Alive) { here++; Follow(e, ref problems); }
                 if (here > most) { most = here; if (most == Mathf.Min(total, 8)) yield return Shot($"night_{night:00}"); }
+                // Крупный кадр каждого вида зомби, когда он рядом с героем.
+                foreach (var e in S.Enemies)
+                {
+                    if (!e.Alive || _faces.Contains(e.Def.Type) || Vec2.Distance(e.Position, H.Position) > 7f || !H.Alive) continue;
+                    _faces.Add(e.Def.Type);
+                    var foe = e; float tall = e.Def.Height;
+                    Game.World.Camera.Watch = () => { var from = foe.Position + Vec2.FromYaw(foe.Yaw + 25f) * (tall * 1.35f); return (At(from, tall * 0.8f), At(foe.Position, tall * 0.55f)); };
+                    yield return null; Fight(); yield return null; Fight();
+                    yield return Shot("face_" + e.Def.Type);
+                    Game.World.Camera.Watch = null;
+                    break;
+                }
                 if (alive && !H.Alive) deaths++;
                 alive = H.Alive;
                 // Сохранение посреди волны: враги обязаны вернуться те же и столько же.

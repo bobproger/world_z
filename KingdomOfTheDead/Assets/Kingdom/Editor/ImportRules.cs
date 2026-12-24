@@ -121,7 +121,7 @@ namespace Kotd.EditorTools
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : name.EndsWith("_Rot_Normal") ? TextureImporterFormat.ASTC_8x8 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = royalV4 && name.EndsWith("_Color") ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             // Настольная сборка — для проверок: пусть показывает людей и коня с теми же картинками, что телефон.
             if (royalV4 || horseDetail) t.maxTextureSize = size;
