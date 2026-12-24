@@ -1008,6 +1008,706 @@
           "bytes": 196716
         }
       ]
+    },
+    "North": {
+      "assets": [
+        {
+          "name": "KD_North_Keep",
+          "preview": "North/KD_North_Keep.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            22,
+            20,
+            26
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Keep_LOD0.fbx",
+              "lod": 0,
+              "triangles": 4502,
+              "triangle_limit": 9000,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            },
+            {
+              "file": "North/KD_North_Keep_LOD1.fbx",
+              "lod": 1,
+              "triangles": 1974,
+              "triangle_limit": 3000,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            },
+            {
+              "file": "North/KD_North_Keep_LOD2.fbx",
+              "lod": 2,
+              "triangles": 452,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "interior_preview": "North/KD_North_Keep_Interior.png",
+          "walkable_hall": {
+            "clear_lanes_width_m": 1.3,
+            "clear_height_m": 2.2,
+            "tested_floor_path_m": 13.95,
+            "lods_verified": [
+              0,
+              1,
+              2
+            ],
+            "method": "Geometry-only BVH sweep through the entrance and interior; Unity controller not run."
+          }
+        },
+        {
+          "name": "KD_North_Gatehouse",
+          "preview": "North/KD_North_Gatehouse.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            12,
+            6,
+            11
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Gatehouse_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1060,
+              "triangle_limit": 3500,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Gatehouse_LOD1.fbx",
+              "lod": 1,
+              "triangles": 504,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Gatehouse_LOD2.fbx",
+              "lod": 2,
+              "triangles": 140,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Gate_L",
+            "Gate_R"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Wall",
+          "preview": "North/KD_North_Wall.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            6,
+            2,
+            6
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Wall_LOD0.fbx",
+              "lod": 0,
+              "triangles": 260,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            },
+            {
+              "file": "North/KD_North_Wall_LOD1.fbx",
+              "lod": 1,
+              "triangles": 118,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            },
+            {
+              "file": "North/KD_North_Wall_LOD2.fbx",
+              "lod": 2,
+              "triangles": 54,
+              "triangle_limit": 60,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Tower",
+          "preview": "North/KD_North_Tower.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            6,
+            6,
+            11
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Tower_LOD0.fbx",
+              "lod": 0,
+              "triangles": 572,
+              "triangle_limit": 1800,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Tower_LOD1.fbx",
+              "lod": 1,
+              "triangles": 180,
+              "triangle_limit": 600,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Tower_LOD2.fbx",
+              "lod": 2,
+              "triangles": 106,
+              "triangle_limit": 180,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_House_A",
+          "preview": "North/KD_North_House_A.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            8,
+            7,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_House_A_LOD0.fbx",
+              "lod": 0,
+              "triangles": 948,
+              "triangle_limit": 2600,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_A_LOD1.fbx",
+              "lod": 1,
+              "triangles": 322,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_A_LOD2.fbx",
+              "lod": 2,
+              "triangles": 154,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_House_B",
+          "preview": "North/KD_North_House_B.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            8,
+            7,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_House_B_LOD0.fbx",
+              "lod": 0,
+              "triangles": 898,
+              "triangle_limit": 2600,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_B_LOD1.fbx",
+              "lod": 1,
+              "triangles": 392,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_B_LOD2.fbx",
+              "lod": 2,
+              "triangles": 224,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Trade",
+          "preview": "North/KD_North_Trade.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            10,
+            8,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Trade_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1070,
+              "triangle_limit": 3000,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Trade_LOD1.fbx",
+              "lod": 1,
+              "triangles": 422,
+              "triangle_limit": 1000,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Trade_LOD2.fbx",
+              "lod": 2,
+              "triangles": 180,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door",
+            "Counter"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Works",
+          "preview": "North/KD_North_Works.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            9,
+            8,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Works_LOD0.fbx",
+              "lod": 0,
+              "triangles": 768,
+              "triangle_limit": 2800,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Works_LOD1.fbx",
+              "lod": 1,
+              "triangles": 340,
+              "triangle_limit": 1000,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Works_LOD2.fbx",
+              "lod": 2,
+              "triangles": 196,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Smoke",
+            "Fire"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Stall",
+          "preview": "North/KD_North_Stall.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            2.8,
+            2,
+            2.6
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Stall_LOD0.fbx",
+              "lod": 0,
+              "triangles": 356,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ]
+            },
+            {
+              "file": "North/KD_North_Stall_LOD1.fbx",
+              "lod": 1,
+              "triangles": 76,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Banner",
+          "preview": "North/KD_North_Banner.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            1.2,
+            0.3,
+            5
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Banner.fbx",
+              "lod": 0,
+              "triangles": 170,
+              "triangle_limit": 200,
+              "dimensions_m": [
+                1.2,
+                0.3,
+                5
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Cloth"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        }
+      ],
+      "notes": "10 original models, 27 FBX and 11 previews. Keep has a real furnished throne hall and continuous 13.95 m route; 1.30×2.20m clearance tested at all three LODs. Gates/doors have separate nodes. Use concave static/compound wall colliders instead of a whole-box collider. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/North/KD_North_Banner.fbx",
+          "sha": "686aa28e04d29e47c7723e079bf261f6aac01090",
+          "bytes": 25308
+        },
+        {
+          "file": "Models_New/North/KD_North_Banner.png",
+          "sha": "a36a10601190791ba7da68571d626aaa2f4295b3",
+          "bytes": 193272
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse.png",
+          "sha": "6f1f7d3b9b409170ea8c60379e5a87c128b4c6bb",
+          "bytes": 224937
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD0.fbx",
+          "sha": "d29db61b5ea1902007ef30f8063c4583472af0ea",
+          "bytes": 42156
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD1.fbx",
+          "sha": "0b477df499bab90f8e9285a20ddc73814ffdc014",
+          "bytes": 32940
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD2.fbx",
+          "sha": "699b0486a5677463e782c1162c43c3d663fac6ca",
+          "bytes": 25884
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A.png",
+          "sha": "a5df7dc1470c206d0478882de763e72ec64b914d",
+          "bytes": 218081
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD0.fbx",
+          "sha": "796f88a5a158ce41390cbd79cf8d9148d4660dec",
+          "bytes": 40700
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD1.fbx",
+          "sha": "c5949bbf9bef8775141d63dbb597d0865ebad487",
+          "bytes": 26908
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD2.fbx",
+          "sha": "ee5777815f82162b1328b3b511cd6786d76fbab2",
+          "bytes": 24204
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B.png",
+          "sha": "67292e32a6d06ddcf135749e8bf8dbac44928cb6",
+          "bytes": 217043
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD0.fbx",
+          "sha": "f58262b65fff5be5fba127bf02ec2390e5dcf392",
+          "bytes": 37836
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD1.fbx",
+          "sha": "82f03acb1b0d6e9fe105b77bd0b3a69f650dc65c",
+          "bytes": 27852
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD2.fbx",
+          "sha": "6d63811d770d64457a74ea17774e0ea04767c5ec",
+          "bytes": 25356
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep.png",
+          "sha": "eec2cafbb2e1f8c4c12516e54e58ec916fcaecf5",
+          "bytes": 223946
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_Interior.png",
+          "sha": "aae22c24e81c42fe8ce84543091c2d9a29f1c1b6",
+          "bytes": 351798
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD0.fbx",
+          "sha": "f82e5e104fe6ee4cc1d96a5c9629bbbe48eb5963",
+          "bytes": 98332
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD1.fbx",
+          "sha": "1676bd7f9f491fcb914c8f6b80b55d981c7c7ad4",
+          "bytes": 54812
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD2.fbx",
+          "sha": "73e713abd1fb38851bcf89cc6a45b41a69df985e",
+          "bytes": 26972
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall.png",
+          "sha": "bcc664d0e4c07dada8daed23800b8d5c3d23a1ca",
+          "bytes": 215460
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall_LOD0.fbx",
+          "sha": "462daa1fe529f3b5d7ec7b15b42ebd38e9aade76",
+          "bytes": 26380
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall_LOD1.fbx",
+          "sha": "0f5f719bad7597283f07aa6e5d2343cc618ca8de",
+          "bytes": 20252
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower.png",
+          "sha": "0f3c4a8368badf9bf02955c5095113589d1cf101",
+          "bytes": 233356
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD0.fbx",
+          "sha": "3b333e6535e352441dd4e1649a65d88a071d3d35",
+          "bytes": 29452
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD1.fbx",
+          "sha": "f05cd90d2630846ea72d9a67491d43104f6ffe35",
+          "bytes": 22044
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD2.fbx",
+          "sha": "92cf06a7b3394ae53161002c8213633db5e1bc73",
+          "bytes": 20700
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade.png",
+          "sha": "eacf611913b722e1dbdd5cb80d709a008a8b9ee7",
+          "bytes": 208571
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD0.fbx",
+          "sha": "87e55bdcb1853579531a5d12db81256f18033bfb",
+          "bytes": 42828
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD1.fbx",
+          "sha": "c807e9c97f2eb9645625d9d80735d0ad32a8c2cb",
+          "bytes": 29724
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD2.fbx",
+          "sha": "8eb44873d31ec3ae78e2b4f20f46ad3247508c13",
+          "bytes": 25420
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall.png",
+          "sha": "2a96a2e93d70a1e50c675206d8358550d61d0b11",
+          "bytes": 232655
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD0.fbx",
+          "sha": "d89e4fd7f2d8aff872761557f6d83bf3b5a32035",
+          "bytes": 23852
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD1.fbx",
+          "sha": "66454785e47869aa57dc090927886bd08fd3c27c",
+          "bytes": 20892
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD2.fbx",
+          "sha": "5926e9b40c75223d21d1e55f2cc1f0d51acc1245",
+          "bytes": 19964
+        },
+        {
+          "file": "Models_New/North/KD_North_Works.png",
+          "sha": "7ed6b8ae51b63568c3b0e6dbd563ac546a4d9f03",
+          "bytes": 209730
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD0.fbx",
+          "sha": "ef06ac2d41cd7f5971d0d202491713837d0f8b9d",
+          "bytes": 35068
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD1.fbx",
+          "sha": "15ff21d9e3e63a223d8845ce758c6ccc8d40e27c",
+          "bytes": 26476
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD2.fbx",
+          "sha": "9a8f7783b97aaad215270196c96ed8d2c41655a1",
+          "bytes": 23964
+        },
+        {
+          "file": "Models_New/North/North_Atlas.png",
+          "sha": "62dc040c224137b0cd37b7b795b86d43e0f79e9b",
+          "bytes": 475085
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
