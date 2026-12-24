@@ -117,7 +117,7 @@ namespace Kotd.Game
                 while (h.Wild && _clock - start < 70f)
                 {
                     var gap = h.Position - H.Position;
-                    if (Game.Play.Current.Kind == InteractionKind.Steed && Game.Play.Current.Horse == h) { Halt(); C.Interact = true; fed++; yield return Wait(0.5f); if (!sniffed) { sniffed = true; yield return Film("tame", 8, 6, () => (At(h.Position + Vec2.FromYaw(h.Yaw + 90f) * 5f, 1.8f), At(h.Position + Vec2.FromYaw(h.Yaw) * 0.8f, 1.2f))); Game.World.Camera.Watch = null; } }
+                    if (Game.Play.Current.Kind == InteractionKind.Steed && Game.Play.Current.Horse == h) { Halt(); C.Interact = true; fed++; yield return Wait(0.5f); if (!sniffed) { sniffed = true; float clear = Side(h.Position, h.Elevation + 1.2f, h.Yaw, 5f); yield return Film("tame", 8, 6, () => (At(h.Position + Vec2.FromYaw(h.Yaw + clear) * 5f, 1.8f), At(h.Position + Vec2.FromYaw(h.Yaw) * 0.8f, 1.2f))); Game.World.Camera.Watch = null; } }
                     else if (gap.Length > 1.7f) Steer(Mathf.Atan2(gap.X, gap.Z) * Mathf.Rad2Deg, h.Busy || gap.Length > 12f ? 0.45f : 0.3f, false);
                     else Halt();
                     yield return null;
@@ -156,12 +156,13 @@ namespace Kotd.Game
             // Ближняя к Стальгарду поляна: каравану ехать недалеко.
             var camp = Map.Camps[0].Position;
             if (Has("-kotdRealm")) foreach (var c in Map.Camps) if (Vec2.Distance(c.Position, Map.Towns[0].Center) < Vec2.Distance(camp, Map.Towns[0].Center)) camp = c.Position;
-            void Fill() { foreach (var (item, count) in new[] { (ItemId.Wood, 90), (ItemId.Stone, 90), (ItemId.Iron, 40), (ItemId.Cloth, 20), (ItemId.Crystal, 6), (ItemId.Gold, 20) }) S.Bag.Add(item, Mathf.Max(0, count - S.Bag.Count(item))); }
+            void Fill() { foreach (var item in new[] { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Cloth }) S.Bag.Remove(item, S.Bag.Count(item)); foreach (var (item, count) in new[] { (ItemId.Wood, 90), (ItemId.Stone, 90), (ItemId.Iron, 40), (ItemId.Cloth, 20), (ItemId.Water, 6), (ItemId.Food, 6), (ItemId.Crystal, 6), (ItemId.Gold, 20) }) S.Bag.Add(item, Mathf.Max(0, count - S.Bag.Count(item))); }
             Fill();
             Stand(camp + new Vec2(3f, 0f));
             S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var placed);
             Check("Сердце стоит", S.Heart != null, placed.Message ?? "");
             var eye = Game.World.Camera;
+            if (Has("-kotdLooks")) S.RestoreResearch(ResearchDef.AllMask);
             if (Has("-kotdRealm")) yield return RealmStory();
             else if (Has("-kotdEast")) yield return EastTour();
             else if (Has("-kotdWild")) yield return WildStory();
@@ -199,7 +200,7 @@ namespace Kotd.Game
                     {
                         var at = camp + new Vec2((row.Count - 2.5f) * (def.Width + 1.2f), 12f);
                         Building b = null;
-                        for (int i = 0; i < 160 && b == null; i++) { Fill(); b = S.Build(def, at + Vec2.FromYaw(i * 137.5f) * (i * 0.16f), 0f, Map, out placed); }
+                        for (int i = 0; i < 160 && b == null; i++) { Fill(); b = S.Build(def, at + Vec2.FromYaw(i * 137.5f) * (i * 0.28f), 0f, Map, out placed); }
                         if (b == null) { Check($"{def.Name} {level}", false, placed.Message); continue; }
                         Promote(b, level);
                         row.Add(b);
@@ -215,7 +216,8 @@ namespace Kotd.Game
                     foreach (var b in row) S.Demolish(b, out _);
                     yield return Wait(0.4f);
                 }
-                // Вещи дракона видны на герое.
+                // Вещи дракона видны на герое. После сноса рядов сумка полна брёвен.
+                foreach (var item in new[] { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Cloth }) S.Bag.Remove(item, S.Bag.Count(item));
                 foreach (var item in new[] { ItemId.FireSword, ItemId.DragonArmor, ItemId.DragonPotion, ItemId.GuardElixir, ItemId.LifePotion, ItemId.DragonHeart }) S.Bag.Add(item, 1);
                 Stand(camp + new Vec2(3f, 0f));
                 H.Yaw = 200f; eye.Yaw = 30f; eye.Pitch = 8f;

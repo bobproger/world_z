@@ -83,7 +83,7 @@ namespace Kotd.Game
         }
 
         /// <summary>На козлах: сидит и держит вожжи. Звать после анимации.</summary>
-        public void Sit(Vector3 seat, Quaternion facing) => _body.Bench(Transform, seat, facing);
+        public void Sit(Vector3 seat, Quaternion facing) => _body.Bench(Transform, seat, facing, true);
 
         /// <summary>После анимации: копьё стоит у ноги и держится за ладонь.</summary>
         public void Show(float distance, LodProfile profile)

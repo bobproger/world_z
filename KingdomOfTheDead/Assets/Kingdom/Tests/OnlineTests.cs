@@ -385,11 +385,12 @@ namespace Kotd.Tests
             int food = p.G.Bag.Count(ItemId.Food);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
-            Assert.AreEqual(food + 12, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(0, Hearth.Ready(Fire(p.H)));
+            Assert.AreEqual(food + 2 * meat, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(0, Hearth.Ready(Fire(p.H)));
 
             Beast boar = null;
             foreach (var b in p.H.Wild.Beasts) if (b.Def.Kind == BeastKind.Boar) { boar = b; break; }
             p.G.Hero.Position = boar.Position + new Vec2(2.8f, 0f);
+            p.G.Hero.Elevation = p.There.Elevation(p.G.Hero.Position);
             bool gored = false; p.G.Gored += (_, r) => gored |= r.Landed;
             for (int i = 0; i < 20 && !gored; i++) p.Run(0.5f);
             Assert.IsTrue(gored, "кабан достаёт и гостя"); Assert.AreEqual(100f, p.H.Hero.Health, 0.1f);

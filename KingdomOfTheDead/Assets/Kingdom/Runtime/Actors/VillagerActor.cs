@@ -222,7 +222,7 @@ namespace Kotd.Game
             // Сидят лицом друг к другу.
             _body.Pivot.localPosition = Vector3.zero;
             _body.Pivot.localRotation = Quaternion.identity;
-            _body.Bench(Transform, wagon.Point(b.X, b.Y, b.Z), wagon.Transform.rotation * Quaternion.Euler(0f, b.X < 0f ? -90f : 90f, 0f));
+            _body.Bench(Transform, wagon.Point(b.X, b.Y, b.Z), wagon.Transform.rotation * Quaternion.Euler(0f, b.X < 0f ? -90f : 90f, 0f), false);
         }
 
         float _lying;

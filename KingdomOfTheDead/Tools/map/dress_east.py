@@ -112,7 +112,40 @@ def forest(birch, pine, rocks):
     print("берёз", counts[0], "горных сосен", counts[1], "убрано из-под скал", counts[2])
 
 
+def boulders(name, count, first=90000):
+    """Камни у лагеря, где до железа далеко ходить. Повторный запуск убирает прежние и кладёт те же."""
+    camp = next(r for r in table("Camp_Candidates.csv") if name in r.values())
+    cx, cz = float(next(v for k, v in camp.items() if k.startswith("east"))), float(next(v for k, v in camp.items() if k.startswith("north")))
+    roads = [(float(r["east"]), float(r["north"])) for r in table("Roads.csv")]
+    rng, spots = np.random.default_rng(303), []
+    while len(spots) < count:
+        a, d = rng.uniform(0, 2 * math.pi), rng.uniform(38, 210)
+        x, z = cx + math.sin(a) * d, cz + math.cos(a) * d
+        ground = [float(at(x + i, z + j)[0]) for i in (-3, 0, 3) for j in (-3, 0, 3)]
+        if min(ground) < 3 or max(ground) - min(ground) > 2.6 or any((x - q) ** 2 + (z - w) ** 2 < 64 for q, w in roads) or any((x - q[0]) ** 2 + (z - q[1]) ** 2 < 100 for q in spots):
+            continue
+        spots.append((x, z, float(at(x, z)[0]), int(rng.integers(4, 10)), float(rng.uniform(0, 360)), float(rng.uniform(0.9, 2.4))))
+    for f in sorted(os.listdir(OUT + "Chunks")):
+        if not f.endswith(".bytes"):
+            continue
+        rec = np.frombuffer(open(OUT + "Chunks/" + f, "rb").read()[12:], RECORD).copy()
+        old = (rec["p"] == 4) & (rec["i"] >= first)
+        mine = [(k, s) for k, s in enumerate(spots) if int((s[0] - X0) // 256) == int(f[1:3]) and int((s[1] - Z0) // 256) == int(f[5:7])]
+        if not old.any() and not mine:
+            continue
+        more = np.zeros(len(mine), RECORD)
+        for r, (k, (x, z, y, kind, yaw, scale)) in zip(more, mine):
+            big = (0, 0, 0, 0, 1.9, 2.1, 3.2, 1.9, 2.2, 2.8)[kind] * 0.5 * scale
+            r["a"], r["p"], r["f"], r["i"], r["x"], r["z"], r["y"], r["w"], r["s"] = kind, 4, 2, first + k, x, z, y - 0.12 * big, yaw, big
+        rec = np.concatenate([rec[~old], more])
+        open(OUT + "Chunks/" + f, "wb").write(b"VHMP" + struct.pack("<HHI", 1, 28, len(rec)) + rec.tobytes())
+    print("камней у лагеря", name, count)
+
+
 if __name__ == "__main__":
-    b, p = catalog()
-    bridges()
-    forest(b, p, cliffs())
+    import sys
+    if "--boulders" not in sys.argv:
+        b, p = catalog()
+        bridges()
+        forest(b, p, cliffs())
+    boulders("Перешеек", 30)

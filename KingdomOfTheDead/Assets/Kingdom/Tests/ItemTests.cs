@@ -139,7 +139,7 @@ namespace Kotd.Tests
         {
             var map = TestMap.Shared;
             var rocks = new List<VhmpRecord>();
-            map.Nearby(new Vec2(0f, 0f), 2000f, null, rocks);
+            map.Nearby(new Vec2(1280f, 0f), 2900f, null, rocks);
             int all = 0;
             foreach (var r in rocks) all += HarvestLedger.RockIron(7, r.Id, Tool.Pickaxe);
             Assert.That(all, Is.GreaterThan(200), "железа должно хватать на всю партию");

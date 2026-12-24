@@ -432,7 +432,8 @@ namespace Kotd.Core
             foreach (float way in Ways)
             {
                 var dir = Vec2.FromYaw(yaw + way);
-                if (!Clear(b, b.Position + dir * look) || !Clear(b, b.Position + dir * (look * 0.5f))) continue;
+                // Смотрит и под нос: иначе упрётся в ствол, который ближе половины взгляда.
+                if (!Clear(b, b.Position + dir * look) || !Clear(b, b.Position + dir * (look * 0.5f)) || !Clear(b, b.Position + dir * (look * 0.25f)) || !Clear(b, b.Position + dir * 0.3f)) continue;
                 best = yaw + way;
                 break;
             }

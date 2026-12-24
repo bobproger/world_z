@@ -157,10 +157,16 @@ namespace Kotd.Game
                 if (v.Ours) continue;
                 H.Position = v.Position;
                 if (!S.Folk.Call(v, out string deaf)) { Note(v.Name + ": " + deaf); continue; }
-                v.Position = S.Heart.Position + Vec2.FromYaw(200f + riders * 40f) * 5f;
-                v.Elevation = Map.Elevation(v.Position);
-                v.Moved = true;
                 riders++;
+            }
+            // Из дома они выходят своими ногами, а дальше — сразу к сердцу: дорогу через остров проверяет другой сценарий.
+            var called = S.Folk.People.FindAll(v => v.Ours);
+            yield return Until(() => called.TrueForAll(v => !v.Brain.InDoorway), 25f);
+            for (int i = 0; i < called.Count; i++)
+            {
+                called[i].Position = S.Heart.Position + Vec2.FromYaw(200f + i * 40f) * 5f;
+                called[i].Elevation = Map.Elevation(called[i].Position);
+                called[i].Moved = true;
             }
             yield return Wait(1f);
             Stand(wagon.Position + new Vec2(0f, -5f));

@@ -92,10 +92,10 @@ namespace Kotd.Game
         static readonly string[] Limbs = { "Hips", "Left_UpperLeg", "Left_LowerLeg", "Left_Foot", "Right_UpperLeg", "Right_LowerLeg", "Right_Foot", "Left_UpperArm", "Left_LowerArm", "Left_Hand", "Right_UpperArm", "Right_LowerArm", "Right_Hand" };
 
         /// <summary>
-        /// Посадить стоящее тело на скамью: таз на сиденье, голени вниз, руки перед собой. Делается каждый кадр после анимации,
+        /// Посадить стоящее тело на скамью: таз на сиденье, голени вниз, руки на вожжах или на коленях. Делается каждый кадр после анимации,
         /// поэтому дыхание и поворот головы остаются живыми.
         /// </summary>
-        public void Bench(Transform root, Vector3 seat, Quaternion facing)
+        public void Bench(Transform root, Vector3 seat, Quaternion facing, bool reins)
         {
             if (_limbs == null) { _limbs = new Transform[Limbs.Length]; for (int i = 0; i < _limbs.Length; i++) _limbs[i] = Bone(Limbs[i]); }
             root.SetPositionAndRotation(seat, facing);
@@ -110,8 +110,8 @@ namespace Kotd.Game
                 Aim(_limbs[leg], _limbs[leg + 1], facing * new Vector3(0.14f * x, -0.12f, 1f));
                 Aim(_limbs[leg + 1], _limbs[leg + 2], facing * new Vector3(0f, -1f, 0.1f));
                 _limbs[leg + 2].rotation = foot;
-                Aim(_limbs[arm], _limbs[arm + 1], facing * new Vector3(0.16f * x, -1f, 0.38f));
-                Aim(_limbs[arm + 1], _limbs[arm + 2], facing * new Vector3(-0.3f * x, -0.12f, 1f));
+                Aim(_limbs[arm], _limbs[arm + 1], facing * new Vector3(0.16f * x, -1f, reins ? 0.38f : 0.2f));
+                Aim(_limbs[arm + 1], _limbs[arm + 2], facing * (reins ? new Vector3(-0.3f * x, -0.12f, 1f) : new Vector3(-0.22f * x, -0.62f, 0.8f)));
             }
         }
 

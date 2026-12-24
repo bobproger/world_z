@@ -10,7 +10,7 @@ namespace Kotd.Core
     {
         /// <summary>Сколько жарится один кусок и сколько горит одно полено, с.</summary>
         public const float CookTime = 14f, LogTime = 50f;
-        public const int RawMax = 8, WoodMax = 5, Yield = 2;
+        public const int RawMax = 16, WoodMax = 5, Yield = 2;
 
         public static bool Is(Building b) => b != null && b.Def.Type == BuildingType.Campfire;
         public static bool Lit(Building b) => b.Burn > 0f;
@@ -81,7 +81,8 @@ namespace Kotd.Core
                     return true;
                 }
                 case HearthStep.Light:
-                    if (b.Storage.Count(ItemId.Wood) == 0 && !Stoke(b, 2)) { problem = "Нужны дрова"; return false; }
+                    // Дров сразу столько, чтобы дожарилось всё, что на вертеле.
+                    if (b.Storage.Count(ItemId.Wood) == 0 && !Stoke(b, Math.Max(2, (int)MathF.Ceiling(Hearth.Raw(b) * Hearth.CookTime / Hearth.LogTime)))) { problem = "Нужны дрова"; return false; }
                     if (Owner != null) { Owner.Kindle(b); b.Burn = Hearth.LogTime; }
                     else Kindle(b);
                     return true;

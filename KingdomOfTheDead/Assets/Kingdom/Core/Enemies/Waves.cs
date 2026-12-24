@@ -12,7 +12,7 @@ namespace Kotd.Core
         /// <summary>Столько нападений отбить до победы.</summary>
         public const int Goal = 12;
         /// <summary>Сила первого нападения.</summary>
-        internal static float First = 13f;
+        internal static float First = 10f;
         /// <summary>С пятого нападения мертвецы крепнут: во столько раз больше их здоровье.</summary>
         public static float Toughness(int level) => 1f + ToughStep * Late(level);
         /// <summary>И бьют сильнее: по людям и по стенам.</summary>
