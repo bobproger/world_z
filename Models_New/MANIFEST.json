@@ -1,6 +1,6 @@
 {
   "project": "KINGDOM OF THE DEAD",
-  "version": 2,
+  "version": 3,
   "base_commit": "9d99ca42583a21ca6502d8cb0aa9976543772375",
   "sections": {
     "Carts": {
@@ -4966,15 +4966,33 @@
           "lods": [
             {
               "file": "Bear.fbx",
-              "triangles": 1736,
+              "triangles": 6800,
               "dimensions_m": [
-                0.762,
-                2.3718,
-                1.3185
+                0.98191,
+                2.22859,
+                1.43915
               ],
               "nodes": [
                 "Bear_Rig",
-                "Bear"
+                "Bear_LOD0"
+              ]
+            },
+            {
+              "file": "Bear_LOD1.fbx",
+              "triangles": 3400,
+              "dimensions_m": [
+                0.98074,
+                2.23472,
+                1.4397
+              ]
+            },
+            {
+              "file": "Bear_LOD2.fbx",
+              "triangles": 1800,
+              "dimensions_m": [
+                0.97822,
+                2.2326,
+                1.44031
               ]
             }
           ],
@@ -4983,7 +5001,7 @@
           "clips": [
             {
               "name": "Attack",
-              "duration_s": 1,
+              "duration_s": 1.2,
               "loop": false
             },
             {
@@ -4998,47 +5016,93 @@
             },
             {
               "name": "Idle",
-              "duration_s": 2.3333,
+              "duration_s": 2.4,
               "loop": true
             },
             {
               "name": "Run",
               "duration_s": 0.7,
-              "loop": true,
-              "recommended_speed_m_s": 1.87302
+              "loop": true
             },
             {
               "name": "Walk",
               "duration_s": 1.0667,
-              "loop": true,
-              "recommended_speed_m_s": 0.68044
+              "loop": true
             }
           ],
-          "source": "Original sculpted-profile bear mesh, fur atlas, 26-bone quadruped rig and authored animations. Clip names follow the project Boar.fbx.",
-          "license": "Original project asset, no third-party assets"
+          "source": "Grab3D Grizzly Bear CC0 donor adapted to mobile topology, limbs, fur maps, 41 bone rig and six clips; see BEAR_SOURCE_AND_UNITY.txt.",
+          "license": "CC0 1.0",
+          "textures": [
+            "Bear_BaseColor.png",
+            "Bear_Normal.png",
+            "Bear_Roughness.png"
+          ],
+          "extra_previews": [
+            "Bear_Profile.png",
+            "Bear_Head.png",
+            "Bear_Clips.jpg"
+          ],
+          "bones": 41,
+          "normal_map": true,
+          "qa": "Three FBX independently reimported with UVs, one material and normalized <=4 weights; no Unity runtime test."
         }
       ],
-      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run.",
+      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run. Bear revision: replaced rejected first bear with 6800/3400/1800 tris, donor CC0 and three PBR maps. Six clips.",
       "files": [
         {
+          "file": "Models_New/Nature/Bear_BaseColor.png",
+          "sha": "7545548b33ed010daa4d5e1f0760fc9dc38d7623",
+          "bytes": 1325507
+        },
+        {
+          "file": "Models_New/Nature/Bear_Clips.jpg",
+          "sha": "2b5546e9de56a71e15e7b380eda0d49c3f3eec3d",
+          "bytes": 410634
+        },
+        {
+          "file": "Models_New/Nature/Bear_Head.png",
+          "sha": "c8a118092046f39df9b36e84f34c6389625a3112",
+          "bytes": 1222850
+        },
+        {
+          "file": "Models_New/Nature/Bear_LOD1.fbx",
+          "sha": "78a1373968e9c16aeee3d95d9c962817ab613aa9",
+          "bytes": 374588
+        },
+        {
+          "file": "Models_New/Nature/Bear_LOD2.fbx",
+          "sha": "428d094f8ca433a7bb4bb280aebc7e564b8ee3a1",
+          "bytes": 245596
+        },
+        {
+          "file": "Models_New/Nature/Bear_Normal.png",
+          "sha": "25f24aa9713742983507e3db2b2929d627601d72",
+          "bytes": 1629505
+        },
+        {
+          "file": "Models_New/Nature/Bear_Profile.png",
+          "sha": "98cff8e66dfd275f13a2a2cb7a097584bc7d3e95",
+          "bytes": 1166848
+        },
+        {
+          "file": "Models_New/Nature/Bear_Roughness.png",
+          "sha": "ef47550de20820e57a3a7a5e16a95a4016c51e32",
+          "bytes": 154354
+        },
+        {
+          "file": "Models_New/Nature/BEAR_SOURCE_AND_UNITY.txt",
+          "sha": "6a185de395c7b18171a604f5350040f26652fb40",
+          "bytes": 2261
+        },
+        {
           "file": "Models_New/Nature/Bear.fbx",
-          "sha": "edaa56588f4d0c66f759f750e8dfb59f6ac3dd15",
-          "bytes": 1197564
+          "sha": "41868bab70bc5c89c88e2024620ca05e1d6c194e",
+          "bytes": 2187052
         },
         {
           "file": "Models_New/Nature/Bear.png",
-          "sha": "c7def308fd04ce2661f7df50eb8066d4ebda41a5",
-          "bytes": 486207
-        },
-        {
-          "file": "Models_New/Nature/Bear_BaseColor.png",
-          "sha": "506880ff2c74e1241b9998d6e6ea39a40131202f",
-          "bytes": 143211
-        },
-        {
-          "file": "Models_New/Nature/Birch.png",
-          "sha": "e0a5c2cc0af5ae470d6818a9f8ccf7c217b2226d",
-          "bytes": 215078
+          "sha": "f5c8047b27f0daf484080523107903c8dd0311c1",
+          "bytes": 1242438
         },
         {
           "file": "Models_New/Nature/Birch_LOD0.fbx",
@@ -5056,9 +5120,9 @@
           "bytes": 29772
         },
         {
-          "file": "Models_New/Nature/Cliff_01.png",
-          "sha": "e22f4ac0a66b4221b7207c9eb7ee02166982bafd",
-          "bytes": 224977
+          "file": "Models_New/Nature/Birch.png",
+          "sha": "e0a5c2cc0af5ae470d6818a9f8ccf7c217b2226d",
+          "bytes": 215078
         },
         {
           "file": "Models_New/Nature/Cliff_01_LOD0.fbx",
@@ -5076,9 +5140,9 @@
           "bytes": 22700
         },
         {
-          "file": "Models_New/Nature/Cliff_02.png",
-          "sha": "c41c771971e640198e10b23ef51f607d4b760778",
-          "bytes": 222735
+          "file": "Models_New/Nature/Cliff_01.png",
+          "sha": "e22f4ac0a66b4221b7207c9eb7ee02166982bafd",
+          "bytes": 224977
         },
         {
           "file": "Models_New/Nature/Cliff_02_LOD0.fbx",
@@ -5096,9 +5160,9 @@
           "bytes": 22716
         },
         {
-          "file": "Models_New/Nature/Cliff_03.png",
-          "sha": "a27cbec995cc3cdcb3df2f433d4ab5c1f9e3ff0f",
-          "bytes": 221715
+          "file": "Models_New/Nature/Cliff_02.png",
+          "sha": "c41c771971e640198e10b23ef51f607d4b760778",
+          "bytes": 222735
         },
         {
           "file": "Models_New/Nature/Cliff_03_LOD0.fbx",
@@ -5116,9 +5180,9 @@
           "bytes": 22748
         },
         {
-          "file": "Models_New/Nature/KD_Bridge_Stone.png",
-          "sha": "3e0ac97c0f9359bf6fa569349578156ee0194a8a",
-          "bytes": 233874
+          "file": "Models_New/Nature/Cliff_03.png",
+          "sha": "a27cbec995cc3cdcb3df2f433d4ab5c1f9e3ff0f",
+          "bytes": 221715
         },
         {
           "file": "Models_New/Nature/KD_Bridge_Stone_LOD0.fbx",
@@ -5131,9 +5195,9 @@
           "bytes": 25324
         },
         {
-          "file": "Models_New/Nature/KD_Bridge_Wood.png",
-          "sha": "006671e262c66ee1e04a66ba9c354672c836db08",
-          "bytes": 234419
+          "file": "Models_New/Nature/KD_Bridge_Stone.png",
+          "sha": "3e0ac97c0f9359bf6fa569349578156ee0194a8a",
+          "bytes": 233874
         },
         {
           "file": "Models_New/Nature/KD_Bridge_Wood_LOD0.fbx",
@@ -5146,9 +5210,9 @@
           "bytes": 28220
         },
         {
-          "file": "Models_New/Nature/MountainPine.png",
-          "sha": "1cb7bd8e7d4fc3b6dd05c80b2c103118bc32adcb",
-          "bytes": 201744
+          "file": "Models_New/Nature/KD_Bridge_Wood.png",
+          "sha": "006671e262c66ee1e04a66ba9c354672c836db08",
+          "bytes": 234419
         },
         {
           "file": "Models_New/Nature/MountainPine_LOD0.fbx",
@@ -5166,6 +5230,11 @@
           "bytes": 31676
         },
         {
+          "file": "Models_New/Nature/MountainPine.png",
+          "sha": "1cb7bd8e7d4fc3b6dd05c80b2c103118bc32adcb",
+          "bytes": 201744
+        },
+        {
           "file": "Models_New/Nature/Nature_Atlas.png",
           "sha": "7099963de700b0f628443f58b23e4c3b5de6d3e6",
           "bytes": 544203
@@ -5175,12 +5244,12 @@
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested.",
   "verification": {
-    "fbx_reimported": 132,
+    "fbx_reimported": 134,
     "import_errors": 0,
-    "png_files_verified": 93,
+    "png_files_verified": 97,
     "actual_unity_test": false,
     "actual_android_test": false,
     "original_code_unchanged": true,
-    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted."
+    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted. Bear revision: all 3 revised FBX independently imported; 7 new/changed images decode."
   }
 }

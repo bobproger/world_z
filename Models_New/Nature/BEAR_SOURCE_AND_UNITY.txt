@@ -1,0 +1,12 @@
+KINGDOM OF THE DEAD — бурый медведь
+
+Исходная высокополигональная сетка, исходные текстуры, скелет и основа Idle, Walk и Run: Grab3D, Grizzly Bear.
+Автор публикует модель под CC0 1.0 Universal; разрешены коммерческое использование, изменения и распространение.
+Страница: https://grab3d.com/models/animals/grizzly-bear/
+Лицензия: https://grab3d.com/license/ | https://creativecommons.org/publicdomain/zero/1.0/
+Исходник: https://grab3d.com/dl/grizzly-bear-rigged/grizzly-bear-rigged.glb
+Проверено: 24.12.2026.
+
+Адаптация для игры: три мобильные сетки с общим материалом, исправленная форма хвоста, отдельная UV-развёртка с переносом цвета, нормалей и шероховатости; перенос весов на новый меш. Игровые действия Attack, Graze и Death подготовлены для этого персонажа; три движения из исходника адаптированы по темпу и опоре стоп. До четырёх влияний костей на вершину.
+
+Импорт в Unity: Generic rig, Import Normals. Bear.fbx — главный меш с шестью действиями; LoD1 и LoD2 используют ту же иерархию. Для переключения в LODGroup привязать их SkinnedMeshRenderer к тому же скелету и использовать один Animator. Idle, Walk, Run и Graze зациклены. Attack и Death — одиночные клипы. Все клипы in-place: перемещает игровой контроллер. Материал URP/Lit: Bear_BaseColor — sRGB; Bear_Normal — Normal Map; Bear_Roughness — линейная шероховатость, для канала smoothness брать 1 − roughness. Металличность 0. Техническая проверка выполнена в Blender; запуск Unity и замер FPS на телефоне не выполнялись.
