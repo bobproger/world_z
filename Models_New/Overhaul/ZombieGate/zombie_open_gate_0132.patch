@@ -1,0 +1,173 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Enemies/ZombieBrain.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Enemies/ZombieBrain.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Enemies/ZombieBrain.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Enemies/ZombieBrain.cs
+@@ -51,6 +51,8 @@
+         public TargetKind Desired { get; private set; }
+         public TargetKind Target { get; private set; }
+         public Building TargetBuilding { get; private set; }
++        // Открытая створка уже не перекрывает проход; предыдущая цель/маршрут могут быть устаревшими.
++        internal bool TargetGateOpen => Target == TargetKind.Building && TargetBuilding?.Def.Type == BuildingType.Gate && TargetBuilding.DoorOpen;
+         public Villager Prey { get; private set; }
+         /// <summary>Башня, на которую он зол. Desired в это время Building.</summary>
+         public Building Nest { get; private set; }
+@@ -89,6 +91,14 @@
+                 Enter(ZombieState.Approach);
+             }
+ 
++            // Ворота открылись до контакта. Не ударять пустой проём: отменить только незавершённый замах,
++            // дождаться обычной паузы перед следующим ударом и идти к прежней желаемой цели.
++            if (State == ZombieState.Attack && !_contactDone && TargetGateOpen)
++            {
++                Enter(ZombieState.Approach);
++                AttackIndex = -1;
++                _cooldown = System.MathF.Max(_cooldown, Def.Cooldown);
++            }
+             if (State != ZombieState.Attack) SelectTarget(s);
+             if (Target == TargetKind.None) { if (s.Bed.HasValue) Return(dt, s, ref intent); return intent; }
+             _idle = 0f;
+@@ -208,7 +218,7 @@
+             Nest = nest;
+             Desired = kind;
+             if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }
+-            if (!s.PathComplete && s.Barrier != null && s.Barrier.IsAlive)
++            if (!s.PathComplete && s.Barrier != null && s.Barrier.BlocksPath)
+             {
+                 Target = TargetKind.Building;
+                 TargetBuilding = s.Barrier;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+@@ -366,5 +366,6 @@
+         public HitReport ResolveEnemyContact(Enemy enemy)
+         {
+-            if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0) return default;
++            // Створка могла открыться после вычисления контакта, до применения урона.
++            if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0 || enemy.Brain.TargetGateOpen) return default;
+             var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
+             if (enemy.Def.Quake > 0f) Quake(enemy, attack);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/ZombieActor.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/ZombieActor.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/ZombieActor.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/ZombieActor.cs
+@@ -174,7 +174,7 @@
+             // Цель — постройка: сердце или башня, с которой в него стреляли.
+             var solid = heart ? s.Heart : nest;
+             _plan -= dt;
+-            if (_plan > 0f && heart == _wasHeart && prey == _prey && nest == _nest && _revision == nav.Revision && _around == Enemy.Around && (_barrier == null || _barrier.IsAlive)) return;
++            if (_plan > 0f && heart == _wasHeart && prey == _prey && nest == _nest && _revision == nav.Revision && _around == Enemy.Around && (_barrier == null || _barrier.BlocksPath)) return;
+             _wasHeart = heart;
+             _prey = prey;
+             _nest = nest;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs
+@@ -0,0 +1,102 @@
++using System.Linq;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class GateOpeningRegressionTests
++    {
++        const float Dt=.05f;
++        static Enemy Raise(GameSession s, Vec2 pos, Vec2 target)
++        {
++            var d=ZombieDef.Get(ZombieType.Ordinary);
++            var e=new Enemy { Id=9001,Def=d,Health=d.Health,Position=pos,Elevation=s.Grid.Elevation(pos),
++                Yaw=(target-pos).Yaw,Brain=new ZombieBrain(d,9001) };
++            s.Enemies.Add(e);return e;
++        }
++        static GameSession Camp(out Building heart, out Building gate, out Enemy e)
++        {
++            var s=Game.New(57);
++            heart=Game.Heart(s,TestMap.Shared);
++            Assert.NotNull(heart);
++            var pos=heart.Position+new Vec2(0,5);
++            gate=new Building(801,BuildingDef.Get(BuildingType.Gate),pos,heart.Elevation,0);
++            s.RestoreBuilding(gate);
++            s.Hero.Position=heart.Position+new Vec2(200,0);
++            e=Raise(s,pos+new Vec2(0,.8f),heart.Position);
++            return s;
++        }
++        static ZombieSenses Senses(GameSession s, Building gate, Enemy e)
++            => new ZombieSenses { Self=e.Position,Yaw=e.Yaw,Hero=s.Hero.Position,HeroAlive=true,
++                Heart=s.Heart,PathComplete=false,Barrier=gate }; // deliberately stale plan: closed gate was the obstacle
++
++        [Test] public void CachedOpenGateIsNotAnObstacleAndCanBlockAgainWhenClosed()
++        {
++            var s=Camp(out var heart,out var gate,out var e);
++            s.ToggleDoor(gate);
++            Assert.IsFalse(gate.BlocksPath);
++            var plan=Senses(s,gate,e);
++            var intent=e.Brain.Tick(.25f,plan);
++            Assert.AreEqual(TargetKind.Heart,e.Brain.Target,"устаревший маршрут не должен заставлять бить открытые ворота");
++            Assert.AreSame(heart,e.Brain.TargetBuilding);
++            Assert.IsTrue(intent.Move);
++            s.ToggleDoor(gate);
++            Assert.IsTrue(gate.BlocksPath);
++            intent=e.Brain.Tick(.25f,plan);
++            Assert.AreSame(gate,e.Brain.TargetBuilding,"закрытый проход снова настоящая преграда");
++        }
++
++        [Test] public void OpenedDuringSwingStopsTheGateStrikeAndMovesOn()
++        {
++            var s=Camp(out var heart,out var gate,out var e);
++            var plan=Senses(s,gate,e);
++            var swing=e.Brain.Tick(.25f,plan);
++            Assert.That(swing.AttackStarted,Is.GreaterThanOrEqualTo(0));
++            Assert.AreSame(gate,e.Brain.TargetBuilding);
++            float contact=e.Def.Attacks[swing.AttackStarted].Contact, whole=gate.Health;
++            s.ToggleDoor(gate);
++            var intent=e.Brain.Tick(contact+.01f,plan);
++            if(intent.Contact)s.ResolveEnemyContact(e);
++            Assert.AreEqual(whole,gate.Health,"ворота открыли до контакта");
++            Assert.AreEqual(TargetKind.Heart,e.Brain.Target);
++            Assert.IsFalse(intent.Contact);
++            Assert.IsTrue(intent.Move);
++        }
++
++        [Test] public void OpeningBetweenIntentAndContactResolutionDoesNotDamageTheOpenGate()
++        {
++            var s=Camp(out _,out var gate,out var e);
++            var plan=Senses(s,gate,e);
++            var swing=e.Brain.Tick(.25f,plan);
++            Assert.That(swing.AttackStarted,Is.GreaterThanOrEqualTo(0));
++            Assert.IsTrue(e.Brain.Tick(e.Def.Attacks[swing.AttackStarted].Contact+.01f,plan).Contact);
++            float whole=gate.Health;
++            s.ToggleDoor(gate);
++            var hit=s.ResolveEnemyContact(e);
++            Assert.IsFalse(hit.Landed);
++            Assert.AreEqual(whole,gate.Health);
++        }
++
++        [Test] public void InHeadlessRingOpeningDuringWindupLeadsThroughGate()
++        {
++            var g=new HeadlessGame(TestMap.Fresh(),7) {Bot=null};
++            var s=g.S;s.Folk.Enter(g.Map);
++            var heart=g.Heart(g.Map.Camps[0].Position);
++            g.Ring(heart.Position,6.2f,true);
++            var gate=s.Buildings.Single(x=>x.Def.Type==BuildingType.Gate);
++            foreach (var wall in s.Buildings.Where(x=>x.Def.IsWall && x!=gate))wall.SetLevel(3,true);
++            s.Hero.Position=heart.Position+new Vec2(200,0);
++            var away=(gate.Position-heart.Position).Normalized;
++            var e=Raise(s,gate.Position+away*.85f,heart.Position);
++            for(float t=0;t<10f && !(e.Brain.State==ZombieState.Attack&&e.Brain.TargetBuilding==gate);t+=Dt)g.Step(Dt);
++            Assert.AreEqual(ZombieState.Attack,e.Brain.State);
++            Assert.AreSame(gate,e.Brain.TargetBuilding,"сначала воспринял закрытые ворота как преграду");
++            Assert.That(e.Brain.StateTime,Is.LessThan(e.Def.Attacks[e.Brain.AttackIndex].Contact));
++            float hp=gate.Health, home=heart.Health;
++            s.ToggleDoor(gate);
++            for(float t=0;t<20f && heart.Health==home;t+=Dt)g.Step(Dt);
++            Assert.AreEqual(hp,gate.Health,"после открытия прекратил ломать свободный вход");
++            Assert.That(heart.Health,Is.LessThan(home),"прошёл открытые ворота и возобновил исходную цель");
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/GateOpeningRegressionTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: cb9dda5d22f15c479971911533627fad

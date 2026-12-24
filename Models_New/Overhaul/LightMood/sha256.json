@@ -1,0 +1,22 @@
+{
+  "KingdomOfTheDead/Assets/Kingdom/Runtime/World/DayLight.cs": {
+    "base_sha256": "6ef38a0ece9fb277fc5200339757c089ee77d1c700b040ecb4a43fb83428f31c",
+    "deliver_sha256": "837d5a78fe51def18133b0ccafc639e19b43bcfe07a0d404aa6f7155caa27144"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Core/World/LightMood.cs": {
+    "base_sha256": null,
+    "deliver_sha256": "97ac38315e781120dd869ac515e688eb09ec4632f52ea401c9fd99b1aeb6155c"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Core/World/LightMood.cs.meta": {
+    "base_sha256": null,
+    "deliver_sha256": "22eb544572e8a5d0a306c8de269f82e2af350dde299e21e8358de69fae865e05"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Tests/LightMoodTests.cs": {
+    "base_sha256": null,
+    "deliver_sha256": "7b702ad7b8500d3b149ae23b5def2c4f9145adf30c928f254ec3ecd0a070913f"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Tests/LightMoodTests.cs.meta": {
+    "base_sha256": null,
+    "deliver_sha256": "f65885ec845809bd044d43ba498a0bffbe12902961f8a19c27c92546415b823f"
+  }
+}

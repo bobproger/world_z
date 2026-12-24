@@ -1,0 +1,110 @@
+{
+  "num_rows": 32256,
+  "stable_day": 3584,
+  "stable_night": 7680,
+  "sample": {
+    "seed": 32.0,
+    "day": 3.0,
+    "season": "Spring",
+    "weather": "Clear",
+    "phase": "Day",
+    "sec": 360.0,
+    "daylight": 1.0,
+    "progress": 0.5,
+    "clouds": 0.079995,
+    "rain": 0.0,
+    "snowfall": 0.0,
+    "snow": 0.0,
+    "fog": 0.0,
+    "veil": 0.0,
+    "grey": 0.079995,
+    "shadow_old": 0.688322,
+    "shadow_new": 0.789891,
+    "dir_leak_old": 0.311678,
+    "dir_leak_new": 0.210109,
+    "sky_stars": 1.0,
+    "sky_moon": 1.0,
+    "low_fog_start": 78.4,
+    "low_fog_end": 282.8,
+    "depth10": 1.0,
+    "depth15": 1.0,
+    "depth20": 1.0,
+    "depth30": 1.0
+  },
+  "weather_stats": {
+    "Clear": {
+      "day_samples": 1279,
+      "night_samples": 2535,
+      "day_old_shadow": 0.685817,
+      "day_new_shadow": 0.781141,
+      "day_boost": 0.09839600000000004,
+      "night_stars": 1.0,
+      "night_moon": 1.0,
+      "night_min_depth15": 1.0,
+      "night_min_depth20": 1.0
+    },
+    "Cloudy": {
+      "day_samples": 697,
+      "night_samples": 1350,
+      "day_old_shadow": 0.444768,
+      "day_new_shadow": 0.454222,
+      "day_boost": 0.009128999999999998,
+      "night_stars": 0.4342335,
+      "night_moon": 0.6888285000000001,
+      "night_min_depth15": 1.0,
+      "night_min_depth20": 1.0
+    },
+    "Rain": {
+      "day_samples": 562,
+      "night_samples": 1335,
+      "day_old_shadow": 0.324,
+      "day_new_shadow": 0.324,
+      "day_boost": 0.0,
+      "night_stars": 0.28,
+      "night_moon": 0.604,
+      "night_min_depth15": 1.0,
+      "night_min_depth20": 1.0
+    },
+    "Snow": {
+      "day_samples": 353,
+      "night_samples": 675,
+      "day_old_shadow": 0.3438,
+      "day_new_shadow": 0.343884,
+      "day_boost": 8.40000000000285e-05,
+      "night_stars": 0.28,
+      "night_moon": 0.604,
+      "night_min_depth15": 0.987248,
+      "night_min_depth20": 0.949606
+    },
+    "Fog": {
+      "day_samples": 277,
+      "night_samples": 675,
+      "day_old_shadow": 0.4428,
+      "day_new_shadow": 0.444759,
+      "day_boost": 0.0019669999999999965,
+      "night_stars": 0.357769,
+      "night_moon": 0.646773,
+      "night_min_depth15": 0.907026,
+      "night_min_depth20": 0.854965
+    },
+    "Wind": {
+      "day_samples": 416,
+      "night_samples": 1110,
+      "day_old_shadow": 0.5418,
+      "day_new_shadow": 0.5781,
+      "day_boost": 0.0363,
+      "night_stars": 0.890625,
+      "night_moon": 0.939844,
+      "night_min_depth15": 1.0,
+      "night_min_depth20": 1.0
+    }
+  },
+  "min_night_fog": {
+    "low_fog_start": 6.0705,
+    "low_fog_end": 102.1129,
+    "depth10": 0.959086,
+    "depth15": 0.907026,
+    "depth20": 0.854965,
+    "depth30": 0.750845
+  }
+}
