@@ -1,0 +1,5186 @@
+{
+  "project": "KINGDOM OF THE DEAD",
+  "version": 2,
+  "base_commit": "9d99ca42583a21ca6502d8cb0aa9976543772375",
+  "sections": {
+    "Carts": {
+      "assets": [
+        {
+          "name": "KD_Cart_Large",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_Large.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_Large_LOD0.fbx",
+              "triangles": 3708,
+              "dimensions_m": [
+                2,
+                3.8,
+                1.9
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_Large_LOD1.fbx",
+              "triangles": 1236,
+              "dimensions_m": [
+                2,
+                3.8,
+                1.9
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_BL",
+            "Wheel_BR",
+            "Wheel_FL",
+            "Wheel_FR"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            2,
+            5.7223,
+            1.9
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              -1.178,
+              0.69
+            ],
+            "Wheel_BL": [
+              -0.92,
+              1.159,
+              0.56
+            ],
+            "Wheel_BR": [
+              0.92,
+              1.159,
+              0.56
+            ],
+            "Wheel_FL": [
+              -0.92,
+              -1.178,
+              0.488
+            ],
+            "Wheel_FR": [
+              0.92,
+              -1.178,
+              0.488
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.13,
+              0.872
+            ],
+            "Hitch": [
+              0,
+              -3.005,
+              0
+            ],
+            "Seat_Driver": [
+              0,
+              -1.485,
+              1.323
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            2,
+            3.8,
+            1.9
+          ],
+          "triangles": {
+            "LOD0": 3708,
+            "LOD1": 1236
+          }
+        },
+        {
+          "name": "KD_Cart_People",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_People.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_People_LOD0.fbx",
+              "triangles": 4408,
+              "dimensions_m": [
+                2,
+                3.9,
+                2.7
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_People_LOD1.fbx",
+              "triangles": 1460,
+              "dimensions_m": [
+                2,
+                3.9,
+                2.7
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_1",
+            "Seat_2",
+            "Seat_3",
+            "Seat_4",
+            "Seat_5",
+            "Seat_6",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_BL",
+            "Wheel_BR",
+            "Wheel_FL",
+            "Wheel_FR"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            2,
+            5.8223,
+            2.7
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              -1.209,
+              0.69
+            ],
+            "Wheel_BL": [
+              -0.92,
+              1.1895,
+              0.56
+            ],
+            "Wheel_BR": [
+              0.92,
+              1.1895,
+              0.56
+            ],
+            "Wheel_FL": [
+              -0.92,
+              -1.209,
+              0.488
+            ],
+            "Wheel_FR": [
+              0.92,
+              -1.209,
+              0.488
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.13,
+              0.872
+            ],
+            "Hitch": [
+              0,
+              -3.055,
+              0
+            ],
+            "Seat_1": [
+              -0.623,
+              -0.62,
+              1.159
+            ],
+            "Seat_2": [
+              0.623,
+              -0.62,
+              1.159
+            ],
+            "Seat_3": [
+              -0.623,
+              0.24,
+              1.159
+            ],
+            "Seat_4": [
+              0.623,
+              0.24,
+              1.159
+            ],
+            "Seat_5": [
+              -0.623,
+              1.1,
+              1.159
+            ],
+            "Seat_6": [
+              0.623,
+              1.1,
+              1.159
+            ],
+            "Seat_Driver": [
+              0,
+              -1.535,
+              1.323
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            2,
+            3.9,
+            2.7
+          ],
+          "triangles": {
+            "LOD0": 4408,
+            "LOD1": 1460
+          }
+        },
+        {
+          "name": "KD_Cart_Small",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_Small.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_Small_LOD0.fbx",
+              "triangles": 2496,
+              "dimensions_m": [
+                1.7,
+                2.6,
+                1.5
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_Small_LOD1.fbx",
+              "triangles": 804,
+              "dimensions_m": [
+                1.7,
+                2.6,
+                1.5
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_L",
+            "Wheel_R"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            1.7,
+            4.5723,
+            1.5
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              0.12,
+              0.635
+            ],
+            "Wheel_L": [
+              -0.77,
+              0.12,
+              0.53
+            ],
+            "Wheel_R": [
+              0.77,
+              0.12,
+              0.53
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.18,
+              0.786
+            ],
+            "Hitch": [
+              0,
+              -2.455,
+              0
+            ],
+            "Seat_Driver": [
+              0,
+              -0.965,
+              1.163
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            1.7,
+            2.6,
+            1.5
+          ],
+          "triangles": {
+            "LOD0": 2496,
+            "LOD1": 804
+          }
+        },
+        {
+          "name": "KD_Harness",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Harness.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24; 51-bone HorseRig from KingdomOfTheDead/Assets/Kingdom/Characters/Horse/RidingHorse.fbx, positioned against KD_Horse_LOD0.",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Harness.fbx",
+              "triangles": 872,
+              "dimensions_m": [
+                0.7406,
+                1.5267,
+                0.8909
+              ]
+            }
+          },
+          "nodes": [
+            "HorseRig",
+            "Harness"
+          ],
+          "origin": "same ground origin as the source horse; harness mesh is above ground by design",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "rig_validation": {
+            "bone_names_and_order_match": true,
+            "parent_map_match": true,
+            "max_rest_matrix_error": 0.0000024437904357910156,
+            "max_weight_normalization_error": 3.725290298461914e-8,
+            "max_influences": 3,
+            "weighted_vertices": 460,
+            "vertices": 460,
+            "bone_count": 51,
+            "armature_modifier_matches": true,
+            "test_pose_max_vertex_shift_m": 0.062208396620329356,
+            "finite_deformation": true
+          },
+          "dimensions_m": [
+            0.7406,
+            1.5267,
+            0.8909
+          ],
+          "triangles": {
+            "base": 872
+          }
+        },
+        {
+          "name": "KD_Load_Food",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Food.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Food.fbx",
+              "triangles": 674,
+              "dimensions_m": [
+                1.3845,
+                2.7235,
+                0.62
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 476,
+            "Half": 198
+          },
+          "dimensions_m": [
+            1.3845,
+            2.7235,
+            0.62
+          ],
+          "triangles": {
+            "base": 674
+          }
+        },
+        {
+          "name": "KD_Load_Goods",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Goods.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Goods.fbx",
+              "triangles": 660,
+              "dimensions_m": [
+                1.5005,
+                2.152,
+                0.7665
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 480,
+            "Half": 180
+          },
+          "dimensions_m": [
+            1.5005,
+            2.152,
+            0.7665
+          ],
+          "triangles": {
+            "base": 660
+          }
+        },
+        {
+          "name": "KD_Load_Iron",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Iron.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Iron.fbx",
+              "triangles": 576,
+              "dimensions_m": [
+                1.5088,
+                2.7983,
+                0.47
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 384,
+            "Half": 192
+          },
+          "dimensions_m": [
+            1.5088,
+            2.7983,
+            0.47
+          ],
+          "triangles": {
+            "base": 576
+          }
+        },
+        {
+          "name": "KD_Load_Stone",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Stone.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Stone.fbx",
+              "triangles": 616,
+              "dimensions_m": [
+                1.521,
+                2.7079,
+                0.76
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 396,
+            "Half": 220
+          },
+          "dimensions_m": [
+            1.521,
+            2.7079,
+            0.76
+          ],
+          "triangles": {
+            "base": 616
+          }
+        },
+        {
+          "name": "KD_Load_Wood",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Wood.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Wood.fbx",
+              "triangles": 692,
+              "dimensions_m": [
+                1.4691,
+                2.9524,
+                0.7239
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 416,
+            "Half": 276
+          },
+          "dimensions_m": [
+            1.4691,
+            2.9524,
+            0.7239
+          ],
+          "triangles": {
+            "base": 692
+          }
+        }
+      ],
+      "notes": "Three cart bodies match requested dimensions excluding shafts; two LODs, exact node and wheel pivot checks, five Half/Full cargo props, harness weighted to unchanged 51-bone horse rig. All twelve FBX reimported, no Unity/APK test.",
+      "files": [
+        {
+          "file": "Models_New/Carts/Carts_Atlas.png",
+          "sha": "688abfa9eaef77cc61f8afa0ef5f4c968614224d",
+          "bytes": 1062435
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large.png",
+          "sha": "5fabb2672d9582b27e06ee5efadf21939f76ce54",
+          "bytes": 132322
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large_LOD0.fbx",
+          "sha": "2b23075780e9aee693e5da3b0da41e18e07a010a",
+          "bytes": 127804
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large_LOD1.fbx",
+          "sha": "87137325bb61ace4a2fb17f1dfa6d89f17ffd3a2",
+          "bytes": 68716
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People.png",
+          "sha": "deb91358ac2304e88fd0a3e32c0974747b252336",
+          "bytes": 117826
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People_LOD0.fbx",
+          "sha": "d063802bb1d88e87e3a7893c236dc01570691ae3",
+          "bytes": 154636
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People_LOD1.fbx",
+          "sha": "a9101735757db3baaf286f30b096f0c5affa009a",
+          "bytes": 78828
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small.png",
+          "sha": "097b74b78b3fadc451ae8df468d40afb9adbf80f",
+          "bytes": 133301
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small_LOD0.fbx",
+          "sha": "e758d31833417570ba144af58ef3273ce6286769",
+          "bytes": 91468
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small_LOD1.fbx",
+          "sha": "b1b4dee324610075384d541c3718be4381498f54",
+          "bytes": 50956
+        },
+        {
+          "file": "Models_New/Carts/KD_Harness.fbx",
+          "sha": "00844d9a0ae175b2675da9e80eb8ffdab2a75ad6",
+          "bytes": 145052
+        },
+        {
+          "file": "Models_New/Carts/KD_Harness.png",
+          "sha": "21b1eba1008371b2a8009b7a36964513e6ae77c2",
+          "bytes": 151146
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Food.fbx",
+          "sha": "62851a2146092614578233e6e4c8cd57048e7532",
+          "bytes": 45292
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Food.png",
+          "sha": "d60a43bea58d72fa4755064651143c0c5ada3ef2",
+          "bytes": 134194
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Goods.fbx",
+          "sha": "3e0663dc1a389e182026053b2cd9afd6813adc01",
+          "bytes": 38700
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Goods.png",
+          "sha": "aeab0da2d59efa40db7e05ebdb011fd1530c66c6",
+          "bytes": 136600
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Iron.fbx",
+          "sha": "e90b4aade44ef970c285122096de8a38d38567c4",
+          "bytes": 40428
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Iron.png",
+          "sha": "fe082e563dddc82b4c0fbe46cecbd10ec713ed05",
+          "bytes": 145296
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Stone.fbx",
+          "sha": "87f2dc4720c55f76038a1cb0b52f464a85b1a9b2",
+          "bytes": 42732
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Stone.png",
+          "sha": "9259c89003d9122f884d6101e0f75dc9f825864c",
+          "bytes": 149191
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Wood.fbx",
+          "sha": "ce4e78b882b55a739fcfd5d47f0550fcf479cef2",
+          "bytes": 42188
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Wood.png",
+          "sha": "20faf9045963ced6023994a5d6c79fd2bf5adc31",
+          "bytes": 131185
+        }
+      ]
+    },
+    "Horse": {
+      "assets": [
+        {
+          "name": "KD_Horse",
+          "category": "Horse",
+          "role": "player mount and cart draft horse",
+          "file": "Horse/KD_Horse_LOD0.fbx",
+          "lod1_file": "Horse/KD_Horse_LOD1.fbx",
+          "triangles": 5980,
+          "lod1_triangles": 2150,
+          "lods": [
+            {
+              "name": "KD_Horse_LOD0",
+              "file": "Horse/KD_Horse_LOD0.fbx",
+              "triangles": 5980,
+              "dimensions_m": [
+                0.74,
+                2.3235,
+                1.894
+              ],
+              "mesh": "KD_Horse_LOD0",
+              "rig": "HorseRig",
+              "bones": 51,
+              "max_weight_influences": 4,
+              "weight_sum_minmax": [
+                0.9999999552965164,
+                1.0000000400468707
+              ],
+              "bone_rest_max_abs_error": 0.0000013709068298339844
+            },
+            {
+              "name": "KD_Horse_LOD1",
+              "file": "Horse/KD_Horse_LOD1.fbx",
+              "triangles": 2150,
+              "dimensions_m": [
+                0.7261,
+                2.3335,
+                1.894
+              ],
+              "mesh": "KD_Horse_LOD1",
+              "rig": "HorseRig",
+              "bones": 51,
+              "max_weight_influences": 4,
+              "weight_sum_minmax": [
+                0.9999999655410647,
+                1.0000000335276127
+              ],
+              "bone_rest_max_abs_error": 0.0000013709068298339844
+            }
+          ],
+          "dimensions_m": {
+            "width": 0.74,
+            "height": 1.894,
+            "length": 2.3235,
+            "withers_without_mane": 1.62
+          },
+          "nodes": [
+            "HorseRig",
+            "KD_Horse_LOD0"
+          ],
+          "bones": 51,
+          "bone_nodes": [
+            "Body",
+            "Back",
+            "Torso",
+            "Torso2",
+            "Torso3",
+            "Neck1",
+            "Neck2",
+            "Neck3",
+            "Head",
+            "Ear1.L",
+            "Ear2.L",
+            "Ear3.L",
+            "Ear4.L",
+            "Ear1.R",
+            "Ear2.R",
+            "Ear3.R",
+            "Ear4.R",
+            "FrontShoulder.L",
+            "FrontUpperLeg.L",
+            "FrontLowerLeg.L",
+            "FrontShoulder.R",
+            "FrontUpperLeg.R",
+            "FrontLowerLeg.R",
+            "RiderSocket",
+            "BackShoulder.L",
+            "BackLeg.L",
+            "BackUpperLeg.L",
+            "BackLowerLeg.L",
+            "BackShoulder.R",
+            "BackLeg.R",
+            "BackUpperLeg.R",
+            "BackLowerLeg.R",
+            "Tail1",
+            "Tail2",
+            "Tail3",
+            "Tail4",
+            "Tail5",
+            "Tail6",
+            "Tail7",
+            "PoleTargetBack.L",
+            "PoleTarget.L",
+            "PoleTargetBack.R",
+            "PoleTarget.R",
+            "IKBackLeg.L",
+            "FFB.L",
+            "IKFrontLeg.L",
+            "FF.L",
+            "IKBackLeg.R",
+            "FFB.R",
+            "IKFrontLeg.R",
+            "FF.R"
+          ],
+          "textures": [
+            "Horse/Horse_Bay.png",
+            "Horse/Horse_Black.png",
+            "Horse/Horse_Grey.png",
+            "Horse/Horse_Palomino.png",
+            "Horse/Horse_Pinto.png"
+          ],
+          "materials": [
+            "KD_Horse_Coat"
+          ],
+          "texture_size": [
+            1024,
+            1024
+          ],
+          "color_space": "sRGB",
+          "material_note": "Use coat PNG in Base Color and Alpha; optional alpha clipping on mane/tail cards. Switch textures in same material, UV unchanged.",
+          "preview": "Horse/KD_Horse.png",
+          "additional_previews": [
+            "Horse/KD_Horse_Coats.png",
+            "Horse/KD_Horse_Clips.png"
+          ],
+          "animations_file": "Horse/KD_Horse_Clips.fbx",
+          "animations": [
+            {
+              "name": "Trot",
+              "fps": 30,
+              "duration_s": 0.7333,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Pull_Walk",
+              "fps": 30,
+              "duration_s": 1.2,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Turn_Left",
+              "fps": 30,
+              "duration_s": 1,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Turn_Right",
+              "fps": 30,
+              "duration_s": 1,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Stop",
+              "fps": 30,
+              "duration_s": 0.8,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Rear",
+              "fps": 30,
+              "duration_s": 1.8,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Spook",
+              "fps": 30,
+              "duration_s": 0.9,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Tame_Sniff",
+              "fps": 30,
+              "duration_s": 2.5,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Tame_Calm",
+              "fps": 30,
+              "duration_s": 2.5,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Shake",
+              "fps": 30,
+              "duration_s": 1.6,
+              "loop": false,
+              "in_place": true
+            }
+          ],
+          "notes": "Generic rig, preserve avatar, import clips without root motion. Suggested forward speeds: Trot 1.169 m/s, Pull_Walk 0.484 m/s. Turn rate approx. 22.93 degrees/s. Original Horse_Tack remains separate.",
+          "compatibility": {
+            "rig_order_parents_rest_verified": true,
+            "rest_max_error": 0.0000013709068298339844,
+            "max_skin_influences": 4,
+            "legacy_clip_count": 13,
+            "saddle_median_contact_gap_m": 0.014,
+            "bridle_median_contact_gap_m": 0.0115,
+            "runtime_test": "Blender 4.3.2 reimport; no Unity/APK run"
+          },
+          "source": "Original mesh, coat art and 10 animations produced for this project. Existing HorseRig layout retained from RidingHorse.fbx in the specified branch.",
+          "rig_credit": "Quaternius / Ultimate Animated Animals, CC0; repository adaptation. https://quaternius.com/packs/ultimateanimatedanimals.html"
+        }
+      ],
+      "notes": "Original 51-bone rig retained; 5980/2150 triangles; 1.62m withers, five base color coats, 10 clips at 30 fps, 13 old clips checked, harness tested together in 50 poses. Blender reimport only; Unity/Android not tested.",
+      "files": [
+        {
+          "file": "Models_New/Horse/Horse_Bay.png",
+          "sha": "7c0d7e1cb4383d9e37a654c75c22f13f658046dd",
+          "bytes": 382198
+        },
+        {
+          "file": "Models_New/Horse/Horse_Black.png",
+          "sha": "76d3b2737ea5b64517bfcb0d9fd47affa6e14bac",
+          "bytes": 311185
+        },
+        {
+          "file": "Models_New/Horse/Horse_Grey.png",
+          "sha": "4689dbe45d8e3e25e3c73c01aaf1cc83c9906e02",
+          "bytes": 485494
+        },
+        {
+          "file": "Models_New/Horse/Horse_Palomino.png",
+          "sha": "de697e8ec0be4cdd419ac28980939eab6c39e6c0",
+          "bytes": 398644
+        },
+        {
+          "file": "Models_New/Horse/Horse_Pinto.png",
+          "sha": "0e5b501518dbc687d6a86767d322fa3038b38d45",
+          "bytes": 461635
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse.png",
+          "sha": "2154c6c08836d436d6f85d2254eaecd57a147bb9",
+          "bytes": 306287
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Clips.fbx",
+          "sha": "66344e08246af3b347bf2829dfafa03ebac23c10",
+          "bytes": 2802348
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Clips.png",
+          "sha": "a9fa8ccf52174d1ff019c759321e9c509fd89996",
+          "bytes": 210259
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Coats.png",
+          "sha": "d57338e4f07399d7557c4d056310416387e37815",
+          "bytes": 116644
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_LOD0.fbx",
+          "sha": "be28c2568a62bbea22434d76a3e970ebc90e9041",
+          "bytes": 315500
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_LOD1.fbx",
+          "sha": "35281dd56239d729cb6879b0f66bc86e67c3c3e2",
+          "bytes": 196716
+        }
+      ]
+    },
+    "North": {
+      "assets": [
+        {
+          "name": "KD_North_Keep",
+          "preview": "North/KD_North_Keep.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            22,
+            20,
+            26
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Keep_LOD0.fbx",
+              "lod": 0,
+              "triangles": 4502,
+              "triangle_limit": 9000,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            },
+            {
+              "file": "North/KD_North_Keep_LOD1.fbx",
+              "lod": 1,
+              "triangles": 1974,
+              "triangle_limit": 3000,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            },
+            {
+              "file": "North/KD_North_Keep_LOD2.fbx",
+              "lod": 2,
+              "triangles": 452,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "interior_preview": "North/KD_North_Keep_Interior.png",
+          "walkable_hall": {
+            "clear_lanes_width_m": 1.3,
+            "clear_height_m": 2.2,
+            "tested_floor_path_m": 13.95,
+            "lods_verified": [
+              0,
+              1,
+              2
+            ],
+            "method": "Geometry-only BVH sweep through the entrance and interior; Unity controller not run."
+          }
+        },
+        {
+          "name": "KD_North_Gatehouse",
+          "preview": "North/KD_North_Gatehouse.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            12,
+            6,
+            11
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Gatehouse_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1060,
+              "triangle_limit": 3500,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Gatehouse_LOD1.fbx",
+              "lod": 1,
+              "triangles": 504,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Gatehouse_LOD2.fbx",
+              "lod": 2,
+              "triangles": 140,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Gate_L",
+            "Gate_R"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Wall",
+          "preview": "North/KD_North_Wall.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            6,
+            2,
+            6
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Wall_LOD0.fbx",
+              "lod": 0,
+              "triangles": 260,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            },
+            {
+              "file": "North/KD_North_Wall_LOD1.fbx",
+              "lod": 1,
+              "triangles": 118,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            },
+            {
+              "file": "North/KD_North_Wall_LOD2.fbx",
+              "lod": 2,
+              "triangles": 54,
+              "triangle_limit": 60,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Tower",
+          "preview": "North/KD_North_Tower.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            6,
+            6,
+            11
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Tower_LOD0.fbx",
+              "lod": 0,
+              "triangles": 572,
+              "triangle_limit": 1800,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Tower_LOD1.fbx",
+              "lod": 1,
+              "triangles": 180,
+              "triangle_limit": 600,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            },
+            {
+              "file": "North/KD_North_Tower_LOD2.fbx",
+              "lod": 2,
+              "triangles": 106,
+              "triangle_limit": 180,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_House_A",
+          "preview": "North/KD_North_House_A.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            8,
+            7,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_House_A_LOD0.fbx",
+              "lod": 0,
+              "triangles": 948,
+              "triangle_limit": 2600,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_A_LOD1.fbx",
+              "lod": 1,
+              "triangles": 322,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_A_LOD2.fbx",
+              "lod": 2,
+              "triangles": 154,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_House_B",
+          "preview": "North/KD_North_House_B.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            8,
+            7,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_House_B_LOD0.fbx",
+              "lod": 0,
+              "triangles": 898,
+              "triangle_limit": 2600,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_B_LOD1.fbx",
+              "lod": 1,
+              "triangles": 392,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_House_B_LOD2.fbx",
+              "lod": 2,
+              "triangles": 224,
+              "triangle_limit": 250,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Trade",
+          "preview": "North/KD_North_Trade.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            10,
+            8,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Trade_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1070,
+              "triangle_limit": 3000,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Trade_LOD1.fbx",
+              "lod": 1,
+              "triangles": 422,
+              "triangle_limit": 1000,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Trade_LOD2.fbx",
+              "lod": 2,
+              "triangles": 180,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Door",
+            "Counter"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Works",
+          "preview": "North/KD_North_Works.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            9,
+            8,
+            7
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Works_LOD0.fbx",
+              "lod": 0,
+              "triangles": 768,
+              "triangle_limit": 2800,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Works_LOD1.fbx",
+              "lod": 1,
+              "triangles": 340,
+              "triangle_limit": 1000,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            },
+            {
+              "file": "North/KD_North_Works_LOD2.fbx",
+              "lod": 2,
+              "triangles": 196,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                9,
+                8,
+                7
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Smoke",
+            "Fire"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Stall",
+          "preview": "North/KD_North_Stall.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            2.8,
+            2,
+            2.6
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Stall_LOD0.fbx",
+              "lod": 0,
+              "triangles": 356,
+              "triangle_limit": 900,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ]
+            },
+            {
+              "file": "North/KD_North_Stall_LOD1.fbx",
+              "lod": 1,
+              "triangles": 76,
+              "triangle_limit": 300,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_North_Banner",
+          "preview": "North/KD_North_Banner.png",
+          "texture": "North/North_Atlas.png",
+          "dimensions_m": [
+            1.2,
+            0.3,
+            5
+          ],
+          "lods": [
+            {
+              "file": "North/KD_North_Banner.fbx",
+              "lod": 0,
+              "triangles": 170,
+              "triangle_limit": 200,
+              "dimensions_m": [
+                1.2,
+                0.3,
+                5
+              ]
+            }
+          ],
+          "nodes": [
+            "Body",
+            "Cloth"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        }
+      ],
+      "notes": "10 original models, 27 FBX and 11 previews. Keep has a real furnished throne hall and continuous 13.95 m route; 1.30×2.20m clearance tested at all three LODs. Gates/doors have separate nodes. Use concave static/compound wall colliders instead of a whole-box collider. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/North/KD_North_Banner.fbx",
+          "sha": "686aa28e04d29e47c7723e079bf261f6aac01090",
+          "bytes": 25308
+        },
+        {
+          "file": "Models_New/North/KD_North_Banner.png",
+          "sha": "a36a10601190791ba7da68571d626aaa2f4295b3",
+          "bytes": 193272
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse.png",
+          "sha": "6f1f7d3b9b409170ea8c60379e5a87c128b4c6bb",
+          "bytes": 224937
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD0.fbx",
+          "sha": "d29db61b5ea1902007ef30f8063c4583472af0ea",
+          "bytes": 42156
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD1.fbx",
+          "sha": "0b477df499bab90f8e9285a20ddc73814ffdc014",
+          "bytes": 32940
+        },
+        {
+          "file": "Models_New/North/KD_North_Gatehouse_LOD2.fbx",
+          "sha": "699b0486a5677463e782c1162c43c3d663fac6ca",
+          "bytes": 25884
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A.png",
+          "sha": "a5df7dc1470c206d0478882de763e72ec64b914d",
+          "bytes": 218081
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD0.fbx",
+          "sha": "796f88a5a158ce41390cbd79cf8d9148d4660dec",
+          "bytes": 40700
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD1.fbx",
+          "sha": "c5949bbf9bef8775141d63dbb597d0865ebad487",
+          "bytes": 26908
+        },
+        {
+          "file": "Models_New/North/KD_North_House_A_LOD2.fbx",
+          "sha": "ee5777815f82162b1328b3b511cd6786d76fbab2",
+          "bytes": 24204
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B.png",
+          "sha": "67292e32a6d06ddcf135749e8bf8dbac44928cb6",
+          "bytes": 217043
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD0.fbx",
+          "sha": "f58262b65fff5be5fba127bf02ec2390e5dcf392",
+          "bytes": 37836
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD1.fbx",
+          "sha": "82f03acb1b0d6e9fe105b77bd0b3a69f650dc65c",
+          "bytes": 27852
+        },
+        {
+          "file": "Models_New/North/KD_North_House_B_LOD2.fbx",
+          "sha": "6d63811d770d64457a74ea17774e0ea04767c5ec",
+          "bytes": 25356
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep.png",
+          "sha": "eec2cafbb2e1f8c4c12516e54e58ec916fcaecf5",
+          "bytes": 223946
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_Interior.png",
+          "sha": "aae22c24e81c42fe8ce84543091c2d9a29f1c1b6",
+          "bytes": 351798
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD0.fbx",
+          "sha": "f82e5e104fe6ee4cc1d96a5c9629bbbe48eb5963",
+          "bytes": 98332
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD1.fbx",
+          "sha": "1676bd7f9f491fcb914c8f6b80b55d981c7c7ad4",
+          "bytes": 54812
+        },
+        {
+          "file": "Models_New/North/KD_North_Keep_LOD2.fbx",
+          "sha": "73e713abd1fb38851bcf89cc6a45b41a69df985e",
+          "bytes": 26972
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall.png",
+          "sha": "bcc664d0e4c07dada8daed23800b8d5c3d23a1ca",
+          "bytes": 215460
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall_LOD0.fbx",
+          "sha": "462daa1fe529f3b5d7ec7b15b42ebd38e9aade76",
+          "bytes": 26380
+        },
+        {
+          "file": "Models_New/North/KD_North_Stall_LOD1.fbx",
+          "sha": "0f5f719bad7597283f07aa6e5d2343cc618ca8de",
+          "bytes": 20252
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower.png",
+          "sha": "0f3c4a8368badf9bf02955c5095113589d1cf101",
+          "bytes": 233356
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD0.fbx",
+          "sha": "3b333e6535e352441dd4e1649a65d88a071d3d35",
+          "bytes": 29452
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD1.fbx",
+          "sha": "f05cd90d2630846ea72d9a67491d43104f6ffe35",
+          "bytes": 22044
+        },
+        {
+          "file": "Models_New/North/KD_North_Tower_LOD2.fbx",
+          "sha": "92cf06a7b3394ae53161002c8213633db5e1bc73",
+          "bytes": 20700
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade.png",
+          "sha": "eacf611913b722e1dbdd5cb80d709a008a8b9ee7",
+          "bytes": 208571
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD0.fbx",
+          "sha": "87e55bdcb1853579531a5d12db81256f18033bfb",
+          "bytes": 42828
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD1.fbx",
+          "sha": "c807e9c97f2eb9645625d9d80735d0ad32a8c2cb",
+          "bytes": 29724
+        },
+        {
+          "file": "Models_New/North/KD_North_Trade_LOD2.fbx",
+          "sha": "8eb44873d31ec3ae78e2b4f20f46ad3247508c13",
+          "bytes": 25420
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall.png",
+          "sha": "2a96a2e93d70a1e50c675206d8358550d61d0b11",
+          "bytes": 232655
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD0.fbx",
+          "sha": "d89e4fd7f2d8aff872761557f6d83bf3b5a32035",
+          "bytes": 23852
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD1.fbx",
+          "sha": "66454785e47869aa57dc090927886bd08fd3c27c",
+          "bytes": 20892
+        },
+        {
+          "file": "Models_New/North/KD_North_Wall_LOD2.fbx",
+          "sha": "5926e9b40c75223d21d1e55f2cc1f0d51acc1245",
+          "bytes": 19964
+        },
+        {
+          "file": "Models_New/North/KD_North_Works.png",
+          "sha": "7ed6b8ae51b63568c3b0e6dbd563ac546a4d9f03",
+          "bytes": 209730
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD0.fbx",
+          "sha": "ef06ac2d41cd7f5971d0d202491713837d0f8b9d",
+          "bytes": 35068
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD1.fbx",
+          "sha": "15ff21d9e3e63a223d8845ce758c6ccc8d40e27c",
+          "bytes": 26476
+        },
+        {
+          "file": "Models_New/North/KD_North_Works_LOD2.fbx",
+          "sha": "9a8f7783b97aaad215270196c96ed8d2c41655a1",
+          "bytes": 23964
+        },
+        {
+          "file": "Models_New/North/North_Atlas.png",
+          "sha": "62dc040c224137b0cd37b7b795b86d43e0f79e9b",
+          "bytes": 475085
+        }
+      ]
+    },
+    "Gold": {
+      "assets": [
+        {
+          "name": "KD_Gold_Keep",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Keep_LOD0.fbx",
+              "triangles": 5920,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Keep_LOD1.fbx",
+              "triangles": 2968,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Keep_LOD2.fbx",
+              "triangles": 796,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Keep.png",
+          "clips": [],
+          "interior_preview": "Gold/KD_Gold_Keep_Interior.png",
+          "notes": "The Great Hall has a real floor, ceiling, dual hinged entrance leaves, tables, two side windows and throne dais. Door_L and Door_R rotate 90 degrees inward (Blender local Z, sign opposite). Use a non-convex static mesh collider or authored compound walls for Body; door leaves use individual colliders. Tested 225 entrance rays and 168 floor/headroom probes across every LOD in Blender; no Unity runtime test.",
+          "verified_access": {
+            "results": [
+              {
+                "LOD": 0,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.222,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              },
+              {
+                "LOD": 1,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.85,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              },
+              {
+                "LOD": 2,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.85,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              }
+            ],
+            "errors": []
+          }
+        },
+        {
+          "name": "KD_Gold_Gatehouse",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD0.fbx",
+              "triangles": 852,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.8651,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.8651,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD1.fbx",
+              "triangles": 348,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.8651,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.8651,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD2.fbx",
+              "triangles": 108,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.87,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.87,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Gatehouse.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Wall",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Wall_LOD0.fbx",
+              "triangles": 252,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Wall_LOD1.fbx",
+              "triangles": 96,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Wall_LOD2.fbx",
+              "triangles": 58,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Wall.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Tower",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Tower_LOD0.fbx",
+              "triangles": 952,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Tower_LOD1.fbx",
+              "triangles": 384,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Tower_LOD2.fbx",
+              "triangles": 152,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Tower.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_House_A",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_House_A_LOD0.fbx",
+              "triangles": 1264,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_A_LOD1.fbx",
+              "triangles": 752,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_A_LOD2.fbx",
+              "triangles": 246,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_House_A.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_House_B",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_House_B_LOD0.fbx",
+              "triangles": 1564,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_B_LOD1.fbx",
+              "triangles": 852,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_B_LOD2.fbx",
+              "triangles": 245,
+              "dimensions_m": [
+                8,
+                7,
+                6.951
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_House_B.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Trade",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Trade_LOD0.fbx",
+              "triangles": 1322,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Trade_LOD1.fbx",
+              "triangles": 996,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Trade_LOD2.fbx",
+              "triangles": 296,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Trade.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Works",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Works_LOD0.fbx",
+              "triangles": 776,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Works_LOD1.fbx",
+              "triangles": 632,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Works_LOD2.fbx",
+              "triangles": 296,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Works.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Stall",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Stall_LOD0.fbx",
+              "triangles": 398,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Stall_LOD1.fbx",
+              "triangles": 298,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Stall.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Banner",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Banner.fbx",
+              "triangles": 160,
+              "dimensions_m": [
+                1.2,
+                0.3,
+                5
+              ],
+              "nodes": [
+                "Body",
+                "Cloth"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Cloth": [
+                  -0.5115,
+                  0,
+                  4.76
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Banner.png",
+          "clips": []
+        }
+      ],
+      "notes": "10 original models, 27 binary FBX, 11 previews, one atlas. Gold Keep 5920/2968/796 triangles, furnished interior and independently hinged doors at all LOD. 225 entry rays, 168 floor/headroom scans, 12 door poses, 48 gate/mill poses passed. Clearance 1.60×2.25m, 10.63m continuous aisle. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/Gold/Gold_Atlas.png",
+          "sha": "c006e69398c7a7835c82b8d9dcf8e64248656e22",
+          "bytes": 510608
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Banner.fbx",
+          "sha": "19c5203dc9d824a71b89b8bca340b281597bf777",
+          "bytes": 25404
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Banner.png",
+          "sha": "92af7af5b03501bd485886240d809e088b727dcf",
+          "bytes": 121970
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse.png",
+          "sha": "91e5006adb48772596c9ee0f834c337235239d59",
+          "bytes": 301430
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD0.fbx",
+          "sha": "5a41127f649716450197d396d17d47a27f6b14d5",
+          "bytes": 39516
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD1.fbx",
+          "sha": "1ad39b4f592b458807660f20281409c5d2e66d74",
+          "bytes": 29932
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD2.fbx",
+          "sha": "33bee3fd838bba7fef41b755e3c59995d18808e5",
+          "bytes": 25900
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A.png",
+          "sha": "41c3115cad0b3df800e6b29205614175fb5e293e",
+          "bytes": 273895
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD0.fbx",
+          "sha": "7e2fdb0f15cc6ba49c50b53e41d05a93b31c5ab5",
+          "bytes": 44684
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD1.fbx",
+          "sha": "b04e4c45e53040213bf8f4053baa223b9d9d0913",
+          "bytes": 33196
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD2.fbx",
+          "sha": "5ee42953ba251aeb9fec9148986e5467593ca0c3",
+          "bytes": 26812
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B.png",
+          "sha": "330aeb0ca4289a84566da2beffbe84db84972956",
+          "bytes": 260187
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD0.fbx",
+          "sha": "c74787caac2e0ed5390f4dd89aec637ab0c65bbd",
+          "bytes": 51724
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD1.fbx",
+          "sha": "2489b1f2fa8d8701f23a7906550b80b629dd2ec9",
+          "bytes": 35420
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD2.fbx",
+          "sha": "6f124e9e2afe1757b71fe4b1765de97601ffdf44",
+          "bytes": 27228
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep.png",
+          "sha": "ade7b62a365a4e8dd9b5d4294a83f90bfdd7d2e4",
+          "bytes": 286717
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_Interior.png",
+          "sha": "150ff14aad5c391d547840cb0fc90e4bdd631055",
+          "bytes": 292364
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD0.fbx",
+          "sha": "84b89eb95ae68b84deeed565d461254fa4d157d5",
+          "bytes": 150220
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD1.fbx",
+          "sha": "058f6f8ade8bad2dafff8d7a7e2a9d268435d75c",
+          "bytes": 85916
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD2.fbx",
+          "sha": "39ad642b7b06d2d596eb0f65a8a3ed70f2e268b8",
+          "bytes": 40700
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall.png",
+          "sha": "d7ed9cb9017bbbbc6e90efecaa97191c3bac43c8",
+          "bytes": 262204
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall_LOD0.fbx",
+          "sha": "7891c9adf3318bb33e0e331af88e701e03fd9af3",
+          "bytes": 26252
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall_LOD1.fbx",
+          "sha": "45574505e3b17e0cbac451e1db067907a02b3707",
+          "bytes": 24812
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower.png",
+          "sha": "108868846338d143f84bd7f24a6dc6fc12a7955b",
+          "bytes": 234301
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD0.fbx",
+          "sha": "a1f1eb84f367b9cca03739032543a12cf3a53d19",
+          "bytes": 40380
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD1.fbx",
+          "sha": "254ee11d18f662c70bd2cde7e9e10d9c16178579",
+          "bytes": 27548
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD2.fbx",
+          "sha": "29a284677f044d34da1d850c159d8c9b83105897",
+          "bytes": 22220
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade.png",
+          "sha": "a336bb74487341a60fd4c2f39b959bf29af2d3f7",
+          "bytes": 256673
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD0.fbx",
+          "sha": "08d4b590bc16466269ca90f78d708c52c3e58dfe",
+          "bytes": 45724
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD1.fbx",
+          "sha": "217c57bcb520f8e9df5b3a747971d818e4b13314",
+          "bytes": 41260
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD2.fbx",
+          "sha": "79d7019b957f4ca93f681cee3ddefc5c78713bb9",
+          "bytes": 29324
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall.png",
+          "sha": "bc13183ef5fe6d2e4c54f9425bdb06d718896592",
+          "bytes": 317677
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD0.fbx",
+          "sha": "d523d4a4755bc692502377b11f3b41d33ca0fdac",
+          "bytes": 23436
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD1.fbx",
+          "sha": "9bec397bc542b139956f6cf1796cab7595cca101",
+          "bytes": 19948
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD2.fbx",
+          "sha": "523bc44642d76e4efa289b13e3625b54014ef045",
+          "bytes": 19628
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works.png",
+          "sha": "8597de7e1c44673346da39d882fc2ebc64f5a096",
+          "bytes": 230026
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD0.fbx",
+          "sha": "29e5b0eef6ae07da6a48024d43cd93b3f09de32c",
+          "bytes": 42428
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD1.fbx",
+          "sha": "e46b18928e01e4c79bb648495ce729c707733681",
+          "bytes": 38092
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD2.fbx",
+          "sha": "c6c9917328c443c59116c9f93a8eabbe512ab306",
+          "bytes": 29212
+        }
+      ]
+    },
+    "Player": {
+      "assets": [
+        {
+          "name": "KD_Market_1",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_1.png",
+          "lods": [
+            {
+              "file": "KD_Market_1_LOD0.fbx",
+              "triangles": 1540,
+              "dimensions_m": [
+                6,
+                5,
+                3
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_1_LOD1.fbx",
+              "triangles": 638,
+              "dimensions_m": [
+                6,
+                5,
+                3
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            3
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_1_LOD0.fbx",
+            "Player/KD_Market_1_LOD1.fbx"
+          ],
+          "triangles": [
+            1540,
+            638
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Market_2",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_2.png",
+          "lods": [
+            {
+              "file": "KD_Market_2_LOD0.fbx",
+              "triangles": 2114,
+              "dimensions_m": [
+                6,
+                5,
+                3.4
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_2_LOD1.fbx",
+              "triangles": 804,
+              "dimensions_m": [
+                6,
+                5,
+                3.4
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            3.4
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_2_LOD0.fbx",
+            "Player/KD_Market_2_LOD1.fbx"
+          ],
+          "triangles": [
+            2114,
+            804
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Market_3",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_3.png",
+          "lods": [
+            {
+              "file": "KD_Market_3_LOD0.fbx",
+              "triangles": 1570,
+              "dimensions_m": [
+                6,
+                5,
+                4.445
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_3_LOD1.fbx",
+              "triangles": 894,
+              "dimensions_m": [
+                6,
+                5,
+                4.445
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            4.445
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_3_LOD0.fbx",
+            "Player/KD_Market_3_LOD1.fbx"
+          ],
+          "triangles": [
+            1570,
+            894
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_1",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_1.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_1_LOD0.fbx",
+              "triangles": 934,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.335
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_1_LOD1.fbx",
+              "triangles": 718,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.335
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            4.335
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_1_LOD0.fbx",
+            "Player/KD_Treasury_1_LOD1.fbx"
+          ],
+          "triangles": [
+            934,
+            718
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_2",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_2.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_2_LOD0.fbx",
+              "triangles": 1126,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.515
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_2_LOD1.fbx",
+              "triangles": 766,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.515
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            4.515
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_2_LOD0.fbx",
+            "Player/KD_Treasury_2_LOD1.fbx"
+          ],
+          "triangles": [
+            1126,
+            766
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_3",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_3.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_3_LOD0.fbx",
+              "triangles": 1254,
+              "dimensions_m": [
+                5,
+                4.5,
+                5.98
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_3_LOD1.fbx",
+              "triangles": 882,
+              "dimensions_m": [
+                5,
+                4.5,
+                5.98
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            5.98
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_3_LOD0.fbx",
+            "Player/KD_Treasury_3_LOD1.fbx"
+          ],
+          "triangles": [
+            1254,
+            882
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_CartYard",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_CartYard.png",
+          "lods": [
+            {
+              "file": "KD_CartYard_LOD0.fbx",
+              "triangles": 1138,
+              "dimensions_m": [
+                7,
+                6,
+                4
+              ],
+              "nodes": [
+                "Body",
+                "CartSpot"
+              ]
+            },
+            {
+              "file": "KD_CartYard_LOD1.fbx",
+              "triangles": 856,
+              "dimensions_m": [
+                7,
+                6,
+                4
+              ],
+              "nodes": [
+                "Body",
+                "CartSpot"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "CartSpot"
+          ],
+          "dimensions_m": [
+            7,
+            6,
+            4
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_CartYard_LOD0.fbx",
+            "Player/KD_CartYard_LOD1.fbx"
+          ],
+          "triangles": [
+            1138,
+            856
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Tower_Tier4",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Tower_Tier4.png",
+          "lods": [
+            {
+              "file": "KD_Tower_Tier4_LOD0.fbx",
+              "triangles": 1902,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            },
+            {
+              "file": "KD_Tower_Tier4_LOD1.fbx",
+              "triangles": 786,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            }
+          ],
+          "clips": [],
+          "walkway": {
+            "deck_m": 3.76,
+            "verified_standing_height_m": 2.4,
+            "ladder_centerline_x_m": 0,
+            "ladder_bottom_y_m": -1.4,
+            "ladder_top_y_m": -1.3
+          },
+          "nodes": [
+            "Body"
+          ],
+          "dimensions_m": [
+            3,
+            3,
+            7.15
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Tower_Tier4_LOD0.fbx",
+            "Player/KD_Tower_Tier4_LOD1.fbx"
+          ],
+          "triangles": [
+            1902,
+            786
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Tower_Tier5",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Tower_Tier5.png",
+          "lods": [
+            {
+              "file": "KD_Tower_Tier5_LOD0.fbx",
+              "triangles": 2070,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            },
+            {
+              "file": "KD_Tower_Tier5_LOD1.fbx",
+              "triangles": 942,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            }
+          ],
+          "clips": [],
+          "walkway": {
+            "deck_m": 3.76,
+            "verified_standing_height_m": 2.4,
+            "ladder_centerline_x_m": 0,
+            "ladder_bottom_y_m": -1.4,
+            "ladder_top_y_m": -1.3
+          },
+          "nodes": [
+            "Body"
+          ],
+          "dimensions_m": [
+            3,
+            3,
+            7.15
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Tower_Tier5_LOD0.fbx",
+            "Player/KD_Tower_Tier5_LOD1.fbx"
+          ],
+          "triangles": [
+            2070,
+            942
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Hut_Tier4",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Hut_Tier4.png",
+          "lods": [
+            {
+              "file": "KD_Hut_Tier4_LOD0.fbx",
+              "triangles": 1548,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                5.7525
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Hut_Tier4_LOD1.fbx",
+              "triangles": 1260,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                5.7525
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "entrance": {
+            "floor_m": 0.34,
+            "center_x_m": 0,
+            "door_y_m": -2.38,
+            "opening_m": [
+              1.52,
+              2.32
+            ],
+            "note": "Same exterior footprint, floor and entry center as tier 3. Opening widened to meet global 1.3 × 2.2 m clearance."
+          },
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            6.6,
+            6.2,
+            5.7525
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Hut_Tier4_LOD0.fbx",
+            "Player/KD_Hut_Tier4_LOD1.fbx"
+          ],
+          "triangles": [
+            1548,
+            1260
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Hut_Tier5",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Hut_Tier5.png",
+          "lods": [
+            {
+              "file": "KD_Hut_Tier5_LOD0.fbx",
+              "triangles": 1768,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                6.123
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Hut_Tier5_LOD1.fbx",
+              "triangles": 1468,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                6.123
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "entrance": {
+            "floor_m": 0.34,
+            "center_x_m": 0,
+            "door_y_m": -2.38,
+            "opening_m": [
+              1.52,
+              2.32
+            ],
+            "note": "Same exterior footprint, floor and entry center as tier 3. Opening widened to meet global 1.3 × 2.2 m clearance."
+          },
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            6.6,
+            6.2,
+            6.123
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Hut_Tier5_LOD0.fbx",
+            "Player/KD_Hut_Tier5_LOD1.fbx"
+          ],
+          "triangles": [
+            1768,
+            1468
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        }
+      ],
+      "notes": "11 original structures, 22 FBX with two LOD each, 11 previews and 1024 atlas. Towers IV/V 3×3×7.15m, deck 3.76m, center headroom >2.4m. Hut IV/V door 1.52×2.32m, existing base dimensions and center preserved; old Tier3 entrance was narrower. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/Player/KD_CartYard.png",
+          "sha": "bc32a6379e056c68117f775cd1e5bc5daeaa3ae0",
+          "bytes": 147940
+        },
+        {
+          "file": "Models_New/Player/KD_CartYard_LOD0.fbx",
+          "sha": "b4840a20733528e810fa6ac7d196878dae061fb1",
+          "bytes": 56588
+        },
+        {
+          "file": "Models_New/Player/KD_CartYard_LOD1.fbx",
+          "sha": "7a07025993567dbc1ac1290b9dad991f0385dee5",
+          "bytes": 46812
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4.png",
+          "sha": "7d5da66a68b259be96e76b107c3724143f1f064c",
+          "bytes": 147269
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4_LOD0.fbx",
+          "sha": "bf7671df5745e10744e5a5a9f19ab00e17600c46",
+          "bytes": 63724
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4_LOD1.fbx",
+          "sha": "570e36746b1dbf34cb9db85800aae3c98715c976",
+          "bytes": 55964
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5.png",
+          "sha": "9485f47d7336af11ed6a34527d494776292843cd",
+          "bytes": 147995
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5_LOD0.fbx",
+          "sha": "62a979c69b7857845aeedb50b370f0d813b2af99",
+          "bytes": 70284
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5_LOD1.fbx",
+          "sha": "515a6bada8a3ee04ad5bf664c8f4f1da7dd0eaef",
+          "bytes": 62156
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1.png",
+          "sha": "44052af9059dddacf934eeb2822b15edfa8bd3ae",
+          "bytes": 132972
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1_LOD0.fbx",
+          "sha": "2cc2c9d28a171c0282304d32720df735b3408088",
+          "bytes": 71980
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1_LOD1.fbx",
+          "sha": "e59f152b5af3f5e47e0b361afec8271d1fbb45ae",
+          "bytes": 41756
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2.png",
+          "sha": "738a1789bcb60296e572c8854c7cd2c34680a404",
+          "bytes": 136323
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2_LOD0.fbx",
+          "sha": "73bc79777ed424c7c3bd6414ac4f081499adf873",
+          "bytes": 89292
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2_LOD1.fbx",
+          "sha": "160eecc6f205ee84f7be4434aae6b7e01db1f5b6",
+          "bytes": 45836
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3.png",
+          "sha": "3ec917792c8dd8f912a1b8e7edbbd64dac4d9a5d",
+          "bytes": 141646
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3_LOD0.fbx",
+          "sha": "df0cf55c1a0735ea936314b996ebe9aec7f489b4",
+          "bytes": 70316
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3_LOD1.fbx",
+          "sha": "f063b661858b3e8fa4f603eee6107334cf6a14cb",
+          "bytes": 48924
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4.png",
+          "sha": "14536c2eea9c45c0191ee6b8b7a44ae8fc48d5e7",
+          "bytes": 133214
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4_LOD0.fbx",
+          "sha": "2751b632353f7c4b143ee62c0d91114d3fab96f7",
+          "bytes": 73404
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4_LOD1.fbx",
+          "sha": "0ebd5bd5d2f5767b1c2fe483187457b1826f0e1f",
+          "bytes": 40476
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5.png",
+          "sha": "50b603bffcaebd85202b624818f9cb9a927dbdde",
+          "bytes": 133365
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5_LOD0.fbx",
+          "sha": "92224340e1ba7c3f6ae3a1b6521f24595ed82066",
+          "bytes": 78188
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5_LOD1.fbx",
+          "sha": "d9528a9367dcdedfd4d1c764b0770b039de63bc1",
+          "bytes": 44812
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1.png",
+          "sha": "1e211e5a0289f26a86b23a96c31bf6ae4a8c966f",
+          "bytes": 143591
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1_LOD0.fbx",
+          "sha": "1b0f7e943999ab6dc49cae1cc4d9f6c867e6a7f3",
+          "bytes": 45564
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1_LOD1.fbx",
+          "sha": "88948193713ac0808376a819be97315330f66fd3",
+          "bytes": 39804
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2.png",
+          "sha": "b4b19c7b8bbe87ddfa5c5b02001768f38029ffeb",
+          "bytes": 144402
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2_LOD0.fbx",
+          "sha": "857a9bd83d0a1fc0bbf097873d3fcf582be902fb",
+          "bytes": 51196
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2_LOD1.fbx",
+          "sha": "69963253a94d62b4f2614fb3c64fbedeb2bb00ac",
+          "bytes": 41404
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3.png",
+          "sha": "f913cf6e65bf0bcb613f755866a8966038303d4f",
+          "bytes": 137247
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3_LOD0.fbx",
+          "sha": "84a5b02a1cb5098dc6284a7bb9941c2b0394244d",
+          "bytes": 55788
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3_LOD1.fbx",
+          "sha": "dbb637f259b0329a9a1a3365be2967d305ee2b38",
+          "bytes": 45692
+        },
+        {
+          "file": "Models_New/Player/Player_Atlas.png",
+          "sha": "5758fd79ec1cd672545444fbaa21327b4354f6aa",
+          "bytes": 679711
+        }
+      ]
+    },
+    "Items": {
+      "assets": {
+        "models": [
+          {
+            "name": "KD_DragonHeart",
+            "files": [
+              "KD_DragonHeart.fbx"
+            ],
+            "triangles": {
+              "LOD0": 840
+            },
+            "dimensions_m": [
+              0.29801,
+              0.24125,
+              0.35
+            ],
+            "bounds_min_m": [
+              -0.15617,
+              -0.12062,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Glow"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Separate Glow mesh is ray-projected onto exterior with tiny visual offset; no floating tips. BaseColor atlas only.",
+            "preview": "KD_DragonHeart.png"
+          },
+          {
+            "name": "KD_Potion_Dragon",
+            "files": [
+              "KD_Potion_Dragon.fbx"
+            ],
+            "triangles": {
+              "LOD0": 331
+            },
+            "dimensions_m": [
+              0.116,
+              0.08605,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.058,
+              -0.04303,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Dragon.png"
+          },
+          {
+            "name": "KD_Potion_Guard",
+            "files": [
+              "KD_Potion_Guard.fbx"
+            ],
+            "triangles": {
+              "LOD0": 275
+            },
+            "dimensions_m": [
+              0.092,
+              0.07288,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.046,
+              -0.037,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Guard.png"
+          },
+          {
+            "name": "KD_Potion_Life",
+            "files": [
+              "KD_Potion_Life.fbx"
+            ],
+            "triangles": {
+              "LOD0": 338
+            },
+            "dimensions_m": [
+              0.12,
+              0.09051,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.06,
+              -0.046,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Life.png"
+          },
+          {
+            "name": "KD_Coins",
+            "files": [
+              "KD_Coins.fbx"
+            ],
+            "triangles": {
+              "LOD0": 314
+            },
+            "dimensions_m": [
+              0.4,
+              0.22655,
+              0.18174
+            ],
+            "bounds_min_m": [
+              -0.22471,
+              -0.12463,
+              0
+            ],
+            "nodes": [
+              "Body"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Decorative currency pile and bag.",
+            "preview": "KD_Coins.png"
+          },
+          {
+            "name": "KD_Sword_Fire",
+            "files": [
+              "KD_Sword_Fire.fbx"
+            ],
+            "triangles": {
+              "LOD0": 912
+            },
+            "dimensions_m": [
+              0.23851,
+              0.0482,
+              0.90935
+            ],
+            "bounds_min_m": [
+              -0.11925,
+              -0.0241,
+              -0.14909
+            ],
+            "nodes": [
+              "Body",
+              "Glow"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "owner repository Hero/Sword.glb exact geometry plus virtual painted runes",
+            "license": "Original created for owner (source asset reused only from owner repository)",
+            "notes": "Original grip/origin and silhouette unchanged. Glow separate for optional shader. (0.23850931227207184, 0.04820241034030914, 0.9093478918075562)",
+            "preview": "KD_Sword_Fire.png"
+          },
+          {
+            "name": "KD_DragonArmor_Parts",
+            "files": [
+              "KD_DragonArmor_Parts.fbx"
+            ],
+            "triangles": {
+              "LOD0": 560
+            },
+            "dimensions_m": [
+              0.10462,
+              0.38411,
+              0.24919
+            ],
+            "bounds_min_m": [
+              -0.0534,
+              -0.19015,
+              0.73381
+            ],
+            "nodes": [
+              "Armature",
+              "KD_DragonArmor_Parts"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "owner repository Hero_Knight.fbx bone rig; original hand-made digital armor parts",
+            "license": "Original created for owner (source asset reused only from owner repository)",
+            "notes": "Fitted to exact original hero rig/model scale, not separately scaled. Apply same hero scale in Unity. Weight groups: head/left and right upper arm. Original rigs preserved.",
+            "additional_texture": "Hero_Dragon.png",
+            "preview": "KD_DragonArmor_Parts.png"
+          }
+        ],
+        "icons": [
+          "Icon_DragonHeart",
+          "Icon_PotionDragon",
+          "Icon_PotionGuard",
+          "Icon_PotionLife",
+          "Icon_SwordFire",
+          "Icon_DragonArmor",
+          "Icon_Coin",
+          "Icon_Cart",
+          "Icon_PeopleCart",
+          "Icon_Market",
+          "Icon_Treasury"
+        ],
+        "additional_textures": [
+          "Hero_Dragon.png"
+        ],
+        "verification": "All 7 FBX reimported; exact mesh stats, named nodes, atlas paths, 67-bone skeleton + normalized weights. Icon crops from actual model renders, not concepts. Unity not run."
+      },
+      "notes": "7 FBX, 11 transparent 256px icons, 7 previews, shared Items_Atlas and Hero_Dragon UV recolor. Hero armor weights on exact 67-bone rig; original virtual sword shape/origin retained. Glow projected onto heart and sword as separate node, Liquid parts for potions. Blender reimport 7/7.",
+      "files": [
+        {
+          "file": "Models_New/Items/Hero_Dragon.png",
+          "sha": "bcafbf59c17f3a21274aef3cdb4054c699646016",
+          "bytes": 1161932
+        },
+        {
+          "file": "Models_New/Items/Icon_Cart.png",
+          "sha": "48d2f9722b79ab14420aa8cc9fa2386e5eb22985",
+          "bytes": 48254
+        },
+        {
+          "file": "Models_New/Items/Icon_Coin.png",
+          "sha": "965f3768fac15bf770322dd81599c6adde8d2d1b",
+          "bytes": 28090
+        },
+        {
+          "file": "Models_New/Items/Icon_DragonArmor.png",
+          "sha": "449e2289b176dfaab40fd35667e9519d454a0776",
+          "bytes": 34744
+        },
+        {
+          "file": "Models_New/Items/Icon_DragonHeart.png",
+          "sha": "b5a75fe78f5bb424f8ae7b9f058a99e3d2dbcd0b",
+          "bytes": 62177
+        },
+        {
+          "file": "Models_New/Items/Icon_Market.png",
+          "sha": "648d092c8fa8d274eb81a73eafc85acbe6be444d",
+          "bytes": 43878
+        },
+        {
+          "file": "Models_New/Items/Icon_PeopleCart.png",
+          "sha": "2fddf2fd0054ec7bd37e944518d99785ddecdb38",
+          "bytes": 61702
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionDragon.png",
+          "sha": "0a96bd7d8c9871888a09a1ab179825e9baa51dee",
+          "bytes": 31610
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionGuard.png",
+          "sha": "659e5d0861005e14d1489ac18d9a18e537e87766",
+          "bytes": 27295
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionLife.png",
+          "sha": "1b5b30db3a227bd65d7ed581ebcb37f545f227a3",
+          "bytes": 31500
+        },
+        {
+          "file": "Models_New/Items/Icon_SwordFire.png",
+          "sha": "8cd296251caa1da8986a457714eaa2b4adbb6625",
+          "bytes": 11252
+        },
+        {
+          "file": "Models_New/Items/Icon_Treasury.png",
+          "sha": "9a03791fd47ff5b50038871379cbd2eb384c6402",
+          "bytes": 58273
+        },
+        {
+          "file": "Models_New/Items/Items_Atlas.png",
+          "sha": "dacdc5990d2ff0fd357e64fb9695b04cc09e05ec",
+          "bytes": 223379
+        },
+        {
+          "file": "Models_New/Items/KD_Coins.fbx",
+          "sha": "1f6628d8ab60638a5c0a29f9b7fab087eeaccd4d",
+          "bytes": 24892
+        },
+        {
+          "file": "Models_New/Items/KD_Coins.png",
+          "sha": "f776c5e4dbedf011170b0b8e9de668490558897d",
+          "bytes": 65092
+        },
+        {
+          "file": "Models_New/Items/KD_DragonArmor_Parts.fbx",
+          "sha": "bdc3e4934286139570b406a84bf945b5c5cd8a41",
+          "bytes": 166028
+        },
+        {
+          "file": "Models_New/Items/KD_DragonArmor_Parts.png",
+          "sha": "6992a0e17e45eac873ff06a9119f8c7618e11a75",
+          "bytes": 82320
+        },
+        {
+          "file": "Models_New/Items/KD_DragonHeart.fbx",
+          "sha": "075b60029fc691e4a29a3b2ca4fdd79c7d488b57",
+          "bytes": 48156
+        },
+        {
+          "file": "Models_New/Items/KD_DragonHeart.png",
+          "sha": "80555df0719b9043e9d7966fae68ac792bfad7b3",
+          "bytes": 124504
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Dragon.fbx",
+          "sha": "f248c12fe3d9309162a5ea60d55171cfe420b653",
+          "bytes": 26428
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Dragon.png",
+          "sha": "1ade2a2beef3fce0faa938e06b181f8c57e61d0c",
+          "bytes": 71844
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Guard.fbx",
+          "sha": "424820f69dd5ab9b75c7c18af428a3a011b509ae",
+          "bytes": 25244
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Guard.png",
+          "sha": "a822a3ae20dcce67801f399ac3529cd5b3766bf9",
+          "bytes": 66136
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Life.fbx",
+          "sha": "3b0538e63fe1845f420f4b45d62ff21059bc22ba",
+          "bytes": 26460
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Life.png",
+          "sha": "e5bb55e5660d5c41054b28d588542cec1ed97c68",
+          "bytes": 70972
+        },
+        {
+          "file": "Models_New/Items/KD_Sword_Fire.fbx",
+          "sha": "ba54a8c788da09400126b77f79e8bee28da7bd10",
+          "bytes": 59516
+        },
+        {
+          "file": "Models_New/Items/KD_Sword_Fire.png",
+          "sha": "c450b51bf519b99d66117de1dcdd4eaebe952ec5",
+          "bytes": 31907
+        }
+      ]
+    },
+    "People": {
+      "assets": [
+        {
+          "name": "KD_Guard_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Guard_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Guard_Gold_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.358,
+                1.7803
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Guard_Gold_LOD1.fbx",
+              "triangles": 1142,
+              "dimensions_m": [
+                0.977,
+                0.3486,
+                1.784
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Guard_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Guard_North.png",
+          "lods": [
+            {
+              "file": "KD_Guard_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.3384,
+                1.8
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Guard_North_LOD1.fbx",
+              "triangles": 1142,
+              "dimensions_m": [
+                0.977,
+                0.3354,
+                1.8026
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_King_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_King_North.png",
+          "lods": [
+            {
+              "file": "KD_King_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.4559,
+                1.809
+              ],
+              "nodes": [
+                "Armature",
+                "KD_King_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_King_North_LOD1.fbx",
+              "triangles": 1120,
+              "dimensions_m": [
+                0.977,
+                0.4451,
+                1.7661
+              ],
+              "nodes": [
+                "Armature",
+                "KD_King_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Queen_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Queen_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Queen_Gold_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.4558,
+                1.807
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Queen_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Queen_Gold_LOD1.fbx",
+              "triangles": 1122,
+              "dimensions_m": [
+                0.977,
+                0.445,
+                1.7661
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Queen_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Spear_Gold",
+          "source": "Original in-house game prop geometry and atlas",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Spear_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Spear_Gold.fbx",
+              "triangles": 196,
+              "dimensions_m": [
+                0.3256,
+                0.054,
+                2.142
+              ],
+              "nodes": [
+                "KD_Spear_Gold"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": null
+        },
+        {
+          "name": "KD_Spear_North",
+          "source": "Original in-house game prop geometry and atlas",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Spear_North.png",
+          "lods": [
+            {
+              "file": "KD_Spear_North.fbx",
+              "triangles": 196,
+              "dimensions_m": [
+                0.3085,
+                0.054,
+                2.142
+              ],
+              "nodes": [
+                "KD_Spear_North"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": null
+        },
+        {
+          "name": "KD_Trader_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Trader_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Trader_Gold_LOD0.fbx",
+              "triangles": 3344,
+              "dimensions_m": [
+                0.9796,
+                0.3386,
+                1.7838
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Trader_Gold_LOD1.fbx",
+              "triangles": 1136,
+              "dimensions_m": [
+                0.977,
+                0.3353,
+                1.7838
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Trader_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Trader_North.png",
+          "lods": [
+            {
+              "file": "KD_Trader_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.3383,
+                1.8216
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Trader_North_LOD1.fbx",
+              "triangles": 1140,
+              "dimensions_m": [
+                0.977,
+                0.3376,
+                1.8225
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        }
+      ],
+      "notes": "Six original people, two LODs each, plus two separate visual fantasy game equipment props. 14 binary FBX, exact 67-bone names/order/rest hierarchy, clip transfer verified using existing Talk/Carry; 8 previews and shared atlas. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/People/KD_Guard_Gold.png",
+          "sha": "2727557e4e0a9b95ecc8b6beb062db243c702c45",
+          "bytes": 394122
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_LOD0.fbx",
+          "sha": "8b80ace4e5afaf98d46ee1906a65e48c8b06c3fb",
+          "bytes": 268108
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_LOD1.fbx",
+          "sha": "9080dd1c4f15d1b74e86b96ca356205d3d4d5de4",
+          "bytes": 199276
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North.png",
+          "sha": "e8cf09f3b9f52d39cec0172cb167c1a98d50014e",
+          "bytes": 392139
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_LOD0.fbx",
+          "sha": "34bb786bfc2424f54dc93e7b89fbc2890732ab32",
+          "bytes": 267196
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_LOD1.fbx",
+          "sha": "dd1b6a2c88ba1b5242c722acf903845cf22a60bb",
+          "bytes": 199100
+        },
+        {
+          "file": "Models_New/People/KD_King_North.png",
+          "sha": "38ebb9accee503f937ebcbb779c969b85db22ab6",
+          "bytes": 398615
+        },
+        {
+          "file": "Models_New/People/KD_King_North_LOD0.fbx",
+          "sha": "d2c6dbdbccee14ae2f02eb71130517b0fdd60d38",
+          "bytes": 270060
+        },
+        {
+          "file": "Models_New/People/KD_King_North_LOD1.fbx",
+          "sha": "901b07a8a39a32d924ea5ae60f30f239eb24f388",
+          "bytes": 198236
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold.png",
+          "sha": "e550178f3973cd623b42a6b490961083aea44e93",
+          "bytes": 399502
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_LOD0.fbx",
+          "sha": "3021d029a80fa7336aa421c214c02ce265ea4ca5",
+          "bytes": 269820
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_LOD1.fbx",
+          "sha": "de87164b6361ec43eb379af0433462e62537c266",
+          "bytes": 199452
+        },
+        {
+          "file": "Models_New/People/KD_Spear_Gold.fbx",
+          "sha": "f7a5838fef1288060c2b795c01cefd3ce1f9eb23",
+          "bytes": 24076
+        },
+        {
+          "file": "Models_New/People/KD_Spear_Gold.png",
+          "sha": "d5622751f8a71a02f03afc0ded35fef3451d70bc",
+          "bytes": 361898
+        },
+        {
+          "file": "Models_New/People/KD_Spear_North.fbx",
+          "sha": "5fad40ed17e71eedbe3bf9ad88dcd2c3899d30e7",
+          "bytes": 24076
+        },
+        {
+          "file": "Models_New/People/KD_Spear_North.png",
+          "sha": "dafd5c36f04a8e2332a932934e460939ca866f49",
+          "bytes": 361885
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold.png",
+          "sha": "b7a8a02000b854dc90e46ee3356257d431fae72b",
+          "bytes": 393308
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold_LOD0.fbx",
+          "sha": "fe14f2ccd27eedb63c15d177fa4f20184e566932",
+          "bytes": 261100
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold_LOD1.fbx",
+          "sha": "d261d6e04f6abe22cbe45ca2b1a7de1a0d6c927c",
+          "bytes": 198060
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North.png",
+          "sha": "2920977bb45a3edd2e07e84594e67071d2d64771",
+          "bytes": 393036
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_LOD0.fbx",
+          "sha": "8313687b560e3a6514889d18717056e042402a60",
+          "bytes": 263772
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_LOD1.fbx",
+          "sha": "359513a4344188ba0b8a012c4dc543d1dc224427",
+          "bytes": 198060
+        },
+        {
+          "file": "Models_New/People/People_Atlas.png",
+          "sha": "277a196a8e2631853bd1dddb00415bbaa31bfa94",
+          "bytes": 610114
+        }
+      ]
+    },
+    "Nature": {
+      "assets": [
+        {
+          "name": "Birch",
+          "preview": "Nature/Birch.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            7.6418,
+            7.3259,
+            13
+          ],
+          "lods": [
+            {
+              "file": "Nature/Birch_LOD0.fbx",
+              "lod": 0,
+              "triangles": 2181,
+              "triangle_limit": 2500,
+              "dimensions_m": [
+                7.6418,
+                7.3259,
+                13
+              ]
+            },
+            {
+              "file": "Nature/Birch_LOD1.fbx",
+              "lod": 1,
+              "triangles": 662,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                7.9399,
+                7.7929,
+                13
+              ]
+            },
+            {
+              "file": "Nature/Birch_LOD2.fbx",
+              "lod": 2,
+              "triangles": 189,
+              "triangle_limit": 240,
+              "dimensions_m": [
+                7.9463,
+                7.2308,
+                13
+              ]
+            }
+          ],
+          "nodes": [
+            "Birch_LOD0_Stump",
+            "Birch_LOD0_Fell"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "cut_height_m": 0.48,
+          "detachable_parts": {
+            "0": [
+              "Birch_LOD0_Fell",
+              "Birch_LOD0_Stump"
+            ],
+            "1": [
+              "Birch_LOD1_Fell",
+              "Birch_LOD1_Stump"
+            ],
+            "2": [
+              "Birch_LOD2_Fell",
+              "Birch_LOD2_Stump"
+            ]
+          }
+        },
+        {
+          "name": "MountainPine",
+          "preview": "Nature/MountainPine.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            7.5511,
+            7.838,
+            18
+          ],
+          "lods": [
+            {
+              "file": "Nature/MountainPine_LOD0.fbx",
+              "lod": 0,
+              "triangles": 2327,
+              "triangle_limit": 2500,
+              "dimensions_m": [
+                7.5511,
+                7.838,
+                18
+              ]
+            },
+            {
+              "file": "Nature/MountainPine_LOD1.fbx",
+              "lod": 1,
+              "triangles": 480,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                7.5601,
+                6.7795,
+                18
+              ]
+            },
+            {
+              "file": "Nature/MountainPine_LOD2.fbx",
+              "lod": 2,
+              "triangles": 231,
+              "triangle_limit": 240,
+              "dimensions_m": [
+                8.1194,
+                7.1337,
+                18
+              ]
+            }
+          ],
+          "nodes": [
+            "MountainPine_LOD0_Stump",
+            "MountainPine_LOD0_Fell"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "cut_height_m": 0.48,
+          "detachable_parts": {
+            "0": [
+              "MountainPine_LOD0_Fell",
+              "MountainPine_LOD0_Stump"
+            ],
+            "1": [
+              "MountainPine_LOD1_Fell",
+              "MountainPine_LOD1_Stump"
+            ],
+            "2": [
+              "MountainPine_LOD2_Fell",
+              "MountainPine_LOD2_Stump"
+            ]
+          }
+        },
+        {
+          "name": "Cliff_01",
+          "preview": "Nature/Cliff_01.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            9.8,
+            6.9,
+            7.4
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_01_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            },
+            {
+              "file": "Nature/Cliff_01_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            },
+            {
+              "file": "Nature/Cliff_01_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "Cliff_02",
+          "preview": "Nature/Cliff_02.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            13.5,
+            7.8,
+            8.5
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_02_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            },
+            {
+              "file": "Nature/Cliff_02_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            },
+            {
+              "file": "Nature/Cliff_02_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "Cliff_03",
+          "preview": "Nature/Cliff_03.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            11.4,
+            8.1,
+            11.2
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_03_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            },
+            {
+              "file": "Nature/Cliff_03_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            },
+            {
+              "file": "Nature/Cliff_03_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_Bridge_Stone",
+          "preview": "Nature/KD_Bridge_Stone.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            4,
+            18,
+            4.66
+          ],
+          "lods": [
+            {
+              "file": "Nature/KD_Bridge_Stone_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1244,
+              "triangle_limit": 2200,
+              "dimensions_m": [
+                4,
+                18,
+                4.66
+              ]
+            },
+            {
+              "file": "Nature/KD_Bridge_Stone_LOD1.fbx",
+              "lod": 1,
+              "triangles": 344,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                4,
+                18,
+                4.66
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "deck_clear_width_verified_m": 2.26,
+          "deck_support_test": "3 lateral tracks x 27 samples along the span, max step 0.035 m at checked locations"
+        },
+        {
+          "name": "KD_Bridge_Wood",
+          "preview": "Nature/KD_Bridge_Wood.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            3.5,
+            12,
+            3.44
+          ],
+          "lods": [
+            {
+              "file": "Nature/KD_Bridge_Wood_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1316,
+              "triangle_limit": 2200,
+              "dimensions_m": [
+                3.5,
+                12,
+                3.44
+              ]
+            },
+            {
+              "file": "Nature/KD_Bridge_Wood_LOD1.fbx",
+              "lod": 1,
+              "triangles": 536,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                3.5,
+                12,
+                3.44
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "deck_clear_width_verified_m": 2.26,
+          "deck_support_test": "3 lateral tracks x 27 samples along the span, max step 0.035 m at checked locations"
+        },
+        {
+          "name": "Bear",
+          "lods": [
+            {
+              "file": "Bear.fbx",
+              "triangles": 1736,
+              "dimensions_m": [
+                0.762,
+                2.3718,
+                1.3185
+              ],
+              "nodes": [
+                "Bear_Rig",
+                "Bear"
+              ]
+            }
+          ],
+          "texture": "Bear_BaseColor.png",
+          "preview": "Bear.png",
+          "clips": [
+            {
+              "name": "Attack",
+              "duration_s": 1,
+              "loop": false
+            },
+            {
+              "name": "Death",
+              "duration_s": 1.6,
+              "loop": false
+            },
+            {
+              "name": "Graze",
+              "duration_s": 3.2667,
+              "loop": true
+            },
+            {
+              "name": "Idle",
+              "duration_s": 2.3333,
+              "loop": true
+            },
+            {
+              "name": "Run",
+              "duration_s": 0.7,
+              "loop": true,
+              "recommended_speed_m_s": 1.87302
+            },
+            {
+              "name": "Walk",
+              "duration_s": 1.0667,
+              "loop": true,
+              "recommended_speed_m_s": 0.68044
+            }
+          ],
+          "source": "Original sculpted-profile bear mesh, fur atlas, 26-bone quadruped rig and authored animations. Clip names follow the project Boar.fbx.",
+          "license": "Original project asset, no third-party assets"
+        }
+      ],
+      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run.",
+      "files": [
+        {
+          "file": "Models_New/Nature/Bear.fbx",
+          "sha": "edaa56588f4d0c66f759f750e8dfb59f6ac3dd15",
+          "bytes": 1197564
+        },
+        {
+          "file": "Models_New/Nature/Bear.png",
+          "sha": "c7def308fd04ce2661f7df50eb8066d4ebda41a5",
+          "bytes": 486207
+        },
+        {
+          "file": "Models_New/Nature/Bear_BaseColor.png",
+          "sha": "506880ff2c74e1241b9998d6e6ea39a40131202f",
+          "bytes": 143211
+        },
+        {
+          "file": "Models_New/Nature/Birch.png",
+          "sha": "e0a5c2cc0af5ae470d6818a9f8ccf7c217b2226d",
+          "bytes": 215078
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD0.fbx",
+          "sha": "a3e184eca3a127631e363dffce61870449e0a365",
+          "bytes": 120908
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD1.fbx",
+          "sha": "7721c535f8f03d51c3fe596e41abe64cd4f30a65",
+          "bytes": 51148
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD2.fbx",
+          "sha": "e72683a2bc1bf4fe435904ce2223306b3b9d390e",
+          "bytes": 29772
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01.png",
+          "sha": "e22f4ac0a66b4221b7207c9eb7ee02166982bafd",
+          "bytes": 224977
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD0.fbx",
+          "sha": "fa2380a154529ffb8873eb4ac20e9505ec66558a",
+          "bytes": 38764
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD1.fbx",
+          "sha": "0eab04ae1e361494a90cb02e3cf648314992c908",
+          "bytes": 26316
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD2.fbx",
+          "sha": "7ac1b2a4c599ec02059ee09075d43ed65bffa726",
+          "bytes": 22700
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02.png",
+          "sha": "c41c771971e640198e10b23ef51f607d4b760778",
+          "bytes": 222735
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD0.fbx",
+          "sha": "c82cffa5ad302ab94dbfadf8666bf8d042046b05",
+          "bytes": 38764
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD1.fbx",
+          "sha": "e3f2730270173677f8699b71efeafc78bf4eb69e",
+          "bytes": 26364
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD2.fbx",
+          "sha": "a714dd9b10206af7f245770aa506d4d3fc0c51d4",
+          "bytes": 22716
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03.png",
+          "sha": "a27cbec995cc3cdcb3df2f433d4ab5c1f9e3ff0f",
+          "bytes": 221715
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD0.fbx",
+          "sha": "d906a1766ec551f3d3343d278fca3e15f6fc6d0e",
+          "bytes": 38812
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD1.fbx",
+          "sha": "841c9752792ed890ec92be60c2fcb98190a03ce1",
+          "bytes": 26332
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD2.fbx",
+          "sha": "7a81366f4dd8dc8d5e4d75d7dd74126ffb64a287",
+          "bytes": 22748
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone.png",
+          "sha": "3e0ac97c0f9359bf6fa569349578156ee0194a8a",
+          "bytes": 233874
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone_LOD0.fbx",
+          "sha": "7cf915fabaf29747de395ba913c982de6eabd69c",
+          "bytes": 43084
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone_LOD1.fbx",
+          "sha": "b9614bd80752d1fe4ce70515bf1f35efbb9f2bdf",
+          "bytes": 25324
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood.png",
+          "sha": "006671e262c66ee1e04a66ba9c354672c836db08",
+          "bytes": 234419
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood_LOD0.fbx",
+          "sha": "0ab5f0cf423e27fa5275a7701df29e1f2be99dae",
+          "bytes": 42668
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood_LOD1.fbx",
+          "sha": "21f53fe1df26ad4071c31ea865b3ef3c9a8a206a",
+          "bytes": 28220
+        },
+        {
+          "file": "Models_New/Nature/MountainPine.png",
+          "sha": "1cb7bd8e7d4fc3b6dd05c80b2c103118bc32adcb",
+          "bytes": 201744
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD0.fbx",
+          "sha": "882f62f5d94d7e2bfc747dd67e34ae7bc4426b00",
+          "bytes": 125196
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD1.fbx",
+          "sha": "cbc33bcd26cd2f6b2ac073f56fc30a0e69eb390e",
+          "bytes": 42300
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD2.fbx",
+          "sha": "b824920cbbd991068bc2c3b9a1c6c4152c888e2f",
+          "bytes": 31676
+        },
+        {
+          "file": "Models_New/Nature/Nature_Atlas.png",
+          "sha": "7099963de700b0f628443f58b23e4c3b5de6d3e6",
+          "bytes": 544203
+        }
+      ]
+    }
+  },
+  "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested.",
+  "verification": {
+    "fbx_reimported": 132,
+    "import_errors": 0,
+    "png_files_verified": 93,
+    "actual_unity_test": false,
+    "actual_android_test": false,
+    "original_code_unchanged": true,
+    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted."
+  }
+}
