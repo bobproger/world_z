@@ -1,0 +1,3 @@
+Unity Player/Editor/PhysX has NOT been run in this environment.
+C# references check only: final editor command, integrated latest v29 source with PublicVenueLayout 07 and TrailBudget.
+The required real result is Logs/realm-geometry-smoke.txt from the user-authorized licensed Unity on Claude side.

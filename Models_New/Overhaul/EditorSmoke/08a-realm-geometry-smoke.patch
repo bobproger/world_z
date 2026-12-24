@@ -1,0 +1,747 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/RealmGeometrySmoke.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/RealmGeometrySmoke.cs
+new file mode 100644
+index 0000000..d652d01
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/RealmGeometrySmoke.cs
+@@ -0,0 +1,696 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Reflection;
++using System.Text;
++using Kotd.Core;
++using Kotd.Game;
++using UnityEditor;
++using UnityEditor.SceneManagement;
++using UnityEngine;
++using UnityEngine.AI;
++using UnityEngine.SceneManagement;
++using Object = UnityEngine.Object;
++#if UNITY_2021_2_OR_NEWER
++using PrefabStageApi = UnityEditor.SceneManagement.PrefabStageUtility;
++#else
++using PrefabStageApi = UnityEditor.Experimental.SceneManagement.PrefabStageUtility;
++#endif
++
++namespace Kotd.EditorTools
++{
++    // Deliberately separate from ProjectBuilder and AutoPilotRealm: geometry only, no Session/Save/PlayerPrefs.
++    [InitializeOnLoad]
++    public static class RealmGeometrySmoke
++    {
++        const string Key = "Kotd.RealmGeometrySmoke.";
++        const string LogPath = "Logs/realm-geometry-smoke.txt";
++        const string Menu = "Kingdom/Проверить проходы замков и общественных зданий (PhysX)";
++        static RealmGeometrySmoke()
++        {
++            EditorApplication.playModeStateChanged -= PlayChanged;
++            EditorApplication.playModeStateChanged += PlayChanged;
++        }
++        [MenuItem(Menu, priority = 5)]
++        public static void Begin() => Start(false);
++        // Use -batchmode -executeMethod Kotd.EditorTools.RealmGeometrySmoke.BeginBatch WITHOUT -quit.
++        public static void BeginBatch() => Start(true);
++        [MenuItem("Kingdom/Отменить тест проходов", priority=6)]
++        public static void Cancel()
++        {
++            if (string.IsNullOrEmpty(SessionState.GetString(Key+"scene",""))) return;
++            SessionState.SetInt(Key+"result",-1);
++            if(EditorApplication.isPlayingOrWillChangePlaymode)EditorApplication.ExitPlaymode();
++            else Cleanup(-1);
++        }
++
++        static void Start(bool batch)
++        {
++            var log = new Evidence();
++            if (!string.IsNullOrEmpty(SessionState.GetString(Key + "scene", "")))
++            { log.Fail("Smoke already pending. Stop Play and wait for cleanup; do not launch twice."); log.Write(); if (batch) EditorApplication.Exit(1); return; }
++            try
++            {
++                if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
++                    throw new InvalidOperationException("Stop Play/compilation first.");
++                if (EditorSettings.enterPlayModeOptionsEnabled && (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload)!=0)
++                    throw new InvalidOperationException("Enable Reload Scene for this isolated Play test. Smoke will not change your setting.");
++                if (PrefabStageApi.GetCurrentPrefabStage() != null)
++                    throw new InvalidOperationException("Leave Prefab Mode first.");
++                for (int i = 0; i < SceneManager.sceneCount; i++)
++                    if (SceneManager.GetSceneAt(i).isDirty)
++                        throw new InvalidOperationException("Save your own open scenes first. Smoke never saves them.");
++                if (AssetDatabase.LoadAssetAtPath<GameContent>(Paths.Content) == null)
++                    throw new InvalidOperationException("Missing imported GameContent.asset. Run Kingdom → 1. Собрать проект first; no APK.");
++                var oldStart = EditorSceneManager.playModeStartScene;
++                SessionState.SetString(Key+"previous", oldStart == null ? "" : AssetDatabase.GetAssetPath(oldStart));
++                SessionState.SetBool(Key+"batch", batch);
++                SessionState.SetInt(Key+"result", -1);
++                SessionState.SetBool(Key+"started",false);
++                // Only this unique, new, empty scene asset is ever saved, and it is removed after leaving Play.
++                string path = Paths.Generated + "__RealmGeometrySmoke_" + Guid.NewGuid().ToString("N") + ".unity";
++                SessionState.SetString(Key+"scene", path);
++                Scene before = SceneManager.GetActiveScene(), empty = default;
++                try
++                {
++                    empty = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
++                    if (!EditorSceneManager.SaveScene(empty, path))
++                        throw new InvalidOperationException("Cannot create empty temporary smoke scene: " + path);
++                }
++                finally
++                {
++                    if (before.IsValid() && before.isLoaded) SceneManager.SetActiveScene(before);
++                    if (empty.IsValid() && empty.isLoaded) EditorSceneManager.CloseScene(empty, true);
++                }
++                var start = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
++                if (start == null) throw new InvalidOperationException("Temporary scene did not import: " + path);
++                EditorSceneManager.playModeStartScene = start;
++                EditorApplication.EnterPlaymode();
++            }
++            catch (Exception e)
++            {
++                log.Fail(e.ToString()); log.Write();
++                if (!EditorApplication.isPlaying) { if (string.IsNullOrEmpty(SessionState.GetString(Key+"scene", ""))) { if (batch) EditorApplication.Exit(1); } else Cleanup(1); }
++            }
++        }
++
++        static void PlayChanged(PlayModeStateChange state)
++        {
++            string path = SessionState.GetString(Key+"scene", "");
++            if (string.IsNullOrEmpty(path)) return;
++            if (state == PlayModeStateChange.EnteredPlayMode)
++                EditorApplication.delayCall += RunOnlyInEmptyPlay;
++            if (state == PlayModeStateChange.EnteredEditMode)
++                Cleanup(SessionState.GetInt(Key+"result", -1));
++        }
++
++        static void RunOnlyInEmptyPlay()
++        {
++            string path = SessionState.GetString(Key+"scene", "");
++            if (!EditorApplication.isPlaying || string.IsNullOrEmpty(path) || SessionState.GetBool(Key+"started",false)) return;
++            SessionState.SetBool(Key+"started",true);
++            var log = new Evidence();
++            var blank = SceneManager.GetActiveScene();
++            try
++            {
++                // Never run the real game scene, even if Unity did not honor playModeStartScene.
++                if (blank.path != path || blank.rootCount != 0 || SceneManager.sceneCount != 1)
++                    throw new InvalidOperationException("Not the isolated empty smoke start scene. Refusing to start any probes.");
++                GameContent data = AssetDatabase.LoadAssetAtPath<GameContent>(Paths.Content);
++                if (data == null) throw new InvalidOperationException("Generated content unavailable in Play.");
++                log.Note("Content stamp " + data.Stamp + " · dependency hash " + AssetDatabase.GetAssetDependencyHash(Paths.Content));
++                ValidateAssets(data);
++                RunScene(blank, data, log);
++            }
++            catch (Exception e) { log.Fail(e.ToString()); }
++            finally
++            {
++                SessionState.SetInt(Key+"result", log.Failed == 0 ? 0 : 1);
++                try { log.Write(); } finally { EditorApplication.ExitPlaymode(); }
++            }
++        }
++
++        static void Cleanup(int code)
++        {
++            bool batch = SessionState.GetBool(Key+"batch", false);
++            string file = SessionState.GetString(Key+"scene", "");
++            // A refusal before a temporary scene exists must not change the former start scene.
++            if (!string.IsNullOrEmpty(file))
++            {
++                try
++                {
++                    string prev = SessionState.GetString(Key+"previous", "");
++                    EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(prev) ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(prev);
++                    if (file.StartsWith(Paths.Generated+"__RealmGeometrySmoke_", StringComparison.Ordinal) && file.EndsWith(".unity", StringComparison.Ordinal))
++                        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(file) != null && !AssetDatabase.DeleteAsset(file))
++                            throw new IOException("Cannot remove own temporary smoke asset: "+file);
++                    if(code>=0)File.AppendAllText(LogPath,"\nCLEANUP PASS: previous play-start scene restored and temporary scene asset removed.\n");
++                }
++                catch (Exception e) { code = 1; Debug.LogError(e); File.AppendAllText(LogPath, "\nFAIL cleanup: "+e.Message+"\nRESULT FAIL: cleanup incomplete.\n"); }
++            }
++            if (code < 0)
++            {
++                code = 1;
++                var log = new Evidence(); log.Fail("Smoke interrupted before PhysX report."); log.Write();
++            }
++            foreach (string k in new[]{"scene","previous"}) SessionState.EraseString(Key+k);
++            SessionState.EraseBool(Key+"batch"); SessionState.EraseBool(Key+"started"); SessionState.EraseInt(Key+"result");
++            if (batch) EditorApplication.Exit(code);
++        }
++
++        static void Require(bool ok, string issue) { if (!ok) throw new InvalidOperationException(issue); }
++        static void ValidateAssets(GameContent c)
++        {
++            Require(c.Realms != null && c.Ground != null && c.HallMaterial != null, "Incomplete GameContent");
++            Require(c.HallLayers?.Length == 4 && c.HallLayerFrames?.Length == 4 && c.PublicRoomLayers?.Length == 4 && c.PublicRoomFrames?.Length == 4, "Incomplete hall/venue arrays. Reassemble after 03c and 07.");
++            for (int i = 0; i < 4; i++)
++            {
++                string side = i < 2 ? "North" : "Gold", venue = i < 2 ? "GuildRoom" : "FactorsHall";
++                string suffix = "_LOD" + (i % 2) + ".fbx";
++                Require(c.HallLayers[i] != null && AssetDatabase.GetAssetPath(c.HallLayers[i]).EndsWith("KD_"+side+"_HallLayer"+suffix, StringComparison.Ordinal), "Stale/wrong hall reference "+i);
++                Require(c.PublicRoomLayers[i] != null && AssetDatabase.GetAssetPath(c.PublicRoomLayers[i]).EndsWith("KD_"+side+"_"+venue+suffix, StringComparison.Ordinal), "Stale/wrong venue reference "+i);
++            }
++        }
++
++        static void RunScene(Scene blank, GameContent c, Evidence log)
++        {
++            Scene scene = default; GameObject root = null;
++            var ignore = new bool[32];
++            for (int i=0;i<32;i++) ignore[i] = Physics.GetIgnoreLayerCollision(Layers.CameraDecor,i);
++            var ready = typeof(CastleHallLayer).GetField("_cameraLayerReady", BindingFlags.Static|BindingFlags.NonPublic);
++            Require(ready != null, "CastleHallLayer camera setup contract changed; review before running smoke.");
++            bool previous = (bool)ready.GetValue(null);
++            var dynamicMeshes = new HashSet<Mesh>();
++            try
++            {
++                scene = SceneManager.CreateScene("KOTD_RealmGeometry_PhysX", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
++                Require(scene.IsValid() && SceneManager.SetActiveScene(scene), "Could not create/activate local physics scene.");
++                PhysicsScene phys = scene.GetPhysicsScene();
++                Require(phys.IsValid() && phys != Physics.defaultPhysicsScene, "No independent local 3D PhysicsScene; no fallback to the game scene.");
++                root = new GameObject("Realm Smoke (temporary)");
++                var map = new GameMap(new ContentMapFiles(c)); // never Bind(Session)
++                Require(map.Towns.Count == 2, "Expected both authored towns in real map.");
++                // Same mesh/link/layer as Ground.Build. Only actual intersecting Land/Foundation tiles; no invented plane.
++                var gRoot = root.transform.Child("Imported terrain tiles").transform;
++                int tiles = 0;
++                foreach (var g in c.Ground)
++                {
++                    if (g.Kind != GroundKind.Land && g.Kind != GroundKind.Foundation) continue;
++                    Require(g.Mesh != null, "Missing imported ground mesh "+g.Name);
++                    bool relevant = false;
++                    foreach (var t in map.Towns)
++                        if (g.Mesh.bounds.Intersects(new Bounds(t.Center.ToWorld(t.Elevation), new Vector3(170f,80f,170f)))) relevant=true;
++                    if (!relevant) continue;
++                    var r = gRoot.MeshChild(g.Name,g.Mesh,g.Material,g.Kind==GroundKind.Land?Layers.Ground:Layers.Static);
++                    r.gameObject.AddComponent<MeshCollider>().sharedMesh=g.Mesh; tiles++;
++                }
++                Require(tiles>0,"No real ground tiles intersect authored towns.");
++                log.Note("Independent PhysicsScene; imported terrain/foundation mesh count "+tiles);
++                // Real production Raise: original bodies, native open shutters, art frame corrections, persistent obstacles.
++                var towns = new Towns(c,map,root.transform);
++                foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
++                    if (f.sharedMesh!=null && !EditorUtility.IsPersistent(f.sharedMesh)) dynamicMeshes.Add(f.sharedMesh);
++                var smoke = new Probe(phys, towns, c, root.transform, log);
++                smoke.Masks();
++                foreach (var t in map.Towns) smoke.City(t);
++            }
++            finally
++            {
++                // The play-start scene is blank; no real-world objects are present. Dispose only our own runtime allocations.
++                try
++                {
++                    if (blank.IsValid() && blank.isLoaded) SceneManager.SetActiveScene(blank);
++                    if (root != null) Object.DestroyImmediate(root);
++                    foreach (var m in dynamicMeshes) if (m != null && !EditorUtility.IsPersistent(m)) Object.DestroyImmediate(m);
++                    if (scene.IsValid() && scene.isLoaded) SceneManager.UnloadSceneAsync(scene);
++                }
++                finally
++                {
++                    for (int i=0;i<32;i++) if (Physics.GetIgnoreLayerCollision(Layers.CameraDecor,i)!=ignore[i])
++                        Physics.IgnoreLayerCollision(Layers.CameraDecor,i,ignore[i]);
++                    ready.SetValue(null,previous);
++                }
++            }
++        }
++
++        sealed class Evidence
++        {
++            readonly StringBuilder _s = new StringBuilder("KINGDOM OF THE DEAD · imported geometry / local Unity PhysX\n");
++            public int Passed, Failed;
++            public void Note(string s) => _s.AppendLine("     "+s);
++            public void Pass(string s) { Passed++; _s.AppendLine("PASS "+s); }
++            public void Fail(string s) { Failed++; _s.AppendLine("FAIL "+s); }
++            public void Check(bool ok,string s) { if(ok)Pass(s);else Fail(s); }
++            public void Case(string label, Action a)
++            { try { a(); Pass(label); } catch(Exception e) { Fail(label+" · "+e.Message+"\n     "+e.StackTrace); } }
++            public void Write()
++            {
++                string s = DateTime.UtcNow.ToString("O")+" UTC / Unity "+Application.unityVersion+"\n"+_s+
++                    $"RESULT {(Failed==0?"PASS":"FAIL")}: {Passed} passed, {Failed} failed. Editor geometry only; not Android, co-op, UI animation or measured FPS.\n";
++                Directory.CreateDirectory("Logs"); File.WriteAllText(LogPath,s);
++                if(Failed==0)Debug.Log(s);else Debug.LogError(s);
++            }
++        }
++
++        sealed class Probe
++        {
++            const int Walking = Layers.SolidMask | (1 << Layers.Nature);
++            const float Radius=HeroState.Radius, Step=.42f, FloorSlope=.694f;
++            const float Sample=.18f;
++            readonly PhysicsScene _phys;
++            readonly Towns _towns; readonly GameContent _data; readonly Transform _root; readonly Evidence _log;
++            readonly FieldInfo _wait = typeof(Towns).GetField("_wait",BindingFlags.Instance|BindingFlags.NonPublic);
++            readonly Collider[] _overlaps = new Collider[64]; readonly RaycastHit[] _hits = new RaycastHit[64];
++            public Probe(PhysicsScene p,Towns towns,GameContent data,Transform root,Evidence log)
++            { _phys=p;_towns=towns;_data=data;_root=root;_log=log; Require(_wait!=null,"Towns.Tick scheduler contract changed"); }
++            static string At(Vector3 v) => $"({v.x:0.000},{v.y:0.000},{v.z:0.000})";
++            static string Name(Collider c) => c==null?"<none>":c.transform.parent?.name+"/"+c.name+" [layer "+c.gameObject.layer+"]";
++            static Vector3 Flat(Vector3 p) => new Vector3(p.x,0,p.z);
++            static float Horizontal(Vector3 a,Vector3 b) => Vector2.Distance(new Vector2(a.x,a.z),new Vector2(b.x,b.z));
++            void Sync() { Physics.SyncTransforms(); _phys.Simulate(.02f); }
++            Vector3 Local(Transform t,float x,float z) => t.TransformPoint(x,0,z);
++
++            public void Masks()
++            {
++                _log.Check(Layers.CameraDecor==14 && Layers.CameraDecor==CastleHallLayer.CameraDecorLayer &&
++                    (Layers.CameraBlockMask & (1<<14))!=0 &&
++                    (Walking & (1<<14))==0 && (Layers.BarrierMask & (1<<14))==0,
++                    "camera mask includes reserved layer 14, walking / solid / barrier exclude it");
++                _log.Check(Enumerable.Range(0,32).All(i => Physics.GetIgnoreLayerCollision(Layers.CameraDecor,i)),
++                    "camera-decor layer has no physical contacts with any layer (temporary run only)");
++                _log.Check(new[]{Layers.Static,Layers.Ground,Layers.Buildings}.All(l=>!Physics.GetIgnoreLayerCollision(Layers.Creatures,l)), "actual controller contacts ordinary walls and floor");
++            }
++            void Show(Vector3 p)
++            {
++                // Force a single actual Towns.Tick visibility update with no elapsed game/effect time.
++                // Reset ONLY this temporary Towns' private 0.25s scheduler; no global changes or fake model activation.
++                _wait.SetValue(_towns,0f);
++                _towns.Tick(0f,p,LodProfile.Low,0f,null);
++                Sync();
++            }
++            void Lod(Transform building, ModelEntry entry,int n,bool keep)
++            {
++                float b = LodProfile.Low.BuildingLod, extra=keep||building.name=="Works"?14f:5f;
++                float q=n==0?0:n==1?b+extra+2:b*2.6f+extra+2;
++                Show(building.TransformPoint(entry.Bounds.center)+Vector3.up*q);
++                var mf=building.Find("Body")?.GetComponent<MeshFilter>();
++                Require(mf!=null && mf.sharedMesh==entry.Part("Body").Lod(n),building.name+" actual production Tick did not select body LOD"+n);
++                var main=mf.GetComponent<MeshCollider>();
++                Require(main!=null && main.sharedMesh==entry.Part("Body").Lod(0) && main.enabled && main.gameObject.activeInHierarchy,
++                    building.name+" missing persistent original Body collider at LOD"+n);
++            }
++
++            bool Feet(Town town,Vector3 at,out Vector3 floor,out string why)
++            {
++                // Restrict to actual ground-level floor, not table tops / roof. Real city terrain was authored nearly level.
++                if (!_phys.Raycast(new Vector3(at.x,town.Elevation+.62f,at.z),Vector3.down,out var h,1.04f,Walking,QueryTriggerInteraction.Ignore))
++                {floor=at;why="no actual floor near town level at "+At(at);return false;}
++                floor=h.point;
++                if(h.normal.y<FloorSlope || floor.y-town.Elevation>Step+.01f)
++                {why="floor/step too steep "+Name(h.collider)+" at "+At(floor);return false;}
++                if(town.Solid(floor.ToMap(),Radius))
++                {why="Town.Solid disagrees with intended pedestrian route at "+At(floor);return false;}
++                int n=_phys.OverlapCapsule(floor+Vector3.up*.36f,floor+Vector3.up*1.32f,Radius,_overlaps,Walking,QueryTriggerInteraction.Ignore);
++                if(n>0){why="capsule overlap "+Name(_overlaps[0])+" at "+At(floor);return false;}
++                why=null;return true;
++            }
++            bool Sweep(Vector3 a,Vector3 b,out string why)
++            {
++                Vector3 d=b-a;
++                if(d.sqrMagnitude<1e-9f){why=null;return true;}
++                if(_phys.CapsuleCast(a+Vector3.up*.36f,a+Vector3.up*1.32f,Radius,d.normalized,out var h,d.magnitude,Walking,QueryTriggerInteraction.Ignore))
++                {why="swept capsule hit "+Name(h.collider)+" at "+At(h.point);return false;}
++                why=null;return true;
++            }
++            bool Link(Vector3 a,Vector3 b,out string why)
++            {
++                if(Mathf.Abs(b.y-a.y)>Step+1e-3f){why="step > controller .42m at "+At(b);return false;}
++                float y=Mathf.Max(a.y,b.y);
++                // Sweep up/over/down, keeping the same original CharacterController clearance; Move below is the final test.
++                var lift=new Vector3(a.x,y,a.z);var land=new Vector3(b.x,y,b.z);
++                if(!Sweep(a,lift,out why)||!Sweep(lift,land,out why)||!Sweep(land,b,out why))return false;
++                return true;
++            }
++            bool Segment(Town town,Vector3 from,Vector3 to,List<Vector3> path,out string why)
++            {
++                var p=new List<Vector3>(); int n=Mathf.Max(1,Mathf.CeilToInt(Horizontal(from,to)/Sample));
++                for(int i=0;i<=n;i++)
++                {
++                    if(!Feet(town,Vector3.Lerp(from,to,i/(float)n),out var at,out why))return false;
++                    if(p.Count>0 && !Link(p[p.Count-1],at,out why))return false;
++                    p.Add(at);
++                }
++                if(path!=null){if(path.Count>0)p.RemoveAt(0);path.AddRange(p);}
++                why=null;return true;
++            }
++
++            // Bounded search only BETWEEN explicit mandatory portals. Its edges are then swept again at .18m.
++            // A blocked required entrance can never pass by walking around it through another doorway.
++            List<Vector3> Route(Town town,Vector3 from,Vector3 to,bool mandatory)
++            {
++                var path=new List<Vector3>();
++                if(Segment(town,from,to,path,out var direct))return path;
++                Require(!mandatory,"mandatory portal route blocked: "+direct);
++                Require(Feet(town,from,out var origin,out var reason),"route start "+reason);
++                Require(Feet(town,to,out _,out reason),"route end "+reason);
++                float length=Horizontal(from,to);Vector3 forward=(Flat(to)-Flat(from)).normalized;
++                if(length<.001f)throw new InvalidOperationException(direct);
++                Vector3 right=Vector3.Cross(Vector3.up,forward);const float grid=.36f;
++                int max=Mathf.CeilToInt(length/grid)+2, half=14;
++                var cells=new Dictionary<Vector2Int,Vector3>();
++                var parent=new Dictionary<Vector2Int,Vector2Int>();var queue=new Queue<Vector2Int>();
++                var start=Vector2Int.zero;cells[start]=origin;parent[start]=start;queue.Enqueue(start);
++                var tested=new HashSet<Vector2Int>();Vector2Int? goal=null;
++                while(queue.Count>0 && parent.Count<12000)
++                {
++                    var k=queue.Dequeue(); var p=cells[k];
++                    if(Horizontal(p,to)<grid*1.65f && Segment(town,p,to,null,out _)){goal=k;break;}
++                    for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)
++                    {
++                        if(a==0&&b==0)continue;var kk=new Vector2Int(k.x+a,k.y+b);
++                        if(kk.x<-2 || kk.x>max || Mathf.Abs(kk.y)>half || parent.ContainsKey(kk))continue;
++                        if(!cells.TryGetValue(kk,out var candidate))
++                        {
++                            if(tested.Contains(kk))continue;
++                            tested.Add(kk);
++                            if(!Feet(town,origin+forward*(kk.x*grid)+right*(kk.y*grid),out candidate,out _))continue;
++                            cells[kk]=candidate;
++                        }
++                        if(!Segment(town,p,candidate,null,out _))continue;
++                        parent[kk]=k;queue.Enqueue(kk);
++                    }
++                }
++                Require(goal.HasValue,"no continuous route in 10m corridor; direct: "+direct+"; visited "+parent.Count);
++                var rev=new List<Vector3>{to}; var node=goal.Value;
++                while(node!=start){rev.Add(cells[node]);node=parent[node];}
++                rev.Add(from);rev.Reverse();
++                for(int i=1;i<rev.Count;i++)Require(Segment(town,rev[i-1],rev[i],path,out reason),"route recheck: "+reason);
++                return path;
++            }
++            static void Append(List<Vector3> p,List<Vector3> other){p.AddRange(p.Count==0?other:other.Skip(1));}
++
++            // Real Unity controller, same dimensions/settings as HeroActor. No teleport between steps; no hero state or animation.
++            void Move(List<Vector3> path,string label)
++            {
++                Require(path.Count>=2,label+": empty capsule path");
++                var actor=_root.Child("Temporary Hero capsule");actor.layer=Layers.Creatures;
++                try
++                {
++                    actor.transform.position=path[0];
++                    var cc=actor.AddComponent<CharacterController>();
++                    cc.radius=HeroState.Radius;cc.height=1.6f;cc.center=new Vector3(0,.84f,0);
++                    cc.slopeLimit=46;cc.stepOffset=Step;cc.skinWidth=.04f;cc.minMoveDistance=0f;
++                    Sync();
++                    float length=0,maxError=0;
++                    for(int i=1;i<path.Count;i++)
++                    {
++                        var next=path[i];var diff=next-actor.transform.position;
++                        cc.Move(new Vector3(diff.x,-.22f,diff.z)); Sync();
++                        float err=Horizontal(actor.transform.position,next);
++                        maxError=Mathf.Max(maxError,err);length+=Vector3.Distance(path[i-1],next);
++                        Require(err<=.13f && Mathf.Abs(actor.transform.position.y-next.y)<=.20f,
++                            label+": CharacterController blocked, flags="+cc.collisionFlags+", wanted "+At(next)+", reached "+At(actor.transform.position));
++                    }
++                    _log.Note(label+": "+path.Count+" samples, "+length.ToString("0.00")+"m, max horizontal controller deviation "+maxError.ToString("0.000")+"m");
++                }
++                finally{Object.DestroyImmediate(actor);Sync();}
++            }
++
++            bool Sight(Vector3 from,Vector3 end,float shorten=0f)
++            {
++                Vector3 d=end-from;float len=d.magnitude-shorten;
++                return len<=0f || !_phys.Raycast(from,d.normalized,out _,len,Layers.SolidMask,QueryTriggerInteraction.Ignore);
++            }
++            static Collider[] Colliders(Transform t) => t.GetComponentsInChildren<Collider>(true);
++            static Dictionary<int,(Bounds bounds,Quaternion turn)> LiveColliderIds(Transform t) =>
++                Colliders(t).Where(c=>c.enabled&&c.gameObject.activeInHierarchy)
++                    .ToDictionary(c=>c.GetInstanceID(),c=>(c.bounds,c.transform.rotation));
++            static bool SameColliders(Dictionary<int,(Bounds bounds,Quaternion turn)> expected,Transform t)
++            {
++                var current=LiveColliderIds(t);
++                return expected.Count==current.Count && expected.All(p=>current.TryGetValue(p.Key,out var v) &&
++                    Vector3.Distance(v.bounds.center,p.Value.bounds.center)<.002f &&
++                    Vector3.Distance(v.bounds.size,p.Value.bounds.size)<.002f &&
++                    Quaternion.Angle(v.turn,p.Value.turn)<.08f);
++            }
++            static Transform Find(Transform root,string name) => root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==name);
++
++            void Frame(Transform building,Transform layer,bool north,bool keep,int lod)
++            {
++                string tag=keep?"Artwork_Coordinate_Check_LOD"+lod:"Artwork_Coordinate_Check_"+lod;
++                var frame=Find(layer,tag);Require(frame!=null,"missing hierarchy "+tag);
++                string[] names; Vector3[] e;
++                if(keep&&north){names=new[]{"MarchRunner","OathLights","NorthernCoast","MessNear"};e=new[]{new Vector3(0,.12976f,.77135f),new Vector3(0,3.53562f,1.15703f),new Vector3(-3.63478f,.98734f,-.82645f),new Vector3(3.63478f,.98734f,-.82645f)};}
++                else if(keep){names=new[]{"HarvestRunner","HighCrown","GrainRoutes","TitheRegistry"};e=new[]{new Vector3(0,.0895f,-1.19834f),new Vector3(0,5.22f,.44090f),new Vector3(-5.32711f,.07f,-3.53848f),new Vector3(5.09787f,.07f,-4.11504f)};}
++                else if(north){names=new[]{"JoinersBench","QuenchTub","At_GuildBook","PatternWheel"};e=new[]{new Vector3(-.75f,.057f,2.56f),new Vector3(1.29f,.057f,-.53f),new Vector3(-1.60f,1.057f,1.80f),new Vector3(-2.94f,.057f,.75f)};}
++                else {names=new[]{"FactorsTable","GrainTests","At_FactorsBook","DyersSamples"};e=new[]{new Vector3(.63f,.074f,2.67f),new Vector3(2.94f,.074f,.90f),new Vector3(-.01f,1.074f,1.91f),new Vector3(-3.44f,.074f,1.48f)};}
++                float max=0;
++                for(int i=0;i<4;i++)
++                {
++                    var t=Find(frame,names[i]);Require(t!=null,"missing actual imported marker "+names[i]+" LOD"+lod);
++                    Vector3 measured=building.InverseTransformPoint(t.position);float mm=Vector3.Distance(measured,e[i]);max=Mathf.Max(max,mm);
++                    Require(mm<=.022f,names[i]+" LOD"+lod+" expected "+At(e[i])+", actual "+At(measured)+", error "+mm.ToString("0.0000")+"m");
++                }
++                var rs=frame.GetComponentsInChildren<MeshRenderer>(true);
++                Require(rs.Length>0 && rs.All(r=>r.sharedMaterial==_data.HallMaterial),"missing/wrong hall material or empty art LOD"+lod);
++                _log.Note("4 actual placed markers LOD"+lod+", max delta "+max.ToString("0.0000")+"m");
++            }
++
++            void VisualLevel(Transform layer,bool keep,int lod)
++            {
++                for(int i=0;i<2;i++)
++                {
++                    var tag=keep?"Artwork_Coordinate_Check_LOD"+i:"Artwork_Coordinate_Check_"+i;
++                    var frame=Find(layer,tag);
++                    Require(frame!=null,"missing actual art LOD "+i);
++                    bool visible=frame.GetComponentsInChildren<MeshRenderer>(false).Any(r=>r.enabled && r.gameObject.activeInHierarchy);
++                    Require(visible==(i==lod),"wrong furnished art visibility at actual LOD"+lod+" for "+tag);
++                }
++            }
++            void Camera(Transform host,IEnumerable<Vector3> feet)
++            {
++                // Local PhysX query of current walking boom envelope, not Tick/smoothing on default global Physics.
++                int tests=0,shortened=0;float min=5.4f;
++                foreach (var foot in feet)
++                    foreach(float pitch in new[]{-32f,13f,50f,68f})
++                        for(int yaw=0;yaw<360;yaw+=15)
++                            foreach(float distance in new[]{3.45f,3.85f,5.4f})
++                            {
++                                const float r=.20f;
++                                Vector3 focus=foot+Vector3.up*1.52f;
++                                int n=_phys.OverlapSphere(focus,.195f,_overlaps,Layers.CameraBlockMask,QueryTriggerInteraction.Ignore);
++                                Require(n==0,"camera starts inside "+Name(_overlaps[0])+" at "+At(focus));
++                                Quaternion turn=Quaternion.Euler(pitch,yaw,0);
++                                Vector3 side=turn*Vector3.right;
++                                if(!_phys.SphereCast(focus,r,side,out _,.35f,Layers.CameraBlockMask,QueryTriggerInteraction.Ignore))focus+=side*.35f;
++                                Vector3 back=turn*Vector3.back;
++                                float want=distance*Mathf.Lerp(1,.72f,Mathf.InverseLerp(5f,-32f,pitch));
++                                float free=want;
++                                if(_phys.SphereCast(focus,r,back,out var hit,want,Layers.CameraBlockMask,QueryTriggerInteraction.Ignore))
++                                {free=Mathf.Max(0,hit.distance-.015f);shortened++;}
++                                min=Mathf.Min(min,free);Vector3 camera=focus+back*free;
++                                n=_phys.OverlapSphere(camera,.195f,_overlaps,Layers.CameraBlockMask,QueryTriggerInteraction.Ignore);
++                                Require(n==0,"camera sphere penetrates "+Name(_overlaps[0])+" at "+At(camera)+" yaw="+yaw+" pitch="+pitch+" distance="+distance);
++                                tests++;
++                            }
++                Require(tests>0,host.name+" no camera cases");
++                _log.Note(host.name+": "+tests+" orbit sweeps ("+shortened+" shortened by collision), min boom "+min.ToString("0.000")+"m");
++            }
++
++            bool RayContains(Vector3 origin,Vector3 dir,float length,int mask,Collider expected)
++            {
++                int n=_phys.Raycast(origin,dir,_hits,length,mask,QueryTriggerInteraction.Ignore);
++                for(int i=0;i<n;i++)if(_hits[i].collider==expected)return true;
++                return false;
++            }
++            void Decor(Transform host)
++            {
++                var special=Colliders(host).Where(c=>c.gameObject.layer==Layers.CameraDecor).ToArray();
++                Require(special.Length>0,"no real camera-only colliders");
++                foreach(var c in special)
++                {
++                    Require(!c.isTrigger && c.enabled && c.gameObject.activeInHierarchy,"nonpersistent or trigger decor "+Name(c));
++                    Vector3 p,normal;
++                    if(c is BoxCollider b){p=b.transform.TransformPoint(b.center+Vector3.forward*b.size.z*.5f);normal=b.transform.forward;}
++                    else if(c is MeshCollider m)
++                    {
++                        var mesh=m.sharedMesh;Require(mesh!=null&&mesh.isReadable,"missing/unreadable actual decor mesh "+Name(c));
++                        var v=mesh.vertices;var tri=mesh.triangles;Require(tri.Length>=3,"no actual decor triangles "+Name(c));
++                        p=m.transform.TransformPoint((v[tri[0]]+v[tri[1]]+v[tri[2]])/3f);
++                        normal=Vector3.Cross(m.transform.TransformVector(v[tri[1]]-v[tri[0]]),m.transform.TransformVector(v[tri[2]]-v[tri[0]])).normalized;
++                    }
++                    else throw new InvalidOperationException("unexpected camera collider "+Name(c));
++                    bool seen=false;foreach(float sign in new[]{1f,-1f})
++                    {
++                        Vector3 d=normal*sign, start=p+d*.12f;
++                        if(!RayContains(start,-d,.24f,Layers.CameraBlockMask,c))continue;
++                        Require(!RayContains(start,-d,.24f,Walking,c),"camera-only collider returned in player mask "+Name(c));
++                        seen=true;break;
++                    }
++                    Require(seen,"real camera mask cannot hit "+Name(c));
++                }
++                _log.Note(special.Length+" exact decorations hit by camera query but excluded from walking");
++            }
++
++            void Nav(Town town,Transform host,bool keep)
++            {
++                var a=new List<NavMeshBuildSource>();
++                _towns.AddNavSources(a,new Bounds(host.position,new Vector3(28,20,28)));
++                var boxes=Colliders(host).OfType<BoxCollider>().Where(x=>x.gameObject.layer==Layers.Static && (x.name.StartsWith("HallSolid_")||x.name.StartsWith("VenueSolid_")&&!x.name.EndsWith("GuildFlags"))).ToArray();
++                foreach(var b in boxes)
++                {
++                    var want=b.transform.TransformPoint(b.center);bool matched=a.Any(s=>s.area==NavWorld.Blocked &&
++                      s.shape==NavMeshBuildSourceShape.Box &&
++                      Horizontal(s.transform.MultiplyPoint3x4(Vector3.zero),want)<.06f &&
++                      Mathf.Abs(s.size.x-b.size.x)<.06f && Mathf.Abs(s.size.z-b.size.z)<.06f);
++                    Require(matched,"no matching blocked nav source for "+Name(b)+" at "+At(want));
++                }
++                Require(boxes.Length>0,"no actual furniture boxes");
++                _log.Note("nav source footprints match "+boxes.Length+" permanent furniture boxes; this is not a NavMeshAgent test.");
++            }
++            void Walls(Transform building,Vector3 feet,Vector3 outside)
++            {
++                var body=building.Find("Body")?.GetComponent<MeshCollider>();
++                Require(body!=null,"no original body collision");
++                Vector3 origin=feet+Vector3.up*1.2f;
++                Vector3 target=new Vector3(outside.x,origin.y,outside.z),d=target-origin;
++                Require(RayContains(origin,d.normalized,d.magnitude,Walking,body),"native side wall is transparent to walking mask "+At(origin)+" → "+At(target));
++                _log.Note("original side-wall negative control hit "+Name(body));
++            }
++            void DoorOpen(Town town,Transform building,bool keep,Vector3 start,Vector3 finish)
++            {
++                string[] names=keep?new[]{"Door_L","Door_R"}:new[]{"Door"};
++                var leaves=names.Select(n=>building.Find(n)).ToArray();
++                Require(leaves.All(t=>t!=null&&t.GetComponent<BoxCollider>()!=null),"missing actual hinged leaf/box collider "+string.Join(",",names));
++                var original=leaves.Select(t=>t.localRotation).ToArray();
++                for(int i=0;i<leaves.Length;i++)Require(Quaternion.Angle(original[i],Quaternion.Euler(0,i==0?-92f:92f,0))<.5f,"leaf not open to authored angle "+leaves[i].name);
++                try
++                {
++                    foreach(var t in leaves)t.localRotation=Quaternion.identity;
++                    Sync();
++                    // Direct central gate must fail shut and succeed after re-opening. Core still considers it permanently open.
++                    Require(!Segment(town,start,finish,null,out var reason)&&reason!=null&&reason.Contains("Door"),"closed-leaf negative control did not hit original door; "+reason);
++                }
++                finally{for(int i=0;i<leaves.Length;i++)leaves[i].localRotation=original[i];Sync();}
++                Require(Segment(town,start,finish,null,out var why),"reopened native door still blocks: "+why);
++            }
++
++            public void City(Town town)
++            {
++                bool n=town.Key=="North"; var city=_root.Find("Город "+town.Key);
++                if(city==null){_log.Fail(town.Key+" city missing");return;}
++                // Select the actual gate nearest the authored main Gate if the second gate exists.
++                var gate=town.Pieces.Where(p=>p.Model=="Gatehouse").OrderBy(p=>Vec2.SqrDistance(p.At,town.Gate)).First();
++                var gateFront=gate.At+Vec2.FromYaw(gate.Yaw)*4.5f;
++                var gateBack=gate.At+Vec2.FromYaw(gate.Yaw+180)*4.8f;
++                List<Vector3> street=null;
++                _log.Case(town.Key+" city gate → square real capsule",()=>
++                {
++                    Show(town.Square.ToWorld(town.Elevation+1.7f));
++                    var route=Route(town,gateFront.ToWorld(town.Elevation),gateBack.ToWorld(town.Elevation),true);
++                    Append(route,Route(town,route[route.Count-1],town.Square.ToWorld(town.Elevation),false));
++                    Move(route,town.Key+" gate→square"); street=route;
++                });
++                _log.Case(town.Key+" Keep / original entrance / all three LODs",()=>Keep(town,city,n,street));
++                _log.Case(town.Key+" public room / book / all three LODs",()=>PublicRoom(town,city,n,street));
++            }
++
++            void Keep(Town town,Transform city,bool n,List<Vector3> street)
++            {
++                var t=city.Find("Keep");Require(t!=null,"Keep transform absent");
++                var hall=t.GetComponentInChildren<CastleHallLayer>(true);Require(hall!=null,"missing live CastleHallLayer");
++                var entry=_data.Realm(Towns.Prefix(town)+"Keep");Lod(t,entry,0,true);
++                var path=Route(town,Local(t,0,n?-12f:-10.8f),Local(t,0,n?1.8f:1.42f),true);
++                if(street!=null)
++                {
++                    var whole=new List<Vector3>(street);
++                    Append(whole,Route(town,whole[whole.Count-1],path[0],false));Append(whole,path); Move(whole,town.Key+" main gate → audience");
++                }
++                else Move(path,town.Key+" exterior→audience");
++                Vector3 goal=path[path.Count-1];
++                Require(Vec2.Distance(goal.ToMap(),town.Throne)<3f && Sight(goal+Vector3.up*1.15f,town.Throne.ToWorld(town.Elevation+Town.KeepFloor+1.05f+.35f)),
++                    "audience outside original interaction range or blocked sight: "+At(goal));
++                Walls(t,goal,Local(t,14f,n?1.8f:1.42f));
++                if(!n)DoorOpen(town,t,true,Local(t,0,-8.8f),Local(t,0,-2.0f));
++                Require(hall.IsNearLod && CastleHallLayer.Active.Contains(hall),"hall not registered for near interaction");
++                Frame(t,hall.transform,n,true,0);Frame(t,hall.transform,n,true,1);VisualLevel(hall.transform,true,0);
++                Decor(hall.transform);Nav(town,hall.transform,true);
++                Require(hall.Anchors.Count==(n?4:3),"missing actual action sockets: "+hall.Anchors.Count);
++                foreach(var a in hall.Anchors)
++                {
++                    List<Vector3> approach=null;
++                    foreach(float radius in new[]{1.05f,1.30f,1.57f,.82f})
++                    {
++                        for(int angle=0;angle<360;angle+=30)
++                        {
++                            Vector3 at=a.World+Quaternion.Euler(0,angle,0)*Vector3.forward*radius;
++                            if(!Feet(town,at,out var f,out _) || Mathf.Abs(f.y-a.FloorY)>.75f ||
++                                !Sight(f+Vector3.up*1.15f,a.World,.14f))continue;
++                            try{approach=Route(town,goal,f,false);break;}catch(InvalidOperationException){}
++                        }
++                        if(approach!=null)break;
++                    }
++                    Require(approach!=null,a.Id+" not reachable or no unobstructed read ray");
++                    Move(approach,a.Id);approach.Reverse();Move(approach,a.Id+" return");
++                    if(a.Action==HallAction.InspectCoffer){Require(hall.ToggleInspection(a.Id)&&hall.ToggleInspection(a.Id),"near coffer inspection gate rejected");}
++                }
++                var before=LiveColliderIds(t);
++                Camera(hall.transform,new[]{path[path.Count/2],goal});
++                for(int lod=1;lod<=2;lod++)
++                {
++                    Lod(t,entry,lod,true);VisualLevel(hall.transform,true,lod);
++                    Require(!hall.IsNearLod && SameColliders(before,t),"hall interaction/physical colliders changed at LOD"+lod);
++                    foreach(var a in hall.Anchors)if(a.Action==HallAction.InspectCoffer)Require(!hall.ToggleInspection(a.Id),"coffer action exposed at distant LOD");
++                    Nav(town,hall.transform,true);Move(path,town.Key+" Keep LOD"+lod);
++                    path.Reverse();Move(path,town.Key+" Keep LOD"+lod+" exit");path.Reverse();
++                }
++                Lod(t,entry,0,true);VisualLevel(hall.transform,true,0);Require(hall.IsNearLod&&SameColliders(before,t),"failed near return");
++                path.Reverse();Move(path,town.Key+" final exit");
++            }
++
++            void PublicRoom(Town town,Transform city,bool n,List<Vector3> street)
++            {
++                string kind=n?"Works":"Trade";var t=city.Find(kind);Require(t!=null,"original "+kind+" absent");
++                var room=t.GetComponentInChildren<PublicRoomLayer>(true);Require(room!=null,"missing live public room layer");
++                var entry=_data.Realm(Towns.Prefix(town)+kind);Lod(t,entry,0,false);
++                float x=n?-.7582f:0f, start=n?-4.35f:-4.7f, end=n?-.60f:.90f;
++                var path=Route(town,Local(t,x,start),Local(t,x,end),true);
++                foreach(float dx in new[]{-.355f,.355f})
++                {var lane=Route(town,Local(t,x+dx,start),Local(t,x+dx,end),true);Move(lane,town.Key+" separate entrance lane "+dx.ToString("0.000"));}
++                if(!n)DoorOpen(town,t,false,Local(t,x,-2.3f),Local(t,x,.60f));
++                Frame(t,room.transform,n,false,0);Frame(t,room.transform,n,false,1);VisualLevel(room.transform,false,0);Decor(room.transform);Nav(town,room.transform,false);
++                string id=n?PublicVenueLayout.GuildId:PublicVenueLayout.FactorsId;
++                var ledger=new DistrictLedger(_towns.Living);
++                var desks=ledger.Desks.Where(d=>d.Spot.Town==town&&d.Spot.Id.StartsWith(id+"/",StringComparison.Ordinal)).ToArray();
++                Require(desks.Length==1,"expected one actual existing DistrictLedger station");
++                var desk=desks[0];
++                var target=desk.Spot.Approach.ToWorld(town.Elevation);
++                Append(path,Route(town,path[path.Count-1],target,false));
++                if(street!=null)
++                {
++                    var whole=new List<Vector3>(street);
++                    Append(whole,Route(town,whole[whole.Count-1],path[0],false));Append(whole,path);Move(whole,town.Key+" main gate → public book");
++                }
++                else Move(path,town.Key+" exterior→public book");
++                var f=path[path.Count-1];float angle=(desk.FacingPoint-f.ToMap()).Yaw;
++                Require(ledger.Find(town,f.ToMap(),f.y,angle,(a,y)=>Sight(f+Vector3.up*1.15f,a.ToWorld(y+.35f)),out var selected)&&
++                    selected.Spot.Id==desk.Spot.Id,"real DistrictLedger.Find did not resolve "+desk.Spot.Id+" at "+At(f));
++                Require(!ledger.Find(town,f.ToMap(),f.y+2f,angle,null,out _),"book interaction on wrong floor");
++                Require(!ledger.Find(town,f.ToMap(),f.y,angle+180f,null,out _),"book interaction backwards");
++                Walls(t,f,Local(t,n?-5.2f:5.4f,n?1.53f:1.67f));
++                Camera(room.transform,new[]{path[path.Count/2],f});
++                var before=LiveColliderIds(t);
++                for(int lod=1;lod<=2;lod++)
++                {
++                    Lod(t,entry,lod,false);VisualLevel(room.transform,false,lod);Require(SameColliders(before,t),"venue physical colliders changed at LOD"+lod);
++                    Nav(town,room.transform,false);Move(path,town.Key+" "+kind+" LOD"+lod);
++                    path.Reverse();Move(path,town.Key+" "+kind+" LOD"+lod+" exit");path.Reverse();
++                }
++                Lod(t,entry,0,false);VisualLevel(room.transform,false,0);Require(SameColliders(before,t),"venue near return collider mismatch");
++                path.Reverse();Move(path,town.Key+" final public exit");
++            }
++        }
++    }
++}
++
+diff --git a/Docs/QA_REALM_GEOMETRY_RU.md b/Docs/QA_REALM_GEOMETRY_RU.md
+new file mode 100644
+index 0000000..a766840
+--- /dev/null
++++ b/Docs/QA_REALM_GEOMETRY_RU.md
+@@ -0,0 +1,39 @@
++# Проверка проходов и камеры городов на настоящем Unity PhysX
++
++Отдельная редакторская команда для Unity 6000.3.31f1. Дополняет **ProjectCheck** и **AutoPilotRealm**, не заменяет игровой прогон. Не собирает APK, не запускает обычную партию, не создаёт GameSession, не трогает PlayerPrefs, сетевые комнаты, сейвы или мир пользователя.
++
++## Запуск Клоду
++
++1. После импорта оригинальных двух Keep, North Works и Gold Trade, слоёв залов (03/03b/03c) и комнат (07), сгенерировать актуальный GameContent меню **Kingdom → 1. Собрать проект**. Это необходимая подготовка контента, не сборка APK.
++2. Применить этот editor-only патч из корня репозитория. Он добавляет только `KingdomOfTheDead/Assets/Kingdom/Editor/RealmGeometrySmoke.cs` и эту инструкцию. Сгенерированные Unity .meta зафиксировать обычным способом. Никаких правок Runtime.
++3. Сохранить свои открытые сцены и выйти из Prefab Mode. Если включён режим Enter Play Mode с отключённым Reload Scene, нужно включить Reload Scene для этого теста. Команда сама не изменяет настройки. Запустить **Kingdom → Проверить проходы замков и общественных зданий (PhysX)**. Не нажимать обычный Play.
++4. Дождаться возврата в Edit Mode. Появится `Logs/realm-geometry-smoke.txt`. Пришли целиком этот файл, начиная с версии Unity/stamp/hash и заканчивая RESULT и CLEANUP. Из старого лога без новой метки времени вывод не делать. Если тест был прерван, команда **Kingdom → Отменить тест проходов**; это не запуск реальной партии.
++5. Для редакторского CLI на компьютере с рабочей лицензией:
++
++```sh
++Unity -batchmode -nographics -projectPath /path/to/KingdomOfTheDead -executeMethod Kotd.EditorTools.RealmGeometrySmoke.BeginBatch -logFile /path/to/realm-smoke-unity.log
++```
++
++Не добавлять `-quit`: команда сама выходит с кодом 0 при PASS и 1 при FAIL, после возврата из временного Play. Обычная сборка APK/Cloud Build здесь не используется.
++
++### Изоляция
++
++Unity 6 создаёт независимую `LocalPhysicsMode.Physics3D` через SceneManager.CreateScene в Play Mode. Поэтому команда сначала создаёт единственную новую пустую временную сцену `Generated/__RealmGeometrySmoke_<GUID>.unity`, подставляет её **временно** как play-start, и убеждается, что именно она пустая и никакая сцена игры не загружена. Если изоляция не выполнена, проб не будет. Реальные экземпляры создаются только в отдельной локальной PhysicsScene. Тест включает оригинальные коллайдеры/фурнитуру, временный физический контроллер героя; не подменяет рельеф плоским прямоугольником и не строит игру из макетов. По завершении удаляются экземпляры/временная сцена и возвращаются предыдущие startScene и глобальные пары слоя 14, изменённые штатной процедурой Attach. Если редактор аварийно закрыт, а собственная пустая сцена теста осталась, проверить, что это именно пустая `__RealmGeometrySmoke_<GUID>.unity` из свежего отчёта, вернуть прежнюю Play Mode Start Scene и удалить только её. Никогда не удалять Generated целиком.
++
++## Что именно проверяет
++
++- Реальный GameContent, его Stamp и hash зависимостей. Проверяются ссылки на восемь конкретных импортированных FBX после 03c/07. Загружается настоящий GameMap и штатный конструктор Towns, оригинальная геометрия города, открывание створок, зарегистрированные интерьерные слои; все пересекающие города оригинальные Land/Foundation meshes получают такие же слои и MeshCollider, как Ground.Build.
++- Главные городские ворота → площадь → настоящий вход каждого Keep и доступная позиция в радиусе 3 м от правителя; затем от площади через исходный вход North Works / Gold Trade к единственной книге DistrictLedger. Ни один обязательный вход нельзя обойти. Непрерывные проходы проверяются реальными overlap/swept capsule (шаг .18 м, радиус HeroState.Radius, высота 1.6, центр .84, ступень .42, slope 46°), floor ray и производственными Town.Solid. Между обязательными точками допускается ограниченное планирование detour, но каждое ребро повторно проходит PhysX. Настоящий CharacterController.Move проходит найденный маршрут; внутри этого прохода нет телепортации. Выход проверяется обратным маршрутом. По двум полосам входа общественного здания сходный физический прогон по отдельности; это не симуляция толпы.
++- Gold Keep и Gold Trade: открытые оригинальные створки на своих шарнирах и с BoxCollider. Временная отрицательная проверка — закрытая створка обязана остановить центральную капсулу; сразу после возврата исходного угла нужен свободный проход. Дополнительно луч к оригинальной боковой стене требует настоящего Body-коллайдера, а не прозрачный фасад.
++- LOD0,1,2 вызываются штатным Towns.Tick на Low profile. Здесь контролируется только интервал проверки этого временного объекта (`_wait=0`, dt=0, без времени партии и эффектов). Оригинальная Body-сетка и физическая LOD0 остаются на месте; активность обоих видимых интерьерных FBX правильна, физические коллайдеры сохраняют ID, bounds и разворот с допуском 2 мм и .08°. Вновь пройти капсулой туда/назад и вернуть LOD0. Точные четыре истинных репера у каждого из восьми FBX (32 сверки) в фактических локальных координатах после производства импортной матрицы 03c, допуск 22 мм, материальные ссылки не пустые.
++- Отдельный слой 14: нет физических контактов с любым слоем, маска ходьбы его исключает, маска камеры включает. Настоящие камерные ограждения должны ловить луч по фактическим поверхностям, а не появляться в walking mask. На известных пройденных точках выполняются настоящие локальные Unity SphereCast радиуса .20 м по той же CameraBlockMask и 360° в четырёх вертикальных углах и трёх дистанциях; отсутствие перекрытия конечной сферы (радиус .195 м с 5 мм допуска), фиксируются укороченные бумы и минимальная длина. Это контроль статической геометрии орбиты, не запуск OrbitCamera.Tick в локальной сцене (OrbitCamera в Runtime использует глобальную Physics).
++- Обе книги: реальный DistrictLedger.Find с физической видимостью, отказ для другого этажа и при чтении спиной; все 4+3 HallAnchor в пределах 1.65 м с физическим подходом/видимостью, проверка доступа к осмотру крышки только NearLOD. Мебель имеет реальные входы в Towns.AddNavSources. Здесь не разыгрываются NPC NavMeshAgent, Show/Use HUD, экономика, анимация крышки и сетевой обмен; это соответствующие проверки AutoPilotRealm и живого игрового прогона.
++
++В отчёте PASS означает, что конкретный тест реально прошёл на локальном PhysX данного Editor. FAIL сообщает конкретный город/здание/объект, маску/координату или величину отклонения; сначала исправлять это, а не выменивать результат на удаление декора или коллайдеров. В любом случае не публиковать тезис «проверено на Android / стабильные 30 FPS» только по этому тесту. Пришли также обычный AutoPilotRealm log, а затем действительный кадр/видео из Unity обеих дверей, поворот камеры и живое чтение книги в коопе.
++
++## Статус поставки
++
++Команда написана поверх актуального интегрированного source tree после 27+07 и TrailBudget. Локально была проверена компиляция по ссылочным Unity DLL 2021.x (.NET, это не движок). Результат реального Unity PhysX ещё не получен: лицензированный Editor недоступен здесь. Нельзя подменять его результат геометрическим анализом в Blender или компиляцией. Пустой отчёт специально не приложен.
++
++Справки по используемому API: [CreateScene Unity 6](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.SceneManager.CreateScene.html), [LocalPhysicsMode Unity 6](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.LocalPhysicsMode.html), [PhysicsScene.Simulate Unity 6](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/PhysicsScene.Simulate.html), [EditorSceneManager.playModeStartScene](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.EditorSceneManager-playModeStartScene.html).
++
