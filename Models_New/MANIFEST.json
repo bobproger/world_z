@@ -1708,6 +1708,1205 @@
           "bytes": 475085
         }
       ]
+    },
+    "Gold": {
+      "assets": [
+        {
+          "name": "KD_Gold_Keep",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Keep_LOD0.fbx",
+              "triangles": 5920,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Keep_LOD1.fbx",
+              "triangles": 2968,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Keep_LOD2.fbx",
+              "triangles": 796,
+              "dimensions_m": [
+                22,
+                20,
+                26
+              ],
+              "nodes": [
+                "Body",
+                "Door_L",
+                "Door_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door_L": [
+                  -1.5938,
+                  -7.1335,
+                  0.11
+                ],
+                "Door_R": [
+                  1.5938,
+                  -7.1335,
+                  0.11
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Keep.png",
+          "clips": [],
+          "interior_preview": "Gold/KD_Gold_Keep_Interior.png",
+          "notes": "The Great Hall has a real floor, ceiling, dual hinged entrance leaves, tables, two side windows and throne dais. Door_L and Door_R rotate 90 degrees inward (Blender local Z, sign opposite). Use a non-convex static mesh collider or authored compound walls for Body; door leaves use individual colliders. Tested 225 entrance rays and 168 floor/headroom probes across every LOD in Blender; no Unity runtime test.",
+          "verified_access": {
+            "results": [
+              {
+                "LOD": 0,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.222,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              },
+              {
+                "LOD": 1,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.85,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              },
+              {
+                "LOD": 2,
+                "door_hinges_m": [
+                  [
+                    -1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ],
+                  [
+                    1.5937659740447998,
+                    -7.133490085601807,
+                    0.10999999940395355
+                  ]
+                ],
+                "entry_clear_collision_ray_count": 75,
+                "clear_floor_headroom_samples": 56,
+                "floor_height_m": [
+                  0.083,
+                  0.083
+                ],
+                "ceiling_height_m": [
+                  8.85,
+                  8.85
+                ],
+                "verified_aisle_run_m": 10.633490085601807,
+                "verified_character_width_m": 1.6,
+                "verified_character_height_m": 2.25
+              }
+            ],
+            "errors": []
+          }
+        },
+        {
+          "name": "KD_Gold_Gatehouse",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD0.fbx",
+              "triangles": 852,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.8651,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.8651,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD1.fbx",
+              "triangles": 348,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.8651,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.8651,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Gatehouse_LOD2.fbx",
+              "triangles": 108,
+              "dimensions_m": [
+                12,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body",
+                "Gate_L",
+                "Gate_R"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Gate_L": [
+                  -2.12,
+                  -2.87,
+                  0.04
+                ],
+                "Gate_R": [
+                  2.12,
+                  -2.87,
+                  0.04
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Gatehouse.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Wall",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Wall_LOD0.fbx",
+              "triangles": 252,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Wall_LOD1.fbx",
+              "triangles": 96,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Wall_LOD2.fbx",
+              "triangles": 58,
+              "dimensions_m": [
+                6,
+                2,
+                6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Wall.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Tower",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Tower_LOD0.fbx",
+              "triangles": 952,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Tower_LOD1.fbx",
+              "triangles": 384,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Tower_LOD2.fbx",
+              "triangles": 152,
+              "dimensions_m": [
+                6,
+                6,
+                11
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Tower.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_House_A",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_House_A_LOD0.fbx",
+              "triangles": 1264,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_A_LOD1.fbx",
+              "triangles": 752,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_A_LOD2.fbx",
+              "triangles": 246,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -0.7655,
+                  -2.5409,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_House_A.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_House_B",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_House_B_LOD0.fbx",
+              "triangles": 1564,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_B_LOD1.fbx",
+              "triangles": 852,
+              "dimensions_m": [
+                8,
+                7,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_House_B_LOD2.fbx",
+              "triangles": 245,
+              "dimensions_m": [
+                8,
+                7,
+                6.951
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Door": [
+                  -1.3665,
+                  -2.4637,
+                  0.0196
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_House_B.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Trade",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Trade_LOD0.fbx",
+              "triangles": 1322,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Trade_LOD1.fbx",
+              "triangles": 996,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Trade_LOD2.fbx",
+              "triangles": 296,
+              "dimensions_m": [
+                10,
+                8,
+                7
+              ],
+              "nodes": [
+                "Body",
+                "Counter",
+                "Door"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Counter": [
+                  0,
+                  -3.9839,
+                  1.0849
+                ],
+                "Door": [
+                  -0.8738,
+                  -1.2262,
+                  0.0209
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Trade.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Works",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Works_LOD0.fbx",
+              "triangles": 776,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Works_LOD1.fbx",
+              "triangles": 632,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Works_LOD2.fbx",
+              "triangles": 296,
+              "dimensions_m": [
+                7,
+                7,
+                12
+              ],
+              "nodes": [
+                "Body",
+                "Sails"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Sails": [
+                  0,
+                  -3.1755,
+                  7.6711
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Works.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Stall",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Stall_LOD0.fbx",
+              "triangles": 398,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            },
+            {
+              "file": "Gold/KD_Gold_Stall_LOD1.fbx",
+              "triangles": 298,
+              "dimensions_m": [
+                2.8,
+                2,
+                2.6
+              ],
+              "nodes": [
+                "Body"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Stall.png",
+          "clips": []
+        },
+        {
+          "name": "KD_Gold_Banner",
+          "lods": [
+            {
+              "file": "Gold/KD_Gold_Banner.fbx",
+              "triangles": 160,
+              "dimensions_m": [
+                1.2,
+                0.3,
+                5
+              ],
+              "nodes": [
+                "Body",
+                "Cloth"
+              ],
+              "pivots_m": {
+                "Body": [
+                  0,
+                  0,
+                  0
+                ],
+                "Cloth": [
+                  -0.5115,
+                  0,
+                  4.76
+                ]
+              },
+              "materials": [
+                "Gold_Atlas"
+              ],
+              "texture": "Gold/Gold_Atlas.png",
+              "verified_reimport": true
+            }
+          ],
+          "source": "Original geometry and BaseColor atlas made for this project",
+          "license": "CC0-1.0",
+          "preview": "Gold/KD_Gold_Banner.png",
+          "clips": []
+        }
+      ],
+      "notes": "10 original models, 27 binary FBX, 11 previews, one atlas. Gold Keep 5920/2968/796 triangles, furnished interior and independently hinged doors at all LOD. 225 entry rays, 168 floor/headroom scans, 12 door poses, 48 gate/mill poses passed. Clearance 1.60×2.25m, 10.63m continuous aisle. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/Gold/Gold_Atlas.png",
+          "sha": "c006e69398c7a7835c82b8d9dcf8e64248656e22",
+          "bytes": 510608
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Banner.fbx",
+          "sha": "19c5203dc9d824a71b89b8bca340b281597bf777",
+          "bytes": 25404
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Banner.png",
+          "sha": "92af7af5b03501bd485886240d809e088b727dcf",
+          "bytes": 121970
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse.png",
+          "sha": "91e5006adb48772596c9ee0f834c337235239d59",
+          "bytes": 301430
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD0.fbx",
+          "sha": "5a41127f649716450197d396d17d47a27f6b14d5",
+          "bytes": 39516
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD1.fbx",
+          "sha": "1ad39b4f592b458807660f20281409c5d2e66d74",
+          "bytes": 29932
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Gatehouse_LOD2.fbx",
+          "sha": "33bee3fd838bba7fef41b755e3c59995d18808e5",
+          "bytes": 25900
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A.png",
+          "sha": "41c3115cad0b3df800e6b29205614175fb5e293e",
+          "bytes": 273895
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD0.fbx",
+          "sha": "7e2fdb0f15cc6ba49c50b53e41d05a93b31c5ab5",
+          "bytes": 44684
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD1.fbx",
+          "sha": "b04e4c45e53040213bf8f4053baa223b9d9d0913",
+          "bytes": 33196
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_A_LOD2.fbx",
+          "sha": "5ee42953ba251aeb9fec9148986e5467593ca0c3",
+          "bytes": 26812
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B.png",
+          "sha": "330aeb0ca4289a84566da2beffbe84db84972956",
+          "bytes": 260187
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD0.fbx",
+          "sha": "c74787caac2e0ed5390f4dd89aec637ab0c65bbd",
+          "bytes": 51724
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD1.fbx",
+          "sha": "2489b1f2fa8d8701f23a7906550b80b629dd2ec9",
+          "bytes": 35420
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_House_B_LOD2.fbx",
+          "sha": "6f124e9e2afe1757b71fe4b1765de97601ffdf44",
+          "bytes": 27228
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep.png",
+          "sha": "ade7b62a365a4e8dd9b5d4294a83f90bfdd7d2e4",
+          "bytes": 286717
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_Interior.png",
+          "sha": "150ff14aad5c391d547840cb0fc90e4bdd631055",
+          "bytes": 292364
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD0.fbx",
+          "sha": "84b89eb95ae68b84deeed565d461254fa4d157d5",
+          "bytes": 150220
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD1.fbx",
+          "sha": "058f6f8ade8bad2dafff8d7a7e2a9d268435d75c",
+          "bytes": 85916
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Keep_LOD2.fbx",
+          "sha": "39ad642b7b06d2d596eb0f65a8a3ed70f2e268b8",
+          "bytes": 40700
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall.png",
+          "sha": "d7ed9cb9017bbbbc6e90efecaa97191c3bac43c8",
+          "bytes": 262204
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall_LOD0.fbx",
+          "sha": "7891c9adf3318bb33e0e331af88e701e03fd9af3",
+          "bytes": 26252
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Stall_LOD1.fbx",
+          "sha": "45574505e3b17e0cbac451e1db067907a02b3707",
+          "bytes": 24812
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower.png",
+          "sha": "108868846338d143f84bd7f24a6dc6fc12a7955b",
+          "bytes": 234301
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD0.fbx",
+          "sha": "a1f1eb84f367b9cca03739032543a12cf3a53d19",
+          "bytes": 40380
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD1.fbx",
+          "sha": "254ee11d18f662c70bd2cde7e9e10d9c16178579",
+          "bytes": 27548
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Tower_LOD2.fbx",
+          "sha": "29a284677f044d34da1d850c159d8c9b83105897",
+          "bytes": 22220
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade.png",
+          "sha": "a336bb74487341a60fd4c2f39b959bf29af2d3f7",
+          "bytes": 256673
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD0.fbx",
+          "sha": "08d4b590bc16466269ca90f78d708c52c3e58dfe",
+          "bytes": 45724
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD1.fbx",
+          "sha": "217c57bcb520f8e9df5b3a747971d818e4b13314",
+          "bytes": 41260
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Trade_LOD2.fbx",
+          "sha": "79d7019b957f4ca93f681cee3ddefc5c78713bb9",
+          "bytes": 29324
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall.png",
+          "sha": "bc13183ef5fe6d2e4c54f9425bdb06d718896592",
+          "bytes": 317677
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD0.fbx",
+          "sha": "d523d4a4755bc692502377b11f3b41d33ca0fdac",
+          "bytes": 23436
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD1.fbx",
+          "sha": "9bec397bc542b139956f6cf1796cab7595cca101",
+          "bytes": 19948
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Wall_LOD2.fbx",
+          "sha": "523bc44642d76e4efa289b13e3625b54014ef045",
+          "bytes": 19628
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works.png",
+          "sha": "8597de7e1c44673346da39d882fc2ebc64f5a096",
+          "bytes": 230026
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD0.fbx",
+          "sha": "29e5b0eef6ae07da6a48024d43cd93b3f09de32c",
+          "bytes": 42428
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD1.fbx",
+          "sha": "e46b18928e01e4c79bb648495ce729c707733681",
+          "bytes": 38092
+        },
+        {
+          "file": "Models_New/Gold/KD_Gold_Works_LOD2.fbx",
+          "sha": "c6c9917328c443c59116c9f93a8eabbe512ab306",
+          "bytes": 29212
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
