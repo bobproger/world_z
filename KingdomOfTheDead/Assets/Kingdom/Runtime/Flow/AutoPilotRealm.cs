@@ -218,6 +218,7 @@ namespace Kotd.Game
             foreach (float yaw in new[] { 0f, 90f, 180f, 270f }) { eye.Yaw = town.GateYaw + yaw; eye.Pitch = 6f; yield return Wait(0.6f); yield return Shot(key + "square_" + yaw); }
             Speed("в городе " + town.Key);
             Check("Люди на улицах: " + town.Key, Game.Play.Folk.Count >= 6, Game.Play.Folk.Count.ToString());
+            Check("Все стоят в рост: " + town.Key, Game.Play.Folk.Shortest > 1.2f, $"самый низкий: голова на {Game.Play.Folk.Shortest:0.00} м");
             // К торговцу.
             var spot = town.Counters[0];
             Stand(spot);

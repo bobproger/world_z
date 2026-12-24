@@ -57,6 +57,8 @@ namespace Kotd.Game
             c.radius = 0.3f; c.height = 1.75f; c.center = new Vector3(0f, 0.88f, 0f);
         }
 
+        /// <summary>Насколько голова выше места, где человек стоит: для проверки, что никто не лежит.</summary>
+        public float Height => _body.Bone("Head").position.y - Transform.position.y;
         public Vector3 Chest => Transform.position + Vector3.up * 1.2f;
 
         public void Place(Vector3 at, float yaw, float dt, float turn = 360f)
@@ -131,6 +133,7 @@ namespace Kotd.Game
         }
 
         public int Count => _all.Count;
+        public float Shortest { get { float h = 9f; foreach (var o in _all) h = Mathf.Min(h, o.Body.Height); return h; } }
 
         public void Tick(float dt, Vec2 hero, LodProfile profile)
         {

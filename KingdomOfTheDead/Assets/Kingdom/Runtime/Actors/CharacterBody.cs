@@ -28,6 +28,13 @@ namespace Kotd.Game
             var host = Model.Find("GameSpace");
             if (host == null) host = Model;
             else if (Model.TryGetComponent<Animator>(out var idle)) idle.enabled = false;
+            if (host != Model && host.Find("Armature") is { } rig)
+            {
+                // Движения жителей кладут скелет на −90° по X, а здесь этот поворот уже внутри узла: переносим его на скелет, иначе человек ляжет.
+                var laid = Quaternion.Euler(-90f, 0f, 0f);
+                host.localRotation = host.localRotation * rig.localRotation * Quaternion.Inverse(laid);
+                rig.localRotation = laid;
+            }
             Animator = host.GetComponent<Animator>();
             if (Animator == null) Animator = host.gameObject.AddComponent<Animator>();
             Animator.applyRootMotion = false;
