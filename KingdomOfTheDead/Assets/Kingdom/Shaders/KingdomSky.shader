@@ -14,6 +14,7 @@ Shader "Kingdom/Sky"
         _SunAt ("Направление на солнце", Vector) = (0, 0.5, 0.8, 0)
         _MoonAt ("Направление на луну", Vector) = (0, 0.3, -0.9, 0)
         _Night ("Сила: звёзды, луна, солнце, время", Vector) = (0, 0, 1, 0)
+        _Overcast ("Пасмурно", Range(0,1)) = 0
         [NoScaleOffset] _Clouds ("Облака", 2D) = "black" {}
         [NoScaleOffset] _Moon ("Луна", 2D) = "black" {}
     }
@@ -31,6 +32,7 @@ Shader "Kingdom/Sky"
 
             half4 _Zenith, _Horizon, _Haze, _SunColor, _Glow, _CloudLight, _CloudShade;
             float4 _SunAt, _MoonAt, _Night;
+            half _Overcast;
             sampler2D _Clouds, _Moon;
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -94,6 +96,8 @@ Shader "Kingdom/Sky"
                 half cover = tex2Dlod(_Clouds, float4(at, 0, 0)).r;
                 half lit = saturate(0.55 + (cover - tex2Dlod(_Clouds, float4(at + sunAt.xz * 0.02, 0, 0)).r) * 1.6);
                 half3 cloud = lerp(_CloudShade.rgb, _CloudLight.rgb, lit) + _Glow.rgb * (_Glow.a * 0.25 * side * band);
+                // В пасмурную погоду просветов почти нет.
+                cover = saturate(lerp(cover, 0.62 + cover * 0.45, smoothstep(0.3, 0.95, _Overcast)));
                 cover *= smoothstep(0.015, 0.16, d.y) * _CloudLight.a;
                 sky = lerp(sky, cloud, cover);
 

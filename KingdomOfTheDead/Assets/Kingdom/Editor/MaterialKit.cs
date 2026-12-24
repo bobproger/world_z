@@ -18,25 +18,29 @@ namespace Kotd.EditorTools
         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, ForestFir, UndergrowthGreen;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
             _report = report;
             const string map = Paths.Map;
-            Forest = Painted("Forest", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png");
+            Forest = World("Forest", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", fall: 1f, leaf: 1f, sway: 0.55f);
+            // Ели и пихты осенью не желтеют, а снег держат лучше всех.
+            ForestFir = World("ForestFir", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", fall: 0f, sway: 0.35f);
             // Трава, папоротник, цветы и ботва — тонкие листы: им нужны обе стороны, остальному хватает лицевой.
-            Field = Painted("Field", map + "Nature/Textures/VH_FieldPalette.png", true);
-            Settlement = Painted("Settlement", map + "SettlementProps/Textures/VH_Settlement_Atlas.png");
-            SettlementLeaves = Painted("SettlementLeaves", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", true);
+            Field = World("Field", map + "Nature/Textures/VH_FieldPalette.png", true, fall: 0.85f, cap: 0.9f, sway: 1.4f);
+            Settlement = World("Settlement", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", cap: 0.75f, from: 0.25f);
+            SettlementLeaves = World("SettlementLeaves", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", true, fall: 1f);
             Indoor = Painted("Indoor", map + "InteriorFurniture/Textures/VH_Indoor_Atlas.png");
-            Heritage = Painted("Heritage", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png");
+            // Полы и крыльцо под крышей остаются чистыми: снег лежит выше человеческого роста.
+            Heritage = World("Heritage", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", from: 1.9f);
             Banner = Painted("Banner", Paths.Kingdom + "Buildings/Textures/Banner_BaseColor.png");
-            SettlementPalette = Painted("SettlementDevelopment", Paths.Kingdom + "Buildings/Textures/Settlement_Palette.png");
-            DevelopmentAtlas=Painted("ResearchDevelopment",Paths.Kingdom+"Buildings/Textures/KD_DevelopmentAtlas.png");
-            WeatheredStory = Painted("WeatheredStory", Paths.Kingdom + "Buildings/Textures/Veyrholm_WeatheredAtlas.png");
-            HeritageLeaves = Painted("HeritageLeaves", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", true);
-            Undergrowth = Painted("Undergrowth", map + "Shrubs/Textures/VH7_Leaf_Pigments.png");
+            SettlementPalette = World("SettlementDevelopment", Paths.Kingdom + "Buildings/Textures/Settlement_Palette.png", from: 1.9f);
+            DevelopmentAtlas = World("ResearchDevelopment", Paths.Kingdom + "Buildings/Textures/KD_DevelopmentAtlas.png", from: 1.9f);
+            WeatheredStory = World("WeatheredStory", Paths.Kingdom + "Buildings/Textures/Veyrholm_WeatheredAtlas.png", from: 0.2f);
+            HeritageLeaves = World("HeritageLeaves", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", true, cap: 0f);
+            Undergrowth = World("Undergrowth", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", fall: 0.9f, leaf: 0.8f, sway: 1.2f);
+            UndergrowthGreen = World("UndergrowthGreen", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", sway: 0.8f);
             Textile = Painted("Textile", map + "Textiles/Textures/VH_WovenTextiles.png");
 
             var stains = Create("Simple Lit", "Stains", map + "StoryStains/Textures/VH_Dried_Stains.png");
@@ -49,10 +53,10 @@ namespace Kotd.EditorTools
             Emission(glow, new Color(1.25f, 0.5f, 0.14f));
             HeartGlow = Store(glow);
 
-            Terrain = Provided(map + "Terrain/VH_Terrain_FINAL.mat");
+            Terrain = Reshaded("Ground", map + "Terrain/VH_Terrain_FINAL.mat", "Kingdom/Ground");
             Ocean = Provided(map + "Water/VH_Water_Ocean_v2.mat");
             Stream = Provided(map + "Water/VH_Water_Stream_v3.mat");
-            Roads = Provided(map + "Settlement/VH_Paths_FINAL.mat");
+            Roads = Reshaded("Paths", map + "Settlement/VH_Paths_FINAL.mat", "Kingdom/Paths");
             Foundations = Provided(map + "Settlement/VH_Foundations_FINAL.mat");
 
             const string hero = Paths.Hero + "Textures/";
@@ -107,6 +111,8 @@ namespace Kotd.EditorTools
             Set(mist, "_Cull", (float)CullMode.Off);
             Mist = Store(mist);
 
+            Weather = Store(new Material(Find("Kingdom/Weather")) { name = "Weather" });
+
             var sky = new Material(Find("Kingdom/Sky")) { name = "Sky" };
             Texture(sky, "_Clouds", Paths.Kingdom + "Textures/Sky_Clouds.png");
             Texture(sky, "_Moon", Paths.Kingdom + "Textures/Sky_Moon.png");
@@ -134,6 +140,26 @@ namespace Kotd.EditorTools
             var m = Create("Simple Lit", name, texture);
             Matte(m);
             if (bothSides) { Set(m, "_Cull", (float)CullMode.Off); m.doubleSidedGI = true; }
+            return Store(m);
+        }
+
+        /// <summary>То, что стоит под открытым небом: та же матовая роспись, но со временем года.
+        /// fall — желтеет осенью, leaf — листва дерева, cap — держит снег, from — снег только выше этого, м; sway — качается на ветру, м.</summary>
+        Material World(string name, string texture, bool bothSides = false, float fall = 0f, float leaf = 0f, float cap = 1f, float from = -100f, float sway = 0f)
+        {
+            var m = new Material(Find("Kingdom/Painted")) { name = name, enableInstancing = true };
+            Texture(m, "_BaseMap", texture);
+            Set(m, "_Fall", fall); Set(m, "_Leaf", leaf); Set(m, "_SnowCap", cap); Set(m, "_SnowFrom", from); Set(m, "_Sway", sway);
+            Set(m, "_Cull", (float)(bothSides ? CullMode.Off : CullMode.Back));
+            m.doubleSidedGI = bothSides;
+            return Store(m);
+        }
+
+        /// <summary>Материал комплекта с нашим шейдером: текстуры и числа те же, исходный файл не меняется.</summary>
+        Material Reshaded(string name, string path, string shader)
+        {
+            var source = Provided(path);
+            var m = new Material(source) { name = name, shader = Find(shader) };
             return Store(m);
         }
 

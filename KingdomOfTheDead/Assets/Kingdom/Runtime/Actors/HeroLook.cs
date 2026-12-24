@@ -84,6 +84,9 @@ namespace Kotd.Game
         }
 
         TrailRenderer _trail;
+        /// <summary>Место у острия: оттуда летят искры огненного меча.</summary>
+        public Transform Tip { get; private set; }
+        public bool Burning => _blade == ItemId.FireSword && _sword != null && _sword.enabled;
         /// <summary>След клинка: узкая светлая дуга за остриём.</summary>
         public void Trail(Material mist)
         {
@@ -108,6 +111,7 @@ namespace Kotd.Game
             var tip = a.sqrMagnitude > b2.sqrMagnitude ? a : b2;
             var g = bone.Child("След клинка");
             g.transform.localPosition = tip * 0.72f;
+            Tip = g.transform;
             _trail = g.AddComponent<TrailRenderer>();
             _trail.sharedMaterial = mist;
             _trail.time = 0.13f;
@@ -142,9 +146,9 @@ namespace Kotd.Game
             bool iron = Gear.Shield(bag);
             if (blade == _blade && armor == _armor && iron == _iron) return;
             _blade = blade; _armor = armor; _iron = iron;
-            Texture2D Look(string name) => name == null ? null : Resources.Load<Texture2D>("KingdomLook/" + name);
-            _body.Dress(_skin, Color.white, Look(armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate ? "Hero_Plate_Metal" : null));
-            _body.Dress(_sword, blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
+            Texture2D Look(string name) => name == null ? null : Resources.Load<Texture2D>("KingdomLook/" + name) ?? (name == "Hero_Dragon" ? Resources.Load<Texture2D>("KingdomLook/Hero_Plate") : null);
+            _body.Dress(_skin, armor == ItemId.DragonArmor ? new Color(1.25f, .52f, .4f) : Color.white, Look(armor == ItemId.DragonArmor ? "Hero_Dragon" : armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate || armor == ItemId.DragonArmor ? "Hero_Plate_Metal" : null));
+            _body.Dress(_sword, blade == ItemId.FireSword ? new Color(3.2f, 1.15f, .3f) : blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
             var shield = Look(iron ? "Shield_Iron" : null);
             _body.Dress(_shieldHand, Color.white, shield);
             _body.Dress(_shieldBack, Color.white, shield);

@@ -1,0 +1,215 @@
+// Veyrholm | 5-ground vertex blend, metre UVs. Designed for URP Forward, Unity 6.
+// No texture arrays, control maps, transparent blending or per-pixel tangent calculations.
+// Копия шейдера рельефа Veyrholm V5 со временем года: снег, осенняя и весенняя трава, сырая земля.
+Shader "Kingdom/Ground"
+{
+    Properties
+    {
+        [NoScaleOffset] _Meadow     ("1  Meadow", 2D) = "white" {}
+        [NoScaleOffset] _ForestFloor("2  Forest floor", 2D) = "white" {}
+        [NoScaleOffset] _Slate      ("3  Slate", 2D) = "white" {}
+        [NoScaleOffset] _Riverbank  ("4  Riverbank", 2D) = "white" {}
+        [NoScaleOffset] _BeachSand  ("5  Beach sand", 2D) = "white" {}
+        [NoScaleOffset] _MacroTint ("V4 painterly terrain tint (linear)", 2D) = "white" {}
+        _MacroStrength ("Macro tint amount", Range(0,1)) = .75
+        _Tint ("Global terrain tint", Color) = (1,1,1,1)
+        [Toggle(_VH_SLATE_UV1)] _SlateUV1 ("Slate uses authored UV1 projection", Float) = 0
+        [Toggle(_VH_SHOW_WEIGHTS)] _ShowWeights ("Inspect surface weights (unlit)", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        Cull Back
+        ZWrite On
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Season.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            half4 _Tint;
+            float _SlateUV1;
+            float _ShowWeights;
+            float _MacroStrength;
+        CBUFFER_END
+
+        TEXTURE2D(_Meadow); SAMPLER(sampler_Meadow);
+        TEXTURE2D(_ForestFloor);
+        TEXTURE2D(_Slate);
+        TEXTURE2D(_Riverbank);
+        TEXTURE2D(_BeachSand);
+        TEXTURE2D(_MacroTint);
+
+        struct LandVertex
+        {
+            float4 positionOS : POSITION;
+            half3 normalOS : NORMAL;
+            half4 weights : COLOR;
+            float2 metreUV : TEXCOORD0;
+            float2 slateUV : TEXCOORD1;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
+        struct DepthVaryings
+        {
+            float4 positionCS : SV_POSITION;
+            UNITY_VERTEX_OUTPUT_STEREO
+        };
+        half4 DepthFragment(DepthVaryings input) : SV_Target { return half4(0,0,0,0); }
+        ENDHLSL
+
+        Pass
+        {
+            Name "TerrainForward"
+            Tags { "LightMode"="UniversalForwardOnly" }
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex TerrainVertex
+            #pragma fragment TerrainFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX
+            #pragma shader_feature_local _VH_SLATE_UV1
+            #pragma shader_feature_local_fragment _VH_SHOW_WEIGHTS
+
+            struct LandVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float4 metreUVs : TEXCOORD1;
+                half4 weights : COLOR;
+                half3 normalWS : TEXCOORD2;
+                half4 extraLightAndFog : TEXCOORD3;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            LandVaryings TerrainVertex(LandVertex v)
+            {
+                LandVaryings o = (LandVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
+                o.positionCS=p.positionCS;
+                o.positionWS=p.positionWS;
+                o.normalWS=TransformObjectToWorldNormal(v.normalOS);
+                o.metreUVs=float4(v.metreUV,v.slateUV);
+                o.weights=v.weights;
+            #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                o.extraLightAndFog.rgb=VertexLighting(p.positionWS,o.normalWS);
+            #endif
+                o.extraLightAndFog.a=ComputeFogFactor(p.positionCS.z);
+                return o;
+            }
+
+            half4 TerrainFragment(LandVaryings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                // The four stored channels are independent RAW weights, never unit-length normalized.
+                half4 w=saturate(i.weights);
+                half stored=dot(w,half4(1,1,1,1));
+                half sand=saturate(1.0h-stored);
+                w*=rcp(max(1.0h,stored));  // byte rounding may make the sum slightly over one
+            #if defined(_VH_SHOW_WEIGHTS)
+                return half4(w.x*half3(.27,.56,.15)+w.y*half3(.32,.13,.045)+w.z*half3(.38,.43,.52)
+                           +w.w*half3(.06,.47,.51)+sand*half3(.84,.65,.32),1);
+            #else
+                float2 baseUV=i.metreUVs.xy; // full precision, authored world metres
+                // Новые земли за краем карты берут ту же роспись зеркально.
+                float2 macroUV=baseUV/float2(2560.0,1920.0)+0.5;
+                macroUV=1.0-abs(frac(macroUV*0.5)*2.0-1.0);
+                half3 macro=SAMPLE_TEXTURE2D(_MacroTint,sampler_Meadow,macroUV).rgb;
+                float2 uv=baseUV+(macro.rg-0.845h)*11.5;
+                float2 uvRock=uv;
+                #if defined(_VH_SLATE_UV1)
+                    uvRock=i.metreUVs.zw;
+                #endif
+                half3 a=SAMPLE_TEXTURE2D(_Meadow,sampler_Meadow,uv*(1.0/2.4)).rgb*w.x;
+                a+=SAMPLE_TEXTURE2D(_ForestFloor,sampler_Meadow,uv*(1.0/2.4)).rgb*w.y;
+                a+=SAMPLE_TEXTURE2D(_Slate,sampler_Meadow,uvRock*(1.0/3.2)).rgb*w.z;
+                a+=SAMPLE_TEXTURE2D(_Riverbank,sampler_Meadow,uv*(1.0/1.6)).rgb*w.w;
+                a+=SAMPLE_TEXTURE2D(_BeachSand,sampler_Meadow,uv*(1.0/2.4)).rgb*sand;
+                half3 broadPalette=half3(0.13177h,0.20748h,0.05933h)*w.x+half3(0.08671h,0.11466h,0.04621h)*w.y+half3(0.16357h,0.18538h,0.19826h)*w.z+half3(0.19386h,0.16032h,0.09328h)*w.w+half3(0.40210h,0.30334h,0.15640h)*sand;
+                half fineDetail=1.0h-smoothstep(9.0h,42.0h,distance(i.positionWS,GetCameraPositionWS()));
+                a=lerp(broadPalette,a,fineDetail);
+                a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
+                a*=_Tint.rgb;
+                half3 N=normalize(i.normalWS);
+                half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
+                // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.
+                half tone=saturate(a.g*5.0h);
+                half3 fall=lerp(half3(0.30h,0.22h,0.065h),half3(0.34h,0.13h,0.03h),saturate(w.y*1.4h))*(0.4h+0.75h*tone);
+                a=lerp(a,fall,saturate(w.x*0.6h+w.y*0.75h)*(half)_KotdSeason.y);
+                a*=lerp(half3(1,1,1),half3(1.05h,1.22h,0.80h),w.x*(half)_KotdSeason.z*0.7h);
+                a=KotdWet(a,1.0h);
+                // Снег не держится на крутых склонах и у самой воды.
+                a=KotdSnowOn(a,N.y,1.0h-0.65h*saturate(sand+w.w*0.6h),blot);
+                // Compute the shadow coordinate per fragment so long terrain triangles don't mix cascade indices.
+                float4 shadowCoord=TransformWorldToShadowCoord(i.positionWS);
+                Light sun=GetMainLight(shadowCoord,i.positionWS,half4(1,1,1,1));
+                half3 direct=sun.color*(saturate(dot(N,sun.direction))*sun.distanceAttenuation*sun.shadowAttenuation);
+                half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
+                return half4(MixFog(a*light,i.extraLightAndFog.a),1);
+            #endif
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "TerrainShadow"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVertex
+            #pragma fragment DepthFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            DepthVaryings ShadowVertex(LandVertex v)
+            {
+                DepthVaryings o=(DepthVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float3 P=TransformObjectToWorld(v.positionOS.xyz);
+                float3 N=TransformObjectToWorldNormal(v.normalOS);
+            #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                float3 L=normalize(_LightPosition-P);
+            #else
+                float3 L=_LightDirection;
+            #endif
+                o.positionCS=TransformWorldToHClip(ApplyShadowBias(P,N,L));
+            #if UNITY_REVERSED_Z
+                o.positionCS.z=min(o.positionCS.z,o.positionCS.w*UNITY_NEAR_CLIP_VALUE);
+            #else
+                o.positionCS.z=max(o.positionCS.z,o.positionCS.w*UNITY_NEAR_CLIP_VALUE);
+            #endif
+                return o;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "TerrainDepth"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVertex
+            #pragma fragment DepthFragment
+            #pragma multi_compile_instancing
+            DepthVaryings DepthVertex(LandVertex v)
+            {
+                DepthVaryings o=(DepthVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.positionCS=TransformObjectToHClip(v.positionOS.xyz);
+                return o;
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}

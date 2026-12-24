@@ -79,7 +79,7 @@ namespace Kotd.Core
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
-                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["bag"] = Slots(s.Bag)
+                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["fx"] = new List<object> { h.Vigor, h.Wrath, h.Stone, h.Dragon, h.Guard, h.Mend }, ["bag"] = Slots(s.Bag)
                 },
                 ["steed"] = new Map
                 {
@@ -171,6 +171,12 @@ namespace Kotd.Core
             s.Hero.Tool = (ItemId)hero["tool"].Int;
             s.RestoreStation(hero["station"].IntOr(0));
             s.Hero.RespawnTimer = hero["respawn"].Float;
+            int fx = 0;
+            if (hero["fx"].Exists) foreach (var e in hero["fx"].Items)
+            {
+                float left = Num.Clamp(e.Float, 0f, 300f);
+                switch (fx++) { case 0: s.Hero.Vigor = left; break; case 1: s.Hero.Wrath = left; break; case 2: s.Hero.Stone = left; break; case 3: s.Hero.Dragon = left; break; case 4: s.Hero.Guard = left; break; case 5: s.Hero.Mend = left; break; }
+            }
             s.Bag.Restore(ReadStacks(hero["bag"]));
             if (s.Hero.Tool != ItemId.None && s.Bag.Count(s.Hero.Tool) == 0) s.Hero.Tool = ItemId.None;
 

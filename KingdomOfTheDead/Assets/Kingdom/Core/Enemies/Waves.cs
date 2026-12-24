@@ -12,13 +12,13 @@ namespace Kotd.Core
         /// <summary>Столько нападений отбить до победы.</summary>
         public const int Goal = 12;
         /// <summary>Сила первого нападения.</summary>
-        internal static float First = 14f;
+        internal static float First = 13f;
         /// <summary>С пятого нападения мертвецы крепнут: во столько раз больше их здоровье.</summary>
         public static float Toughness(int level) => 1f + ToughStep * Late(level);
         /// <summary>И бьют сильнее: по людям и по стенам.</summary>
         public static float Fury(int level) => 1f + FuryStep * Late(level);
         static float Late(int level) => MathF.Pow(Math.Max(0, Math.Min(level, Goal + 8) - 4), 1.2f);
-        internal static float ToughStep = 0.03f, FuryStep = 0.02f;
+        internal static float ToughStep = 0.15f, FuryStep = 0.045f;
 
         // Обычный, бегун, латник, мутант, рыцарь, король, тролль, огр
         /// <summary>Скольких обычных стоит один такой.</summary>

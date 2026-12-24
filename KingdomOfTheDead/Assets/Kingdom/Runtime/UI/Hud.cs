@@ -33,6 +33,9 @@ namespace Kotd.Game
         string _aimed = "";
         readonly Text _day, _dayHint, _heartText, _healCount, _frames;
         readonly Caption _objective, _prompt;
+        readonly Image[] _effects = new Image[4];
+        readonly Text[] _effectTime = new Text[4];
+        readonly Image _weather;
         readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
         Play _play;
@@ -99,6 +102,16 @@ namespace Kotd.Game
             UiKit.Stretch(back.rectTransform);
             _dayIcon = UiKit.Top(ui.Picture(cycle, "I_Sun", UiKit.Amber), 14f, 14f, 60f, 60f);
             _day = UiKit.Top(ui.Label(cycle, "", 38, TextAnchor.MiddleLeft, UiKit.Ink, true), 90f, 4f, 280f, 48f);
+            _weather = UiKit.Top(ui.Picture(cycle, "I_Spring", UiKit.Dim), 314f, 18f, 52f, 52f);
+            _weather.preserveAspect = true;
+            for (int i = 0; i < _effects.Length; i++)
+            {
+                var e = _effects[i] = UiKit.Top(ui.Picture(cycle, "P_White", UiKit.Shade), 390f + i * 66f, 14f, 60f, 60f);
+                var icon = UiKit.Top(ui.Picture(e.transform, "P_White", Color.white), 6f, 4f, 48f, 48f);
+                icon.preserveAspect = true;
+                _effectTime[i] = UiKit.Top(ui.Label(e.transform, "", 20, TextAnchor.LowerRight, UiKit.Ink, true, true), 0f, 34f, 58f, 26f);
+                UiKit.Show(e, false);
+            }
             _dayHint = UiKit.Top(ui.Label(cycle, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 90f, 48f, 280f, 36f);
             var heart = Slot("HeartBar");
             _heart = ui.Bar(heart, new Color32(236, 128, 56, 255));
@@ -477,6 +490,26 @@ namespace Kotd.Game
                 UiKit.Set(_dayHint, $"{left / 60}:{left % 60:00}");
             }
             else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "");
+            // Погода, а в ясный день — время года.
+            var air = s.Climate;
+            string sky = air.Weather == Weather.Rain ? "I_Rain" : air.Weather == Weather.Snow ? "I_Snow" : air.Weather == Weather.Fog ? "I_Fog" : air.Weather == Weather.Wind ? "I_Wind" : air.Weather == Weather.Cloudy ? "I_Cloudy"
+                : air.Season == Season.Spring ? "I_Spring" : air.Season == Season.Autumn ? "I_Autumn" : air.Season == Season.Winter ? "I_Winter" : "I_Sun";
+            var look = _ui.Sprite(sky);
+            if (_weather.sprite != look) _weather.sprite = look;
+            // Действуют зелья: что и сколько ещё.
+            int shown = 0;
+            void Effect(ItemId item, float time)
+            {
+                if (time <= 0f || shown >= _effects.Length) return;
+                var picture = _ui.Sprite(Icons.Of(item));
+                var e = _effects[shown].transform.GetChild(0).GetComponent<Image>();
+                if (e.sprite != picture) e.sprite = picture;
+                UiKit.Set(_effectTime[shown], Mathf.CeilToInt(time).ToString());
+                UiKit.Show(_effects[shown++], true);
+            }
+            Effect(ItemId.DragonPotion, h.Dragon); Effect(ItemId.GuardElixir, h.Guard); Effect(ItemId.LifePotion, h.Mend);
+            Effect(ItemId.VigorPotion, h.Vigor); Effect(ItemId.WrathPotion, h.Wrath); Effect(ItemId.StonePotion, h.Stone);
+            for (; shown < _effects.Length; shown++) UiKit.Show(_effects[shown], false);
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
             // Цель показывается, когда сменилась, и гаснет: дальше игрок знает сам. Пока нет сердца, она нужна всё время.
             string goal = h.Alive && c.Phase != DayPhase.Day ? "" : s.Objective;

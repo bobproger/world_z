@@ -21,7 +21,10 @@ namespace Kotd.Game
         static readonly Color DayShade = Hex(0x9DB3C2), DuskShade = Hex(0x8A6F8C), NightShade = Hex(0x1A2740), Glow = Hex(0xFF7A3C);
         static readonly int Zenith = Shader.PropertyToID("_Zenith"), Horizon = Shader.PropertyToID("_Horizon"), Haze = Shader.PropertyToID("_Haze"),
             SunColor = Shader.PropertyToID("_SunColor"), GlowId = Shader.PropertyToID("_Glow"), CloudLight = Shader.PropertyToID("_CloudLight"),
-            CloudShade = Shader.PropertyToID("_CloudShade"), SunAt = Shader.PropertyToID("_SunAt"), MoonAt = Shader.PropertyToID("_MoonAt"), Power = Shader.PropertyToID("_Night");
+            CloudShade = Shader.PropertyToID("_CloudShade"), SunAt = Shader.PropertyToID("_SunAt"), MoonAt = Shader.PropertyToID("_MoonAt"), Power = Shader.PropertyToID("_Night"), Overcast = Shader.PropertyToID("_Overcast"),
+            SeasonId = Shader.PropertyToID("_KotdSeason"), WindId = Shader.PropertyToID("_KotdWind");
+        static readonly Color GreyZenith = Hex(0x6E7F8C), GreyHorizon = Hex(0xA9B4B8), GreyCloud = Hex(0xC4CBCE), GreyShade = Hex(0x77858F), SnowHaze = Hex(0xC2CCD4);
+        float _gust, _wet;
 
         readonly Light _main, _heart, _lamp;
         readonly Material _sky;
@@ -73,8 +76,16 @@ namespace Kotd.Game
         }
 
         /// <summary>0 — ночь, 1 — день. progress — путь солнца от восхода до заката.</summary>
-        public void Apply(float daylight, float progress, float landRange, float time)
+        public void Apply(float daylight, float progress, float landRange, float time, in Climate air)
         {
+            float grey = Mathf.Clamp01(air.Clouds) * daylight, veil = Mathf.Max(air.Fog, 0.75f * air.Snowfall, 0.45f * air.Rain);
+            float beat = Mathf.Clamp(time - _clock, 0f, 0.25f);
+            // Земля мокнет за полминуты и сохнет за две.
+            _wet = Mathf.MoveTowards(_wet, air.Rain > 0.15f ? 1f : 0f, beat / (air.Rain > 0.15f ? 30f : 120f));
+            _gust = (_gust + beat * Mathf.Lerp(1.1f, 3.4f, air.Wind)) % 6283.1853f;
+            Shader.SetGlobalVector(SeasonId, new Vector4(air.Snow, air.Autumn, air.Spring, _wet));
+            var breeze = Skyfall.Breeze(1f);
+            Shader.SetGlobalVector(WindId, new Vector4(0.25f + air.Wind, _gust, breeze.x, breeze.y));
             // Солнце на небе: утром поднимается из-за востока, днём высоко на юге, вечером садится на западе.
             float arc = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress)), height = 47f * arc + Mathf.Lerp(-8f, 3f, daylight);
             float azimuth = 90f + 180f * progress;
@@ -95,43 +106,51 @@ namespace Kotd.Game
             {
                 _main.transform.rotation = Quaternion.LookRotation(-Aim(azimuth, Mathf.Max(19f, height)));
                 _main.color = Color.Lerp(Sun, LowSun, Mathf.Clamp01(warm * 1.15f));
-                _main.intensity = Mathf.Lerp(1.2f, 1.5f, warm) * strength;
-                _main.shadowStrength = 0.72f;
+                _main.intensity = Mathf.Lerp(1.2f, 1.5f, warm) * strength * (1f - 0.58f * grey) * (1f - 0.18f * air.Snow);
+                _main.shadowStrength = 0.72f * (1f - 0.55f * grey);
             }
             else
             {
                 // Свет луны круче, чем она стоит на небе: иначе вся поляна лежала бы в тени леса.
                 _main.transform.rotation = Quaternion.LookRotation(-Aim(Mathf.Lerp(105f, 250f, moonPath), 50f));
                 _main.color = Moon;
-                _main.intensity = 0.45f * strength;
+                _main.intensity = 0.45f * strength * (1f - 0.35f * air.Clouds);
                 _main.shadowStrength = 0.55f;
             }
             float tint = warm * 0.62f;
             var ambient = Blend(DaySky, DuskSky, NightSky, daylight, tint);
             var ground = Blend(DayGround, DuskGround, NightGround, daylight, tint);
+            ambient = Color.Lerp(ambient, new Color(ambient.grayscale, ambient.grayscale, ambient.grayscale) * 1.12f, 0.55f * grey);
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = Color.Lerp(ambient, ground, 0.45f);
             RenderSettings.ambientGroundColor = ground;
             var fog = Blend(DayFog, DuskFog, NightFog, daylight, tint);
+            fog = Color.Lerp(fog, GreyHorizon * Mathf.Lerp(0.22f, 1f, daylight), 0.6f * air.Clouds);
+            if (air.Snow > 0f) fog = Color.Lerp(fog, SnowHaze * Mathf.Lerp(0.26f, 1f, daylight), 0.5f * air.Snow);
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = Mathf.Lerp(35f, landRange * 0.28f, daylight);
             RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Min(180f, landRange), landRange * 1.01f, daylight);
+            // Туман, дождь и метель закрывают даль.
+            RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, 6f, veil);
+            RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, Mathf.Lerp(150f, 95f, air.Fog), veil * 0.92f);
             _camera.backgroundColor = fog;
 
-            _sky.SetColor(Zenith, Blend(DayZenith, DuskZenith, NightZenith, daylight, warm * 0.7f));
-            _sky.SetColor(Horizon, Blend(DayHorizon, DuskHorizon, NightHorizon, daylight, warm * 0.85f));
+            _sky.SetColor(Zenith, Color.Lerp(Blend(DayZenith, DuskZenith, NightZenith, daylight, warm * 0.7f), GreyZenith, 0.75f * grey));
+            _sky.SetColor(Horizon, Color.Lerp(Blend(DayHorizon, DuskHorizon, NightHorizon, daylight, warm * 0.85f), GreyHorizon, 0.7f * grey));
             _sky.SetColor(Haze, fog);
             _sky.SetColor(SunColor, Color.Lerp(Sun, LowSun, warm));
             var glow = Glow;
-            glow.a = warm * 0.95f;
+            glow.a = warm * 0.95f * (1f - 0.7f * grey);
             _sky.SetColor(GlowId, glow);
             var cloud = Blend(DayCloud, DuskCloud, NightCloud, daylight, warm * 0.85f);
+            cloud = Color.Lerp(cloud, GreyCloud, 0.8f * grey);
             cloud.a = Mathf.Lerp(0.6f, 0.9f, daylight);
+            _sky.SetFloat(Overcast, air.Clouds);
             _sky.SetColor(CloudLight, cloud);
-            _sky.SetColor(CloudShade, Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f));
+            _sky.SetColor(CloudShade, Color.Lerp(Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f), GreyShade, 0.8f * grey));
             _sky.SetVector(SunAt, Aim(azimuth, height));
             _sky.SetVector(MoonAt, moonAt);
-            _sky.SetVector(Power, new Vector4(Mathf.InverseLerp(0.4f, 0f, daylight), moonUp, Mathf.InverseLerp(-7f, -1f, height), time % 3600f));
+            _sky.SetVector(Power, new Vector4(Mathf.InverseLerp(0.4f, 0f, daylight), moonUp, Mathf.InverseLerp(-7f, -1f, height) * (1f - 0.95f * Mathf.Clamp01(air.Clouds * 1.3f - 0.3f)), time % 3600f));
             // Отражения пересчитываются редко: это заметная работа для телефона.
             if (Mathf.Abs(_seen - daylight) > 0.12f) { _seen = daylight; DynamicGI.UpdateEnvironment(); }
         }

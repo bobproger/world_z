@@ -129,7 +129,7 @@ namespace Kotd.Game
         public Set For(Building b)
         {
             // Стены стоят сплошной цепью: стяги и факелы висят через звено-другое.
-            int pick = b.Def.Type == BuildingType.Palisade ? b.Id % 4 : 0;
+            int pick = b.Def.Type == BuildingType.Palisade || b.Def.Type == BuildingType.StoneWall ? b.Id % 4 : 0;
             int key = (int)b.Def.Type * 64 + b.Level * 4 + pick;
             if (_sets.TryGetValue(key, out var set)) return set;
             set = new Set();
@@ -175,6 +175,9 @@ namespace Kotd.Game
                         if (level >= 3) Torch(set, x * (w - 0.13f), 1.45f, d + 0.14f, 0f, 1f);
                     }
                     break;
+                case BuildingType.StoneWall:
+                    level += 3;
+                    goto case BuildingType.Palisade;
                 case BuildingType.Palisade:
                     foreach (int z in new[] { -1, 1 })
                     {

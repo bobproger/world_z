@@ -315,7 +315,7 @@ namespace Kotd.Game
 
         int _loosed;
         bool _loosedHead;
-        float _loosedFor;
+        float _loosedFor, _blaze;
         /// <summary>Своя стрела попала: добит ли враг, в голову ли.</summary>
         public event Action<bool, bool> ArrowLanded;
         /// <summary>Силы кончились: полоска мигает, слов не нужно.</summary>
@@ -467,6 +467,7 @@ namespace Kotd.Game
             Meter.Lap("вид людей");
             Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);
+            World.Indoors = Session.Sky.Covered(Session.Hero.Position);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
             // Точечный свет один: он достаётся тому огню, что ближе к герою, — фонарю на дороге или факелу на стене.
             Vector3? lamp = World.Lamp, fire = Settlement.Torch;

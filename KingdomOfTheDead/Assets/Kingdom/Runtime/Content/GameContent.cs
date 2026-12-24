@@ -88,7 +88,7 @@ namespace Kotd.Game
         public CharacterEntry Dragon;
         [Header("Материалы")]
         public Material GhostGood, SettlementDetails, Masonry, Banner;
-        public Material GhostBad, GhostPlan, Sky, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
+        public Material GhostBad, GhostPlan, Sky, Weather, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;
         public TextAsset UiSprites, FontLicense;
@@ -100,11 +100,27 @@ namespace Kotd.Game
         public CharacterEntry Zombie(ZombieType type) => Zombies[(int)type - 1];
 
         /// <summary>У этих построек на каждом уровне своя модель.</summary>
-        public static bool Tiered(BuildingType type) => type == BuildingType.Palisade || type == BuildingType.Tower || type == BuildingType.Hut || type == BuildingType.Camp;
+        public static bool Tiered(BuildingType type) => Shapes(type) > 1;
+
+        /// <summary>Сколько разных моделей есть у постройки. Дальше растёт убранство: см. SettlementTrim.</summary>
+        public static int Shapes(BuildingType type)
+        {
+            switch (type)
+            {
+                case BuildingType.Palisade: case BuildingType.Camp: return 5;
+                case BuildingType.Tower: case BuildingType.Hut: return 3;
+                case BuildingType.StoneWall: return 2;
+                default: return 1;
+            }
+        }
+
+        /// <summary>Какая по счёту модель у такого уровня.</summary>
+        public static int Shape(BuildingType type, int level) => Mathf.Clamp(type == BuildingType.StoneWall ? Levels.Look(level) - 2 : Levels.Look(level), 1, Shapes(type));
 
         public ModelEntry Building(BuildingType type, int level = 1)
         {
-            string name = level > 1 && Tiered(type) ? type + "_" + level : type.ToString();
+            int shape = Shape(type, level);
+            string name = shape > 1 ? type + "_" + shape : type.ToString();
             foreach (var b in Buildings) if (b.Name == name) return b;
             throw new KeyNotFoundException("Нет модели постройки " + name);
         }

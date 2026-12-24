@@ -246,6 +246,7 @@ namespace Kotd.Core
                     break;
                 case DayPhase.Day:
                     HarvestFarms();
+                    if (Climate.Of(Cycle.Day) != Climate.Of(Cycle.Day - 1)) Tell(Climate.Name(Climate.Of(Cycle.Day)));
                     Folk.Morning();
                     Lairs.Morning(Cycle.Day);
                     break;

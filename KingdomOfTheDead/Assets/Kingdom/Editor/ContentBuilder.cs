@@ -53,6 +53,7 @@ namespace Kotd.EditorTools
             c.GhostBad = _materials.GhostBad;
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
+            c.Weather = _materials.Weather;
             c.Particle = _materials.Particle;
             c.Chip = _materials.Chip;
             c.FreshWood = _materials.FreshWood;
@@ -99,7 +100,7 @@ namespace Kotd.EditorTools
                 list.Add(Simple(name, name.Substring(0, name.IndexOf('_')), _materials.Field, f));
             }
             foreach (string f in Assets.Files(Paths.Map + "Shrubs/FBX", "_LOD0.fbx"))
-                list.Add(Simple(Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), "shrub", _materials.Undergrowth, f, f.Replace("_LOD0", "_LOD1"), f.Replace("_LOD0", "_LOD2")));
+                list.Add(Simple(Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), "shrub", f.Contains("Juniper") ? _materials.UndergrowthGreen : _materials.Undergrowth, f, f.Replace("_LOD0", "_LOD1"), f.Replace("_LOD0", "_LOD2")));
             foreach (string f in Assets.Files(Paths.Map + "SettlementProps/FBX", ".fbx"))
             {
                 string name = Path.GetFileNameWithoutExtension(f);
@@ -127,9 +128,10 @@ namespace Kotd.EditorTools
             var files = new string[3];
             for (int i = 0; i < 3; i++) files[i] = $"{Paths.Map}Trees/{name}/{name}_LOD{i}.fbx";
             // Верх падает вокруг места реза: его начало координат в комплекте уже стоит на срезе.
-            var fell = Part(name, "Fell", _materials.Forest, "_Fell", true, files);
-            var stump = Part(name, "Stump", _materials.Forest, "_Stump", false, files);
-            var whole = new ModelPart { Role = "Whole", Material = _materials.Forest, Lods = new Mesh[3] };
+            var bark = name.Contains("Fir") || name.Contains("Pine") ? _materials.ForestFir : _materials.Forest;
+            var fell = Part(name, "Fell", bark, "_Fell", true, files);
+            var stump = Part(name, "Stump", bark, "_Stump", false, files);
+            var whole = new ModelPart { Role = "Whole", Material = bark, Lods = new Mesh[3] };
             for (int i = 0; i < 3; i++) whole.Lods[i] = Mesh($"{name}_Whole_LOD{i}", Vector3.zero, Nodes(files[i]).ToArray());
             return Finish(name, "tree", whole, fell, stump);
         }
@@ -194,6 +196,10 @@ namespace Kotd.EditorTools
                     case BuildingType.FishTrap: list.Add(Own(name, "KD_FishTrap", ("Catch", "_Catch", _materials.Heritage))); break;
                     case BuildingType.Farm: list.Add(Own(name, "KD_Farm", ("Extra", "_Crops", _materials.HeritageLeaves))); break;
                     case BuildingType.Foundation: list.Add(Own(name, "KD_Foundation")); break;
+                    case BuildingType.StoneWall:
+                        list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Wall_Tier4_Body.fbx"));
+                        list.Add(Simple(name + "_2", "building", _materials.SettlementPalette, Paths.Structures + "KD_Wall_Tier5_Body.fbx"));
+                        break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
                     case BuildingType.Ballista:
                         list.Add(Ballista(name)); break;
@@ -203,7 +209,7 @@ namespace Kotd.EditorTools
                     case BuildingType.Well: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Well_Body.fbx")); break;
                     case BuildingType.Stable: list.Add(Own(name, "KD_Stable")); break;
                     case BuildingType.Camp:
-                        for (int level = 1; level <= def.MaxLevel; level++) list.Add(Own(level == 1 ? name : name + "_" + level, "KD_Camp_" + level));
+                        for (int level = 1; level <= GameContent.Shapes(def.Type); level++) list.Add(Own(level == 1 ? name : name + "_" + level, "KD_Camp_" + level));
                         break;
                     case BuildingType.Gate:
                         var gate = Own(name, "KD_Palisade_Gate", ("Door", "_Leaf", _materials.Heritage));
@@ -214,7 +220,7 @@ namespace Kotd.EditorTools
                     default: _report.Fail("Для постройки нет модели: " + def.Name); break;
                 }
             }
-            for (int tier = 2; tier <= BuildingDef.Get(BuildingType.Palisade).MaxLevel; tier++)
+            for (int tier = 2; tier <= GameContent.Shapes(BuildingType.Palisade); tier++)
                 list.Add(Simple("Palisade_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Wall_Tier{tier}_Body.fbx"));
             for (int tier = 2; tier <= 3; tier++)
             {

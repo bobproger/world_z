@@ -106,7 +106,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Большая орда и редкие нападения на время сильнее обычного; к следующему это не прибавляется.</summary>
-        static float Surge(RaidKind kind) => kind == RaidKind.Raid ? 1f : kind == RaidKind.Horde ? 1.2f : kind == RaidKind.Kings ? 1.5f : 1.12f;
+        static float Surge(RaidKind kind) => kind == RaidKind.Raid ? 1f : kind == RaidKind.Horde ? 1.2f : kind == RaidKind.Kings ? 1.35f : 1.12f;
         static float BaseOf(Raid r) => r.Strength / Surge(r.Kind);
 
         /// <summary>Через сколько ночей снова: 1 — следующей же, 2 — через ночь, до шести — после пяти тихих.</summary>

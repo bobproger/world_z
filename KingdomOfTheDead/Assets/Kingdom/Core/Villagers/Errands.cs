@@ -264,7 +264,7 @@ namespace Kotd.Core
                 return true;
             }
             if (_dig == 0) _watered = Folk.Consume(ItemId.Water);
-            _farm.WorkProgress = MathF.Min(1f, _farm.WorkProgress + 1f / (_watered ? Garden.Wet : Garden.Dry));
+            _farm.WorkProgress = MathF.Min(1f, _farm.WorkProgress + S.Climate.Growth / (_watered || S.Climate.Waters ? Garden.Wet : Garden.Dry));
             _dig = (_dig + 1) % Digs;
             return false;
         }

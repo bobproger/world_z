@@ -236,7 +236,7 @@ namespace Kotd.Game
 
         void Move(float dt, GameSession s, NavWorld nav, in ZombieIntent intent)
         {
-            float pace = intent.Run ? Def.RunPace : Def.WalkPace;
+            float pace = (intent.Run ? Def.RunPace : Def.WalkPace) * s.Climate.Pace;
             if (_agent.enabled)
             {
                 _agent.isStopped = !intent.Move;

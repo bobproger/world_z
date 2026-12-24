@@ -15,24 +15,49 @@ namespace Kotd.Game
 
         // Color atlas: 8x8 tiles, four pigments per material. Warm stone, light stone, iron.
         const int Stone = 16, Coping = 20, Iron = 24, Wood = 4;
-        public Mesh For(Building b)
+        /// <summary>top — верх модели: по нему ложатся скобы стены.</summary>
+        public Mesh For(Building b, float top)
         {
-            if (b.Level <= 1 || b.Def.Type == BuildingType.Palisade) return null;
-            int key = 16 * (int)b.Def.Type + b.Level;
+            int look = Levels.Look(b.Level), extra = look - 3;
+            bool own = GameContent.Tiered(b.Def.Type), wall = b.Def.Type == BuildingType.Palisade || b.Def.Type == BuildingType.StoneWall;
+            // У стен, башен, хижин и лагеря первые уровни — отдельные модели; крепления появляются, когда модели кончились.
+            if (b.Level <= 1 || own && look <= GameContent.Shapes(b.Def.Type) + (b.Def.Type == BuildingType.StoneWall ? 2 : 0)) return null;
+            int key = 16 * (int)b.Def.Type + look;
             if (_levels.TryGetValue(key, out var cached)) return cached;
             _vertices.Clear(); _uv.Clear(); _triangles.Clear();
             float w = b.Def.Width, d = b.Def.Depth;
-            bool high = b.Level >= 3;
+            bool high = look >= 3;
             void Box(float x, float y, float z, float a, float h, float c, int tile) => Add(new Vector3(x,y,z), new Vector3(a,h,c),tile);
             void CornerPosts(float h, float size, int tile)
             {
+                // С четвёртого вида столбы выше и окованы железом, с шестого — с каменными шапками.
+                h *= 1f + 0.12f * Mathf.Max(0, extra);
                 for (int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
                 {
                     Box(x*(w-size)*.5f,h*.5f,z*(d-size)*.5f,size,h,size,tile);
                     Box(x*(w-size)*.5f,h+.07f,z*(d-size)*.5f,size+.04f,.14f,size+.04f,Coping);
+                    for (int i=0;i<Mathf.Min(extra,3);i++) Box(x*(w-size)*.5f,h*(.28f+.26f*i),z*(d-size)*.5f,size+.05f,.07f,size+.05f,Iron);
+                    if (extra>=3) Box(x*(w-size)*.5f,h+.26f,z*(d-size)*.5f,size*.62f,.26f,size*.62f,Stone);
                 }
             }
-            switch(b.Def.Type)
+            if (wall)
+            {
+                // Крепость растёт: железные полосы, потом контрфорсы, потом каменный гребень с зубцами.
+                int step = look - (b.Def.Type == BuildingType.StoneWall ? 4 : 5);
+                foreach (int z in new[] {-1,1})
+                {
+                    Box(0f,top*.36f,z*(d*.5f+.02f),w,.11f,.05f,Iron);
+                    Box(0f,top*.72f,z*(d*.5f+.02f),w,.11f,.05f,Iron);
+                    if (step>=2) for(int x=-1;x<=1;x+=2) Box(x*(w*.5f-.22f),top*.3f,z*(d*.5f+.07f),.3f,top*.6f,.18f,Stone);
+                }
+                if (step>=3)
+                {
+                    Box(0f,top+.05f,0f,w,.14f,d+.1f,Coping);
+                    for(int x=-1;x<=1;x++) Box(x*w*.33f,top+.27f,0f,w*.17f,.32f,d*.7f,Stone);
+                }
+            }
+            else if (b.Def.Type == BuildingType.Camp) CornerPosts(1.5f,.34f,Stone);
+            else switch(b.Def.Type)
             {
                 case BuildingType.Heart:
                     CornerPosts(high ? 1.2f : .65f, .42f, Stone);
@@ -75,7 +100,7 @@ namespace Kotd.Game
                     break;
             }
             if(_vertices.Count==0) return null;
-            return _levels[key]=Bake(b.Def.Type+" reinforcement "+b.Level);
+            return _levels[key]=Bake(b.Def.Type+" reinforcement "+look);
         }
 
         /// <summary>Одна сетка из брусков в красках общей палитры.</summary>

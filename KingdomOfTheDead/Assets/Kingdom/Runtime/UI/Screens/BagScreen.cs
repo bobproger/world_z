@@ -216,10 +216,10 @@ namespace Kotd.Game
         static bool Needless(GameSession s, ItemId item)
         {
             if (Items.IsTool(item) || item == ItemId.IronShield) return s.Bag.Count(item) > 0;
-            if (Gear.IsBlade(item)) return s.Bag.Count(item) > 0 || Gear.Blade(s.Bag, out _) == ItemId.KnightSword;
+            if (Gear.IsBlade(item)) return s.Bag.Count(item) > 0 || Gear.Blade(s.Bag, out _) == ItemId.FireSword || item != ItemId.FireSword && Gear.Blade(s.Bag, out _) == ItemId.KnightSword;
             if (!Gear.IsArmor(item)) return false;
             var worn = Gear.Armor(s.Bag, out _);
-            return worn == item || worn == ItemId.Plate || worn == ItemId.Mail && item == ItemId.Gambeson;
+            return worn == item || worn == ItemId.DragonArmor || worn == ItemId.Plate && item != ItemId.DragonArmor || worn == ItemId.Mail && item == ItemId.Gambeson;
         }
 
         static ItemId InSlot(GameSession s, int slot)
@@ -280,6 +280,12 @@ namespace Kotd.Game
         {
             switch (item)
             {
+                case ItemId.DragonHeart: return "Из него делают волшебные вещи у верстака: одну на выбор.";
+                case ItemId.DragonPotion: return "Две минуты удары сильнее в 2,2 раза.";
+                case ItemId.GuardElixir: return "Две минуты урон по тебе меньше на 65%.";
+                case ItemId.LifePotion: return "Всё здоровье и силы сразу, потом ещё минуту лечит.";
+                case ItemId.FireSword: return "Удар вдвое сильнее, враги загораются. Берётся в руку сам.";
+                case ItemId.DragonArmor: return "Урон меньше на 50%, пламя дракона почти не жжёт. Надевается сам.";
                 case ItemId.Bow: return "Зажми атаку, наведи крестик, отпусти. Стреляет чаще арбалета.";
                 case ItemId.Crossbow: return "Зажми атаку, наведи крестик, отпусти. Бьёт дальше и сильнее лука.";
                 case ItemId.Arrow: return "Для лука и лучников.";

@@ -192,7 +192,7 @@ namespace Kotd.Core
             intent.FaceYaw = (seat - b.Position).Yaw;
             Status = "Стоит на башне";
             int post = s.BestNear(BuildingType.SignalPost, b.Position, 24f);
-            float range = TowerRange + 2f * Levels.Rank(b.Level) + (post > 0 ? Levels.SignalReach(post) : 0f), hit = Volley.Damage + (b.Level <= 3 ? 3f * (b.Level - 1) : 6f + 2f * (b.Level - 3));
+            float range = (TowerRange + 2f * Levels.Rank(b.Level) + (post > 0 ? Levels.SignalReach(post) : 0f)) * s.Climate.Sight, hit = Volley.Damage + (b.Level <= 3 ? 3f * (b.Level - 1) : 6f + 2f * (b.Level - 3));
             bool busy = _beat > 0f;
             if (!busy && (_calm <= 0f || _mark2 != null || _wyrm != null))
             {

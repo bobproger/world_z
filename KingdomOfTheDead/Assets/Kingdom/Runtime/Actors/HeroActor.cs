@@ -213,7 +213,7 @@ namespace Kotd.Game
             bool sprint = c.Sprint && tilt > 0.6f && !_tired && !guard;
             // По грудь в воде идут медленно, и на это уходят силы; без сил — ещё медленнее.
             if (_afloat && tilt > 0.12f && !h.Drain(3.5f, dt)) _tired = true;
-            float want = HeroMotion.SpeedFor(tilt, sprint, guard) * Mathf.Lerp(1f, 0.55f, _depth / MapData.WadeDepth);
+            float want = HeroMotion.SpeedFor(tilt, sprint, guard) * Mathf.Lerp(1f, 0.55f, _depth / MapData.WadeDepth) * _s.Climate.Pace;
             if (_afloat) want = Mathf.Min(want, _tired ? 1.1f : 2.1f);
             float now = _velocity.Length;
             float speed = Mathf.MoveTowards(now, want, (want > now ? HeroMotion.Acceleration : HeroMotion.Braking) * dt);
@@ -544,6 +544,9 @@ namespace Kotd.Game
             _player.Move(3, _gait[3], _phase + HeroMotion.Dash.LeftFoot);
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
+
+        /// <summary>Остриё огненного меча, если он в руке.</summary>
+        public Vector3? Fire => _look.Burning && _look.Tip != null ? _look.Tip.position : (Vector3?)null;
 
         void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, Aiming, UsingBallista || StationTransition); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
 

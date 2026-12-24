@@ -20,6 +20,11 @@ namespace Kotd.Game
         public DayLight Light { get; private set; }
         public Effects Effects { get; private set; }
         public Wounds Wounds { get; private set; }
+        Skyfall _skyfall;
+        /// <summary>Погода последнего кадра: по ней звучит ветер и дождь.</summary>
+        public Climate Air { get; private set; }
+        /// <summary>Герой под крышей: дождь и снег туда не идут.</summary>
+        public bool Indoors;
         public LodProfile Profile { get; private set; } = LodProfile.Medium;
         readonly UnityEngine.Light _sun;
         FilmLook _film;
@@ -59,6 +64,7 @@ namespace Kotd.Game
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
+            _skyfall = new Skyfall(Content.Weather);
             Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
             Near.Shape = Wounds.Shape;
             progress(0.9f, "Сажаю лес");
@@ -105,7 +111,9 @@ namespace Kotd.Game
             }
             Wounds.Tick(dt, eye);
             Meter.Lap("эффекты");
-            Light.Apply(daylight, sun, Profile.Land, Time.time);
+            Air = session != null ? session.Climate : default;
+            Light.Apply(daylight, sun, Profile.Land, Time.time, Air);
+            _skyfall.Draw(dt, Camera.Camera, Air, daylight, session != null && Indoors, Profile == LodProfile.Low ? 0.45f : Profile == LodProfile.Medium ? 0.75f : 1f);
             if (_film != null) _film.Daylight(daylight);
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }

@@ -25,7 +25,7 @@ namespace Kotd.Core
     {
         void GardenTick(float dt)
         {
-            float grow = dt / (Garden.DayShare * Config.DayLength);
+            float grow = dt * Climate.Growth / (Garden.DayShare * Config.DayLength);
             foreach (var b in Buildings)
             {
                 if (!Garden.Is(b) || !b.IsAlive) continue;

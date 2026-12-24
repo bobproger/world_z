@@ -82,7 +82,7 @@ namespace Kotd.Game
                 default:
                     var box = t.gameObject.AddComponent<BoxCollider>();
                     t.gameObject.layer = Layers.Buildings;
-                    float height = b.Def.Type == BuildingType.Palisade && b.Level > 1 ? model.Entry.Bounds.max.y : b.Def.Height;
+                    float height = (b.Def.Type == BuildingType.StoneWall || b.Def.Type == BuildingType.Palisade && b.Level > 1) ? model.Entry.Bounds.max.y : b.Def.Height;
                     // Мебель не выходит под пол, остальное уходит в землю.
                     float under = b.Host != null ? 0f : 0.5f;
                     box.center = new Vector3(0f, (height - under) * 0.5f, 0f);
@@ -126,8 +126,8 @@ namespace Kotd.Game
         {
             Dress(v);
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
-            if (v.Building.Def.Type == BuildingType.Ballista || v.Building.Def.Type == BuildingType.Tower || v.Building.Def.Type == BuildingType.Hut || v.Building.Def.Type == BuildingType.Camp) return;
-            var mesh = _trim.For(v.Building);
+            if (v.Building.Def.Type == BuildingType.Ballista) return;
+            var mesh = _trim.For(v.Building, v.Model.Entry.Bounds.max.y);
             if (mesh != null && _content.SettlementDetails != null)
                 v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
         }
