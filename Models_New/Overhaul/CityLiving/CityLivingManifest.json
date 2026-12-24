@@ -1,0 +1,865 @@
+{
+  "title": "KINGDOM OF THE DEAD / CityLiving",
+  "version": "1.0",
+  "base_commit": "e5aff749ec513a4fc1701b844559ac36f51d007d",
+  "axes": "Coordinates in authoring JSON are Blender local X,Y horizontal and Z up, metres. Front is -Y. Placement u/v/h are gate-relative. Imported model uses same FBX settings as existing North and Gold FBX. See README.",
+  "models": {
+    "ApothecaryBed": {
+      "anchors_blender_xyz": {
+        "At_HerbPlot": [
+          0,
+          -0.95,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -1.14,
+          -0.46,
+          0.0
+        ],
+        [
+          1.14,
+          0.46,
+          0.8965
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 72108,
+          "file": "KD_CL_ApothecaryBed_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1304
+        },
+        {
+          "bytes": 38156,
+          "file": "KD_CL_ApothecaryBed_LOD1.fbx",
+          "lod": 1,
+          "triangles": 504
+        },
+        {
+          "bytes": 22844,
+          "file": "KD_CL_ApothecaryBed_LOD2.fbx",
+          "lod": 2,
+          "triangles": 96
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        2.28,
+        0.92,
+        0.8965
+      ]
+    },
+    "CourtRowan": {
+      "anchors_blender_xyz": {},
+      "bounds_blender_xyz_m": [
+        [
+          -2.5954,
+          -2.3553,
+          -0.0116
+        ],
+        [
+          2.7802,
+          2.3299,
+          5.1371
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 97692,
+          "file": "KD_CL_CourtRowan_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1756
+        },
+        {
+          "bytes": 50012,
+          "file": "KD_CL_CourtRowan_LOD1.fbx",
+          "lod": 1,
+          "triangles": 720
+        },
+        {
+          "bytes": 26060,
+          "file": "KD_CL_CourtRowan_LOD2.fbx",
+          "lod": 2,
+          "triangles": 200
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        5.3756,
+        4.6852,
+        5.1487
+      ]
+    },
+    "GoldBakeCourt": {
+      "anchors_blender_xyz": {
+        "At_Baker": [
+          1.91,
+          -1.78,
+          0
+        ],
+        "At_BreadOven": [
+          -0.38,
+          -1.68,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -1.785,
+          -1.3125,
+          0.003
+        ],
+        [
+          3.07,
+          1.2625,
+          2.9375
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 95052,
+          "file": "KD_CL_GoldBakeCourt_LOD0.fbx",
+          "lod": 0,
+          "triangles": 2088
+        },
+        {
+          "bytes": 66412,
+          "file": "KD_CL_GoldBakeCourt_LOD1.fbx",
+          "lod": 1,
+          "triangles": 1340
+        },
+        {
+          "bytes": 24892,
+          "file": "KD_CL_GoldBakeCourt_LOD2.fbx",
+          "lod": 2,
+          "triangles": 148
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        4.855,
+        2.575,
+        2.9345
+      ]
+    },
+    "GoldClothDyer": {
+      "anchors_blender_xyz": {
+        "At_Dyer": [
+          -0.8,
+          -1.58,
+          0
+        ],
+        "At_TradeTextile": [
+          0,
+          -2.2,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -2.65,
+          -1.505,
+          0.0
+        ],
+        [
+          2.65,
+          1.49,
+          3.254
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 215196,
+          "file": "KD_CL_GoldClothDyer_LOD0.fbx",
+          "lod": 0,
+          "triangles": 5518
+        },
+        {
+          "bytes": 150844,
+          "file": "KD_CL_GoldClothDyer_LOD1.fbx",
+          "lod": 1,
+          "triangles": 3824
+        },
+        {
+          "bytes": 36044,
+          "file": "KD_CL_GoldClothDyer_LOD2.fbx",
+          "lod": 2,
+          "triangles": 540
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        5.3,
+        2.995,
+        3.254
+      ]
+    },
+    "GoldGuildArch": {
+      "anchors_blender_xyz": {
+        "At_DistrictEntry": [
+          0,
+          -1.3,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -2.265,
+          -0.2315,
+          0.0
+        ],
+        [
+          2.265,
+          0.2315,
+          3.689
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 36492,
+          "file": "KD_CL_GoldGuildArch_LOD0.fbx",
+          "lod": 0,
+          "triangles": 552
+        },
+        {
+          "bytes": 36492,
+          "file": "KD_CL_GoldGuildArch_LOD1.fbx",
+          "lod": 1,
+          "triangles": 552
+        },
+        {
+          "bytes": 21468,
+          "file": "KD_CL_GoldGuildArch_LOD2.fbx",
+          "lod": 2,
+          "triangles": 84
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        4.53,
+        0.463,
+        3.689
+      ]
+    },
+    "GuildNotice": {
+      "anchors_blender_xyz": {
+        "At_ReadNotice": [
+          0,
+          -0.9,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -0.89,
+          -0.31,
+          0.005
+        ],
+        [
+          0.89,
+          0.31,
+          2.037
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 31852,
+          "file": "KD_CL_GuildNotice_LOD0.fbx",
+          "lod": 0,
+          "triangles": 448
+        },
+        {
+          "bytes": 31852,
+          "file": "KD_CL_GuildNotice_LOD1.fbx",
+          "lod": 1,
+          "triangles": 448
+        },
+        {
+          "bytes": 21500,
+          "file": "KD_CL_GuildNotice_LOD2.fbx",
+          "lod": 2,
+          "triangles": 84
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        1.78,
+        0.62,
+        2.032
+      ]
+    },
+    "MarketCargo": {
+      "anchors_blender_xyz": {
+        "At_Cargo": [
+          0,
+          -1.3,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -0.7725,
+          -0.6157,
+          0.005
+        ],
+        [
+          0.79,
+          0.42,
+          0.705
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 54780,
+          "file": "KD_CL_MarketCargo_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1096
+        },
+        {
+          "bytes": 45068,
+          "file": "KD_CL_MarketCargo_LOD1.fbx",
+          "lod": 1,
+          "triangles": 792
+        },
+        {
+          "bytes": 21276,
+          "file": "KD_CL_MarketCargo_LOD2.fbx",
+          "lod": 2,
+          "triangles": 56
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        1.5625,
+        1.0357,
+        0.7
+      ]
+    },
+    "MarketHandbarrow": {
+      "anchors_blender_xyz": {
+        "At_LoadBarrow": [
+          0,
+          -1.95,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -0.5624,
+          -1.1452,
+          -0.0067
+        ],
+        [
+          0.5624,
+          1.059,
+          1.0363
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 51932,
+          "file": "KD_CL_MarketHandbarrow_LOD0.fbx",
+          "lod": 0,
+          "triangles": 964
+        },
+        {
+          "bytes": 46060,
+          "file": "KD_CL_MarketHandbarrow_LOD1.fbx",
+          "lod": 1,
+          "triangles": 760
+        },
+        {
+          "bytes": 25740,
+          "file": "KD_CL_MarketHandbarrow_LOD2.fbx",
+          "lod": 2,
+          "triangles": 104
+        }
+      ],
+      "pivots_blender_xyz": {
+        "Wheel": [
+          0,
+          0.69,
+          0.38
+        ]
+      },
+      "size_m": [
+        1.1248,
+        2.2042,
+        1.043
+      ]
+    },
+    "NorthGuildArch": {
+      "anchors_blender_xyz": {
+        "At_DistrictEntry": [
+          0,
+          -1.3,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -2.265,
+          -0.2315,
+          0.0
+        ],
+        [
+          2.265,
+          0.2315,
+          3.67
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 37276,
+          "file": "KD_CL_NorthGuildArch_LOD0.fbx",
+          "lod": 0,
+          "triangles": 524
+        },
+        {
+          "bytes": 37276,
+          "file": "KD_CL_NorthGuildArch_LOD1.fbx",
+          "lod": 1,
+          "triangles": 524
+        },
+        {
+          "bytes": 21452,
+          "file": "KD_CL_NorthGuildArch_LOD2.fbx",
+          "lod": 2,
+          "triangles": 84
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        4.53,
+        0.463,
+        3.67
+      ]
+    },
+    "NorthTimberRick": {
+      "anchors_blender_xyz": {
+        "At_TimberDispatch": [
+          0,
+          -1.91,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -2.71,
+          -1.3125,
+          0.003
+        ],
+        [
+          2.72,
+          1.4125,
+          2.8925
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 63132,
+          "file": "KD_CL_NorthTimberRick_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1436
+        },
+        {
+          "bytes": 53388,
+          "file": "KD_CL_NorthTimberRick_LOD1.fbx",
+          "lod": 1,
+          "triangles": 1124
+        },
+        {
+          "bytes": 21404,
+          "file": "KD_CL_NorthTimberRick_LOD2.fbx",
+          "lod": 2,
+          "triangles": 72
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        5.43,
+        2.725,
+        2.8895
+      ]
+    },
+    "NorthWheelwright": {
+      "anchors_blender_xyz": {
+        "At_Repair": [
+          1.23,
+          -1.8,
+          0
+        ],
+        "At_Wheelwright": [
+          -0.72,
+          -1.34,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -2.682,
+          -1.58,
+          -0.0288
+        ],
+        [
+          2.682,
+          1.6,
+          3.3735
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 148124,
+          "file": "KD_CL_NorthWheelwright_LOD0.fbx",
+          "lod": 0,
+          "triangles": 4004
+        },
+        {
+          "bytes": 107724,
+          "file": "KD_CL_NorthWheelwright_LOD1.fbx",
+          "lod": 1,
+          "triangles": 2692
+        },
+        {
+          "bytes": 33660,
+          "file": "KD_CL_NorthWheelwright_LOD2.fbx",
+          "lod": 2,
+          "triangles": 288
+        }
+      ],
+      "pivots_blender_xyz": {
+        "Grindstone": [
+          1.38,
+          0,
+          0.92
+        ],
+        "Wheel_Truing": [
+          -1.24,
+          -0.37,
+          1.61
+        ]
+      },
+      "size_m": [
+        5.364,
+        3.18,
+        3.4023
+      ]
+    },
+    "StreetSettle": {
+      "anchors_blender_xyz": {
+        "At_Sit": [
+          0,
+          -0.96,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -0.95,
+          -0.35,
+          -0.0077
+        ],
+        [
+          0.95,
+          0.35,
+          0.9146
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 24220,
+          "file": "KD_CL_StreetSettle_LOD0.fbx",
+          "lod": 0,
+          "triangles": 156
+        },
+        {
+          "bytes": 24220,
+          "file": "KD_CL_StreetSettle_LOD1.fbx",
+          "lod": 1,
+          "triangles": 156
+        },
+        {
+          "bytes": 21212,
+          "file": "KD_CL_StreetSettle_LOD2.fbx",
+          "lod": 2,
+          "triangles": 72
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        1.9,
+        0.7,
+        0.9223
+      ]
+    },
+    "WaterCourtWell": {
+      "anchors_blender_xyz": {
+        "At_DrawWater": [
+          -1.7,
+          -0.5,
+          0
+        ]
+      },
+      "bounds_blender_xyz_m": [
+        [
+          -1.42,
+          -1.0142,
+          0.03
+        ],
+        [
+          1.17,
+          1.0142,
+          2.735
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 73020,
+          "file": "KD_CL_WaterCourtWell_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1486
+        },
+        {
+          "bytes": 59548,
+          "file": "KD_CL_WaterCourtWell_LOD1.fbx",
+          "lod": 1,
+          "triangles": 1022
+        },
+        {
+          "bytes": 32828,
+          "file": "KD_CL_WaterCourtWell_LOD2.fbx",
+          "lod": 2,
+          "triangles": 163
+        }
+      ],
+      "pivots_blender_xyz": {
+        "Bucket": [
+          0.16,
+          -0.108,
+          1.29
+        ],
+        "LiftRope": [
+          0.16,
+          -0.108,
+          1.95
+        ],
+        "Winch": [
+          0,
+          0,
+          1.97
+        ]
+      },
+      "size_m": [
+        2.59,
+        2.0284,
+        2.705
+      ]
+    },
+    "WattleBoundary": {
+      "anchors_blender_xyz": {},
+      "bounds_blender_xyz_m": [
+        [
+          -1.4832,
+          -0.1197,
+          0.005
+        ],
+        [
+          1.4928,
+          0.1191,
+          1.055
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 32972,
+          "file": "KD_CL_WattleBoundary_LOD0.fbx",
+          "lod": 0,
+          "triangles": 468
+        },
+        {
+          "bytes": 29292,
+          "file": "KD_CL_WattleBoundary_LOD1.fbx",
+          "lod": 1,
+          "triangles": 348
+        },
+        {
+          "bytes": 20812,
+          "file": "KD_CL_WattleBoundary_LOD2.fbx",
+          "lod": 2,
+          "triangles": 108
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        2.976,
+        0.2388,
+        1.05
+      ]
+    },
+    "WornPaving": {
+      "anchors_blender_xyz": {},
+      "bounds_blender_xyz_m": [
+        [
+          -1.777,
+          -0.9838,
+          -0.0539
+        ],
+        [
+          1.8765,
+          0.9592,
+          0.0324
+        ]
+      ],
+      "files": [
+        {
+          "bytes": 62620,
+          "file": "KD_CL_WornPaving_LOD0.fbx",
+          "lod": 0,
+          "triangles": 1248
+        },
+        {
+          "bytes": 54572,
+          "file": "KD_CL_WornPaving_LOD1.fbx",
+          "lod": 1,
+          "triangles": 864
+        },
+        {
+          "bytes": 20780,
+          "file": "KD_CL_WornPaving_LOD2.fbx",
+          "lod": 2,
+          "triangles": 60
+        }
+      ],
+      "pivots_blender_xyz": {},
+      "size_m": [
+        3.6535,
+        1.943,
+        0.0863
+      ]
+    }
+  },
+  "verification": {
+    "imported_files": 45,
+    "import_failures": 0,
+    "well_motion": [
+      {
+        "lod": 0,
+        "poses": 33,
+        "lowest_bucket_bottom_m": 0.35,
+        "maximum_bucket_radius_from_well_center_m": 0.3778,
+        "well_inner_radius_m": 0.66,
+        "rope_to_bucket_gap_max_m_near_middle": 2.0874926039758176e-07
+      },
+      {
+        "lod": 1,
+        "poses": 33,
+        "lowest_bucket_bottom_m": 0.35,
+        "maximum_bucket_radius_from_well_center_m": 0.3763,
+        "well_inner_radius_m": 0.66,
+        "rope_to_bucket_gap_max_m_near_middle": 2.0874926039758176e-07
+      },
+      {
+        "lod": 2,
+        "poses": 33,
+        "lowest_bucket_bottom_m": 0.35,
+        "maximum_bucket_radius_from_well_center_m": 0.383,
+        "well_inner_radius_m": 0.66,
+        "rope_to_bucket_gap_max_m_near_middle": null
+      }
+    ],
+    "route_checks": {
+      "North": {
+        "placed": 29,
+        "unique": 12,
+        "additive_triangles_by_uniform_LOD": {
+          "0": 30710,
+          "1": 19530,
+          "2": 2823
+        },
+        "existing_and_new_destinations": 27,
+        "unreachable": [],
+        "resident_min_center_to_new_hull_m": 5.74,
+        "resident_conflicts": [],
+        "new_vs_existing_solids_overlap": [],
+        "new_vs_new_overlap": [],
+        "min_added_hull_to_gate_keep_centerline_m": 14.09,
+        "source_inside_nav": true
+      },
+      "Gold": {
+        "placed": 29,
+        "unique": 12,
+        "additive_triangles_by_uniform_LOD": {
+          "0": 32904,
+          "1": 20906,
+          "2": 3151
+        },
+        "existing_and_new_destinations": 28,
+        "unreachable": [],
+        "resident_min_center_to_new_hull_m": 6.08,
+        "resident_conflicts": [],
+        "new_vs_existing_solids_overlap": [],
+        "new_vs_new_overlap": [],
+        "min_added_hull_to_gate_keep_centerline_m": 14.09,
+        "source_inside_nav": true
+      }
+    },
+    "Unity_editor_APK_device_FPS": "not tested"
+  },
+  "sha256": {
+    "CityLivingPlacements.json": "7bee69b784ece3044baa008ce49eaf877319871e7cdbfad703fb812778777e19",
+    "CityLivingSolids.json": "56a080ba29bf30cfad0990374463d0fd57b458637be8100aab589b0c2d0280ec",
+    "GroundWear/KD_CL_GuildTraffic_Mask.png": "ea0d87e3c240392a06f9b4c4939cfec00ab6d2bd478c4146224cc043f89b9d16",
+    "GroundWear/KD_CL_OvenApron_Mask.png": "0fcde855956e71d4eaa488d3a8c1b344e103976a6e29dc1dfc9377dd18c99e87",
+    "GroundWear/KD_CL_WaterCourt_Mask.png": "3033af52ee1cafca8bd91d67817518a4b958ea4b80760b8b7a80639ad826837b",
+    "GroundWear/TerrainWearLayout.json": "185367fdd1797f19aea73a6cb61e43b3541ba5c25133cfe889755e51853e215a",
+    "KD_CL_ApothecaryBed_LOD0.fbx": "e07f8fee8aa5d5cf97ca381907048764894dfa509d681fff966198ad662bcf24",
+    "KD_CL_ApothecaryBed_LOD1.fbx": "ece6da9de2b5ff94207e9ce08cf170db3230135d256267ac899a64a5f6f7db92",
+    "KD_CL_ApothecaryBed_LOD2.fbx": "4070524887b051dabc38f6bcae54f2a254748d3b4a0672dcedc4aa88305d678c",
+    "KD_CL_CourtRowan_LOD0.fbx": "5e040d36bf14003507677836e0d6ba10bbcdab13dc42a60cd70aeb4c60cfe46f",
+    "KD_CL_CourtRowan_LOD1.fbx": "47aa5460a3b44589f9687454e26e5e49f80b5eb7b911b2cc77e4d8fef0ee2bcc",
+    "KD_CL_CourtRowan_LOD2.fbx": "df05fd3f58c38b255ace49bbd010727ccf38c7a58219ebce272c5a0e578d009b",
+    "KD_CL_GoldBakeCourt_LOD0.fbx": "69d30b9d8d4f93f97513701a6d983e411c46230fb5b0ec8a351d05f74c6c724a",
+    "KD_CL_GoldBakeCourt_LOD1.fbx": "9eaa22783afcf51a4cdbfe70869be61dab997845c3c053f8eefcd34afd974ed7",
+    "KD_CL_GoldBakeCourt_LOD2.fbx": "7b93d11eed75cb32738790a9a45d5b4307919d2ddb68796465daab59cc824b2c",
+    "KD_CL_GoldClothDyer_LOD0.fbx": "8fd933d990f6ed3f0c952068f07a695593500da9f9c4c4917549cdeba3b8ab64",
+    "KD_CL_GoldClothDyer_LOD1.fbx": "8d6d9964f06efbbf724880ccb82c9343790d4ec363bef5068e515c04457dcf82",
+    "KD_CL_GoldClothDyer_LOD2.fbx": "4dec3aa34a1fbfaabb37b82d5446c65f9e1fdeeb2d6525818ef6d6139c6befdf",
+    "KD_CL_GoldGuildArch_LOD0.fbx": "ce35228de3cb40498d67f4c7036bd79093963b08af1451c3a1710e1bf18d2d13",
+    "KD_CL_GoldGuildArch_LOD1.fbx": "6dc9b6c8131a8af69fdaae329e8d5cb033c9094e89fa498e06671cb521d7aa2f",
+    "KD_CL_GoldGuildArch_LOD2.fbx": "1388b513cbf13ff286d04d05e77572df585c0cc4fe4d0e36ceaa552ed0088c0b",
+    "KD_CL_GuildNotice_LOD0.fbx": "74eb16164453657a20327bb44380e323f9273298b2f53c66736ad0c513cc9e94",
+    "KD_CL_GuildNotice_LOD1.fbx": "d27fadd0998604d40365a7bcf0b750ff6d8b8262db36b9511c72aeafde00a92d",
+    "KD_CL_GuildNotice_LOD2.fbx": "42793c0eaddfe76b9ac61519c6d6b8278a84128598c2b98fe70eeb85424368fb",
+    "KD_CL_MarketCargo_LOD0.fbx": "9f050250256ec21bef66197ee88dda6ddece998825bb064ce99df3d3afe9cf2a",
+    "KD_CL_MarketCargo_LOD1.fbx": "ac4b2d476c0c08a1fc713f49b15e3efd8da011386e8d81104bf85c0115a1b78c",
+    "KD_CL_MarketCargo_LOD2.fbx": "8a5d14d6226e4fa440786db3d2e7008797a51b562ad26d2432a2ec1ea3ff0b41",
+    "KD_CL_MarketHandbarrow_LOD0.fbx": "55dd5dc952d72277c5cb66c120a558d8848f16c4684a56d7f7b17796ddf4e4ca",
+    "KD_CL_MarketHandbarrow_LOD1.fbx": "e84a552ae9b481a1d839d6dd6e069670d6198350edbc92ad53eae2bf85db1b85",
+    "KD_CL_MarketHandbarrow_LOD2.fbx": "a4be3cc192f3577b0348c13901627279756ca5962252dd20d48ac23c7bb8d22d",
+    "KD_CL_NorthGuildArch_LOD0.fbx": "ddbc3abb3ccb5f42dd0394bd4156d9e3e4852687d0530c2e8336dabc7d291b73",
+    "KD_CL_NorthGuildArch_LOD1.fbx": "80a23d1a57a8fd31798844dcfe024eb15018c7df9f749b622b66084be3832230",
+    "KD_CL_NorthGuildArch_LOD2.fbx": "31b48744346e5fa04a715f899c38c8f87d7c72fdd135a0067699b1d75c31c354",
+    "KD_CL_NorthTimberRick_LOD0.fbx": "4fd84db72f59ccb06f2a802c1d24bb439830ecb9b7ec66e79dec441e1498be03",
+    "KD_CL_NorthTimberRick_LOD1.fbx": "f8588a6a6f536e207698d7b325efb07db495494bbb42bbcc3242cb4b1b75fa4d",
+    "KD_CL_NorthTimberRick_LOD2.fbx": "a4ba773db3ad1022f63d75faba286cabdf05ace1f6b0a81986596d0db75d84a4",
+    "KD_CL_NorthWheelwright_LOD0.fbx": "a6f27375d51a7a26dd7ddc2b4a43b1829074491a096d23f94818e6ef64c5b869",
+    "KD_CL_NorthWheelwright_LOD1.fbx": "7ecd0c7b3e9ca4a01d8047ac2ce58515639976c9cff50cbbed63e07b732a71d3",
+    "KD_CL_NorthWheelwright_LOD2.fbx": "53037f392b59aaa00dd526f4da9b564345d61d7c041d8690bbd9372a1bf05207",
+    "KD_CL_StreetSettle_LOD0.fbx": "d4c845bdbc0b622a2c8f8ad44f680bf83acbd46253b94ed86aa467075294e9b6",
+    "KD_CL_StreetSettle_LOD1.fbx": "7b91be0bd5de23ac6d26a9fa79c456d2dad6c6c7c860d14ab6e6eecb09d23952",
+    "KD_CL_StreetSettle_LOD2.fbx": "815dbc82d288fe268e291125158e63831816e1337ff55e0dae1b37317b8e1115",
+    "KD_CL_WaterCourtWell_LOD0.fbx": "dceb0db8fdb22fbe52d3fe76d650046abc765c58401bb4322c697d6387cd6b0f",
+    "KD_CL_WaterCourtWell_LOD1.fbx": "5b7f85961d93f703559210b90e49f06f39b6dd7ad5cc305ff4d981379ed32132",
+    "KD_CL_WaterCourtWell_LOD2.fbx": "baedde30e0e2495892005963b8a7a2ac8c3334542d8a60290118e87482fb9398",
+    "KD_CL_WattleBoundary_LOD0.fbx": "e8d5e70b8e189fbc0bdf2f2d76764aa9d4b60a3e008b6e4bb6a100862e9ea0f9",
+    "KD_CL_WattleBoundary_LOD1.fbx": "03e843d2cb304bbcc6fa243447146ace091315218b5b93a9fa0afbcd36422fb9",
+    "KD_CL_WattleBoundary_LOD2.fbx": "406202130f0089d24b011b6bbc2dfabc0eae4af364f8e47f4be8d39978aec78b",
+    "KD_CL_WornPaving_LOD0.fbx": "68cfaf1f4b2ef14f0af22eae2491a0df75aecb3a0ade88aa34ba9fb2d7902ec1",
+    "KD_CL_WornPaving_LOD1.fbx": "7611f9b2d476d4fa9236644a899756341d0b8c353eeec1681fef1d6e7a6947b9",
+    "KD_CL_WornPaving_LOD2.fbx": "a7816dcf82cffe621a1dd61c59c55f16d66c57c5e00bb87b013470c5293c0c0b",
+    "KD_CityLiving_Atlas.png": "7d985d1ab70b3179adb614a57c84b850c153948eccac5f2adef1ead497b0066e",
+    "README_RU.md": "016f0759e0dbbdafd7aa86a2841d1cd8b31a721023804a570a98b085513ee6e7"
+  }
+}

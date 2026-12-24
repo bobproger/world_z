@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "base_commit": "e5aff749ec513a4fc1701b844559ac36f51d007d",
+  "coordinates": "u = local right from gate, v = inward; h = degrees artist front(0,-1) towards +u. World yaw = GateYaw - h. Unscaled metres. Place on town.Elevation. Full implementation requires registration, collisions, and one owner for interactions.",
+  "North": [
+    {
+      "id": "north.guild",
+      "asset": "KD_CL_NorthWheelwright",
+      "u": 23,
+      "v": 3.9,
+      "h": -25
+    },
+    {
+      "id": "north.guild.goods",
+      "asset": "KD_CL_MarketCargo",
+      "u": 26.15,
+      "v": 3.1,
+      "h": 25
+    },
+    {
+      "id": "north.guild.handbarrow",
+      "asset": "KD_CL_MarketHandbarrow",
+      "u": 19,
+      "v": 3.6,
+      "h": 18
+    },
+    {
+      "id": "north.guild.notice",
+      "asset": "KD_CL_GuildNotice",
+      "u": 16.7,
+      "v": -0.8,
+      "h": -44
+    },
+    {
+      "id": "north.guild.arch",
+      "asset": "KD_CL_NorthGuildArch",
+      "u": 15.3,
+      "v": 4.9,
+      "h": -86
+    },
+    {
+      "id": "north.guild.seat",
+      "asset": "KD_CL_StreetSettle",
+      "u": 26.9,
+      "v": 6.7,
+      "h": -25
+    },
+    {
+      "id": "north.guild.fence0",
+      "asset": "KD_CL_WattleBoundary",
+      "u": 24.1,
+      "v": 7.2,
+      "h": -8
+    },
+    {
+      "id": "north.guild.fence1",
+      "asset": "KD_CL_WattleBoundary",
+      "u": 21.12,
+      "v": 7.62,
+      "h": -8
+    },
+    {
+      "id": "north.guild.setts.0",
+      "asset": "KD_CL_WornPaving",
+      "u": 21.8,
+      "v": 0.2,
+      "h": 0
+    },
+    {
+      "id": "north.guild.setts.1",
+      "asset": "KD_CL_WornPaving",
+      "u": 24.7,
+      "v": -0.8,
+      "h": 0
+    },
+    {
+      "id": "north.guild.setts.2",
+      "asset": "KD_CL_WornPaving",
+      "u": 19.4,
+      "v": -1.6,
+      "h": 0
+    },
+    {
+      "id": "north.well",
+      "asset": "KD_CL_WaterCourtWell",
+      "u": -18.5,
+      "v": 4.4,
+      "h": 22
+    },
+    {
+      "id": "north.well.seat",
+      "asset": "KD_CL_StreetSettle",
+      "u": -21.5,
+      "v": 7.9,
+      "h": -12
+    },
+    {
+      "id": "north.well.herbs1",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": -16.1,
+      "v": 8.65,
+      "h": 8
+    },
+    {
+      "id": "north.well.herbs2",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": -22.5,
+      "v": 4.25,
+      "h": -54
+    },
+    {
+      "id": "north.well.setts.0",
+      "asset": "KD_CL_WornPaving",
+      "u": -17.1,
+      "v": 1.7,
+      "h": 0
+    },
+    {
+      "id": "north.well.setts.1",
+      "asset": "KD_CL_WornPaving",
+      "u": -20.0,
+      "v": 0.4,
+      "h": 0
+    },
+    {
+      "id": "north.guild.supplyYard",
+      "asset": "KD_CL_NorthTimberRick",
+      "u": 30.5,
+      "v": 10.5,
+      "h": -37
+    },
+    {
+      "id": "north.guild.rowan",
+      "asset": "KD_CL_CourtRowan",
+      "u": 33.4,
+      "v": 5.6,
+      "h": 18
+    },
+    {
+      "id": "north.well.rowan",
+      "asset": "KD_CL_CourtRowan",
+      "u": -26.4,
+      "v": 11.2,
+      "h": 87
+    },
+    {
+      "id": "north.guild.dispatch",
+      "asset": "KD_CL_MarketCargo",
+      "u": 29.4,
+      "v": 7.6,
+      "h": 20
+    },
+    {
+      "id": "north.west.bench",
+      "asset": "KD_CL_StreetSettle",
+      "u": -15,
+      "v": -38.35,
+      "h": -44
+    },
+    {
+      "id": "north.west.garden",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": -17.9,
+      "v": -38.1,
+      "h": -72
+    },
+    {
+      "id": "north.west.fence",
+      "asset": "KD_CL_WattleBoundary",
+      "u": -20.1,
+      "v": -39.4,
+      "h": -82
+    },
+    {
+      "id": "north.west.tradeStock",
+      "asset": "KD_CL_MarketCargo",
+      "u": -19.02,
+      "v": -9.45,
+      "h": -70
+    },
+    {
+      "id": "north.east.bench",
+      "asset": "KD_CL_StreetSettle",
+      "u": 15,
+      "v": -38.35,
+      "h": 44
+    },
+    {
+      "id": "north.east.garden",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": 17.9,
+      "v": -38.1,
+      "h": 72
+    },
+    {
+      "id": "north.east.fence",
+      "asset": "KD_CL_WattleBoundary",
+      "u": 20.1,
+      "v": -39.4,
+      "h": 82
+    },
+    {
+      "id": "north.east.tradeStock",
+      "asset": "KD_CL_MarketCargo",
+      "u": 19.02,
+      "v": -9.45,
+      "h": 70
+    }
+  ],
+  "Gold": [
+    {
+      "id": "gold.guild",
+      "asset": "KD_CL_GoldClothDyer",
+      "u": -23,
+      "v": 3.9,
+      "h": 25
+    },
+    {
+      "id": "gold.guild.goods",
+      "asset": "KD_CL_MarketCargo",
+      "u": -26.15,
+      "v": 3.1,
+      "h": -25
+    },
+    {
+      "id": "gold.guild.handbarrow",
+      "asset": "KD_CL_MarketHandbarrow",
+      "u": -19,
+      "v": 3.6,
+      "h": -18
+    },
+    {
+      "id": "gold.guild.notice",
+      "asset": "KD_CL_GuildNotice",
+      "u": -16.7,
+      "v": -0.8,
+      "h": 44
+    },
+    {
+      "id": "gold.guild.arch",
+      "asset": "KD_CL_GoldGuildArch",
+      "u": -15.3,
+      "v": 4.9,
+      "h": 86
+    },
+    {
+      "id": "gold.guild.seat",
+      "asset": "KD_CL_StreetSettle",
+      "u": -26.9,
+      "v": 6.7,
+      "h": 25
+    },
+    {
+      "id": "gold.guild.fence0",
+      "asset": "KD_CL_WattleBoundary",
+      "u": -24.1,
+      "v": 7.2,
+      "h": 8
+    },
+    {
+      "id": "gold.guild.fence1",
+      "asset": "KD_CL_WattleBoundary",
+      "u": -21.12,
+      "v": 7.62,
+      "h": 8
+    },
+    {
+      "id": "gold.guild.setts.0",
+      "asset": "KD_CL_WornPaving",
+      "u": -21.8,
+      "v": 0.2,
+      "h": 0
+    },
+    {
+      "id": "gold.guild.setts.1",
+      "asset": "KD_CL_WornPaving",
+      "u": -24.7,
+      "v": -0.8,
+      "h": 0
+    },
+    {
+      "id": "gold.guild.setts.2",
+      "asset": "KD_CL_WornPaving",
+      "u": -19.4,
+      "v": -1.6,
+      "h": 0
+    },
+    {
+      "id": "gold.well",
+      "asset": "KD_CL_WaterCourtWell",
+      "u": 18.5,
+      "v": 4.4,
+      "h": -22
+    },
+    {
+      "id": "gold.well.seat",
+      "asset": "KD_CL_StreetSettle",
+      "u": 21.5,
+      "v": 7.9,
+      "h": 12
+    },
+    {
+      "id": "gold.well.herbs1",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": 16.1,
+      "v": 8.65,
+      "h": -8
+    },
+    {
+      "id": "gold.well.herbs2",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": 22.5,
+      "v": 4.25,
+      "h": 54
+    },
+    {
+      "id": "gold.well.setts.0",
+      "asset": "KD_CL_WornPaving",
+      "u": 17.1,
+      "v": 1.7,
+      "h": 0
+    },
+    {
+      "id": "gold.well.setts.1",
+      "asset": "KD_CL_WornPaving",
+      "u": 20.0,
+      "v": 0.4,
+      "h": 0
+    },
+    {
+      "id": "gold.guild.supplyYard",
+      "asset": "KD_CL_GoldBakeCourt",
+      "u": -30.5,
+      "v": 10.5,
+      "h": 37
+    },
+    {
+      "id": "gold.guild.rowan",
+      "asset": "KD_CL_CourtRowan",
+      "u": -33.4,
+      "v": 5.6,
+      "h": -18
+    },
+    {
+      "id": "gold.well.rowan",
+      "asset": "KD_CL_CourtRowan",
+      "u": 26.4,
+      "v": 11.2,
+      "h": -87
+    },
+    {
+      "id": "gold.guild.dispatch",
+      "asset": "KD_CL_MarketCargo",
+      "u": -29.4,
+      "v": 7.6,
+      "h": -20
+    },
+    {
+      "id": "gold.west.bench",
+      "asset": "KD_CL_StreetSettle",
+      "u": -15,
+      "v": -38.35,
+      "h": -44
+    },
+    {
+      "id": "gold.west.garden",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": -17.9,
+      "v": -38.1,
+      "h": -72
+    },
+    {
+      "id": "gold.west.fence",
+      "asset": "KD_CL_WattleBoundary",
+      "u": -20.1,
+      "v": -39.4,
+      "h": -82
+    },
+    {
+      "id": "gold.west.tradeStock",
+      "asset": "KD_CL_MarketCargo",
+      "u": -19.02,
+      "v": -9.45,
+      "h": -70
+    },
+    {
+      "id": "gold.east.bench",
+      "asset": "KD_CL_StreetSettle",
+      "u": 15,
+      "v": -38.35,
+      "h": 44
+    },
+    {
+      "id": "gold.east.garden",
+      "asset": "KD_CL_ApothecaryBed",
+      "u": 17.9,
+      "v": -38.1,
+      "h": 72
+    },
+    {
+      "id": "gold.east.fence",
+      "asset": "KD_CL_WattleBoundary",
+      "u": 20.1,
+      "v": -39.4,
+      "h": 82
+    },
+    {
+      "id": "gold.east.tradeStock",
+      "asset": "KD_CL_MarketCargo",
+      "u": 19.02,
+      "v": -9.45,
+      "h": 70
+    }
+  ]
+}
