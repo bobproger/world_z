@@ -84,6 +84,9 @@ namespace Kotd.EditorTools
 
         // ---------------------------------------------------------------- картинки
 
+        /// <summary>Блеск, металл и затенение меняются плавно: грубое сжатие на них не видно, а весят они как цвет.</summary>
+        static bool Coarse(string name) => name.EndsWith("_MetallicSmoothness") || name.EndsWith("_MetalSmooth") || name.EndsWith("_Occlusion") || name.EndsWith("_Metal");
+
         void OnPreprocessTexture()
         {
             if (!Ours(assetPath)) return;
@@ -121,7 +124,7 @@ namespace Kotd.EditorTools
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : name.EndsWith("_Rot_Normal") ? TextureImporterFormat.ASTC_8x8 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : name.EndsWith("_Rot_Normal") || Coarse(name) ? TextureImporterFormat.ASTC_8x8 : name.StartsWith("Hero_") && assetPath.Contains("/KingdomLook/") || name == "VH_Dried_Stains" ? TextureImporterFormat.ASTC_6x6 : name.EndsWith("_Atlas") || name == "KD_Hall_Albedo" || name == "Veyrholm_BuiltHeritage" || name == "Rock_Surface" ? TextureImporterFormat.ASTC_5x5 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = royalV4 && name.EndsWith("_Color") ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             // Настольная сборка — для проверок: пусть показывает людей и коня с теми же картинками, что телефон.
             if (royalV4 || horseDetail) t.maxTextureSize = size;
