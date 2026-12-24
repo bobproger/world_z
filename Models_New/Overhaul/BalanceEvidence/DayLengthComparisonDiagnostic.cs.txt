@@ -1,0 +1,86 @@
+using System;
+using System.Linq;
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    public sealed class DayLengthComparisonDiagnostic
+    {
+        const float Dt=.1f;
+        static Building Put(HeadlessGame g, BuildingType type, Vec2 at)
+        {
+            var def=BuildingDef.Get(type);
+            foreach(var part in def.Cost.Parts) g.S.Bag.Add(part.Item,part.Count);
+            for(int i=0;i<200;i++)
+            {
+                var b=g.S.Build(def,at+Vec2.FromYaw(i*137.5f)*(i*.12f),0,g.Map,out _);
+                if(b!=null)return b;
+            }
+            throw new Exception("No fixture position for "+type);
+        }
+
+        static HeadlessGame Setup()
+        {
+            Trail.Background=false;
+            var g=new HeadlessGame(TestMap.Fresh(),5,new GameConfig()); // same normal day, raids, wildlife, refugees
+            g.S.Folk.Enter(g.Map);
+            g.Bot.BlockSkill=.85f;
+            var home=g.Map.Camps[0].Position;
+            var heart=g.Heart(home);
+            heart.SetLevel(2,true); // initial, already settled scenario, identical in both runs
+            g.S.Hero.Position=home+new Vec2(3f,0);
+            g.S.Hero.Elevation=g.Map.Elevation(g.S.Hero.Position);
+            g.Ring(home,7.7f,true,free:true);
+            foreach(var wall in g.S.Buildings.Where(b=>b.Def.IsWall)) wall.SetLevel(2,true);
+            Put(g,BuildingType.Hut,home+new Vec2(15f,3f));
+            Put(g,BuildingType.Hut,home+new Vec2(-15f,3f));
+            var chest=Put(g,BuildingType.Chest,home+new Vec2(4f,-3f));
+            Put(g,BuildingType.Treasury,home+new Vec2(0,-16f));
+            Put(g,BuildingType.Farm,home+new Vec2(2f,13f));
+            Put(g,BuildingType.Mine,home+new Vec2(15f,-7f));
+            Put(g,BuildingType.Well,home+new Vec2(-12f,-7f));
+            var jobs=new[]{Job.Farmer,Job.Woodcutter,Job.WaterCarrier,Job.Miner,Job.Builder,Job.Guard};
+            for(int i=0;i<jobs.Length;i++)
+            {
+                var v=g.S.Folk.People[i];
+                v.Stage=VillagerStage.Settled; v.Job=jobs[i];
+                v.Position=home+Vec2.FromYaw(i*60f)*4.5f; v.Elevation=g.Map.Elevation(v.Position);
+                v.Health=v.MaxHealth;
+            }
+            // Only once: initial pre-built colony and supplies. No grants, free repairs or construction after t=0.
+            foreach(var stock in new[]{new ItemStack(ItemId.Food,36),new ItemStack(ItemId.Water,36),new ItemStack(ItemId.Wood,50),new ItemStack(ItemId.Stone,30)})
+                Assert.AreEqual(0,chest.Storage.Add(stock.Item,stock.Count));
+            g.S.Bag.Add(ItemId.Food,8);
+            return g;
+        }
+
+        static void Snapshot(HeadlessGame g, bool skip, int day, int deaths, double daytime)
+        {
+            var s=g.S; var r=s.Resources();
+            var n=s.Realms.Get(0);var z=s.Realms.Get(1);
+            int tax=s.Book.Entries.Where(e=>e.Reason=="Налоги").Sum(e=>e.Amount);
+            TestContext.WriteLine($"{(skip?"SKIP":"NORMAL")}, after_day={day},t={s.PlayTime:F1},daytime={daytime:F1},vault={s.Vault},tax_book={tax},food={r.Count(ItemId.Food)},water={r.Count(ItemId.Water)},wood={r.Count(ItemId.Wood)},stone={r.Count(ItemId.Stone)},iron={r.Count(ItemId.Iron)},people={s.Folk.Settled},hungry={s.Folk.People.Count(v=>v.Settled&&v.Hungry)},wounded={s.Folk.People.Count(v=>v.Settled&&v.Wounded)},heart={s.Heart?.Health??0:F0},buildings={s.Buildings.Count},repelled={s.Raids.Repelled},deaths={deaths},north_coin={n.Coins:F0},north_iron={n.Count(ItemId.Iron)},north_food={n.Count(ItemId.Food)},gold_coin={z.Coins:F0},gold_iron={z.Count(ItemId.Iron)},gold_food={z.Count(ItemId.Food)},status={s.Status}");
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void TenDaysOrNaturalStop(bool skip)
+        {
+            var g=Setup();var s=g.S;int deaths=0;double daytime=0;
+            s.HeroDied+=()=>deaths++;
+            Snapshot(g,skip,0,deaths,daytime);
+            for(int d=1;d<=10;d++)
+            {
+                if(s.Status==SessionStatus.Defeat || s.Cycle.Day!=d)break;
+                if(skip)Assert.IsTrue(s.CallNight());
+                double start=s.PlayTime;
+                while(s.Cycle.Phase==DayPhase.Day && s.Status!=SessionStatus.Defeat)g.Step(Dt);
+                daytime+=s.PlayTime-start;
+                double night=s.PlayTime;
+                while(s.Cycle.Day==d && s.Status!=SessionStatus.Defeat && s.PlayTime-night<1500)g.Step(Dt);
+                Snapshot(g,skip,d,deaths,daytime);
+                if(s.Cycle.Day==d && s.Status!=SessionStatus.Defeat) {TestContext.WriteLine("Natural simulation stopped: night reached 1500s; no forced dawn or enemy removal.");break;}
+            }
+        }
+    }
+}

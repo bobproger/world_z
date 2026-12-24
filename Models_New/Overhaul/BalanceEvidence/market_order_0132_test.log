@@ -1,0 +1,24 @@
+Patch: market_order_0132.patch
+Base: bobproger/world_z e5aff74
+SHA-256: 62b275f1c0c4ea2996c45acfd34d7190958673ba82c4a542a1ddab521a59eae8
+git apply --check: PASS
+
+Filtered real project core tests, .NET 8 / NUnit Adapter 4.6.0.0
+Test execution started.
+NUnit3TestExecutor discovered 9 of 9 NUnit test cases using Current Discovery mode, Non-Explicit run.
+Passed ChangedStockBetweenQuoteAndClickIsNotACharge [581 ms]
+Passed NoMoneyOrNoRoomIsAtomic [15 ms]
+Passed RangeAndHeartCapStillApply [4 ms]
+Passed ShortStockAndClosedResearchNeverCharge [28 ms]
+Passed SplitDeliveryPaysOnceAndPersistsWithoutNewSaveFields [126 ms]
+Passed TrialDoesNotConsumeRealKingdomStock [4 ms]
+Passed GuestTradesOnceAndTheTreasuryIsShared [1 s]
+Passed HostsMarketOrderConsumesBothRealStocksAndMirrors [533 ms]
+Passed MissingMaterialsAreBoughtForGoldWhenThereIsAMarket [138 ms]
+
+Test Run Successful.
+Total tests: 9
+Passed: 9
+Total time: 7.7470 Seconds
+
+Core compiled. The pre-existing FieldTests.Counter.Shadowed warning (CS0649) did not fail the test build. Test output above omits machine paths. Unity Player/UI visuals and Android not run.
