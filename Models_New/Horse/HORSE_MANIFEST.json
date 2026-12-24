@@ -1,0 +1,524 @@
+[
+  {
+    "name": "KD_Horse",
+    "category": "Horse",
+    "role": "player mount and cart draft horse",
+    "file": "Horse/KD_Horse_LOD0.fbx",
+    "lod1_file": "Horse/KD_Horse_LOD1.fbx",
+    "nodes": [
+      "HorseRig",
+      "KD_Horse_LOD0"
+    ],
+    "bones": 51,
+    "bone_nodes": [
+      "Body",
+      "Back",
+      "Torso",
+      "Torso2",
+      "Torso3",
+      "Neck1",
+      "Neck2",
+      "Neck3",
+      "Head",
+      "Ear1.L",
+      "Ear2.L",
+      "Ear3.L",
+      "Ear4.L",
+      "Ear1.R",
+      "Ear2.R",
+      "Ear3.R",
+      "Ear4.R",
+      "FrontShoulder.L",
+      "FrontUpperLeg.L",
+      "FrontLowerLeg.L",
+      "FrontShoulder.R",
+      "FrontUpperLeg.R",
+      "FrontLowerLeg.R",
+      "RiderSocket",
+      "BackShoulder.L",
+      "BackLeg.L",
+      "BackUpperLeg.L",
+      "BackLowerLeg.L",
+      "BackShoulder.R",
+      "BackLeg.R",
+      "BackUpperLeg.R",
+      "BackLowerLeg.R",
+      "Tail1",
+      "Tail2",
+      "Tail3",
+      "Tail4",
+      "Tail5",
+      "Tail6",
+      "Tail7",
+      "PoleTargetBack.L",
+      "PoleTarget.L",
+      "PoleTargetBack.R",
+      "PoleTarget.R",
+      "IKBackLeg.L",
+      "FFB.L",
+      "IKFrontLeg.L",
+      "FF.L",
+      "IKBackLeg.R",
+      "FFB.R",
+      "IKFrontLeg.R",
+      "FF.R"
+    ],
+    "animations_file": "Horse/KD_Horse_Clips.fbx",
+    "animations": [
+      {
+        "name": "Trot",
+        "fps": 30,
+        "duration_s": 0.7333,
+        "loop": true,
+        "in_place": true
+      },
+      {
+        "name": "Pull_Walk",
+        "fps": 30,
+        "duration_s": 1.2,
+        "loop": true,
+        "in_place": true
+      },
+      {
+        "name": "Turn_Left",
+        "fps": 30,
+        "duration_s": 1.0,
+        "loop": true,
+        "in_place": true
+      },
+      {
+        "name": "Turn_Right",
+        "fps": 30,
+        "duration_s": 1.0,
+        "loop": true,
+        "in_place": true
+      },
+      {
+        "name": "Stop",
+        "fps": 30,
+        "duration_s": 0.8,
+        "loop": false,
+        "in_place": true
+      },
+      {
+        "name": "Rear",
+        "fps": 30,
+        "duration_s": 1.8,
+        "loop": false,
+        "in_place": true
+      },
+      {
+        "name": "Spook",
+        "fps": 30,
+        "duration_s": 0.9,
+        "loop": false,
+        "in_place": true
+      },
+      {
+        "name": "Tame_Sniff",
+        "fps": 30,
+        "duration_s": 2.5,
+        "loop": false,
+        "in_place": true
+      },
+      {
+        "name": "Tame_Calm",
+        "fps": 30,
+        "duration_s": 2.5,
+        "loop": false,
+        "in_place": true
+      },
+      {
+        "name": "Shake",
+        "fps": 30,
+        "duration_s": 1.6,
+        "loop": false,
+        "in_place": true
+      }
+    ],
+    "preview": "Horse/KD_Horse.png",
+    "additional_previews": [
+      "Horse/KD_Horse_Coats.png",
+      "Horse/KD_Horse_Clips.png"
+    ],
+    "revision": "Rounded athletic bay, soft lower jaw, embedded natural eyelids, individual crest hairs and hoof growth detail",
+    "lod2_file": "Horse/KD_Horse_LOD2.fbx",
+    "triangles": 13552,
+    "lod1_triangles": 5006,
+    "lod2_triangles": 1649,
+    "dimensions_m": {
+      "width": 0.728271096944809,
+      "length": 2.4475725293159485,
+      "height": 1.8982953646482201
+    },
+    "lods": [
+      {
+        "name": "KD_Horse_LOD0",
+        "file": "Horse/KD_Horse_LOD0.fbx",
+        "triangles": 13552,
+        "dimensions_m": [
+          0.7282709777355194,
+          2.4475722908973694,
+          1.8982951262587449
+        ],
+        "rig": "HorseRig",
+        "bones": 51,
+        "max_weight_influences": 4,
+        "weight_sum_minmax": [
+          0.9999999403953552,
+          1.0000000540167093
+        ],
+        "bone_rest_max_abs_error": 5.781650543212891e-06,
+        "materials": 2,
+        "bone_hierarchy_exact": true,
+        "quality_samples": 161,
+        "vertices": 7917,
+        "samples": 161
+      },
+      {
+        "name": "KD_Horse_LOD1",
+        "file": "Horse/KD_Horse_LOD1.fbx",
+        "triangles": 5006,
+        "dimensions_m": [
+          0.7246626317501068,
+          2.4472423791885376,
+          1.8995259341900237
+        ],
+        "rig": "HorseRig",
+        "bones": 51,
+        "max_weight_influences": 4,
+        "weight_sum_minmax": [
+          0.9999999403953552,
+          1.0000000596046448
+        ],
+        "bone_rest_max_abs_error": 5.781650543212891e-06,
+        "materials": 2,
+        "bone_hierarchy_exact": true,
+        "quality_samples": 161,
+        "vertices": 2924,
+        "samples": 161
+      },
+      {
+        "name": "KD_Horse_LOD2",
+        "file": "Horse/KD_Horse_LOD2.fbx",
+        "triangles": 1649,
+        "dimensions_m": [
+          0.7253397107124329,
+          2.437227964401245,
+          1.8940398675040342
+        ],
+        "rig": "HorseRig",
+        "bones": 51,
+        "max_weight_influences": 4,
+        "weight_sum_minmax": [
+          0.9999999403953552,
+          1.0000000596046448
+        ],
+        "bone_rest_max_abs_error": 5.781650543212891e-06,
+        "materials": 2,
+        "bone_hierarchy_exact": true,
+        "quality_samples": 161,
+        "vertices": 912,
+        "samples": 161
+      }
+    ],
+    "textures": [
+      "Horse/Horse_Bay.png",
+      "Horse/Horse_Black.png",
+      "Horse/Horse_Grey.png",
+      "Horse/Horse_Groom_MetallicSmoothness.png",
+      "Horse/Horse_Groom_Roughness.png",
+      "Horse/Horse_Mane.png",
+      "Horse/Horse_Mane_Palomino.png",
+      "Horse/Horse_MetallicSmoothness.png",
+      "Horse/Horse_Normal.png",
+      "Horse/Horse_Palomino.png",
+      "Horse/Horse_Pinto.png",
+      "Horse/Horse_Roughness.png",
+      "Horse/Horse_Tack_Leather.png"
+    ],
+    "materials": [
+      "KD_FieldHorse_Coat",
+      "KD_FieldHorse_Groom"
+    ],
+    "texture_size": [
+      2048,
+      2048
+    ],
+    "color_space": "Albedo / mane sRGB, normal and roughness / MaskMap non-color",
+    "material_note": "URP Lit body: Opaque, RGB in Horse_[Coat], tangent normal, MetallicGlossMap in Horse_MetallicSmoothness.png (R=0, A=smoothness). URP Lit groom: alpha clip ~0.25, render both faces. Use Horse_Mane_Palomino only for Palomino. 5 colors share UVs and 2 materials.",
+    "source": {
+      "title": "Bay Horse (High Detail), Grab3D",
+      "asset_page": "https://grab3d.com/models/animals/horse/",
+      "license": "CC0 1.0",
+      "license_page": "https://grab3d.com/dl/horse/LICENSE.txt",
+      "source_geometry_triangles": 731120,
+      "adaptations": "Refit to 51-bone production rig; athletic conformation fitted against three supplied horse photos, retopology, close cropped black mane, brushed tail and three pale socks, rebaked PBR, 5 coats, three geometry LODs, re-sculpted UV-linked fully detached tail mesh and eye corneas, riding and cart tack refitted. Not solely handmade."
+    },
+    "animation_source": "CC0 Quaternius project rig; KD_Horse_Clips has ten animation-only stacks. Optional KD_Horse_Legacy_13.fbx is the 13 original project clips without old duplicate mesh.",
+    "optional_fitted_gear": [
+      "Horse/KD_Horse_Tack_Skinned.fbx",
+      "Horse/KD_Horse_Tack.fbx",
+      "Carts/KD_Harness.fbx"
+    ],
+    "rider_fit_m_z_up": {
+      "rider": "existing Hero_Knight.fbx body, statically posed for saddle fit only",
+      "standing_height_scale_factor": 1.843661193121492,
+      "seat_z_up": [
+        0.0,
+        -0.05849999934434891,
+        1.48703134059906
+      ],
+      "rider_socket_z_up": [
+        -9.228594722177769e-14,
+        -0.05849971994757652,
+        1.252874493598938
+      ],
+      "pelvis_minus_rider_socket_z_up_m": [
+        9.228594722177769e-14,
+        0.04599972069263458,
+        0.3521568775177002
+      ],
+      "mounted_feet_z_m": [
+        0.950101912021637,
+        0.950101912021637
+      ]
+    },
+    "geometry_qa": {
+      "hierarchy_matches_legacy": true,
+      "sampled_pose_count": 483,
+      "hoof_restZ_m_LOD0": [
+        0.0003109494282398373,
+        0.0005327044054865837,
+        0.00028596652555279434,
+        0.00020519706595223397
+      ],
+      "checked_in": "Blender 4.3.2 / independent FBX parser; Unity and Android were not run.",
+      "source_conformation_reference": [
+        "customer-supplied conformation photographs #1, #2 (primary dark bay) and #3. Reference photos are not included."
+      ],
+      "model_measurements_m": {
+        "shoulder_width_m": 0.5528966188430786,
+        "rib_forward_width_m": 0.4805799424648285,
+        "barrel_width_m": 0.649660587310791,
+        "croup_width_m": 0.6545597314834595,
+        "neck_width_m": 0.36188840866088867,
+        "sternum_Z_m": 0.8410432934761047,
+        "abdominal_floor_Z_m": 0.9046499729156494,
+        "withers_Z_m": 1.4982154369354248
+      },
+      "measurements_note": "Dimensions from assembled 0.975 review; previous source conformation metrics before 0.975 scaling. Source original FBX skeleton local metres retained."
+    },
+    "integration_notes": "Horse/HORSE_SOURCE_AND_UNITY_RU.txt",
+    "model_files_same_bind_pose_and_asset_paths": true,
+    "canonical_raw_fbx_sizes_m_xyz": {
+      "KD_Horse_LOD0": [
+        0.7469443930582853,
+        2.510330379009247,
+        1.9469687685195822
+      ]
+    },
+    "assembled_scale": 0.975,
+    "apply_scale_only_once": "Unity parent GameObject above (and outside) original Animator; canonical FBX not scaled. Do not place the scale on animated HorseRig. Optional Editor helper generates nested prefab from your existing selected preconfigured horse.",
+    "blender_assembled_sizes_m_xyz": [
+      0.728271096944809,
+      2.4475725293159485,
+      1.8982953646482201
+    ],
+    "retarget_control": {
+      "method": "Reimported the unscaled approved master and delivered uniformly-scaled FBX in the same fresh Blender scene; sampled all skinned world vertex positions across both FBX animation libraries.",
+      "clips": 23,
+      "sampled_pose_pairs": 161,
+      "vertices_per_pose": 7917,
+      "max_absolute_component_error_m": 4.479438748372644e-06,
+      "per_clip_m": {
+        "Attack_Kick": 4.257614893532491e-06,
+        "Eating": 9.780829575145589e-07,
+        "Idle_Headlow": 7.651490410154338e-07,
+        "Idle_HitReact_Left": 2.1751763692456905e-06,
+        "Idle_2": 6.491325372781631e-07,
+        "Jump_toIdle": 4.24956324374115e-06,
+        "Attack_Headbutt": 1.9468218357410194e-06,
+        "Gallop_Jump": 4.24956324374115e-06,
+        "Idle_HitReact_Right": 2.1707555810657198e-06,
+        "Walk": 8.269624480750082e-07,
+        "Death": 2.2906065046957025e-06,
+        "Gallop": 4.479438748372644e-06,
+        "Idle": 7.065996556754328e-07,
+        "Pull_Walk": 7.327850406468883e-07,
+        "Stop": 6.373610588195078e-07,
+        "Turn_Right": 9.27319225185741e-07,
+        "Spook": 8.353658063064984e-07,
+        "Tame_Calm": 6.8452881518688e-07,
+        "Shake": 7.046810110988844e-07,
+        "Turn_Left": 8.306965801896382e-07,
+        "Tame_Sniff": 8.174525032433877e-07,
+        "Trot": 6.434217130202313e-07,
+        "Rear": 1.4866053246187505e-06
+      },
+      "note": "Numerical verification of scaled playback, not a Unity device run."
+    },
+    "source_geometry_before_final_local_dock_edit_m": {
+      "barrel_width": 0.6562601625919342,
+      "rump_reach_behind_model_origin": 0.7257255512475966,
+      "body_length_chest_to_rump": 1.6221384811401367,
+      "fore_cannon_cross_section_39cm": {
+        "fore_aft_diameter": 0.08003753839620176,
+        "crosswise_diameter": 0.06373619017212162,
+        "circumference": 0.22509798156281272,
+        "area_sq_m": 0.003777112849250716
+      },
+      "near_hind_cannon_cross_section_39cm": {
+        "fore_aft_diameter": 0.09292725752836606,
+        "crosswise_diameter": 0.06962787929487613,
+        "circumference": 0.26726257345940296,
+        "area_sq_m": 0.00487039971346495
+      }
+    },
+    "surface_finish": {
+      "method": "Directional area-averaged short fur in object space, flow changes at neck/cheek/body/legs, local velvet muzzle pores, normal/roughness/colour, median silhouette unchanged. Dense tail fibres, alpha untouched. No photo overlay.",
+      "body_resolution": [
+        2048,
+        2048
+      ],
+      "albedo_rms_changes": {
+        "Bay": 0.004219816066324711,
+        "Black": 0.003490618895739317,
+        "Grey": 0.009666086174547672,
+        "Palomino": 0.007251213304698467,
+        "Pinto": 0.007136066444218159
+      },
+      "coat_hair_height_model_m": 0.00035,
+      "in_engine": "URP Lit with supplied UV and packed smoothness; no extra runtime shader/particles."
+    },
+    "unity_verified": false,
+    "surface_sources_cc0": {
+      "coat_and_iris_sources": [
+        {
+          "title": "Horse hide / flesh / coat / hair / equine / brown, PxHere image 627066",
+          "source": "https://pxhere.com/en/photo/627066",
+          "license": "CC0",
+          "used": "small- and mid-frequency measured photographic fibres/normal and roughness signal, transferred in anatomical growth directions"
+        },
+        {
+          "title": "Thoroughbred Arabian, horse eye, PxHere image 674196",
+          "source": "https://pxhere.com/en/photo/674196",
+          "license": "CC0",
+          "used": "a small iris pigment crop for geometry of both eyes; no whole stock photo in rendered image"
+        }
+      ],
+      "albedo_RMS_0_1": {
+        "Bay": 0.010218719951808453,
+        "Black": 0.007931437343358994,
+        "Grey": 0.024225549772381783,
+        "Palomino": 0.018043626099824905,
+        "Pinto": 0.01729416474699974
+      },
+      "max_normal_slope": 0.17,
+      "no_customer_image_in_maps": true
+    },
+    "local_equine_anatomy": {
+      "0": {
+        "triangles": 13552,
+        "vertex_count": 7917,
+        "eyes_refined_or_lids": 520,
+        "lip_verts_touched": 83,
+        "maximum_lip_shift_m": 0.028177269805294683,
+        "torso_and_limbs_vertices_identical_to_approved": true,
+        "bones": 51,
+        "body_materials": 2,
+        "canonical_position_comparison": {
+          "existing_nonfacial_verts": 6114,
+          "canonical_position_max_error_m": 0.0,
+          "changed_existing_vertices_local_bbox_min": [
+            -0.13050763309001923,
+            -1.6045618057250977,
+            1.3763397932052612
+          ],
+          "changed_existing_vertices_local_bbox_max": [
+            0.13300375640392303,
+            -1.4075260162353516,
+            1.7288753986358643
+          ],
+          "all_existing_body_neck_limbs_and_tail_unchanged": true,
+          "count_new_unconnected_detail_vertices": 638
+        }
+      },
+      "1": {
+        "triangles": 5006,
+        "vertex_count": 2924,
+        "eyes_refined_or_lids": 304,
+        "lip_verts_touched": 27,
+        "maximum_lip_shift_m": 0.037666114075684175,
+        "torso_and_limbs_vertices_identical_to_approved": true,
+        "bones": 51,
+        "body_materials": 2,
+        "canonical_position_comparison": {
+          "existing_nonfacial_verts": 2198,
+          "canonical_position_max_error_m": 0.0,
+          "changed_existing_vertices_local_bbox_min": [
+            -0.13015303015708923,
+            -1.6025991439819336,
+            1.377825379371643
+          ],
+          "changed_existing_vertices_local_bbox_max": [
+            0.12970946729183197,
+            -1.394473671913147,
+            1.7274450063705444
+          ],
+          "all_existing_body_neck_limbs_and_tail_unchanged": true,
+          "count_new_unconnected_detail_vertices": 214
+        }
+      },
+      "2": {
+        "triangles": 1649,
+        "vertex_count": 912,
+        "eyes_refined_or_lids": 0,
+        "lip_verts_touched": 8,
+        "maximum_lip_shift_m": 0.03201786250014931,
+        "torso_and_limbs_vertices_identical_to_approved": true,
+        "bones": 51,
+        "body_materials": 2,
+        "canonical_position_comparison": {
+          "existing_nonfacial_verts": 872,
+          "canonical_position_max_error_m": 0.0,
+          "changed_existing_vertices_local_bbox_min": [
+            -0.0633620098233223,
+            -1.6041561365127563,
+            1.3820313215255737
+          ],
+          "changed_existing_vertices_local_bbox_max": [
+            0.06109527498483658,
+            -1.4188542366027832,
+            1.489997386932373
+          ],
+          "all_existing_body_neck_limbs_and_tail_unchanged": true,
+          "count_new_unconnected_detail_vertices": 0
+        }
+      }
+    },
+    "additional_surface_detail": {
+      "sources": [
+        {
+          "CC0": "https://pxhere.com/en/photo/694422",
+          "used": "muzzle pores / velvet skin"
+        },
+        {
+          "CC0": "https://pxhere.com/en/photo/1323242",
+          "used": "natural brown cornea pigment"
+        },
+        {
+          "CC0": "https://pxhere.com/en/photo/1122294",
+          "used": "hoof wall horn microdetail"
+        }
+      ],
+      "body_texture": 2048,
+      "groom_texture": 1024,
+      "draw_calls_per_lod": 2,
+      "new_materials_added": 0,
+      "groom": "74 individually tapered fibre paths on the active groom atlas",
+      "hooves": "measured horn, irregular growth rings and vertical tubules",
+      "body": "existing directional coat preserved; only facial and hoof zones locally altered"
+    }
+  }
+]
