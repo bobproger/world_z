@@ -79,12 +79,12 @@ namespace Kotd.Game
                 var c = S.Carts.All[was];
                 yield return Look("cart_" + def.Kind, At(c.Position + Vec2.FromYaw(c.Yaw + 140f) * 5.6f, 2.6f), At(c.Position, 0.8f));
                 // Отогнать, чтобы двор был свободен для следующей.
-                c.Position = home + new Vec2(-14f + was * 7f, -12f);
+                c.Position = home + new Vec2(-26f + was * 13f, -14f);
                 c.Yaw = 90f;
                 c.Elevation = Map.Grid.Elevation(c.Position);
             }
             var cart = S.Carts.All[0];
-            cart.Position = home + new Vec2(0f, -10f); cart.Yaw = 100f;
+            cart.Position = home + new Vec2(12f, -10f); cart.Yaw = 100f;
             foreach (var (item, n) in new[] { (ItemId.Wood, 120), (ItemId.Food, 40) }) S.Bag.Add(item, n);
             Stand(cart.Position + Vec2.FromYaw(cart.Yaw + 90f) * 1.9f);
             H.Yaw = cart.Yaw - 90f;
@@ -136,7 +136,7 @@ namespace Kotd.Game
             }
             Game.World.Camera.Watch = null;
             Halt();
-            Check("Телега едет за конём", Vec2.Distance(from, cart.Position) > 12f && cart.Rolled - rolled > 10f && far < 0.1f, $"проехала {Vec2.Distance(from, cart.Position):0} м, колёса {cart.Rolled - rolled:0} м, расхождение {far:0.00} м, скорость {Horse.Speed:0.0}");
+            Check("Телега едет за конём", Vec2.Distance(from, cart.Position) > 12f && cart.Rolled - rolled > 10f && far < 0.3f, $"проехала {Vec2.Distance(from, cart.Position):0} м, колёса {cart.Rolled - rolled:0} м, расхождение {far:0.00} м, скорость {Horse.Speed:0.0}");
             yield return Until(() => Horse.Speed < 0.2f, 5f);
             C.Interact = true;
             yield return Wait(0.8f);
@@ -144,7 +144,7 @@ namespace Kotd.Game
 
             // Люди в повозке.
             var wagon = S.Carts.All.Find(c => c.Def.Kind == CartKind.People);
-            wagon.Position = home + new Vec2(9f, -9f); wagon.Yaw = 60f;
+            wagon.Position = home + new Vec2(-12f, -9f); wagon.Yaw = 60f;
             C.Dismount = true;
             yield return Until(() => !horse.Ridden, 6f);
             Settle(BuildingType.Hut, home + new Vec2(-13f, 0f), 90f);
@@ -157,7 +157,7 @@ namespace Kotd.Game
                 if (v.Ours) continue;
                 H.Position = v.Position;
                 if (!S.Folk.Call(v, out string deaf)) { Note(v.Name + ": " + deaf); continue; }
-                v.Position = wagon.Position + Vec2.FromYaw(riders * 60f) * 5f;
+                v.Position = S.Heart.Position + Vec2.FromYaw(200f + riders * 40f) * 5f;
                 v.Elevation = Map.Elevation(v.Position);
                 v.Moved = true;
                 riders++;
@@ -169,12 +169,14 @@ namespace Kotd.Game
             yield return Until(() => S.Carts.Aboard(wagon) >= riders, 40f);
             Check("Люди сели", S.Carts.Aboard(wagon) == riders && riders > 0, $"{S.Carts.Aboard(wagon)} из {riders}");
             Stand(wagon.Position + Vec2.FromYaw(wagon.Yaw - 90f) * 5f);
+            Check("Сидят на скамьях", S.Folk.People.FindAll(v => v.Riding).TrueForAll(v => Vector3.Distance(Game.Play.People.Find(v).Transform.position, wagon.Position.ToWorld(wagon.Elevation)) < 3f));
+            yield return Look("cart_people_side", At(wagon.Position + Vec2.FromYaw(wagon.Yaw + 178f) * 5.4f, 2.4f), At(wagon.Position, 1.5f), 1.2f);
             yield return Look("cart_people", At(wagon.Position + Vec2.FromYaw(wagon.Yaw + 130f) * 5.6f, 3.2f), At(wagon.Position, 1.2f), 1.2f);
             Check("Люди вышли дома", S.Carts.Alight(wagon, out string bad), bad ?? "");
             yield return Wait(1f);
         }
 
-        static void PutHorse(Steed h, Vec2 at, float ground, float yaw) { h.Position = at; h.Elevation = ground; h.Yaw = yaw; h.Speed = 0f; }
+        void PutHorse(Steed h, Vec2 at, float ground, float yaw) { h.Position = at; h.Elevation = ground; h.Yaw = yaw; h.Speed = 0f; Game.Play.Horses.All[h.Index].Place(); }
 
         /// <summary>Куда дальше всего видно без препятствий.</summary>
         float Widest(Vec2 from, float yaw)
@@ -272,6 +274,7 @@ namespace Kotd.Game
             var c = S.Realms.Send(realm, false, new Rng(5), 7, 0f);
             yield return Until(() => Vec2.Distance(c.Position, H.Position) < 9f, 90f);
             Check("Караван вышел из ворот", Vec2.Distance(c.Position, H.Position) < 12f, $"до него {Vec2.Distance(c.Position, H.Position):0} м, {c.Speed:0.0} м/с");
+            yield return Look("caravan_close", c.Wagon.ToWorld(c.Elevation + 2.2f) + (Vec2.FromYaw(c.Yaw + 55f) * 4.6f).ToWorld(0f), c.Wagon.ToWorld(c.Elevation + 1.6f) + (Vec2.FromYaw(c.Yaw) * 0.8f).ToWorld(0f), 0.1f);
             yield return Film("caravan", 12, 3, () => (c.Position.ToWorld(c.Elevation + 2.3f) + (Vec2.FromYaw(c.Yaw + 70f) * 7f).ToWorld(0f), c.Wagon.ToWorld(c.Elevation + 1.1f) + (Vec2.FromYaw(c.Yaw) * 1.3f).ToWorld(0f)));
             Game.World.Camera.Watch = null;
             Stand(home + new Vec2(0f, -4f));

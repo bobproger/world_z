@@ -401,7 +401,7 @@ namespace Kotd.Game
         /// <summary>С кроны от каждого удара сыплются листья или хвоя.</summary>
         public void Leaves(Vector3 crown, float radius, string species, int count)
         {
-            var color = species == "ElderOak" ? new Color(0.42f, 0.4f, 0.16f) : species == "StreamAlder" ? new Color(0.44f, 0.48f, 0.2f) : new Color(0.2f, 0.31f, 0.19f);
+            var color = species == "ElderOak" ? new Color(0.42f, 0.4f, 0.16f) : species == "StreamAlder" ? new Color(0.44f, 0.48f, 0.2f) : species == "Birch" ? new Color(0.5f, 0.56f, 0.22f) : new Color(0.2f, 0.31f, 0.19f);
             for (int i = 0; i < count; i++) Burst(_leaves, crown + Vector3.Scale(Random.insideUnitSphere, new Vector3(radius, radius * 0.8f, radius)), Vector3.down * 0.3f, color, 1, 0.45f, 3.4f, 0.11f);
         }
 

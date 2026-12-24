@@ -212,7 +212,7 @@ namespace Kotd.Game
             _was = v.Position;
             _speed = _rise = 0f;
             Moving = Wants = false;
-            if (_shown) { Animate(dt, new VillagerIntent { Act = VillagerAct.Sit }); foreach (var g in _gear.Values) if (g.enabled) g.enabled = false; }
+            if (_shown) { Animate(dt, default); foreach (var g in _gear.Values) if (g.enabled) g.enabled = false; }
         }
 
         public void Ride(WagonView wagon, CartDef def)
@@ -220,9 +220,9 @@ namespace Kotd.Game
             if (def.Benches.Length == 0) return;
             var b = def.Benches[Mathf.Clamp(Villager.Seat, 0, def.Benches.Length - 1)];
             // Сидят лицом друг к другу.
-            Transform.SetPositionAndRotation(wagon.Point(b.X, b.Y, b.Z), wagon.Transform.rotation * Quaternion.Euler(0f, b.X < 0f ? -90f : 90f, 0f));
             _body.Pivot.localPosition = Vector3.zero;
             _body.Pivot.localRotation = Quaternion.identity;
+            _body.Bench(Transform, wagon.Point(b.X, b.Y, b.Z), wagon.Transform.rotation * Quaternion.Euler(0f, b.X < 0f ? -90f : 90f, 0f));
         }
 
         float _lying;

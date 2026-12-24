@@ -11,7 +11,7 @@ namespace Kotd.Game
         readonly CharacterBody _body;
         readonly ClipPlayer _player;
         readonly Transform _hand, _spear;
-        readonly AnimationClip _talk, _sit;
+        readonly AnimationClip _talk;
         readonly float[] _gait = new float[4];
         readonly float _seed;
         float _speed, _phase, _pose;
@@ -46,8 +46,7 @@ namespace Kotd.Game
                 _spear = Transform.MeshChild("Копьё", spear.Lods[0], spear.Material, Layers.Creatures).transform;
             }
             _talk = entry.Clip("Talk");
-            _sit = entry.Clip("Sit");
-            _player = new ClipPlayer(_body.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint") }, new[] { _talk, _sit });
+            _player = new ClipPlayer(_body.Animator, new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint") }, new[] { _talk });
         }
 
         /// <summary>Стоящего не пройти насквозь.</summary>
@@ -66,10 +65,10 @@ namespace Kotd.Game
             Transform.SetPositionAndRotation(at, Quaternion.Euler(0f, dt <= 0f ? yaw : Mathf.MoveTowardsAngle(now, yaw, turn * dt), 0f));
         }
 
-        public void Tick(float dt, float speed, bool talks = false, bool sits = false)
+        public void Tick(float dt, float speed, bool talks = false)
         {
             _speed = Mathf.MoveTowards(_speed, speed, 5f * dt);
-            var want = sits ? _sit : talks && _speed < 0.1f ? _talk : null;
+            var want = talks && _speed < 0.1f ? _talk : null;
             if (want != _now)
             {
                 _now = want;
@@ -82,6 +81,9 @@ namespace Kotd.Game
             for (int i = 1; i < 4; i++) _player.Move(i, _gait[i], _phase);
             _player.Tick(dt);
         }
+
+        /// <summary>На козлах: сидит и держит вожжи. Звать после анимации.</summary>
+        public void Sit(Vector3 seat, Quaternion facing) => _body.Bench(Transform, seat, facing);
 
         /// <summary>После анимации: копьё стоит у ноги и держится за ладонь.</summary>
         public void Show(float distance, LodProfile profile)

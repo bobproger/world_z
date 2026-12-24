@@ -15,11 +15,13 @@ namespace Kotd.Game
         public bool DoorsChanged;
         /// <summary>Города соседей: ни старому Броду, ни герою не принадлежат, но стены у них такие же настоящие.</summary>
         public readonly Towns Towns;
+        public readonly Landmarks Landmarks;
 
         public Village(GameContent content, GameMap map, Transform parent)
         {
             var root = parent.Child("Старый Брод").transform;
             Towns = new Towns(content, map, parent);
+            Landmarks = new Landmarks(content, map, parent);
             foreach (var h in map.Village)
             {
                 ModelEntry entry = null;
@@ -59,6 +61,7 @@ namespace Kotd.Game
         public void AddNavSources(List<NavMeshBuildSource> sources, Bounds area)
         {
             Towns.AddNavSources(sources, area);
+            Landmarks.AddNavSources(sources, area);
             foreach (var h in _houses)
             {
                 if (!area.Contains(new Vector3(h.Center.x, area.center.y, h.Center.z))) continue;

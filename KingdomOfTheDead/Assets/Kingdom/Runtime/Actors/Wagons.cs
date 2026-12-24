@@ -129,6 +129,29 @@ namespace Kotd.Game
         public WagonView Of(Cart c) => c != null && _carts.TryGetValue(c, out var v) ? v : null;
         public int Trains => _trains.Count;
 
+        /// <summary>Лошадь и торговец каравана живут вместе со всеми, до того как Unity посчитает позы.</summary>
+        public void Tick(float dt)
+        {
+            foreach (var t in _trains.Values)
+            {
+                var c = t.Caravan;
+                t.Speed = Mathf.MoveTowards(t.Speed, c.Trading ? 0f : Mathf.Min(c.Speed, 3f), 2.5f * dt);
+                float walk = Mathf.Clamp01(t.Speed / 0.5f);
+                t.Phase = Mathf.Repeat(t.Phase + SteedMotion.Cycles(SteedGait.Walk, t.Speed) * dt, 1f);
+                t.Idle = Mathf.Repeat(t.Idle + dt / 2.7f, 1f);
+                t.Player.Move(0, 1f - walk, t.Idle);
+                t.Player.Move(1, walk, t.Phase);
+                if (c.Trading && !t.Player.Playing) t.Player.Play(_content.Horse.Clip("Eating"), 0.4f);
+                else if (!c.Trading && t.Player.Playing) t.Player.Stop(0.3f);
+                if (t.Player.Playing && t.Player.Time >= _content.Horse.Clip("Eating").length - 0.05f) t.Player.Time = 0f;
+                t.Player.Tick(dt);
+                t.Driver.Tick(dt, 0f, c.Trading && Vec2.Distance(c.Trader, _s.Hero.Position) < 4f);
+                int beat = (int)(t.Phase * 4f);
+                if (beat != t.Beat && t.Speed > 0.3f) Heard?.Invoke("Hoof_Walk", t.Horse.position, 0.3f);
+                t.Beat = beat;
+            }
+        }
+
         /// <summary>После коней и до людей: телега стоит точно за своим конём в этом кадре, а люди сидят на её скамьях.</summary>
         public void Show(float dt, Vector3 camera, LodProfile profile)
         {
@@ -182,7 +205,7 @@ namespace Kotd.Game
             var coat = _content.HorseCoats[c.From.Index == 0 ? 1 : 3];
             foreach (var r in t.Horse.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.sharedMaterial = coat;
             t.Body.Renderers.AddRange(t.Body.Graft(_content.Harness.Model, _ => _content.Harness.MeshMaterials[0]));
-            t.Player = new ClipPlayer(t.Body.Animator, new[] { entry.Clip("Idle"), entry.Clip("Walk"), entry.Clip("Pull_Walk") }, new[] { entry.Clip("Eating") });
+            t.Player = new ClipPlayer(t.Body.Animator, new[] { entry.Clip("Idle"), entry.Clip("Walk") }, new[] { entry.Clip("Eating") });
             var body = t.Horse.gameObject.AddComponent<CapsuleCollider>();
             t.Horse.gameObject.layer = Layers.Creatures;
             body.direction = 2; body.radius = 0.32f; body.height = 2.1f; body.center = new Vector3(0f, 1.1f, 0f);
@@ -198,32 +221,16 @@ namespace Kotd.Game
             float front = _map.Elevation(c.Position + forward * 0.7f), back = _map.Elevation(c.Position - forward * 0.7f);
             t.Pitch = Mathf.Lerp(t.Pitch, Mathf.Clamp(Mathf.Atan2(front - back, 1.4f) * Mathf.Rad2Deg, -22f, 22f), 1f - Mathf.Exp(-9f * dt));
             t.Horse.SetPositionAndRotation(c.Position.ToWorld((front + back) * 0.5f), Quaternion.Euler(-t.Pitch, c.Yaw, 0f));
-            float pace = c.Stage == CaravanStage.Trading ? 0f : c.Speed;
-            t.Speed = Mathf.MoveTowards(t.Speed, Mathf.Min(pace, 3f), 2.5f * dt);
-            float walk = Mathf.Clamp01(t.Speed / 0.5f);
-            t.Phase = Mathf.Repeat(t.Phase + SteedMotion.Cycles(SteedGait.Walk, t.Speed) * dt, 1f);
-            t.Idle = Mathf.Repeat(t.Idle + dt / 2.7f, 1f);
-            t.Player.Move(0, 1f - walk, t.Idle);
-            t.Player.Move(1, walk, t.Phase);
-            t.Player.Move(2, 0f, t.Phase);
-            if (c.Trading && !t.Player.Playing) t.Player.Play(_content.Horse.Clip("Eating"), 0.4f);
-            else if (!c.Trading && t.Player.Playing) t.Player.Stop(0.3f);
-            t.Player.Tick(dt);
-            int beat = (int)(t.Phase * 4f);
-            if (beat != t.Beat && t.Speed > 0.3f) Heard?.Invoke("Hoof_Walk", t.Horse.position, 0.3f);
-            t.Beat = beat;
             t.Wagon.Place(c.Wagon, c.WagonYaw, true, c.Rolled, dt);
             if (c.Trading)
             {
                 float near = Vec2.Distance(c.Trader, _s.Hero.Position);
                 t.Driver.Place(c.Trader.ToWorld(_map.Elevation(c.Trader)), near < 4f ? (_s.Hero.Position - c.Trader).Yaw : c.WagonYaw + 90f, dt, 200f);
-                t.Driver.Tick(dt, 0f, near < 4f);
             }
             else
             {
                 // На козлах, лицом вперёд.
-                t.Driver.Place(t.Wagon.Point(0f, 1.16f, 0.9f), c.WagonYaw, 0f);
-                t.Driver.Tick(dt, 0f, false, true);
+                t.Driver.Sit(t.Wagon.Point(0f, 1.163f, 0.965f), t.Wagon.Transform.rotation * Quaternion.Euler(0f, 180f, 0f));
             }
             t.Driver.Show(Vector3.Distance(t.Driver.Transform.position, camera), profile);
         }

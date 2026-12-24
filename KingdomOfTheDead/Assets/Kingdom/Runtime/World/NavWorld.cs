@@ -205,7 +205,7 @@ namespace Kotd.Game
             _map.Obstacles(_center, _half, _obstacles);
             foreach (var o in _obstacles)
                 if (o.Kind != PlacementError.Tree && o.Radius > 0.3f)
-                    Solid(o.Position.ToWorld(_map.Grid.Elevation(o.Position) + 0.5f), Quaternion.identity, new Vector3(o.Radius * 1.5f, 1.8f, o.Radius * 1.5f));
+                    Solid(o.Position.ToWorld(_map.Grid.Elevation(o.Position) + 0.5f), Quaternion.identity, new Vector3(o.Radius * 1.5f, o.Radius > 3f ? 12f : 1.8f, o.Radius * 1.5f));
 
             foreach (var b in _session.Buildings)
             {

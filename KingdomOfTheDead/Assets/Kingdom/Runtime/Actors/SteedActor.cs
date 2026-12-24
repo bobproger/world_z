@@ -176,7 +176,7 @@ namespace Kotd.Game
         public void Seat(out Vector3 position, out Quaternion rotation) { position = _socket.position; rotation = _socket.rotation * Quaternion.Inverse(_level); }
 
         /// <summary>Ставит туда, где он по состоянию партии.</summary>
-        void Place()
+        internal void Place()
         {
             float ground = _map.Elevation(Steed.Position);
             float y = Steed.Elevation > ground - 0.1f && Steed.Elevation < ground + 4f ? Steed.Elevation : ground;

@@ -65,6 +65,6 @@ namespace Kotd.Game
         }
 
         public override float Elevation(Vec2 p) =>
-            HasGround && Physics.Raycast(new Vector3(p.X, 300f, p.Z), Vector3.down, out var hit, 600f, Layers.GroundMask, QueryTriggerInteraction.Ignore) ? hit.point.y : base.Elevation(p);
+            HasGround && Physics.Raycast(new Vector3(p.X, 300f, p.Z), Vector3.down, out var hit, 600f, Layers.GroundMask, QueryTriggerInteraction.Ignore) ? Over(p, hit.point.y) : base.Elevation(p);
     }
 }

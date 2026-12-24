@@ -94,6 +94,7 @@ namespace Kotd.Game
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
             Village.Towns.Tick(dt, eye, Profile, Time.time, Effects);
+            Village.Landmarks.Tick(dt, eye, Profile);
             Meter.Lap("земля и деревня");
             Effects.Tick(dt);
             // Modest world-life effect, cosmetic and not synchronized. Off on weak-device profile.

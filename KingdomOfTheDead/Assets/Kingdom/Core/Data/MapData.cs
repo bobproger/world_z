@@ -24,7 +24,9 @@ namespace Kotd.Core
             new Species("ElderOak", 0.66f, 1.00f, 0.54f, 14.0f),
             new Species("StreamAlder", 0.33f, 0.50f, 0.38f, 13.2f),
             new Species("HighlandFir", 0.47f, 0.70f, 0.48f, 16.2f),
-            new Species("YoungFir", 0.24f, 0.38f, 0.34f, 7.5f)
+            new Species("YoungFir", 0.24f, 0.38f, 0.34f, 7.5f),
+            new Species("Birch", 0.25f, 0.45f, 0.48f, 13.0f),
+            new Species("MountainPine", 0.38f, 0.65f, 0.48f, 18.0f)
         };
 
         public static Species Get(string name)
@@ -51,7 +53,7 @@ namespace Kotd.Core
     /// Карта Вейрхольм: чанки читаются по мере приближения, деревня и точки — сразу. Источник препятствий для стройки.
     /// VHMP и CSV — два представления одних ID, поэтому читается только VHMP.
     /// </summary>
-    public class MapData : IPlacementWorld
+    public partial class MapData : IPlacementWorld
     {
         public const int ChunksEast = 20, ChunksNorth = 8;
         /// <summary>Охраняемая зона Старого Брода из планировочной карты комплекта.</summary>
@@ -93,7 +95,7 @@ namespace Kotd.Core
                 Add(name, data == null ? null : System.Text.Encoding.UTF8.GetBytes(data));
             }
             foreach (var name in new[] { "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv", "Interior_Placements.csv", "Horror_Stains.csv",
-                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv" }) Text(name);
+                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv", "Bridges.csv", "Cliffs.csv" }) Text(name);
             for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
             {
                 string name=VhmpChunk.Name(e,n);
@@ -139,6 +141,7 @@ namespace Kotd.Core
             StartLook = new Vec2(look.Float(0, "look_toward_east_m"), look.Float(0, "look_toward_north_m"));
 
             LoadStream(new Csv(Need(files.Text("Planning8m/stream.csv"), "ручей")));
+            LoadLandmarks(files.Text("Bridges.csv"), files.Text("Cliffs.csv"));
 
             var sum = new Vec2(0, 0);
             foreach (var v in Village) sum += v.Position;
@@ -266,7 +269,7 @@ namespace Kotd.Core
 
         // ---------------------------------------------------------------- препятствия для стройки
 
-        public virtual float Elevation(Vec2 p) => Grid.Elevation(p);
+        public virtual float Elevation(Vec2 p) => Over(p, Grid.Elevation(p));
         public bool IsWater(Vec2 p) => Grid.NearWater(p) || Elevation(p) < 0.35f;
         /// <summary>Глубже этого не заходят зомби, жители и конь без седока: они переходят ручей вброд. Здесь же не строят.</summary>
         public const float WadeDepth = 0.85f;
@@ -333,6 +336,7 @@ namespace Kotd.Core
             foreach (var r in _rocks)
                 if (Harvest == null || Harvest.StateOf(r.Id) != HarvestState.Removed)
                     result.Add(new Obstacle(r.Position, RockRadius(NameOf(r)) * r.Scale, PlacementError.Rock));
+            foreach (var c in Cliffs) if (Vec2.SqrDistance(c.Position, center) < (radius + 8f) * (radius + 8f)) result.Add(new Obstacle(c.Position, c.Radius, PlacementError.Rock));
             int c0 = PropCell(new Vec2(center.X - radius, center.Z - radius)), c1 = PropCell(new Vec2(center.X + radius, center.Z + radius));
             for (int z = c0 >> 16; z <= c1 >> 16; z++)
                 for (int x = c0 & 0xFFFF; x <= (c1 & 0xFFFF); x++)

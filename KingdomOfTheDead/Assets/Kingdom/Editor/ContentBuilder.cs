@@ -158,8 +158,6 @@ namespace Kotd.EditorTools
                 if (name != "Textures") list.Add(Tree(name));
             }
             foreach (string name in new[] { "Birch", "MountainPine" }) list.Add(Tree(name));
-            foreach (string name in new[] { "Cliff_01", "Cliff_02", "Cliff_03" })
-                list.Add(Simple(name, "Rock", _materials.Wild, Paths.Realms + name + "_LOD0.fbx", Paths.Realms + name + "_LOD1.fbx", Paths.Realms + name + "_LOD2.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "Nature/FBX", ".fbx"))
             {
                 string name = Path.GetFileNameWithoutExtension(f);
@@ -358,7 +356,7 @@ namespace Kotd.EditorTools
                 Whole(stem + "Banner", material, "Cloth");
                 list.Add(Simple("KD_Spear_" + side, "realm", _materials.Royals, Paths.Realms + "KD_Spear_" + side + ".fbx"));
             }
-            foreach (string model in new[] { "KD_Bridge_Stone", "KD_Bridge_Wood" }) Whole(model, _materials.Wild);
+            foreach (string model in new[] { "KD_Bridge_Stone", "KD_Bridge_Wood", "Cliff_01", "Cliff_02", "Cliff_03" }) Whole(model, _materials.Wild);
             Whole("KD_Coins", _materials.Treasures);
             foreach (var (model, glow, material) in new[] { ("KD_DragonHeart", "Glow", _materials.HeartFire), ("KD_Potion_Dragon", "Liquid", _materials.Treasures), ("KD_Potion_Guard", "Liquid", _materials.Treasures), ("KD_Potion_Life", "Liquid", _materials.Treasures) })
             {
@@ -490,7 +488,7 @@ namespace Kotd.EditorTools
             }
             foreach (string name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes", "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv",
                 "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
-            foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv" }) Take(name);
+            foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv", "Bridges.csv", "Cliffs.csv" }) Take(name);
             foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
             // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
             foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));

@@ -422,6 +422,7 @@ namespace Kotd.Game
             Flock.Tick(dt);
             People.Tick(dt);
             Folk.Tick(dt, Session.Hero.Position, World.Profile);
+            Wagons.Tick(dt);
             Meter.Lap("люди");
             World.Near.Tick(Session.Hero.Position, Session);
             Meter.Lap("преграды рядом");

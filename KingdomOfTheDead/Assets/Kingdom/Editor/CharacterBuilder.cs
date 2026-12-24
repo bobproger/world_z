@@ -158,12 +158,26 @@ namespace Kotd.EditorTools
                 _report.Fail($"{Path.GetFileName(file)} сохранён не в метрах (масштаб корня {root.localScale.x:0.##}): почини через Tools/assets/hero_units.py");
         }
 
-        static List<AnimationClip> Clips(string file)
+        List<AnimationClip> Clips(string file)
         {
             var list = new List<AnimationClip>();
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(file))
                 if (o is AnimationClip c && !c.name.StartsWith("__preview__")) list.Add(c);
+            foreach (var c in list) if (Still(c)) _report.Fail($"{System.IO.Path.GetFileName(file)}: клип {c.name} неподвижен");
             return list;
+        }
+
+        /// <summary>Клип без единого поворота кости: файл записан с потерянной дорожкой, тело ездило бы столбом.</summary>
+        static bool Still(AnimationClip clip)
+        {
+            foreach (var b in AnimationUtility.GetCurveBindings(clip))
+            {
+                if (!b.propertyName.StartsWith("m_LocalRotation") && !b.propertyName.StartsWith("localEuler")) continue;
+                float low = float.MaxValue, high = float.MinValue;
+                foreach (var k in AnimationUtility.GetEditorCurve(clip, b).keys) { low = Mathf.Min(low, k.value); high = Mathf.Max(high, k.value); }
+                if (high - low > 0.002f) return false;
+            }
+            return true;
         }
 
         /// <summary>Куда смотрит модель: у людей — направление от левого бедра к правому, повёрнутое к груди, у коня — от хвоста к голове. 0 — вдоль +Z.</summary>

@@ -45,12 +45,105 @@ namespace Kotd.Game
                 Check("Стоит на земле: " + name, Mathf.Abs(H.Elevation - Map.Grid.Elevation(H.Position)) < 0.6f, $"{H.Elevation:0.0} против {Map.Grid.Elevation(H.Position):0.0}");
                 yield return Shot("east_" + name);
             }
+            yield return Crossings();
             Game.Hud.MapPressed?.Invoke();
             yield return Wait(1.2f);
             yield return Shot("east_map");
             foreach (var p in new[] { Map.Kingdoms[0].Position, Map.Kingdoms[1].Position, Map.ExplorationSites[9].Position, Map.ExplorationSites[13].Position }) S.Explored.Reveal(p, 700f);
             yield return Wait(1.2f);
             yield return Shot("east_map_open");
+        }
+
+        /// <summary>По каждому мосту пройти ногами с берега на берег; три скалы — посмотреть снизу.</summary>
+        IEnumerator Crossings()
+        {
+            int n = 0;
+            foreach (var b in Map.Bridges)
+            {
+                n++;
+                var along = Vec2.FromYaw(b.Yaw);
+                Stand(b.Center - along * (b.Half + 5f));
+                Game.World.Camera.Yaw = b.Yaw; H.Yaw = b.Yaw;
+                yield return Wait(1.6f);
+                var side = Vec2.FromYaw(b.Yaw + 62f);
+                yield return Look("bridge_" + n, At(b.Center - side * (b.Half + 6f), 3.2f), At(b.Center, 1.2f), 0.4f);
+                float low = 99f, high = -99f, wet = 0f;
+                _always = () =>
+                {
+                    H.Health = 100f; H.Stamina = 100f;
+                    if (!b.At(H.Position, out float top)) return;
+                    low = Mathf.Min(low, H.Elevation - top); high = Mathf.Max(high, H.Elevation - top);
+                    wet = Mathf.Max(wet, Map.WaterDepth(H.Position));
+                };
+                yield return Go(b.Center + along * (b.Half + 4f), 1.2f, 14f);
+                Halt();
+                float left = Vec2.Distance(H.Position, b.Center + along * (b.Half + 4f));
+                Check($"Мост {n} перейдён", left < 2.5f && low > -0.12f && high < 0.4f && wet < 0.01f, $"до цели {left:0.0} м, над настилом {low:0.00}…{high:0.00}, вода {wet:0.00}");
+            }
+            _always = () => { H.Health = 100f; H.Stamina = 100f; };
+            for (int i = 0; i < 3 && i * 13 < Map.Cliffs.Count; i++)
+            {
+                var c = Map.Cliffs[i * 13];
+                var foot = c.Position + Vec2.FromYaw(c.Yaw) * 24f;
+                Stand(foot);
+                Game.World.Camera.Yaw = c.Yaw + 180f; Game.World.Camera.Pitch = -6f;
+                yield return Wait(1.6f);
+                yield return Shot("cliff_" + i);
+            }
+        }
+
+        /// <summary>Дикие лошади, ключ -kotdWild: найти, подойти шагом, угостить, приручить, поехать; остальных — посмотреть.</summary>
+        IEnumerator WildStory()
+        {
+            Await(Season.Summer, Weather.Clear);
+            var herd = S.Stud.All.FindAll(h => h.Wild);
+            Check("Диких лошадей на карте", herd.Count >= 5 && herd.Count <= 7, herd.Count.ToString());
+            foreach (var h in herd) Note($"{h.Name}, масть {h.Coat}: {h.Position.X:0}; {h.Position.Z:0}");
+            S.Bag.Add(ItemId.Food, 30);
+            Steed tamed = null;
+            foreach (var h in herd)
+            {
+                var from = h.Position;
+                float side = 0f;
+                for (; side < 360f; side += 30f) if (Map.WaterDepth(h.Position + Vec2.FromYaw(side) * 19f) <= 0f && Map.Grid.SlopeDegrees(h.Position + Vec2.FromYaw(side) * 19f) < 25f) break;
+                Stand(h.Position + Vec2.FromYaw(side) * 19f);
+                Game.World.Camera.Yaw = (h.Position - H.Position).Yaw; Game.World.Camera.Pitch = 4f;
+                yield return Wait(2.5f);
+                yield return Look("wild_" + h.Index, At(h.Position + Vec2.FromYaw(h.Yaw + 75f) * 6.5f, 1.9f), At(h.Position, 1.1f), 0.3f);
+                if (tamed != null) continue;
+                // Бегом её не догнать: только шагом, и с каждым угощением она подпускает охотнее.
+                float start = _clock; int fed = 0;
+                bool sniffed = false;
+                while (h.Wild && _clock - start < 70f)
+                {
+                    var gap = h.Position - H.Position;
+                    if (Game.Play.Current.Kind == InteractionKind.Steed && Game.Play.Current.Horse == h) { Halt(); C.Interact = true; fed++; yield return Wait(0.5f); if (!sniffed) { sniffed = true; yield return Film("tame", 8, 6, () => (At(h.Position + Vec2.FromYaw(h.Yaw + 90f) * 5f, 1.8f), At(h.Position + Vec2.FromYaw(h.Yaw) * 0.8f, 1.2f))); Game.World.Camera.Watch = null; } }
+                    else if (gap.Length > 1.7f) Steer(Mathf.Atan2(gap.X, gap.Z) * Mathf.Rad2Deg, h.Busy || gap.Length > 12f ? 0.45f : 0.3f, false);
+                    else Halt();
+                    yield return null;
+                }
+                Halt();
+                Check("Приручена: " + h.Name, !h.Wild, $"за {_clock - start:0} с, угощений {fed}, доверие {h.Trust:0.00}, ушла на {Vec2.Distance(from, h.Position):0} м");
+                if (!h.Wild) tamed = h;
+            }
+            if (tamed == null) yield break;
+            S.Stud.Choose(tamed);
+            Stand(tamed.Position + Vec2.FromYaw(tamed.Yaw + 90f) * 2.2f);
+            yield return Wait(0.6f);
+            yield return Mounting("wild_mount");
+            float course = Widest(tamed.Position, tamed.Yaw), top = 0f;
+            var was = tamed.Position;
+            for (float t = 0f; t < 8f; t += Frame)
+            {
+                Steer(course, 1f, t > 2f);
+                yield return null;
+                top = Mathf.Max(top, Horse.Speed);
+                if (t > 1.4f && t < 1.4f + Frame) yield return Film("wild_trot", 8, 2, () => (Horse.Transform.position + new Vector3(0f, 1.5f, 0f) + (Vec2.FromYaw(tamed.Yaw + 95f) * 5.6f).ToWorld(0f), Horse.Transform.position + Vector3.up * 1.1f));
+                if (t > 5f && t < 5f + Frame) yield return Film("wild_gallop", 8, 2, () => (Horse.Transform.position + new Vector3(0f, 1.5f, 0f) + (Vec2.FromYaw(tamed.Yaw + 95f) * 5.6f).ToWorld(0f), Horse.Transform.position + Vector3.up * 1.1f));
+            }
+            Game.World.Camera.Watch = null;
+            Halt();
+            Check("Поехал на приручённой", Vec2.Distance(was, tamed.Position) > 20f && top > 6f, $"{Vec2.Distance(was, tamed.Position):0} м, до {top:0.0} м/с");
         }
 
         IEnumerator WorldStory()
@@ -60,8 +153,9 @@ namespace Kotd.Game
             yield return Until(() => Game.InGame, 120f);
             _always = () => { H.Health = 100f; H.Stamina = 100f; };
             S.Config.Refugees = false;
-            // Рядом с Стальгардом каравану ехать недалеко.
-            var camp = Has("-kotdRealm") ? new Vec2(2250f, 60f) : Map.Camps[0].Position;
+            // Ближняя к Стальгарду поляна: каравану ехать недалеко.
+            var camp = Map.Camps[0].Position;
+            if (Has("-kotdRealm")) foreach (var c in Map.Camps) if (Vec2.Distance(c.Position, Map.Towns[0].Center) < Vec2.Distance(camp, Map.Towns[0].Center)) camp = c.Position;
             void Fill() { foreach (var (item, count) in new[] { (ItemId.Wood, 90), (ItemId.Stone, 90), (ItemId.Iron, 40), (ItemId.Cloth, 20), (ItemId.Crystal, 6), (ItemId.Gold, 20) }) S.Bag.Add(item, Mathf.Max(0, count - S.Bag.Count(item))); }
             Fill();
             Stand(camp + new Vec2(3f, 0f));
@@ -70,6 +164,7 @@ namespace Kotd.Game
             var eye = Game.World.Camera;
             if (Has("-kotdRealm")) yield return RealmStory();
             else if (Has("-kotdEast")) yield return EastTour();
+            else if (Has("-kotdWild")) yield return WildStory();
             else if (!Has("-kotdLooks"))
             {
                 foreach (var (season, weather, name) in new[]
