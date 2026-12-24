@@ -11,3 +11,6 @@
 - Зомби V2: ходьба/бег на основе реальных записей The 100STYLE Dataset - Ian Mason, CC BY 4.0, https://www.ianxmason.com/100style/ ; часть движений Quaternius/KinemIQ CC0. Указать эти источники в credits. Точная запись для каждого клипа в README и манифесте.
 - Медведь: Grab3D «Grizzly Bear», CC0 1.0, https://grab3d.com/models/animals/grizzly-bear/ ; переработка для игры — GPT (Models_New/Nature, ветка dot/models-v2).
 - Земля, кора и хвоя: Poly Haven, CC0 1.0, https://polyhaven.com/ (leafy_grass, forest_ground_04, river_small_rocks, rock_ground_02, damp_beach_sand, pine_bark, pine_sapling_medium). Кроны шести пород собирает Tools/assets/build_living_trees.py.
+- Люди королевств V4 (король, королева, стража, горожане): основа лиц, рук, глаз и причёсок — MakeHuman Community, CC0 1.0, https://static.makehumancommunity.org/about/license.html ; одежда, броня и подгонка — GPT для этой игры (Models_New/People, ветка dot/models-v2).
+- Конь V6: геометрия и шерсть Grab3D, CC0 1.0, https://grab3d.com/ (создан с помощью ИИ, это указано автором); сбруя и подгонка — GPT (Models_New/Horse). Скелет и движения прежние.
+- Мостовая, луг, папоротник, кусты и валуны: нарисованы и построены скриптами проекта (`Tools/assets/build_paving.py`, `build_meadow.py`, `build_undergrowth.py`), чужих файлов нет.

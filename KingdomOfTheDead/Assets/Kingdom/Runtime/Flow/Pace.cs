@@ -18,6 +18,8 @@ namespace Kotd.Game
         bool _probing;
         /// <summary>Доля точек от выбранного качества.</summary>
         public float Scale => Steps[_step];
+        /// <summary>Доля дальности живого луга: когда телефон не успевает, трава отступает раньше, чем лес и враги.</summary>
+        public static float Lush { get; private set; } = 1f;
         /// <summary>Сменили качество или частоту: всё сначала.</summary>
         public void Reset(LodProfile p, int asked)
         {
@@ -70,6 +72,7 @@ namespace Kotd.Game
 
         void Set(LodProfile p)
         {
+            Lush = 1f - 0.15f * _step;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.renderScale = p.RenderScale * Scale;
         }
     }

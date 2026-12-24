@@ -126,7 +126,7 @@ namespace Kotd.Game
             Meter.Lap("свет");
             Shader.SetGlobalVector(HeroId, session != null ? Camera.Hero : Vector4.zero);
             Field.Render(Camera.Camera, Stream, Profile, dt);
-            Meadow.Render(Camera.Camera, Profile, dt, Field.Detail);
+            Meadow.Render(Camera.Camera, Profile, dt, Field.Detail * Pace.Lush);
             Meter.Lap("лес");
             Meter.Frame();
         }
