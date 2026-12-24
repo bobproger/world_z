@@ -1,0 +1,142 @@
+{
+  "repository": "bobproger/world_z",
+  "application_base": "e5aff749ec513a4fc1701b844559ac36f51d007d",
+  "source_commit_short": "07c4b24",
+  "series": [
+    {
+      "order": 1,
+      "path": "Models_New/Overhaul/CameraCourt/01-camera.patch",
+      "sha256": "2185dd3e159a94bb741047f315ca7a8ad571659f5d862c7a8b573acc31e66532"
+    },
+    {
+      "order": 2,
+      "path": "Models_New/Overhaul/CameraCourt/02-audience.patch",
+      "sha256": "e9caecdd8bb6c4d0532db8644e500667c601e15cfe7bb4e946db1f96259f61db"
+    },
+    {
+      "order": 3,
+      "path": "Models_New/Overhaul/CastleIntegration/03-hall-bridge.patch",
+      "sha256": "6ccd134e0fb2d91964400bfa589ac0b3ae0cd21a4f65a741a92f0e67a1b301ed"
+    },
+    {
+      "order": 4,
+      "path": "Models_New/Overhaul/CastleIntegration/03b-camera-arcades.patch",
+      "sha256": "ae64b6d1045334364f93205a0e96cc2a4b5bf3f7cb27eb0b680936ca758f0efa"
+    },
+    {
+      "order": 5,
+      "path": "Models_New/Overhaul/CastleIntegration/city-after-halls.patch",
+      "sha256": "d109ff01eda75f31215fef48a8c9f3928a2dac823ddc086089f2b54fbad5af71"
+    },
+    {
+      "order": 6,
+      "path": "Models_New/Overhaul/MarketLive/04-live-market.patch",
+      "sha256": "d56b62be6378e3208aced9404cf706d085767e85b81d4aebc893101d214df518"
+    },
+    {
+      "order": 7,
+      "path": "Models_New/Overhaul/VisualMobile/01-ground.patch",
+      "sha256": "6f2a8ff5ec3f48c5b921ad4b465693fef75fe92d1a3ee4c69a7471357561348a"
+    },
+    {
+      "order": 8,
+      "path": "Models_New/Overhaul/VisualMobile/02-architecture-ambient.patch",
+      "sha256": "fc460ffa9c547450c851bbecd1c614ebeffbc64213d750563043864ed37f4663"
+    },
+    {
+      "order": 9,
+      "path": "Models_New/Overhaul/MobilePerformance/03-field-cover-cpu.patch",
+      "sha256": "d7bcd072f2343bc6d639295ef4786619d7e02f2d89fcf81cfdb32221a16187f7"
+    },
+    {
+      "order": 10,
+      "path": "Models_New/Overhaul/MobilePerformance/04-render-perf-measure.patch",
+      "sha256": "48372604e870a6f01f3b5419230a2050d147bad7d55853eff94ba076f22037a8"
+    },
+    {
+      "order": 11,
+      "path": "Models_New/Overhaul/MobilePerformance/05-realm-render-measure-optional.patch",
+      "sha256": "74658c130fd5f9b8a41037218e3d9f63f3260b868527d2579a1a5955d4f43884"
+    },
+    {
+      "order": 12,
+      "path": "Models_New/Overhaul/MobilePerformance/06-mesh-budget-snapshot-optional.patch",
+      "sha256": "9f388fb753081726bb39e682a91cf9c3c286efe38205747f256896f5106814d4"
+    },
+    {
+      "order": 13,
+      "path": "Models_New/Overhaul/DistrictLedger/05-district-ledger.patch",
+      "sha256": "a220a8d169923d1985f7b81c77440865477bc99f26fe3c752553ae584684acc6"
+    },
+    {
+      "order": 14,
+      "path": "Models_New/Overhaul/DistrictLedger/05b-district-no-stock.patch",
+      "sha256": "7037664757cf6d86ca638d1d5ebd159989eaefa5bf3d4694bfea24f41c98e21e"
+    },
+    {
+      "order": 15,
+      "path": "Models_New/Overhaul/WatchSignal/05-heart-watch.patch",
+      "sha256": "1fb665ee842dff65557ec0ecc438dc97885dcb43501bd6c18e2020d85be879bd"
+    },
+    {
+      "order": 16,
+      "path": "Models_New/Overhaul/WellMotion/well-after-market.patch",
+      "sha256": "b8d04559da277c2faa0b6097fe2efaa8f082ceea129a9ee735103d4942e686ca"
+    },
+    {
+      "order": 17,
+      "path": "Models_New/Overhaul/TownWorkers/06-town-workers.patch",
+      "sha256": "888741df4012ae73db3239ccc2a146be5f017f82507494c63a2e782838d12da3"
+    },
+    {
+      "order": 18,
+      "path": "Models_New/Overhaul/SiteCards/site-cards.patch",
+      "sha256": "9dcaa39b50ada75a6ce1b0110a2a5bf416bb93de8668e802dc33e2979676bc84"
+    },
+    {
+      "order": 19,
+      "path": "Models_New/Overhaul/ContextObjective/context-objective.patch",
+      "sha256": "cf90181bcafd57d8fd37fa0d06ec62eee1dce39eb24b5756987f1ad31c3f6bf9"
+    },
+    {
+      "order": 20,
+      "path": "Models_New/Overhaul/MarketOrder/market-order-after-display.patch",
+      "sha256": "a8513c75d24fe26624c7fab48b22165a08b23d4aa810541dd06abc5a7425ac6f"
+    },
+    {
+      "order": 21,
+      "path": "Models_New/Overhaul/NightNotice/night_call_notice_0132.patch",
+      "sha256": "7606ddc912e1412714599f2f380f3c3c0656ebf55e4e9c463d75ecb69c719dab"
+    },
+    {
+      "order": 22,
+      "path": "Models_New/Overhaul/LightMood/07-light-mood.patch",
+      "sha256": "8e65d0170fb3f2da87192cba2d8889a45bad0a2fbfc5d856e4a0727d76f50424"
+    },
+    {
+      "order": 23,
+      "path": "Models_New/Overhaul/TrailSites/Integration/trail-sites.patch",
+      "sha256": "7aebbe37f6b516f3d94a3a0a44f3a85a6fd89bad409d4f5d0d3bac6e68db9fe3"
+    },
+    {
+      "order": 24,
+      "path": "Models_New/Overhaul/ZombieGate/zombie_open_gate_0132.patch",
+      "sha256": "ecac59b851ec618cbf3e50fb5e80bb11ef0705ddb086c356c55a71950a5a6b7a"
+    },
+    {
+      "order": 25,
+      "path": "Models_New/Overhaul/CastleIntegration/03c-hall-coordinate-check.patch",
+      "sha256": "af15263a24ec8e098e9e915eb20444505df7a14655e165d9f3ebbc548a609d8c"
+    },
+    {
+      "order": 26,
+      "path": "Models_New/Overhaul/TouchTrip/07-touch-trip.patch",
+      "sha256": "0838599fd81b68a6d3047ba577fbdc02756896e2a5cb4f1489b313c761c37123"
+    },
+    {
+      "order": 27,
+      "path": "Models_New/Overhaul/VillagerMeals/villager_late_meal_0132.patch",
+      "sha256": "b73a052f4ea01dd9e8e9811d36e79118157576bf23b9a918b574a8f2ef884a0b"
+    }
+  ]
+}
