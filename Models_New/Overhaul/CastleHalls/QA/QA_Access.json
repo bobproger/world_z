@@ -1,0 +1,144 @@
+{
+  "North": {
+    "grid_m": 0.21,
+    "probe_radius_m": 0.33,
+    "probe_levels_m": [
+      0.19,
+      0.82,
+      1.63
+    ],
+    "reachable_grid_cells": 1581,
+    "start_cell_blender_xy": [
+      0.0,
+      -8.21
+    ],
+    "interactions": [
+      {
+        "socket": "ClerkDesk_Read_Registry",
+        "reachable": true,
+        "distance_xz_m": 1.307,
+        "standing_local_xy_blender_m": [
+          -2.31,
+          -3.38
+        ],
+        "approach_walk_m": 7.14
+      },
+      {
+        "socket": "NorthernCoast_Use_Chart",
+        "reachable": true,
+        "distance_xz_m": 1.057,
+        "standing_local_xy_blender_m": [
+          -2.73,
+          -0.86
+        ],
+        "approach_walk_m": 10.08
+      },
+      {
+        "socket": "OathCoffer_Use_Storage",
+        "reachable": true,
+        "distance_xz_m": 1.063,
+        "standing_local_xy_blender_m": [
+          -5.25,
+          4.18
+        ],
+        "approach_walk_m": 17.64
+      },
+      {
+        "socket": "SealedOrders_Read_Dispatch",
+        "reachable": true,
+        "distance_xz_m": 1.093,
+        "standing_local_xy_blender_m": [
+          -2.73,
+          2.5
+        ],
+        "approach_walk_m": 13.44
+      },
+      {
+        "socket": "RoyalPost_a",
+        "reachable": true,
+        "distance_xz_m": 1.064,
+        "standing_local_xy_blender_m": [
+          -2.31,
+          2.71
+        ],
+        "approach_walk_m": 13.23
+      },
+      {
+        "socket": "RoyalPost_b",
+        "reachable": true,
+        "distance_xz_m": 1.064,
+        "standing_local_xy_blender_m": [
+          2.31,
+          2.71
+        ],
+        "approach_walk_m": 13.23
+      }
+    ]
+  },
+  "Gold": {
+    "grid_m": 0.21,
+    "probe_radius_m": 0.33,
+    "probe_levels_m": [
+      0.19,
+      0.82,
+      1.63
+    ],
+    "reachable_grid_cells": 3165,
+    "start_cell_blender_xy": [
+      -0.040000000000000036,
+      -6.22
+    ],
+    "interactions": [
+      {
+        "socket": "GrainRoutes_Use_Chart",
+        "reachable": true,
+        "distance_xz_m": 1.058,
+        "standing_local_xy_blender_m": [
+          -4.24,
+          -3.49
+        ],
+        "approach_walk_m": 6.93
+      },
+      {
+        "socket": "TitheChest_Use_Storage",
+        "reachable": true,
+        "distance_xz_m": 1.048,
+        "standing_local_xy_blender_m": [
+          3.32,
+          2.39
+        ],
+        "approach_walk_m": 11.97
+      },
+      {
+        "socket": "TitheRegistry_Read_Registry",
+        "reachable": true,
+        "distance_xz_m": 1.07,
+        "standing_local_xy_blender_m": [
+          4.79,
+          -5.8
+        ],
+        "approach_walk_m": 6.51
+      },
+      {
+        "socket": "RoyalPost_a",
+        "reachable": true,
+        "distance_xz_m": 1.061,
+        "standing_local_xy_blender_m": [
+          -2.56,
+          3.44
+        ],
+        "approach_walk_m": 12.18
+      },
+      {
+        "socket": "RoyalPost_b",
+        "reachable": true,
+        "distance_xz_m": 1.063,
+        "standing_local_xy_blender_m": [
+          0.8,
+          2.6
+        ],
+        "approach_walk_m": 9.66
+      }
+    ]
+  }
+}

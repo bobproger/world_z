@@ -1,0 +1,251 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+@@ -81,6 +81,9 @@
+         public ModelEntry[] Models, Houses, Buildings;
+         /// <summary>Телеги с грузом, города двух королевств, мосты и мелочь вроде зелий: ищутся по имени.</summary>
+         public ModelEntry[] Realms;
++        // Original FBX (not flattened): North0, North1, Gold0, Gold1; share one material.
++        public GameObject[] HallLayers;
++        public Material HallMaterial;
+         public ModelEntry ArrowModel, BoltModel, MeatModel;
+         [Header("Персонажи")]
+         public CharacterEntry Hero, Villager, Horse;
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -35,6 +35,16 @@
+             c.Houses = Houses();
+             c.Buildings = Buildings();
+             c.Realms = RealmModels();
++            // Keep the imported sockets and lids. Never pass these four assets through Simple / Whole.
++            c.HallLayers = new GameObject[4];
++            for (int k = 0; k < c.HallLayers.Length; k++)
++            {
++                string side = k < 2 ? "North" : "Gold";
++                string asset = Paths.Realms + $"KD_{side}_HallLayer_LOD{k % 2}.fbx";
++                c.HallLayers[k] = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
++                if (c.HallLayers[k] == null) _report.Fail("Нет слоя зала: " + asset);
++            }
++            c.HallMaterial = _materials.HallSurface();
+             _report.Progress("Герой и зомби", 0.7f);
+             var characters = new CharacterBuilder(_report, _materials);
+             c.Hero = characters.Hero();
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
+@@ -204,6 +204,8 @@
+             return Store(m);
+         }
+ 
++        public Material HallSurface() => Metal("HallFurnishings", Paths.RealmArt + "KD_Hall_Albedo.png", Paths.RealmArt + "KD_Hall_MetallicSmoothness.png", null, null);
++
+         Material Metal(string name, string color, string metallic, string normal, string occlusion)
+         {
+             var m = Create("Lit", name, color);
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -12,7 +12,7 @@
+     /// </summary>
+     public sealed class Towns
+     {
+-        sealed class Piece { public TownPiece Data; public ModelView View; public Vector3 Center; public bool High; }
++        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public Vector3 Center; public bool High; }
+         sealed class Side { public Mesh[] Lods; public MeshFilter Filter; public MeshRenderer Renderer; public Vector3 Center; public int Lod = -1; }
+         sealed class City
+         {
+@@ -64,7 +64,13 @@
+                 if (view.Renderer("Sails") is Renderer sails) city.Sails = sails.transform;
+                 if (view.Renderer("Cloth") is Renderer cloth) city.Cloths.Add(cloth.transform);
+                 if (p.Model == "Works" && town.Key != "Gold") { city.Chimney = t.TransformPoint(new Vector3(3.19f, 7.03f, 0.02f)); city.Forge = t.TransformPoint(new Vector3(3.19f, 1.42f, -1.14f)); }
+-                city.Pieces.Add(new Piece { Data = p, View = view, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
++                CastleHallLayer hall = null;
++                if (p.Model == "Keep" && content.HallLayers != null && content.HallLayers.Length == 4)
++                {
++                    int k = town.Key == "Gold" ? 2 : 0;
++                    hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial);
++                }
++                city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
+                 if (p.Model == "Keep") Lamps.Add(p.At.ToWorld(town.Elevation + 2.6f));
+             }
+             Lamps.Add(town.Square.ToWorld(town.Elevation + 2.8f));
+@@ -130,7 +136,9 @@
+                 foreach (var p in c.Pieces)
+                 {
+                     float q = Vector3.Distance(p.Center, camera), size = p.High ? 14f : 5f;
+-                    p.View.SetLod(q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2, q < profile.ShadowDistance + size);
++                    int level = q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2;
++                    p.View.SetLod(level, q < profile.ShadowDistance + size);
++                    if (p.Hall != null) p.Hall.SetKeepLod(level);
+                 }
+                 foreach (var s in c.Walls)
+                 {
+@@ -157,6 +165,23 @@
+             foreach (var c in _cities)
+             {
+                 if (new Vector2(area.center.x - c.Town.Center.X, area.center.z - c.Town.Center.Z).magnitude > area.extents.x * 1.5f + Town.Radius) continue;
++                // Static furnishings must remain obstacles in this city, even if the camera switched to a distant LOD.
++                foreach (var placed in c.Pieces)
++                {
++                    if (placed.Hall == null) continue;
++                    var boxes = placed.Hall.FurnitureObstacles;
++                    for (int i = 0; i < boxes.Count; i++)
++                    {
++                        var box = boxes[i];
++                        if (box == null) continue;
++                        var center = box.transform.TransformPoint(box.center);
++                        var scale = box.transform.lossyScale;
++                        float radius = Vector3.Scale(box.size, scale).magnitude * .5f;
++                        if (Mathf.Abs(center.x - area.center.x) > area.extents.x + radius || Mathf.Abs(center.z - area.center.z) > area.extents.z + radius) continue;
++                        sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = box.size,
++                            area = NavWorld.Blocked, transform = box.transform.localToWorldMatrix * Matrix4x4.Translate(box.center) });
++                    }
++                }
+                 foreach (var p in c.Town.Pieces)
+                     foreach (var b in p.Solid)
+                         if (area.Contains(new Vector3(b.Center.X, area.center.y, b.Center.Z)))
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
+@@ -3,7 +3,7 @@
+ 
+ namespace Kotd.Core
+ {
+-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience }
++    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience, HallProp }
+ 
+     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
+     public readonly struct Interaction
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+@@ -42,6 +42,9 @@
+ 
+         /// <summary>Нужен экран: хранилище, верстак, сердце, жители.</summary>
+         public event Action<Interaction> ScreenWanted;
++        public event Action<string, string> HallReading;
++        HallAnchor _hallPoint;
++        CastleHallLayer _hallLayer;
+         public event Action<string> Notice;
+         /// <summary>Герой получил удар: сила 0–1, заблокирован ли.</summary>
+         public event Action<float, bool> HeroStruck;
+@@ -434,6 +437,10 @@
+             {
+                 _look = 0.12f;
+                 Current = Build.Active || Hero.Attacking && Session.HeroStation == null ? default : Interactor.Find(Session, Hero.Sees);
++                _hallPoint = null; _hallLayer = null;
++                // A courtier, merchant, dropped item or other real action always has precedence.
++                if (!Current.Exists && !Build.Active && !Hero.Attacking && !Hero.Busy && Session.Hero.Alive && !Session.Steed.Ridden && Session.HeroStation == null)
++                    Current = FindHallObject();
+                 Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
+                 Own = Build.Active || Hero.InFight ? null : Interactor.FindOwn(Session);
+             }
+@@ -495,10 +502,58 @@
+ 
+         // ---------------------------------------------------------------- действия
+ 
++        bool CanRead(HallAnchor a)
++        {
++            Vector3 at = a.World;
++            if (Mathf.Abs(Session.Hero.Elevation - a.FloorY) > .75f || Vec2.SqrDistance(Session.Hero.Position, at.ToMap()) > HallAnchor.Reach * HallAnchor.Reach) return false;
++            // The sight line stops just short of the destination so a lid does not hide its own grip.
++            Vector3 delta = at - Hero.Chest;
++            return delta.sqrMagnitude < .02f || !Physics.Raycast(Hero.Chest, delta.normalized, Mathf.Max(0f, delta.magnitude - .14f), Layers.SolidMask, QueryTriggerInteraction.Ignore);
++        }
++
++        Interaction FindHallObject()
++        {
++            var realm = Session.Realms.At(Session.Hero.Position);
++            if (realm == null) return default;
++            float best = float.MaxValue;
++            var layers = CastleHallLayer.Active;
++            for (int h = 0; h < layers.Count; ++h)
++            {
++                var layer = layers[h];
++                if (!layer.IsNearLod || layer.Side != realm.Town.Key) continue;
++                var anchors = layer.Anchors;
++                for (int j = 0; j < anchors.Count; j++)
++                {
++                    var a = anchors[j]; var d = a.World.ToMap() - Session.Hero.Position;
++                    float turn = Mathf.Abs(Angles.Delta(Session.Hero.Yaw, d.Yaw));
++                    if (turn > 80f && d.Length > .4f) continue;
++                    float score = d.Length + turn * .009f;
++                    if (score >= best || !CanRead(a)) continue;
++                    best = score; _hallPoint = a; _hallLayer = layer;
++                }
++            }
++            if (_hallPoint == null) return default;
++            var act = _hallPoint.Action;
++            string title = act == HallAction.InspectCoffer ? "Сундук" : act == HallAction.Chart ? "Грамота" : "Реестр";
++            return new Interaction(InteractionKind.HallProp, title, act == HallAction.InspectCoffer ? "Осмотреть сундук" : "Прочесть: " + title, _hallPoint.World.ToMap(), _hallPoint.FloorY, venue: new Venue(realm));
++        }
++
++        void ReadHall(in Interaction i)
++        {
++            // State can change between the 0.12s scan and the tap.
++            if (_hallPoint == null || _hallLayer == null || !_hallLayer.IsNearLod || Hero.Busy || Hero.Attacking || !Session.Hero.Alive ||
++                Build.Active || Session.Steed.Ridden || Session.HeroStation != null || !CanRead(_hallPoint)) return;
++            var realm = i.Venue.Realm;
++            if (realm == null || Session.Realms.At(Session.Hero.Position) != realm) return;
++            if (_hallPoint.Action == HallAction.InspectCoffer) { _hallLayer.ToggleInspection(_hallPoint.Id); return; }
++            HallReading?.Invoke(i.Title, _hallPoint.Action == HallAction.Chart ? AudienceAdvice.Clue(Session, realm) : AudienceAdvice.Supply(realm));
++        }
++
+         public void Interact()
+         {
+             var i = Current;
+             if (!i.Exists) return;
++            if (i.Kind == InteractionKind.HallProp) { ReadHall(i); return; }
+             if (i.Kind == InteractionKind.Station)
+             {
+                 if (Hero.StationTransition || Session.HeroStation == null && Hero.Busy) return;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
+@@ -43,6 +43,7 @@
+         CampScreen _camp;
+         TradeScreen _trade;
+         AudienceScreen _audience;
++        HallReadingScreen _hallReading;
+         VaultScreen _vault;
+         YardScreen _yard;
+         CartScreen _cargo;
+@@ -128,13 +129,14 @@
+                 Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Def.Type == BuildingType.Treasury ? InteractionKind.Vault : b.Def.Type == BuildingType.CartYard ? InteractionKind.Yard : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+             };
+             _trade = new TradeScreen(_ui);
++            _hallReading = new HallReadingScreen(_ui);
+             _audience = new AudienceScreen(_ui) { MarketWanted = r => { _trade.Open(Play, new Venue(r)); Open(_trade); } };
+             _vault = new VaultScreen(_ui);
+             _yard = new YardScreen(_ui);
+             _cargo = new CartScreen(_ui);
+             _wait = new WaitScreen(_ui, LeaveToMenu);
+             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
+-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
++            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _hallReading, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+             _loading.Show(true);
+ 
+             _world = new World(Content, Camera, Sun, transform);
+@@ -208,6 +210,7 @@
+             // Одно чтение состояния: сначала партия, потом лес, иначе срубленное показалось бы целым.
+             Play = new Play(_world, session);
+             Play.ScreenWanted += OpenFor;
++            Play.HallReading += (title, body) => { _hallReading.Set(title, body); Open(_hallReading); };
+             Play.CardWanted += OpenCard;
+             session.StatusChanged += OnStatus;
+             _pause.Guest = _guest != null;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
+@@ -8,6 +8,18 @@
+ namespace Kotd.Game
+ {
+     /// <summary>Исследование, снабжение, привычные сделки: разговор читает игровые данные, но ничего не выдаёт.</summary>
++    public sealed class HallReadingScreen : Modal
++    {
++        readonly Text _page;
++        public HallReadingScreen(UiKit ui) : base(ui, "Грамота", 1140f, 520f)
++        {
++            _page = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 55f, 135f, 1030f, 204f);
++            _page.horizontalOverflow = HorizontalWrapMode.Wrap;
++            UiKit.Top(ui.TextButton(Panel, "Положить на место", () => Closed?.Invoke()), 306f, 365f, 528f, 86f);
++        }
++        public void Set(string title, string text) { Title.text = title; _page.text = text; }
++    }
++
+     public sealed class AudienceScreen : Modal
+     {
+         readonly Text _words, _state;

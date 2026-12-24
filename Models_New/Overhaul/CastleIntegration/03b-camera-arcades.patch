@@ -1,0 +1,30 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/Space3.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/Space3.cs
+@@ -43,6 +43,8 @@
+         public const int Ghost = 2;
+         public const int GroundMask = 1 << Ground;
+         /// <summary>Сквозь это не проходит камера и взгляд героя.</summary>
++        public const int CameraDecor = 14;
++        public const int CameraBlockMask = SolidMask | (1 << CameraDecor);
+         public const int SolidMask = 1 << Ground | 1 << Static | 1 << Buildings;
+         /// <summary>Во что упираются грудью: стены, ограды, стволы, камни, но не склон.</summary>
+         public const int BarrierMask = 1 << Static | 1 << Buildings | 1 << Nature;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/OrbitCamera.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/OrbitCamera.cs
+@@ -68,14 +68,14 @@
+             float shoulder = Mathf.Lerp(Shoulder, AimShoulder, Mathf.SmoothStep(0f, 1f, Mathf.Max(_aim, _lift)));
+             var side = rotation * Vector3.right * shoulder;
+             var origin = _focus;
+-            if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.SolidMask, QueryTriggerInteraction.Ignore)) origin += side;
++            if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.CameraBlockMask, QueryTriggerInteraction.Ignore)) origin += side;
+ 
+             var back = rotation * Vector3.back;
+             // Keep the original boom in aim, mounted, building, station and menu views.
+             float wide = Mathf.Max(Mathf.Clamp01(mounted), Mathf.SmoothStep(0f, 1f, _aim));
+             wide = Roomy ? 1f : Mathf.Max(wide, Mathf.InverseLerp(1f, 1.5f, _zoom));
+             float want = Mathf.Lerp(_walk, LegacyDistance, wide) * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, Roomy ? .85f : AimNear, Mathf.SmoothStep(0f, 1f, _aim)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, Highest, Pitch)) * Mathf.Lerp(1f, 0.75f, Mathf.InverseLerp(Highest, AimHighest, Pitch));
+-            bool blocked = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.SolidMask, QueryTriggerInteraction.Ignore);
++            bool blocked = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.CameraBlockMask, QueryTriggerInteraction.Ignore);
+             float free = blocked ? Mathf.Max(0f, hit.distance - .015f) : want;
+             // К стене камера прижимается мгновенно, к прицелу — вместе с плечом, назад отходит плавно.
+             _distance = blocked && free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp((Aiming ? -11f : -6f) * dt));

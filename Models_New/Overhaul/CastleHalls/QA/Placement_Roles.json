@@ -1,0 +1,1264 @@
+{
+  "North": {
+    "0": [
+      {
+        "id": "MarchRunner",
+        "kind": "Runner",
+        "role": "heraldic runner; no collider",
+        "Blender_m": [
+          0.0,
+          0.77135,
+          0.12976
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 128,
+        "anchors": [],
+        "parts": [
+          "MarchRunner_Body"
+        ]
+      },
+      {
+        "id": "OathSeat",
+        "kind": "SeatTextile",
+        "role": "embroidered seat-back facing onto existing high seat",
+        "Blender_m": [
+          0.0,
+          6.89807,
+          1.06257
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 100,
+        "anchors": [],
+        "parts": [
+          "OathSeat_Body"
+        ]
+      },
+      {
+        "id": "AudienceCanopy",
+        "kind": "Tester",
+        "role": "frames the existing high seat",
+        "Blender_m": [
+          0.0,
+          6.44628,
+          0.40434
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 2288,
+        "anchors": [],
+        "parts": [
+          "AudienceCanopy_Body"
+        ]
+      },
+      {
+        "id": "MountainsLeft",
+        "kind": "Textile",
+        "role": "northern woven chronicle",
+        "Blender_m": [
+          -3.96705,
+          7.19559,
+          1.55154
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "MountainsLeft_Body"
+        ]
+      },
+      {
+        "id": "MountainsRight",
+        "kind": "Textile",
+        "role": "northern woven chronicle",
+        "Blender_m": [
+          3.96705,
+          7.19559,
+          1.55154
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "MountainsRight_Body"
+        ]
+      },
+      {
+        "id": "OathLights",
+        "kind": "WroughtWheel",
+        "role": "hanging iron candle crown, no collider",
+        "Blender_m": [
+          0.0,
+          1.15703,
+          3.53562
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1294,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "OathLights_Body",
+          "OathLights_Chain"
+        ]
+      },
+      {
+        "id": "ApproachLights",
+        "kind": "WroughtWheel",
+        "role": "hanging iron candle crown, no collider",
+        "Blender_m": [
+          0.0,
+          -2.61157,
+          3.53562
+        ],
+        "yaw_Blender_deg": 18,
+        "triangles": 1294,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "ApproachLights_Body",
+          "ApproachLights_Chain"
+        ]
+      },
+      {
+        "id": "DaisLightLeft",
+        "kind": "FloorStandard",
+        "role": "candles",
+        "Blender_m": [
+          -2.01373,
+          4.573,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 802,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "DaisLightLeft_Body"
+        ]
+      },
+      {
+        "id": "DaisLightRight",
+        "kind": "FloorStandard",
+        "role": "candles",
+        "Blender_m": [
+          2.01373,
+          4.573,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 802,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "DaisLightRight_Body"
+        ]
+      },
+      {
+        "id": "NorthernCoast",
+        "kind": "Map",
+        "role": "legible council campaign chart",
+        "Blender_m": [
+          -3.63478,
+          -0.82645,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 236,
+        "anchors": [
+          "Use_Chart"
+        ],
+        "parts": [
+          "NorthernCoast_Body"
+        ]
+      },
+      {
+        "id": "SealedOrders",
+        "kind": "Dispatches",
+        "role": "council dispatches",
+        "Blender_m": [
+          -3.63478,
+          2.44628,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 726,
+        "anchors": [
+          "Read_Dispatch"
+        ],
+        "parts": [
+          "SealedOrders_Body"
+        ]
+      },
+      {
+        "id": "MessNear",
+        "kind": "Supper",
+        "role": "meal for sentries",
+        "Blender_m": [
+          3.63478,
+          -0.82645,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1146,
+        "anchors": [],
+        "parts": [
+          "MessNear_Body"
+        ]
+      },
+      {
+        "id": "MessFar",
+        "kind": "Supper",
+        "role": "meal and cup",
+        "Blender_m": [
+          3.63478,
+          2.44628,
+          0.98734
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 1146,
+        "anchors": [],
+        "parts": [
+          "MessFar_Body"
+        ]
+      },
+      {
+        "id": "OathCoffer",
+        "kind": "IronCoffer",
+        "role": "Openable display coffer, inspection only. No inventory/treasury entitlement.",
+        "Blender_m": [
+          -4.16842,
+          5.23416,
+          0.11284
+        ],
+        "yaw_Blender_deg": -8,
+        "triangles": 294,
+        "anchors": [
+          "Use_Storage"
+        ],
+        "parts": [
+          "OathCoffer_Body",
+          "OathCoffer_Lid"
+        ]
+      },
+      {
+        "id": "StewardShelves",
+        "kind": "Credenza",
+        "role": "refreshment vessels",
+        "Blender_m": [
+          4.2389,
+          5.17906,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1964,
+        "anchors": [],
+        "parts": [
+          "StewardShelves_Body"
+        ]
+      },
+      {
+        "id": "ClerkDesk",
+        "kind": "ClerksTable",
+        "role": "scribe station",
+        "Blender_m": [
+          -3.50389,
+          -3.25069,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 902,
+        "anchors": [
+          "Read_Registry"
+        ],
+        "parts": [
+          "ClerkDesk_Body"
+        ]
+      },
+      {
+        "id": "EastMarchStandard",
+        "kind": "Pennant",
+        "role": "border standard displayed at entry",
+        "Blender_m": [
+          2.12449,
+          -3.12948,
+          0.11284
+        ],
+        "yaw_Blender_deg": -15,
+        "triangles": 172,
+        "anchors": [],
+        "parts": [
+          "EastMarchStandard_Body"
+        ]
+      }
+    ],
+    "1": [
+      {
+        "id": "MarchRunner",
+        "kind": "Runner",
+        "role": "heraldic runner; no collider",
+        "Blender_m": [
+          0.0,
+          0.77135,
+          0.12976
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 128,
+        "anchors": [],
+        "parts": [
+          "MarchRunner_Body"
+        ]
+      },
+      {
+        "id": "OathSeat",
+        "kind": "SeatTextile",
+        "role": "embroidered seat-back facing onto existing high seat",
+        "Blender_m": [
+          0.0,
+          6.89807,
+          1.06257
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 100,
+        "anchors": [],
+        "parts": [
+          "OathSeat_Body"
+        ]
+      },
+      {
+        "id": "AudienceCanopy",
+        "kind": "Tester",
+        "role": "frames the existing high seat",
+        "Blender_m": [
+          0.0,
+          6.44628,
+          0.40434
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 770,
+        "anchors": [],
+        "parts": [
+          "AudienceCanopy_Body"
+        ]
+      },
+      {
+        "id": "MountainsLeft",
+        "kind": "Textile",
+        "role": "northern woven chronicle",
+        "Blender_m": [
+          -3.96705,
+          7.19559,
+          1.55154
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "MountainsLeft_Body"
+        ]
+      },
+      {
+        "id": "MountainsRight",
+        "kind": "Textile",
+        "role": "northern woven chronicle",
+        "Blender_m": [
+          3.96705,
+          7.19559,
+          1.55154
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "MountainsRight_Body"
+        ]
+      },
+      {
+        "id": "OathLights",
+        "kind": "WroughtWheel",
+        "role": "hanging iron candle crown, no collider",
+        "Blender_m": [
+          0.0,
+          1.15703,
+          3.53562
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 436,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "OathLights_Body",
+          "OathLights_Chain"
+        ]
+      },
+      {
+        "id": "ApproachLights",
+        "kind": "WroughtWheel",
+        "role": "hanging iron candle crown, no collider",
+        "Blender_m": [
+          0.0,
+          -2.61157,
+          3.53562
+        ],
+        "yaw_Blender_deg": 18,
+        "triangles": 436,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "ApproachLights_Body",
+          "ApproachLights_Chain"
+        ]
+      },
+      {
+        "id": "DaisLightLeft",
+        "kind": "FloorStandard",
+        "role": "candles",
+        "Blender_m": [
+          -2.01373,
+          4.573,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 317,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "DaisLightLeft_Body"
+        ]
+      },
+      {
+        "id": "DaisLightRight",
+        "kind": "FloorStandard",
+        "role": "candles",
+        "Blender_m": [
+          2.01373,
+          4.573,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 317,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "DaisLightRight_Body"
+        ]
+      },
+      {
+        "id": "NorthernCoast",
+        "kind": "Map",
+        "role": "legible council campaign chart",
+        "Blender_m": [
+          -3.63478,
+          -0.82645,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 104,
+        "anchors": [
+          "Use_Chart"
+        ],
+        "parts": [
+          "NorthernCoast_Body"
+        ]
+      },
+      {
+        "id": "SealedOrders",
+        "kind": "Dispatches",
+        "role": "council dispatches",
+        "Blender_m": [
+          -3.63478,
+          2.44628,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 285,
+        "anchors": [
+          "Read_Dispatch"
+        ],
+        "parts": [
+          "SealedOrders_Body"
+        ]
+      },
+      {
+        "id": "MessNear",
+        "kind": "Supper",
+        "role": "meal for sentries",
+        "Blender_m": [
+          3.63478,
+          -0.82645,
+          0.98734
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 359,
+        "anchors": [],
+        "parts": [
+          "MessNear_Body"
+        ]
+      },
+      {
+        "id": "MessFar",
+        "kind": "Supper",
+        "role": "meal and cup",
+        "Blender_m": [
+          3.63478,
+          2.44628,
+          0.98734
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 359,
+        "anchors": [],
+        "parts": [
+          "MessFar_Body"
+        ]
+      },
+      {
+        "id": "OathCoffer",
+        "kind": "IronCoffer",
+        "role": "Openable display coffer, inspection only. No inventory/treasury entitlement.",
+        "Blender_m": [
+          -4.16842,
+          5.23416,
+          0.11284
+        ],
+        "yaw_Blender_deg": -8,
+        "triangles": 189,
+        "anchors": [
+          "Use_Storage"
+        ],
+        "parts": [
+          "OathCoffer_Body",
+          "OathCoffer_Lid"
+        ]
+      },
+      {
+        "id": "StewardShelves",
+        "kind": "Credenza",
+        "role": "refreshment vessels",
+        "Blender_m": [
+          4.2389,
+          5.17906,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 480,
+        "anchors": [],
+        "parts": [
+          "StewardShelves_Body"
+        ]
+      },
+      {
+        "id": "ClerkDesk",
+        "kind": "ClerksTable",
+        "role": "scribe station",
+        "Blender_m": [
+          -3.50389,
+          -3.25069,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 353,
+        "anchors": [
+          "Read_Registry"
+        ],
+        "parts": [
+          "ClerkDesk_Body"
+        ]
+      },
+      {
+        "id": "EastMarchStandard",
+        "kind": "Pennant",
+        "role": "border standard displayed at entry",
+        "Blender_m": [
+          2.12449,
+          -3.12948,
+          0.11284
+        ],
+        "yaw_Blender_deg": -15,
+        "triangles": 88,
+        "anchors": [],
+        "parts": [
+          "EastMarchStandard_Body"
+        ]
+      },
+      {
+        "id": "FarTable00",
+        "kind": "LODSupport",
+        "role": "far LOD substitute existing tabletop; keep in lockstep with Keep LOD1",
+        "Blender_m": [
+          -3.63478,
+          -0.82645,
+          0.11284
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 72,
+        "anchors": [],
+        "parts": [
+          "FarTable00_Body"
+        ]
+      },
+      {
+        "id": "FarTable01",
+        "kind": "LODSupport",
+        "role": "far LOD substitute existing tabletop; keep in lockstep with Keep LOD1",
+        "Blender_m": [
+          -3.63478,
+          2.44628,
+          0.11284
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 72,
+        "anchors": [],
+        "parts": [
+          "FarTable01_Body"
+        ]
+      },
+      {
+        "id": "FarTable10",
+        "kind": "LODSupport",
+        "role": "far LOD substitute existing tabletop; keep in lockstep with Keep LOD1",
+        "Blender_m": [
+          3.63478,
+          -0.82645,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 72,
+        "anchors": [],
+        "parts": [
+          "FarTable10_Body"
+        ]
+      },
+      {
+        "id": "FarTable11",
+        "kind": "LODSupport",
+        "role": "far LOD substitute existing tabletop; keep in lockstep with Keep LOD1",
+        "Blender_m": [
+          3.63478,
+          2.44628,
+          0.11284
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 72,
+        "anchors": [],
+        "parts": [
+          "FarTable11_Body"
+        ]
+      }
+    ]
+  },
+  "Gold": {
+    "0": [
+      {
+        "id": "HarvestRunner",
+        "kind": "Runner",
+        "role": "processional runner; no collider",
+        "Blender_m": [
+          0.0,
+          -1.19834,
+          0.0895
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 128,
+        "anchors": [],
+        "parts": [
+          "HarvestRunner_Body"
+        ]
+      },
+      {
+        "id": "SolarTracery",
+        "kind": "CarvedScreen",
+        "role": "Carved upper tracery; decorative curve, no playable gallery. A dedicated camera-query-only mesh follows it.",
+        "Blender_m": [
+          0.0,
+          5.98037,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 2528,
+        "anchors": [],
+        "parts": [
+          "SolarTracery_Body"
+        ]
+      },
+      {
+        "id": "SovereignSeat",
+        "kind": "SeatTextile",
+        "role": "brocaded facing on original throne",
+        "Blender_m": [
+          0.0,
+          5.08727,
+          0.86
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 372,
+        "anchors": [],
+        "parts": [
+          "SovereignSeat_Body"
+        ]
+      },
+      {
+        "id": "CanopyOfEstate",
+        "kind": "Tester",
+        "role": "tester above the existing throne",
+        "Blender_m": [
+          0.0,
+          4.87248,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 2288,
+        "anchors": [],
+        "parts": [
+          "CanopyOfEstate_Body"
+        ]
+      },
+      {
+        "id": "SunCourtLeft",
+        "kind": "Textile",
+        "role": "harvest tapestry",
+        "Blender_m": [
+          -4.02808,
+          5.98037,
+          2.64
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "SunCourtLeft_Body"
+        ]
+      },
+      {
+        "id": "SunCourtRight",
+        "kind": "Textile",
+        "role": "harvest tapestry",
+        "Blender_m": [
+          4.02808,
+          5.98037,
+          2.64
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "SunCourtRight_Body"
+        ]
+      },
+      {
+        "id": "SummerGalleryL",
+        "kind": "Textile",
+        "role": "left wall tapestry",
+        "Blender_m": [
+          -7.72867,
+          1.76359,
+          2.72
+        ],
+        "yaw_Blender_deg": 90,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "SummerGalleryL_Body"
+        ]
+      },
+      {
+        "id": "SummerGalleryR",
+        "kind": "Textile",
+        "role": "right wall tapestry",
+        "Blender_m": [
+          7.72867,
+          1.76359,
+          2.72
+        ],
+        "yaw_Blender_deg": -90,
+        "triangles": 724,
+        "anchors": [],
+        "parts": [
+          "SummerGalleryR_Body"
+        ]
+      },
+      {
+        "id": "HighCrown",
+        "kind": "WroughtWheel",
+        "role": "suspended bronze chandelier",
+        "Blender_m": [
+          0.0,
+          0.4409,
+          5.22
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1294,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "HighCrown_Body",
+          "HighCrown_Chain"
+        ]
+      },
+      {
+        "id": "AudienceL",
+        "kind": "FloorStandard",
+        "role": "dais lights",
+        "Blender_m": [
+          -2.00858,
+          2.70191,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 802,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "AudienceL_Body"
+        ]
+      },
+      {
+        "id": "AudienceR",
+        "kind": "FloorStandard",
+        "role": "dais lights",
+        "Blender_m": [
+          2.00858,
+          2.70191,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 802,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "AudienceR_Body"
+        ]
+      },
+      {
+        "id": "FeastL",
+        "kind": "Supper",
+        "role": "shared feast",
+        "Blender_m": [
+          -3.70059,
+          -0.73483,
+          1.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1146,
+        "anchors": [],
+        "parts": [
+          "FeastL_Body"
+        ]
+      },
+      {
+        "id": "FeastR",
+        "kind": "Supper",
+        "role": "shared feast",
+        "Blender_m": [
+          3.70059,
+          -0.73483,
+          1.07
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 1146,
+        "anchors": [],
+        "parts": [
+          "FeastR_Body"
+        ]
+      },
+      {
+        "id": "GrainRoutes",
+        "kind": "MapLectern",
+        "role": "road and supply map",
+        "Blender_m": [
+          -5.32711,
+          -3.53848,
+          0.07
+        ],
+        "yaw_Blender_deg": 18,
+        "triangles": 270,
+        "anchors": [
+          "Use_Chart"
+        ],
+        "parts": [
+          "GrainRoutes_Body"
+        ]
+      },
+      {
+        "id": "TitheChest",
+        "kind": "IronCoffer",
+        "role": "Openable display coffer, inspection only. No inventory/treasury entitlement.",
+        "Blender_m": [
+          4.18091,
+          3.78719,
+          0.07
+        ],
+        "yaw_Blender_deg": -10,
+        "triangles": 294,
+        "anchors": [
+          "Use_Storage"
+        ],
+        "parts": [
+          "TitheChest_Body",
+          "TitheChest_Lid"
+        ]
+      },
+      {
+        "id": "ButlerCupboard",
+        "kind": "Credenza",
+        "role": "vessels and books",
+        "Blender_m": [
+          -4.82496,
+          4.31853,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1964,
+        "anchors": [],
+        "parts": [
+          "ButlerCupboard_Body"
+        ]
+      },
+      {
+        "id": "TitheRegistry",
+        "kind": "TitheBench",
+        "role": "storekeeper table",
+        "Blender_m": [
+          5.09787,
+          -4.11504,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 1436,
+        "anchors": [
+          "Read_Registry"
+        ],
+        "parts": [
+          "TitheRegistry_Body"
+        ]
+      },
+      {
+        "id": "CeremonyRight",
+        "kind": "Pennant",
+        "role": "arrival standard; opens view to court",
+        "Blender_m": [
+          3.14387,
+          -3.85502,
+          0.07
+        ],
+        "yaw_Blender_deg": -34,
+        "triangles": 172,
+        "anchors": [],
+        "parts": [
+          "CeremonyRight_Body"
+        ]
+      }
+    ],
+    "1": [
+      {
+        "id": "HarvestRunner",
+        "kind": "Runner",
+        "role": "processional runner; no collider",
+        "Blender_m": [
+          0.0,
+          -1.19834,
+          0.0895
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 128,
+        "anchors": [],
+        "parts": [
+          "HarvestRunner_Body"
+        ]
+      },
+      {
+        "id": "SolarTracery",
+        "kind": "CarvedScreen",
+        "role": "Carved upper tracery; decorative curve, no playable gallery. A dedicated camera-query-only mesh follows it.",
+        "Blender_m": [
+          0.0,
+          5.98037,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 770,
+        "anchors": [],
+        "parts": [
+          "SolarTracery_Body"
+        ]
+      },
+      {
+        "id": "SovereignSeat",
+        "kind": "SeatTextile",
+        "role": "brocaded facing on original throne",
+        "Blender_m": [
+          0.0,
+          5.08727,
+          0.86
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 118,
+        "anchors": [],
+        "parts": [
+          "SovereignSeat_Body"
+        ]
+      },
+      {
+        "id": "CanopyOfEstate",
+        "kind": "Tester",
+        "role": "tester above the existing throne",
+        "Blender_m": [
+          0.0,
+          4.87248,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 770,
+        "anchors": [],
+        "parts": [
+          "CanopyOfEstate_Body"
+        ]
+      },
+      {
+        "id": "SunCourtLeft",
+        "kind": "Textile",
+        "role": "harvest tapestry",
+        "Blender_m": [
+          -4.02808,
+          5.98037,
+          2.64
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "SunCourtLeft_Body"
+        ]
+      },
+      {
+        "id": "SunCourtRight",
+        "kind": "Textile",
+        "role": "harvest tapestry",
+        "Blender_m": [
+          4.02808,
+          5.98037,
+          2.64
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "SunCourtRight_Body"
+        ]
+      },
+      {
+        "id": "SummerGalleryL",
+        "kind": "Textile",
+        "role": "left wall tapestry",
+        "Blender_m": [
+          -7.72867,
+          1.76359,
+          2.72
+        ],
+        "yaw_Blender_deg": 90,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "SummerGalleryL_Body"
+        ]
+      },
+      {
+        "id": "SummerGalleryR",
+        "kind": "Textile",
+        "role": "right wall tapestry",
+        "Blender_m": [
+          7.72867,
+          1.76359,
+          2.72
+        ],
+        "yaw_Blender_deg": -90,
+        "triangles": 280,
+        "anchors": [],
+        "parts": [
+          "SummerGalleryR_Body"
+        ]
+      },
+      {
+        "id": "HighCrown",
+        "kind": "WroughtWheel",
+        "role": "suspended bronze chandelier",
+        "Blender_m": [
+          0.0,
+          0.4409,
+          5.22
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 436,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "HighCrown_Body",
+          "HighCrown_Chain"
+        ]
+      },
+      {
+        "id": "AudienceL",
+        "kind": "FloorStandard",
+        "role": "dais lights",
+        "Blender_m": [
+          -2.00858,
+          2.70191,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 317,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "AudienceL_Body"
+        ]
+      },
+      {
+        "id": "AudienceR",
+        "kind": "FloorStandard",
+        "role": "dais lights",
+        "Blender_m": [
+          2.00858,
+          2.70191,
+          0.25
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 317,
+        "anchors": [
+          "Light_Point"
+        ],
+        "parts": [
+          "AudienceR_Body"
+        ]
+      },
+      {
+        "id": "FeastL",
+        "kind": "Supper",
+        "role": "shared feast",
+        "Blender_m": [
+          -3.70059,
+          -0.73483,
+          1.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 359,
+        "anchors": [],
+        "parts": [
+          "FeastL_Body"
+        ]
+      },
+      {
+        "id": "FeastR",
+        "kind": "Supper",
+        "role": "shared feast",
+        "Blender_m": [
+          3.70059,
+          -0.73483,
+          1.07
+        ],
+        "yaw_Blender_deg": 180,
+        "triangles": 359,
+        "anchors": [],
+        "parts": [
+          "FeastR_Body"
+        ]
+      },
+      {
+        "id": "GrainRoutes",
+        "kind": "MapLectern",
+        "role": "road and supply map",
+        "Blender_m": [
+          -5.32711,
+          -3.53848,
+          0.07
+        ],
+        "yaw_Blender_deg": 18,
+        "triangles": 108,
+        "anchors": [
+          "Use_Chart"
+        ],
+        "parts": [
+          "GrainRoutes_Body"
+        ]
+      },
+      {
+        "id": "TitheChest",
+        "kind": "IronCoffer",
+        "role": "Openable display coffer, inspection only. No inventory/treasury entitlement.",
+        "Blender_m": [
+          4.18091,
+          3.78719,
+          0.07
+        ],
+        "yaw_Blender_deg": -10,
+        "triangles": 189,
+        "anchors": [
+          "Use_Storage"
+        ],
+        "parts": [
+          "TitheChest_Body",
+          "TitheChest_Lid"
+        ]
+      },
+      {
+        "id": "ButlerCupboard",
+        "kind": "Credenza",
+        "role": "vessels and books",
+        "Blender_m": [
+          -4.82496,
+          4.31853,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 480,
+        "anchors": [],
+        "parts": [
+          "ButlerCupboard_Body"
+        ]
+      },
+      {
+        "id": "TitheRegistry",
+        "kind": "TitheBench",
+        "role": "storekeeper table",
+        "Blender_m": [
+          5.09787,
+          -4.11504,
+          0.07
+        ],
+        "yaw_Blender_deg": 0,
+        "triangles": 531,
+        "anchors": [
+          "Read_Registry"
+        ],
+        "parts": [
+          "TitheRegistry_Body"
+        ]
+      },
+      {
+        "id": "CeremonyRight",
+        "kind": "Pennant",
+        "role": "arrival standard; opens view to court",
+        "Blender_m": [
+          3.14387,
+          -3.85502,
+          0.07
+        ],
+        "yaw_Blender_deg": -34,
+        "triangles": 88,
+        "anchors": [],
+        "parts": [
+          "CeremonyRight_Body"
+        ]
+      }
+    ]
+  }
+}

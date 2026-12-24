@@ -1,0 +1,506 @@
+{
+  "North": {
+    "samples": 12960,
+    "positions": 10,
+    "five_degree_yaw_steps": 72,
+    "camera_distance_m": [
+      3.45,
+      3.85,
+      5.4
+    ],
+    "camera_radius_m": 0.2,
+    "before_any_new_overhead_collision": {
+      "-32": {},
+      "0": {
+        "AudienceCanopy_Body": 38
+      },
+      "13": {
+        "AudienceCanopy_Body": 34
+      },
+      "30": {
+        "ApproachLights_Body": 49,
+        "OathLights_Body": 56,
+        "AudienceCanopy_Body": 58
+      },
+      "50": {
+        "ApproachLights_Body": 31,
+        "ApproachLights_Chain": 2,
+        "OathLights_Body": 37,
+        "OathLights_Chain": 2
+      },
+      "68": {
+        "OathLights_Body": 84,
+        "ApproachLights_Body": 141
+      }
+    },
+    "first_potential_pierce": [
+      {
+        "object": "AudienceCanopy_Body",
+        "position_pitch_yaw_distance_collision": [
+          "axis",
+          0,
+          10,
+          5.4,
+          5.1536
+        ]
+      },
+      {
+        "object": "ApproachLights_Body",
+        "position_pitch_yaw_distance_collision": [
+          "portal",
+          30,
+          0,
+          3.85,
+          3.6476
+        ]
+      },
+      {
+        "object": "OathLights_Body",
+        "position_pitch_yaw_distance_collision": [
+          "entry",
+          30,
+          0,
+          3.85,
+          3.5328
+        ]
+      },
+      {
+        "object": "ApproachLights_Chain",
+        "position_pitch_yaw_distance_collision": [
+          "ClerkDesk_Read_Registry",
+          50,
+          60,
+          5.4,
+          3.8534
+        ]
+      },
+      {
+        "object": "OathLights_Chain",
+        "position_pitch_yaw_distance_collision": [
+          "RoyalPost_a",
+          50,
+          120,
+          5.4,
+          4.1406
+        ]
+      }
+    ],
+    "protected_query_layer": 14,
+    "dimensions_of_probed_shapes_BLENDER_m": {
+      "ApproachLights_Body": {
+        "min_xyz_blender_m": [
+          -0.7574,
+          -3.312,
+          3.5141
+        ],
+        "max_xyz_blender_m": [
+          0.752,
+          -1.8219,
+          4.7156
+        ],
+        "size_xyz_m": [
+          1.5094,
+          1.4901,
+          1.2015
+        ]
+      },
+      "ApproachLights_Chain": {
+        "min_xyz_blender_m": [
+          -0.0716,
+          -2.6944,
+          4.6756
+        ],
+        "max_xyz_blender_m": [
+          0.0716,
+          -2.5288,
+          5.3881
+        ],
+        "size_xyz_m": [
+          0.1431,
+          0.1656,
+          0.7124
+        ]
+      },
+      "AudienceCanopy_Body": {
+        "min_xyz_blender_m": [
+          -1.4,
+          5.5798,
+          0.4043
+        ],
+        "max_xyz_blender_m": [
+          1.4,
+          7.2963,
+          4.0593
+        ],
+        "size_xyz_m": [
+          2.8,
+          1.7165,
+          3.655
+        ]
+      },
+      "OathLights_Body": {
+        "min_xyz_blender_m": [
+          -0.7004,
+          0.4013,
+          3.5141
+        ],
+        "max_xyz_blender_m": [
+          0.7907,
+          1.9128,
+          4.7156
+        ],
+        "size_xyz_m": [
+          1.4911,
+          1.5115,
+          1.2015
+        ]
+      },
+      "OathLights_Chain": {
+        "min_xyz_blender_m": [
+          -0.0525,
+          1.087,
+          4.6756
+        ],
+        "max_xyz_blender_m": [
+          0.0525,
+          1.227,
+          5.3881
+        ],
+        "size_xyz_m": [
+          0.105,
+          0.14,
+          0.7124
+        ]
+      }
+    },
+    "overhead_meshes_recognized_from_CSharp": [
+      "ApproachLights_Body",
+      "ApproachLights_Chain",
+      "AudienceCanopy_Body",
+      "OathLights_Body",
+      "OathLights_Chain"
+    ],
+    "remaining_contact_by_pitch_after_correction": {
+      "-32": {},
+      "0": {},
+      "13": {},
+      "30": {},
+      "50": {},
+      "68": {}
+    },
+    "unique_orbit_samples_before_after": {
+      "-32": {
+        "unique_boom_configurations_with_visual_contact_before": 0,
+        "after_under_sampled_query_mask": 0
+      },
+      "0": {
+        "unique_boom_configurations_with_visual_contact_before": 38,
+        "after_under_sampled_query_mask": 0
+      },
+      "13": {
+        "unique_boom_configurations_with_visual_contact_before": 34,
+        "after_under_sampled_query_mask": 0
+      },
+      "30": {
+        "unique_boom_configurations_with_visual_contact_before": 163,
+        "after_under_sampled_query_mask": 0
+      },
+      "50": {
+        "unique_boom_configurations_with_visual_contact_before": 69,
+        "after_under_sampled_query_mask": 0
+      },
+      "68": {
+        "unique_boom_configurations_with_visual_contact_before": 225,
+        "after_under_sampled_query_mask": 0
+      }
+    },
+    "sampled_furniture_meshes": [
+      "ApproachLights_Body",
+      "ApproachLights_Chain",
+      "AudienceCanopy_Body",
+      "OathLights_Body",
+      "OathLights_Chain"
+    ],
+    "tower_points": [
+      {
+        "tower_xy_blender": [
+          -8.36,
+          -7.11
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.14,
+          2.14,
+          2.342,
+          2.342
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          -8.36,
+          7.11
+        ],
+        "side_skin_at_0_85m_distances": [
+          1.812,
+          2.14,
+          2.342,
+          2.342
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          8.36,
+          -7.11
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.14,
+          2.14,
+          2.342,
+          2.342
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          8.36,
+          7.11
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.14,
+          1.812,
+          2.342,
+          2.342
+        ]
+      }
+    ]
+  },
+  "Gold": {
+    "samples": 11664,
+    "positions": 9,
+    "five_degree_yaw_steps": 72,
+    "camera_distance_m": [
+      3.45,
+      3.85,
+      5.4
+    ],
+    "camera_radius_m": 0.2,
+    "before_any_new_overhead_collision": {
+      "-32": {
+        "CanopyOfEstate_Body": 45
+      },
+      "0": {
+        "CanopyOfEstate_Body": 106
+      },
+      "13": {
+        "CanopyOfEstate_Body": 102
+      },
+      "30": {
+        "CanopyOfEstate_Body": 163
+      },
+      "50": {
+        "HighCrown_Body": 27,
+        "CanopyOfEstate_Body": 138,
+        "SolarTracery_Body": 35
+      },
+      "68": {
+        "HighCrown_Body": 8
+      }
+    },
+    "first_potential_pierce": [
+      {
+        "object": "CanopyOfEstate_Body",
+        "position_pitch_yaw_distance_collision": [
+          "RoyalPost_b",
+          -32,
+          0,
+          3.45,
+          1.7326
+        ]
+      },
+      {
+        "object": "HighCrown_Body",
+        "position_pitch_yaw_distance_collision": [
+          "entry",
+          50,
+          0,
+          5.4,
+          5.3609
+        ]
+      },
+      {
+        "object": "SolarTracery_Body",
+        "position_pitch_yaw_distance_collision": [
+          "TitheChest_Use_Storage",
+          50,
+          0,
+          5.4,
+          5.2489
+        ]
+      }
+    ],
+    "protected_query_layer": 14,
+    "dimensions_of_probed_shapes_BLENDER_m": {
+      "CanopyOfEstate_Body": {
+        "min_xyz_blender_m": [
+          -1.4,
+          4.006,
+          0.25
+        ],
+        "max_xyz_blender_m": [
+          1.4,
+          5.7225,
+          3.905
+        ],
+        "size_xyz_m": [
+          2.8,
+          1.7165,
+          3.655
+        ]
+      },
+      "HighCrown_Body": {
+        "min_xyz_blender_m": [
+          -0.7004,
+          -0.3148,
+          5.1985
+        ],
+        "max_xyz_blender_m": [
+          0.7907,
+          1.1966,
+          6.4
+        ],
+        "size_xyz_m": [
+          1.4911,
+          1.5115,
+          1.2015
+        ]
+      },
+      "HighCrown_Chain": {
+        "min_xyz_blender_m": [
+          -0.0525,
+          0.3709,
+          6.36
+        ],
+        "max_xyz_blender_m": [
+          0.0525,
+          0.5109,
+          8.85
+        ],
+        "size_xyz_m": [
+          0.105,
+          0.14,
+          2.49
+        ]
+      },
+      "SolarTracery_Body": {
+        "min_xyz_blender_m": [
+          -5.295,
+          5.7739,
+          4.9499
+        ],
+        "max_xyz_blender_m": [
+          5.295,
+          6.4005,
+          8.3775
+        ],
+        "size_xyz_m": [
+          10.59,
+          0.6266,
+          3.4276
+        ]
+      }
+    },
+    "overhead_meshes_recognized_from_CSharp": [
+      "CanopyOfEstate_Body",
+      "HighCrown_Body",
+      "SolarTracery_Body"
+    ],
+    "remaining_contact_by_pitch_after_correction": {
+      "-32": {},
+      "0": {},
+      "13": {},
+      "30": {},
+      "50": {},
+      "68": {}
+    },
+    "unique_orbit_samples_before_after": {
+      "-32": {
+        "unique_boom_configurations_with_visual_contact_before": 45,
+        "after_under_sampled_query_mask": 0
+      },
+      "0": {
+        "unique_boom_configurations_with_visual_contact_before": 106,
+        "after_under_sampled_query_mask": 0
+      },
+      "13": {
+        "unique_boom_configurations_with_visual_contact_before": 102,
+        "after_under_sampled_query_mask": 0
+      },
+      "30": {
+        "unique_boom_configurations_with_visual_contact_before": 163,
+        "after_under_sampled_query_mask": 0
+      },
+      "50": {
+        "unique_boom_configurations_with_visual_contact_before": 177,
+        "after_under_sampled_query_mask": 0
+      },
+      "68": {
+        "unique_boom_configurations_with_visual_contact_before": 8,
+        "after_under_sampled_query_mask": 0
+      }
+    },
+    "sampled_furniture_meshes": [
+      "CanopyOfEstate_Body",
+      "HighCrown_Body",
+      "HighCrown_Chain",
+      "SolarTracery_Body"
+    ],
+    "tower_points": [
+      {
+        "tower_xy_blender": [
+          -8.08,
+          -6.9
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.723,
+          0.327,
+          0.226,
+          0.057
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          -8.08,
+          6.9
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.76,
+          2.183,
+          2.261,
+          0.226
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          8.08,
+          -6.9
+        ],
+        "side_skin_at_0_85m_distances": [
+          0.327,
+          2.723,
+          0.226,
+          0.057
+        ]
+      },
+      {
+        "tower_xy_blender": [
+          8.08,
+          6.9
+        ],
+        "side_skin_at_0_85m_distances": [
+          2.183,
+          2.76,
+          2.261,
+          0.226
+        ]
+      }
+    ]
+  }
+}

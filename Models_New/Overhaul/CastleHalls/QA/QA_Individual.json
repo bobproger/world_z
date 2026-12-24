@@ -1,0 +1,63 @@
+{
+  "individual_exports_reimported": 58,
+  "mesh_integrity_flags": [],
+  "source_vs_FBX_triangulation_deltas": {
+    "KD_Common_IronCoffer_LOD1.fbx": [
+      190,
+      189
+    ],
+    "KD_Gold_ClerksTable_LOD1.fbx": [
+      360,
+      353
+    ],
+    "KD_Gold_FloorStandard_LOD1.fbx": [
+      320,
+      317
+    ],
+    "KD_Gold_SeatTextile_LOD1.fbx": [
+      148,
+      118
+    ],
+    "KD_Gold_Supper_LOD1.fbx": [
+      360,
+      359
+    ],
+    "KD_Gold_Tester_LOD1.fbx": [
+      774,
+      770
+    ],
+    "KD_Gold_TitheBench_LOD1.fbx": [
+      544,
+      531
+    ],
+    "KD_Gold_WroughtWheel_LOD1.fbx": [
+      416,
+      412
+    ],
+    "KD_North_ClerksTable_LOD1.fbx": [
+      360,
+      353
+    ],
+    "KD_North_Dispatches_LOD1.fbx": [
+      290,
+      285
+    ],
+    "KD_North_FloorStandard_LOD1.fbx": [
+      320,
+      317
+    ],
+    "KD_North_Supper_LOD1.fbx": [
+      360,
+      359
+    ],
+    "KD_North_Tester_LOD1.fbx": [
+      774,
+      770
+    ],
+    "KD_North_WroughtWheel_LOD1.fbx": [
+      416,
+      412
+    ]
+  },
+  "description": "FBX exporter/importer triangulation may omit redundant or collinear triangles. Verified counts and UVs are read after FBX reimport, not inferred from source n-gons."
+}
