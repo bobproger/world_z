@@ -70,6 +70,9 @@ namespace Kotd.EditorTools
             Ocean = Reshaded("Ocean", map + "Water/VH_Water_Ocean_v2.mat", "Kingdom/Water");
             Stream = Reshaded("Stream", map + "Water/VH_Water_Stream_v3.mat", "Kingdom/Water");
             Set(Ocean, "_Surf", 0.75f); Set(Stream, "_Surf", 0.45f);
+            // Речки мелкие: с прежней прозрачностью вода в них серая от песка на дне.
+            Set(Stream, "_BodyAbsorption", 1.75f); Set(Stream, "_Relief", 0.85f);
+            Stream.SetColor("_Medium", new Color(0.19f, 0.33f, 0.33f)); Stream.SetColor("_Deep", new Color(0.10f, 0.22f, 0.24f));
             Roads = Reshaded("Paths", map + "Settlement/VH_Paths_FINAL.mat", "Kingdom/Paths");
             Foundations = Provided(map + "Settlement/VH_Foundations_FINAL.mat");
 
