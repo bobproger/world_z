@@ -282,7 +282,9 @@ namespace Kotd.Game
                 float t = _time + f.Phase, glow = Mathf.Clamp01(Mathf.Sin(t * 1.15f) * 1.6f);
                 if (glow < 0.03f) continue;
                 var at = f.Home + new Vector3(Mathf.Sin(t * 0.31f) * 1.3f, 0.7f + 0.45f * Mathf.Sin(t * 0.47f), Mathf.Cos(t * 0.37f) * 1.3f);
-                _items[shown++] = Matrix4x4.TRS(at, face, Vector3.one * (0.10f * glow));
+                // Вплотную к камере огонёк не должен становиться фонарём.
+                float near = Mathf.Clamp((at - camera.transform.position).magnitude * 0.13f, 0.12f, 1f);
+                _items[shown++] = Matrix4x4.TRS(at, face, Vector3.one * (0.085f * glow * near));
             }
             SparksShown = shown;
             Draw(_spark, _light, new Color(0.85f, 1.05f, 0.32f, 1f), shown, hero, 70f);
