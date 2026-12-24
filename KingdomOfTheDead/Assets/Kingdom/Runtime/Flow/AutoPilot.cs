@@ -248,7 +248,7 @@ namespace Kotd.Game
         IEnumerator Scenario()
         {
             yield return Until(() => Game.InMenu, 180f);
-            Check("Остров загружен, меню открыто", Game.InMenu);
+            Check("Остров загружен, меню открыто", Game.InMenu, $"с запуска {Time.realtimeSinceStartup:0.0} с, из них подготовка вида {Rehearsal.Took:0.0} с");
             if (!Game.InMenu) yield break;
             yield return Wait(1.5f);
             yield return Shot("menu");

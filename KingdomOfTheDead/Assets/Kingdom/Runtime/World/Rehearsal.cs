@@ -13,8 +13,12 @@ namespace Kotd.Game
     /// </summary>
     static class Rehearsal
     {
+        /// <summary>Сколько длился смотр, секунд: он удлиняет загрузку, поэтому за ним следит автопрогон.</summary>
+        public static float Took { get; private set; }
+
         public static IEnumerator Run(World world, Action<float, string> progress)
         {
+            float begun = Time.realtimeSinceStartup;
             var eye = world.Camera.Camera.transform;
             var stage = world.Root.Child("Смотр").transform;
             stage.SetPositionAndRotation(eye.position + eye.forward * 9f, Quaternion.LookRotation(-eye.forward));
@@ -29,6 +33,8 @@ namespace Kotd.Game
                 var body = new CharacterBody(entry, stage);
                 body.Pivot.localPosition = new Vector3((shown % 7 - 3) * 1.1f, (shown / 7 - 1) * 1.6f, 0f);
                 shown++;
+                // Группами: отдельный кадр на каждого растягивал загрузку вдвое.
+                if (shown % 7 != 0) continue;
                 progress(0.96f, "Собираю войско");
                 yield return null;
             }
@@ -64,6 +70,7 @@ namespace Kotd.Game
             world.Effects.Clear();
             world.Light.Extinguish();
             Object.Destroy(stage.gameObject);
+            Took = Time.realtimeSinceStartup - begun;
         }
     }
 }

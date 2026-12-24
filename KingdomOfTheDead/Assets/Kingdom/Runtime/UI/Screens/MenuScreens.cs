@@ -177,7 +177,7 @@ namespace Kotd.Game
         public void Set(GameSession s, bool canRetry, bool guest)
         {
             bool win = s.Status == SessionStatus.Victory;
-            Title.text = win ? "Десять ночей позади" : "Королевство пало";
+            Title.text = win ? "Двенадцать ночей позади" : "Королевство пало";
             Title.color = win ? UiKit.Amber : UiKit.Red;
             int nights = win ? s.Cycle.Day : Mathf.Max(0, s.Cycle.Day - 1);
             var time = TimeSpan.FromSeconds(s.PlayTime);
