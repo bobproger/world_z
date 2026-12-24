@@ -66,6 +66,9 @@ namespace Kotd.Game
         /// <summary>Звук города: молот в кузнице, куры во дворе.</summary>
         public System.Action<string, Vector3, float> Heard;
 
+        /// <summary>Вытоптанное и вымощенное в городах.</summary>
+        public readonly List<System.Func<Vec2, float>> Worn = new List<System.Func<Vec2, float>>();
+
         public static string Prefix(Town t) => t.Key == "Gold" ? "KD_Gold_" : "KD_North_";
 
         public Towns(GameContent content, GameMap map, Transform parent)
@@ -74,7 +77,7 @@ namespace Kotd.Game
             foreach (var town in map.Towns)
             {
                 var city = Raise(content, town, parent);
-                TownPaving.Lay(town, map, city.Root.transform, town.Key == "Gold" ? content.PavingGold : content.PavingNorth, content.TownEarth);
+                Worn.Add(TownPaving.Lay(town, map, city.Root.transform, town.Key == "Gold" ? content.PavingGold : content.PavingNorth, content.TownEarth));
                 city.Yard = new Barnyard(town);
                 _cities.Add(city);
             }

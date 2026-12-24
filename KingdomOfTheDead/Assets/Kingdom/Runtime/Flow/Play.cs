@@ -77,6 +77,7 @@ namespace Kotd.Game
                 Layers.BarrierMask, QueryTriggerInteraction.Ignore);
             session.Folk.Enter(map);
             world.Stream.Bind(session);
+            world.Meadow.Bind(session);
             world.Wounds.Bind(session);
             world.Effects.Clear();
             world.Near.Dirty = true;

@@ -17,6 +17,7 @@ namespace Kotd.Game
         public Ground Ground { get; private set; }
         public Village Village { get; private set; }
         public NearColliders Near { get; private set; }
+        public MeadowRenderer Meadow { get; private set; }
         public DayLight Light { get; private set; }
         public Effects Effects { get; private set; }
         public Wounds Wounds { get; private set; }
@@ -61,6 +62,8 @@ namespace Kotd.Game
             yield return null;
             Stream = new FieldStreamer(Map, Field.Models, Field.IndexOf);
             Near = new NearColliders(Map, Field, Stream, Root);
+            Meadow = new MeadowRenderer(Content, Map);
+            Meadow.Worn.AddRange(Village.Towns.Worn);
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
@@ -121,6 +124,7 @@ namespace Kotd.Game
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
             Meter.Lap("свет");
             Field.Render(Camera.Camera, Stream, Profile, dt);
+            Meadow.Render(Camera.Camera, Profile, dt, Field.Detail);
             Meter.Lap("лес");
             Meter.Frame();
         }

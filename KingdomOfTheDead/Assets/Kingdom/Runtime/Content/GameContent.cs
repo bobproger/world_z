@@ -91,7 +91,10 @@ namespace Kotd.Game
         public Quaternion HallFrame(int index) => HallLayerFrames!=null && index>=0 && index<HallLayerFrames.Length ?
             HallLayerFrames[index] : Quaternion.identity;
         public GameObject[] HallLayers;
-        public Material HallMaterial, PavingNorth, PavingGold, TownEarth;
+        public Material HallMaterial, PavingNorth, PavingGold, TownEarth, Meadow;
+        /// <summary>Живой луг: пять лоскутов и сетка, где луг, а где лес.</summary>
+        public Mesh[] MeadowPatches;
+        [HideInInspector] public byte[] GroundCover, GroundRoads;
         public GameObject[] PublicRoomLayers;
         public Quaternion[] PublicRoomFrames;
         public ModelEntry ArrowModel, BoltModel, MeatModel;

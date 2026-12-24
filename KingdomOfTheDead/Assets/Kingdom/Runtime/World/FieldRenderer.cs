@@ -52,6 +52,8 @@ namespace Kotd.Game
         float _age, _lastFov, _lastAspect, _lastDetail=1f;
         uint _natureRevision, _propRevision;
         public int VisibleTriangles { get; private set; }
+        /// <summary>Насколько сейчас урезана мелкая зелень ради плавности.</summary>
+        public float Detail => _governor.Scale;
         public int Traversals { get; private set; }
         public int Drawn { get; private set; }
         public int Calls { get; private set; }

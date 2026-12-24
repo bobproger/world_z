@@ -322,6 +322,14 @@ namespace Kotd.Core
             return TownAt(p, 8f) != null;
         }
 
+        /// <summary>Насколько близко дом карты: 0 — под стеной, дальше метры, но не больше предела.</summary>
+        public float HouseGap(Vec2 p, float limit)
+        {
+            foreach (var house in Village)
+                if (Vec2.SqrDistance(house.Footprint.Center, p) < 625f) limit = Math.Min(limit, house.Footprint.Distance(p));
+            return limit;
+        }
+
         public bool OverlapsExploration(in Obb footprint)
         {
             foreach (var house in _explorationBuildings)

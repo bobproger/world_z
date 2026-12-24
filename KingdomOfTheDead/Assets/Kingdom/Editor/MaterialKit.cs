@@ -26,7 +26,7 @@ namespace Kotd.EditorTools
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, UndergrowthGreen;
         /// <summary>Подлесок из живых веток, папоротник и валуны.</summary>
-        public readonly Material Shrub, Juniper, Fern, Rock;
+        public readonly Material Shrub, Juniper, Fern, Rock, Meadow;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
@@ -104,6 +104,7 @@ namespace Kotd.EditorTools
             Shrub = Leafy(World("Shrub", Paths.RealmArt + "Forest_Atlas.png", true, fall: 0.9f, leaf: 0.8f, sway: 1.1f));
             Juniper = Leafy(World("Juniper", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.6f));
             Fern = Leafy(World("Fern", Paths.RealmArt + "Fern_Frond.png", true, fall: 0.8f, leaf: 0.5f, sway: 0.9f));
+            Meadow = Leafy(World("Meadow", Paths.RealmArt + "Meadow_Tufts.png", true, fall: 0.8f, leaf: 0f, cap: 0.9f, sway: 45f));
             Rock = World("Rock", Paths.RealmArt + "Rock_Surface.png");
             Set(Rock, "_Moss", 0.75f);
             EditorUtility.SetDirty(Rock);

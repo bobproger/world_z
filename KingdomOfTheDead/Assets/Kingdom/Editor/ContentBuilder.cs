@@ -102,6 +102,9 @@ namespace Kotd.EditorTools
             }
             c.HallMaterial = _materials.HallSurface();
             c.PavingNorth = _materials.Paving("North"); c.PavingGold = _materials.Paving("Gold"); c.TownEarth = _materials.Roads;
+            c.Meadow = _materials.Meadow;
+            c.MeadowPatches = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "Field_A", "Field_B", "Field_C", "Wood_A", "Wood_B" }, n => Simple("Meadow_" + n, "meadow", _materials.Meadow, Paths.Realms + "Meadow_" + n + ".fbx").Parts[0].Lods[0]));
+            c.GroundCover = Cover(c.Ground); c.GroundRoads = Trodden(c.Ground);
             _report.Progress("Герой и зомби", 0.7f);
             var characters = new CharacterBuilder(_report, _materials);
             c.Hero = characters.Hero();
@@ -213,6 +216,74 @@ namespace Kotd.EditorTools
                     Material = kind == GroundKind.Land ? _materials.Terrain : kind == GroundKind.Ocean ? _materials.Ocean : kind == GroundKind.Stream ? _materials.Stream : _materials.Roads
                 });
             }
+        }
+
+        /// <summary>По каким клеткам 2 м идут дороги: середина клетки накрыта непрозрачной частью дороги.</summary>
+        byte[] Trodden(GroundPart[] ground)
+        {
+            var bits = new byte[GroundCover.RoadBytes];
+            int marked = 0;
+            foreach (var part in ground)
+            {
+                if (part.Kind != GroundKind.Road) continue;
+                var at = part.Mesh.vertices; var paint = part.Mesh.colors; var faces = part.Mesh.triangles;
+                for (int t = 0; t < faces.Length; t += 3)
+                {
+                    Vector3 a = at[faces[t]], b = at[faces[t + 1]], c = at[faces[t + 2]];
+                    int steps = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((b - a).magnitude, (c - a).magnitude, (c - b).magnitude) / 0.35f), 1, 60);
+                    for (int i = 0; i <= steps; i++)
+                        for (int j = 0; j + i <= steps; j++)
+                        {
+                            float v = i / (float)steps, w = j / (float)steps;
+                            float alpha = paint.Length == at.Length ? paint[faces[t]].a * (1f - v - w) + paint[faces[t + 1]].a * v + paint[faces[t + 2]].a * w : 1f;
+                            if (alpha < 0.45f) continue;
+                            float x = a.x + (b.x - a.x) * v + (c.x - a.x) * w, z = a.z + (b.z - a.z) * v + (c.z - a.z) * w;
+                            int column = Mathf.FloorToInt(x / MeadowPatch.Size), row = Mathf.FloorToInt(z / MeadowPatch.Size);
+                            if (Mathf.Abs(x - (column + 0.5f) * MeadowPatch.Size) > 0.85f || Mathf.Abs(z - (row + 0.5f) * MeadowPatch.Size) > 0.85f) continue;
+                            int bit = GroundCover.RoadBit(column, row);
+                            if (bit < 0 || (bits[bit >> 3] & 1 << (bit & 7)) != 0) continue;
+                            bits[bit >> 3] |= (byte)(1 << (bit & 7)); marked++;
+                        }
+                }
+            }
+            if (marked < 1000) _report.Fail("Луг: дороги не нашлись");
+            _report.Line("дорог под ногами, клеток 2 м: " + marked);
+            return bits;
+        }
+
+        /// <summary>Раскраска вершин земли в сетку 4 м: луг и лесная подстилка. По ней растёт живой покров.</summary>
+        byte[] Cover(GroundPart[] ground)
+        {
+            var data = new byte[GroundCover.Bytes];
+            int filled = 0;
+            foreach (var part in ground)
+            {
+                if (part.Kind != GroundKind.Land) continue;
+                var at = part.Mesh.vertices; var paint = part.Mesh.colors; var faces = part.Mesh.triangles;
+                if (paint.Length != at.Length) continue;
+                for (int t = 0; t < faces.Length; t += 3)
+                {
+                    Vector3 a = at[faces[t]], b = at[faces[t + 1]], c = at[faces[t + 2]];
+                    float area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+                    if (Mathf.Abs(area) < 0.0001f) continue;
+                    int c0 = Column(Mathf.Min(a.x, b.x, c.x)), c1 = Column(Mathf.Max(a.x, b.x, c.x)) + 1, r0 = Row(Mathf.Min(a.z, b.z, c.z)), r1 = Row(Mathf.Max(a.z, b.z, c.z)) + 1;
+                    for (int r = Mathf.Max(0, r0); r <= Mathf.Min(GroundCover.Rows - 1, r1); r++)
+                        for (int k = Mathf.Max(0, c0); k <= Mathf.Min(GroundCover.Columns - 1, c1); k++)
+                        {
+                            float x = PlanningGrid.OriginEast + k * GroundCover.Cell, z = PlanningGrid.OriginNorth + r * GroundCover.Cell;
+                            float v = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / area, w = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / area;
+                            if (v < -0.001f || w < -0.001f || v + w > 1.001f) continue;
+                            var mix = paint[faces[t]] * (1f - v - w) + paint[faces[t + 1]] * v + paint[faces[t + 2]] * w;
+                            int i = GroundCover.Index(k, r);
+                            if (data[i] == 0 && data[i + 1] == 0) filled++;
+                            data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(mix.r * 255f), 1, 255); data[i + 1] = (byte)Mathf.Clamp(Mathf.RoundToInt(mix.g * 255f), 1, 255);
+                        }
+                }
+            }
+            if (filled < GroundCover.Columns * GroundCover.Rows / 8) _report.Fail("Луг: у земли нет раскраски вершин");
+            return data;
+            int Column(float x) => Mathf.FloorToInt((x - PlanningGrid.OriginEast) / GroundCover.Cell);
+            int Row(float z) => Mathf.FloorToInt((z - PlanningGrid.OriginNorth) / GroundCover.Cell);
         }
 
         // ---------------------------------------------------------------- модели

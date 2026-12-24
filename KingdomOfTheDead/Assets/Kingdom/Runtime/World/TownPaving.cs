@@ -13,9 +13,10 @@ namespace Kotd.Game
     {
         const float Half = 62f, Step = 1f, Lift = 0.02f;
 
-        public static void Lay(Town town, GameMap map, Transform root, Material stone, Material earth)
+        /// <summary>Возвращает, где земля вытоптана или вымощена: там не растёт трава.</summary>
+        public static System.Func<Vec2, float> Lay(Town town, GameMap map, Transform root, Material stone, Material earth)
         {
-            if (stone == null || earth == null) return;
+            if (stone == null || earth == null) return _ => 0f;
             var inward = Vec2.FromYaw(town.GateYaw + 180f);
             var right = Vec2.FromYaw(town.GateYaw - 90f);
             Vec2 World(float u, float v) => town.Center + right * u + inward * v;
@@ -76,6 +77,14 @@ namespace Kotd.Game
             var b = Film(town, map, World, Stone, at => { float n = Rough(at, 0.07f, 31f); return new Color(0.92f + 0.12f * n, 0.92f + 0.10f * n, 0.92f + 0.07f * n); }, 0.25f);
             Show(root, "Вытоптанная земля", a, earth);
             Show(root, "Мостовая", b, stone);
+            return at =>
+            {
+                float far = Vec2.Distance(at, town.Center);
+                if (far > 74f) return 0f;
+                if (far > 58f && far < 67f) return 1f;
+                foreach (var p in town.Pieces) if (Vec2.SqrDistance(p.At, at) < 500f) foreach (var box in p.Solid) if (box.Distance(at) < 0.9f) return 1f;
+                return Mathf.Max(Stone(at, Rough(at, 0.33f, 13f)) * 1.6f, Earth(at, Rough(at, 0.33f, 13f)) * 1.25f);
+            };
         }
 
         static void Show(Transform root, string name, Mesh mesh, Material material)
