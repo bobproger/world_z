@@ -1,0 +1,49 @@
+SHA-256 b73a052f4ea01dd9e8e9811d36e79118157576bf23b9a918b574a8f2ef884a0b
+git apply --check: PASS (base and current audience QA tree).
+Passed ArchersComeDownWhenItIsQuiet
+Passed ArchersTakeSeparateFreeSeatsClimbAndShoot
+Passed ArmyDefendsTheHeartAtNight
+Passed CampHoldsExactlyItsCapacity(1,5)
+Passed CampHoldsExactlyItsCapacity(2,10)
+Passed CampHoldsExactlyItsCapacity(3,20)
+Passed CampHoldsExactlyItsCapacity(4,30)
+Passed CampHoldsExactlyItsCapacity(5,50)
+Passed CancelReturnsMaterialsAndPlaceButGraduatesStay
+Passed FiveArchersManFiveOfTenTowersAndOnlyThoseShoot
+Passed LostCampSendsPupilsHomeAndSoldiersToTheOther
+Passed OrdinaryJobsNeverTouchSoldiers
+Passed PlannedCampTakesThePlaceToo
+Passed RefugeesComeOnlyForFreeBedsAndFood
+Passed SaveKeepsCampTradeProgressAndOrder
+Passed StrangersHaveOwnNamesAndSuitableBodies
+Passed SwordsmenObeyTheOrder
+Passed ThreeArchersAndTwoSwordsmenFillFirstLevel
+Passed TwoCampsAtAnyHeartAndThirdNever
+Passed GrowsByItselfAndPlayerReapsIt
+Passed MorningGivesWhatHasGrown
+Passed PromptAppearsOnlyWhenRipe
+Passed SaveKeepsRipeness
+Food after six reassignments without water: 29 -> 29
+Passed RepeatedJobReconsiderationWithoutWaterCannotWasteFood
+Passed ReservedOrDistantWaterDoesNotTriggerPartialMealButDeliveredWaterClearsHunger
+120 real game seconds: food 29 -> 29, wood 0 -> 36, carried wood=0, water 0, state Идёт за дровами
+Passed WorkingWoodcutterDoesNotEatAgainForEveryErrandWhenThirsty
+Passed NoHeartAndNoResidentsDescribeStateWithoutChangingTime
+Passed NoticeCountsOnlyConsumableCurrentStockAndUpdates
+Passed TrialHasNoFalseShortageAndKeepsFastCall
+Passed WarningDoesNotRevealHiddenRaidOrSpendAnything
+Passed GuestCannotCallNightAndHostNoticeRemainsReadable
+Passed CorneredVillagerHitsBackButOtherwiseRuns
+Passed GuardDropsHisRoundAtOnce
+Passed FullCartNeverLosesOrDuplicatesOre
+Passed HeartHoldsThreeLevelsOfEverythingPerItsOwn
+Passed MineProducesOnlyDuringDayAndPersistsProgress
+Passed OldSaveWithoutNewFieldsDefaultsToLevelOne
+Passed StoneWallIsBuiltAtOnceWithoutTheHeart
+Passed UpgradedChestKeepsItemsAndExpandsInPlace
+Passed UpgradeRespectsDistanceHealthAndFunds
+Passed WellIsARealPlayerInteraction
+Passed MorningMealsComeFromStoresAndHungerSlowsWork
+Test Run Successful.
+Total 42, passed 42, failed 0. Total time 17.8422 Seconds.
+Core/HeadlessGame; Unity Player and Android not run. Machine paths omitted.

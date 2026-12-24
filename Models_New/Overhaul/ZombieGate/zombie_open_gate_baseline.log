@@ -1,0 +1,11 @@
+Base bobproger/world_z e5aff74. Same new four regression tests run BEFORE changes.
+Failed CachedOpenGateIsNotAnObstacleAndCanBlockAgainWhenClosed: expected Heart, but was Building.
+Failed InHeadlessRingOpeningDuringWindupLeadsThroughGate: expected gate HP 320, but was 312.
+Failed OpenedDuringSwingStopsTheGateStrikeAndMovesOn: expected gate HP 320, but was 312.
+Failed OpeningBetweenIntentAndContactResolutionDoesNotDamageTheOpenGate: expected Landed false, but was true.
+Passed GuardDropsHisRoundAtOnce.
+Passed ShotFromTowerSomeAttackTheTowerButNotAll.
+Passed ClosedPalisadeForcesZombieToBreakIt.
+Passed GapInPalisadeIsUsedInsteadOfBreaking.
+Total tests: 8. Passed: 4, failed: 4 (all four new regression conditions fail).
+Total time 13.9363 s.

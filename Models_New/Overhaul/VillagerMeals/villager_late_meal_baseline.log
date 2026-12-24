@@ -1,0 +1,9 @@
+Base e5aff74, Settlement.cs blob c8561ebbe9ad4ca6cdd8f8605241c3ac5e1966b2 (same as repository).
+Three regression cases BEFORE fix:
+Food after six reassignments without water: 29 -> 23.
+Failed RepeatedJobReconsiderationWithoutWaterCannotWasteFood (expected 29, actual 23).
+Failed ReservedOrDistantWaterDoesNotTriggerPartialMealButDeliveredWaterClearsHunger (expected 29, actual 25).
+120 real game seconds: food 29 -> 21, wood 0 -> 36, carried wood=0, water 0, state Идёт за дровами.
+Failed WorkingWoodcutterDoesNotEatAgainForEveryErrandWhenThirsty (expected 29, actual 21).
+Passed original MorningMealsComeFromStoresAndHungerSlowsWork.
+Total 4, passed 1, failed 3. Total time 3.0539 s.
