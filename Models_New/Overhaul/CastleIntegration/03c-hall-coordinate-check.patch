@@ -1,0 +1,137 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -22,6 +22,46 @@
+ 
+         public ContentBuilder(Report report, MeshBaker baker, MaterialKit materials) { _report = report; _baker = baker; _materials = materials; }
+ 
++        // Calibrate from the actual project's Coordinate_Check, not by fitting a screenshot.
++        // Four noncoplanar markers, already present in BOTH existing LODs; XYZ values are metres in game coordinates.
++        Quaternion ValidateHallFrame(GameObject prefab, string side, Quaternion correction, string asset)
++        {
++            bool north=side=="North";
++            string[] names=north ? new[] {"MarchRunner","OathLights","NorthernCoast","MessNear"} :
++                new[] {"HarvestRunner","HighCrown","GrainRoutes","TitheRegistry"};
++            Vector3[] expected=north ? new[] {new Vector3(0f,.12976f,.77135f),new Vector3(0f,3.53562f,1.15703f),
++                new Vector3(-3.63478f,.98734f,-.82645f),new Vector3(3.63478f,.98734f,-.82645f)} :
++                new[] {new Vector3(0f,.0895f,-1.19834f),new Vector3(0f,5.22f,.44090f),
++                new Vector3(-5.32711f,.07f,-3.53848f),new Vector3(5.09787f,.07f,-4.11504f)};
++            return ResolveFrame(prefab,correction,asset,names,expected);
++        }
++        // Only two supported cases: the raw basis measured by the project's calibration or an already canonical import.
++        // Never fit arbitrary angles/scales to the four landmarks.
++        Quaternion ResolveFrame(GameObject prefab,Quaternion calibration,string asset,string[] names,Vector3[] expected)
++        {
++            var hierarchy=prefab.GetComponentsInChildren<Transform>(true);
++            float rawMax=0f, fixedMax=0f;int worst=0;var values=new Vector3[names.Length];
++            for(int i=0;i<names.Length;i++) {
++                Transform found=null;
++                foreach(var t in hierarchy) if(t.name==names[i]) {found=t;break;}
++                if(found==null){_report.Fail(asset+": отсутствует узел "+names[i]+
++                    ". Сохраните иерархию исходного FBX и повторите Kingdom → Собрать проект.");return Quaternion.identity;}
++                values[i]=found.position;
++                float raw=(values[i]-expected[i]).magnitude, corrected=(calibration*values[i]-expected[i]).magnitude;
++                if(float.IsNaN(raw)||float.IsInfinity(raw)||float.IsNaN(corrected)||float.IsInfinity(corrected)){
++                    _report.Fail(asset+": неверное положение узла "+names[i]+". Проверьте единицы импорта.");return Quaternion.identity;}
++                rawMax=Mathf.Max(rawMax,raw);
++                if(corrected>fixedMax){fixedMax=corrected;worst=i;}
++            }
++            const float tol=.022f;
++            if(rawMax<=tol) { _report.Line(asset+": 4 узла уже в игровых осях; повторный поворот не нужен.");return Quaternion.identity;}
++            if(fixedMax<=tol) { _report.Line(asset+": 4 узла по Coordinate_Check, максимальное отклонение "+fixedMax.ToString("0.0000")+" м");return calibration;}
++            _report.Fail(asset+": контроль "+names[worst]+": ожидалось "+expected[worst]+", в исходном импорте "+values[worst]+
++                ", после Coordinate_Check "+(calibration*values[worst])+"; ошибка "+fixedMax.ToString("0.000")+" м (допуск 0.022)."+
++                " Сверьте единицы (метры), Bake Axis Conversion, трансформ корня и настройки импорта с оригинальным FBX; затем повторите Kingdom → Собрать проект.");
++            return Quaternion.identity;
++        }
++
+         public void Fill(GameContent c)
+         {
+             _report.Progress("Рельеф, вода и дороги", 0.2f);
+@@ -36,6 +76,8 @@
+             c.Buildings = Buildings();
+             c.Realms = RealmModels();
+             // Keep the imported sockets and lids. Never pass these four assets through Simple / Whole.
++            c.HallImportRotation = _baker.HierarchyRotation;
++            c.HallLayerFrames = new Quaternion[4];
+             c.HallLayers = new GameObject[4];
+             for (int k = 0; k < c.HallLayers.Length; k++)
+             {
+@@ -43,6 +85,7 @@
+                 string asset = Paths.Realms + $"KD_{side}_HallLayer_LOD{k % 2}.fbx";
+                 c.HallLayers[k] = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+                 if (c.HallLayers[k] == null) _report.Fail("Нет слоя зала: " + asset);
++                else c.HallLayerFrames[k]=ValidateHallFrame(c.HallLayers[k],side,c.HallImportRotation,asset);
+             }
+             c.HallMaterial = _materials.HallSurface();
+             _report.Progress("Герой и зомби", 0.7f);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/MeshBaker.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/MeshBaker.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/MeshBaker.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/MeshBaker.cs
+@@ -51,6 +51,10 @@
+             report.Line($"калибровка: восток {Axis(axes.GetColumn(0))}, высота {Axis(axes.GetColumn(1))}, север {Axis(axes.GetColumn(2))} в осях импорта");
+             return new MeshBaker(axes.inverse, report);
+         }
++
++        // Imported geometry and raw prefab hierarchies must use the same calibrated basis.
++        // Create rejects reflected/scaled coordinate fixtures. HallAnchor validation below also rejects a warped import.
++        public Quaternion HierarchyRotation => Quaternion.LookRotation(_toGame.MultiplyVector(Vector3.forward), _toGame.MultiplyVector(Vector3.up));
+ 
+         static string Axis(Vector4 v) => $"({v.x:0.##}; {v.y:0.##}; {v.z:0.##})";
+ 
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+@@ -82,6 +82,10 @@
+         /// <summary>Телеги с грузом, города двух королевств, мосты и мелочь вроде зелий: ищутся по имени.</summary>
+         public ModelEntry[] Realms;
+         // Original FBX (not flattened): North0, North1, Gold0, Gold1; share one material.
++        public Quaternion HallImportRotation = Quaternion.identity; // MeshBaker Coordinate_Check, same basis as Keep Body
++        public Quaternion[] HallLayerFrames;
++        public Quaternion HallFrame(int index) => HallLayerFrames!=null && index>=0 && index<HallLayerFrames.Length ?
++            HallLayerFrames[index] : Quaternion.identity;
+         public GameObject[] HallLayers;
+         public Material HallMaterial;
+         public ModelEntry ArrowModel, BoltModel, MeatModel;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CastleHallLayer.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CastleHallLayer.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CastleHallLayer.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CastleHallLayer.cs
+@@ -56,7 +56,7 @@
+             _cameraLayerReady = true;
+         }
+ 
+-        public static CastleHallLayer Attach(Transform keep, string side, GameObject lod0, GameObject lod1, Material shared)
++        public static CastleHallLayer Attach(Transform keep, string side, GameObject lod0, GameObject lod1, Material shared, Quaternion nearFrame, Quaternion midFrame)
+         {
+             if (keep == null || lod0 == null || lod1 == null || shared == null || (side != "North" && side != "Gold"))
+                 return null;  // No fallback box, hidden door or spurious point of interest.
+@@ -67,11 +67,15 @@
+             host.transform.SetParent(keep, false);
+             var hall = host.AddComponent<CastleHallLayer>();
+             hall.Side = side;
++            // Match ModelView's baked Keep geometry. Transform only art: persistent colliders,
++            // UI sockets and lids are measured AFTER this rotation, so it is applied exactly once.
+             var assets = new[] { lod0, lod1 };
+             for (int k = 0; k < 2; ++k)
+             {
+-                var g = Instantiate(assets[k], host.transform, false);
+-                // Keep original importer coordinate correction on the FBX root. Identity *parent* is the contract.
++                var frame = new GameObject("Artwork_Coordinate_Check_LOD"+k).transform;
++                frame.SetParent(host.transform, false);frame.localRotation=k==0?nearFrame:midFrame;
++                var g = Instantiate(assets[k], frame, false);
++                // Retain the importer root transform under the measured frame, like MeshBaker.Read.
+                 hall._level[k] = g;
+                 foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true))
+                 {
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -102,7 +102,7 @@
+                 if (p.Model == "Keep" && content.HallLayers != null && content.HallLayers.Length == 4)
+                 {
+                     int k = town.Key == "Gold" ? 2 : 0;
+-                    hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial);
++                    hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial, content.HallFrame(k), content.HallFrame(k+1));
+                 }
+                 city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Stock = stock, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
+                 if (p.Model == "Banner" && ++banners == 4) {

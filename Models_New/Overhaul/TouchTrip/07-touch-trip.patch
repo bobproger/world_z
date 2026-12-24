@@ -1,0 +1,33 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Touch.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Touch.cs
+@@ -93,7 +93,12 @@
+         public void OnDrag(PointerEventData e)
+         {
+             if (e.pointerId != _a && e.pointerId != _b) return;
+-            if (_b == None) { _pa = e.position; Look?.Invoke(e.delta); return; }
++            if (_b == None)
++            {
++                // A drag may return to its starting pixel. Do not treat the entire orbit as a world tap.
++                if (!WithinTapSlop(e)) _suppressTap = true;
++                _pa = e.position; Look?.Invoke(e.delta); return;
++            }
+             float before = Vector2.Distance(_pa, _pb);
+             if (e.pointerId == _a) _pa = e.position; else _pb = e.position;
+             Pinched?.Invoke((Vector2.Distance(_pa, _pb) - before) / Mathf.Max(1f, Screen.height));
+@@ -103,9 +108,15 @@
+         {
+             if (e.pointerId == _b) { _b = None; return; }
+             if (e.pointerId != _a) return;
+-            bool tap = !_suppressTap && Time.unscaledTime - _since < .35f && (e.position - e.pressPosition).magnitude < Screen.height * .025f;
++            bool tap = !_suppressTap && Time.unscaledTime - _since < .35f && WithinTapSlop(e);
+             _a = _b; _pa = _pb; _b = None;
+             if (tap) Tapped?.Invoke(e.position);
++        }
++
++        static bool WithinTapSlop(PointerEventData e)
++        {
++            float radius = Screen.height * .025f;
++            return (e.position - e.pressPosition).sqrMagnitude < radius * radius;
+         }
+ 
+         void OnDisable() { _a = _b = None; _suppressTap = false; }

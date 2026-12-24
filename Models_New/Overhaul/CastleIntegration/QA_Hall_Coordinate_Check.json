@@ -1,0 +1,105 @@
+{
+  "coordinate_asset_git_blob": "88b1108ec2d2283f32f4f67dc1b9bde885a571cc",
+  "measured_blender_axes": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ]
+  ],
+  "detection_tolerance_m": 0.022,
+  "data": [
+    {
+      "side": "North",
+      "lod": 0,
+      "asset_git_blob": "323d053e11c5d100f8f87af51da69061f6102bb9",
+      "landmarks": [
+        "MarchRunner",
+        "OathLights",
+        "NorthernCoast",
+        "MessNear"
+      ],
+      "noncoplanar_volume_determinant": 41.9644,
+      "max_blender_reimport_error_metres": 5.824967030598552e-06,
+      "synthetic_rotations_pass": 6,
+      "injected_mistakes_rejected": {
+        "mirror-X": 7.269563,
+        "mirror-Z": 2.314056,
+        "centimetres": 381.753823,
+        "offset+3cm": 0.030004
+      }
+    },
+    {
+      "side": "North",
+      "lod": 1,
+      "asset_git_blob": "53a640f294470bbcc8e236ca6df4dcca512aa1e5",
+      "landmarks": [
+        "MarchRunner",
+        "OathLights",
+        "NorthernCoast",
+        "MessNear"
+      ],
+      "noncoplanar_volume_determinant": 41.9644,
+      "max_blender_reimport_error_metres": 5.824967030598552e-06,
+      "synthetic_rotations_pass": 6,
+      "injected_mistakes_rejected": {
+        "mirror-X": 7.269563,
+        "mirror-Z": 2.314056,
+        "centimetres": 381.753823,
+        "offset+3cm": 0.030004
+      }
+    },
+    {
+      "side": "Gold",
+      "lod": 0,
+      "asset_git_blob": "85aca162a8fc3925e44147de961663b29b4b6026",
+      "landmarks": [
+        "HarvestRunner",
+        "HighCrown",
+        "GrainRoutes",
+        "TitheRegistry"
+      ],
+      "noncoplanar_volume_determinant": 140.58803,
+      "max_blender_reimport_error_metres": 4.1186779472575325e-06,
+      "synthetic_rotations_pass": 6,
+      "injected_mistakes_rejected": {
+        "mirror-X": 10.654218,
+        "mirror-Z": 8.23008,
+        "centimetres": 648.632931,
+        "offset+3cm": 0.030004
+      }
+    },
+    {
+      "side": "Gold",
+      "lod": 1,
+      "asset_git_blob": "a96fb753e88761b219f4de86c17594bc652b6d7c",
+      "landmarks": [
+        "HarvestRunner",
+        "HighCrown",
+        "GrainRoutes",
+        "TitheRegistry"
+      ],
+      "noncoplanar_volume_determinant": 140.58803,
+      "max_blender_reimport_error_metres": 4.1186779472575325e-06,
+      "synthetic_rotations_pass": 6,
+      "injected_mistakes_rejected": {
+        "mirror-X": 10.654218,
+        "mirror-Z": 8.23008,
+        "centimetres": 648.632931,
+        "offset+3cm": 0.030004
+      }
+    }
+  ],
+  "max_corrected_deviation_m": 5.824967031056063e-06,
+  "status": "4 FBX + original Coordinate_Check reimport, 16 physical landmarks and 24 orientation transforms verified; did not run Unity"
+}
