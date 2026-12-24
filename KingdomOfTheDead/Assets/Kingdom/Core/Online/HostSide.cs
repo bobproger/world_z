@@ -14,7 +14,7 @@ namespace Kotd.Core
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 15; // Raid calendar, seasons, bigger map, herd, kingdoms, carts. Relay protocol is unchanged.
+        public const int Version = 16; // Удар по валуну везёт с собой добычу, хозяин сверяет её со своим счётом. Relay protocol is unchanged.
         public const string ContentRevision = "vey-20261224-living"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
@@ -571,8 +571,17 @@ namespace Kotd.Core
                     bool rock = r.Bool();
                     float damage = Num.Clamp(r.Cm(), 0f, 100f);
                     var from = r.Place();
+                    ItemStack got = r.Stack(), extra = r.Stack();
                     if (!Find(_map, key, at, rock, _trees, _rocks, out var record, out float size)) break;
-                    if (_s.WorkSeenAt(record, rock, size, damage, from).Hit) OnWorked(record, rock, damage, from);
+                    var done = _s.WorkSeenAt(record, rock, size, damage, from);
+                    if (done.Hit) OnWorked(record, rock, damage, from);
+                    // Двое ударили одновременно: у гостя валун дал больше, чем в нём осталось у хозяина. Лишнее гость вернёт, недоданное получит.
+                    // Остаток уходит вычетом, а не выдачей: оборвись связь здесь, добыча гостя не пропадёт.
+                    int fair = done.Hit ? done.Yield.Count : 0;
+                    var kind = got.IsEmpty ? done.Yield.Item : got.Item;
+                    if (got.Count > fair) Owe(g, kind, got.Count - fair);
+                    else if (fair > got.Count) Give(g, new ItemStack(kind, fair - got.Count));
+                    if (!extra.IsEmpty && !(done.Hit && done.Finished)) Owe(g, extra.Item, extra.Count);
                     break;
                 }
                 case Deed.Build: case Deed.Mark:

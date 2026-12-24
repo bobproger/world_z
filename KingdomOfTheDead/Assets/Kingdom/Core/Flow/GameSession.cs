@@ -947,8 +947,15 @@ namespace Kotd.Core
             float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
             var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
             if (!result.Hit) return result;
-            if(!rock && result.Finished && result.State==HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp,r.Position,35f))Gain(new ItemStack(ItemId.Wood,Levels.LumberBonus(BestNear(BuildingType.LumberCamp,r.Position,35f))));
-            if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position); else OnWorked(r, rock, damage, Hero.Position);
+            var extra = default(ItemStack);
+            if (!rock && result.Finished && result.State == HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp, r.Position, 35f))
+            {
+                extra = new ItemStack(ItemId.Wood, Levels.LumberBonus(BestNear(BuildingType.LumberCamp, r.Position, 35f)));
+                Gain(extra);
+            }
+            // Железо уже легло в сумку внутри HitRock: здесь только называем его хозяину.
+            if (rock && result.Finished) extra = new ItemStack(ItemId.Iron, HarvestLedger.RockIron(Seed, r.Id, Hero.ActiveTool));
+            if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position, result.Yield, extra); else OnWorked(r, rock, damage, Hero.Position);
             return result;
         }
 

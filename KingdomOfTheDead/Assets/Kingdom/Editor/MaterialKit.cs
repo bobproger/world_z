@@ -213,6 +213,16 @@ namespace Kotd.EditorTools
             return Store(m);
         }
 
+        /// <summary>Мостовая ложится поверх дорог карты, край обрывается отдельными камнями: высоту камня хранит альфа картинки.</summary>
+        public Material Paving(string town)
+        {
+            var m = new Material(Roads) { name = "Paving_" + town, renderQueue = Roads.renderQueue + 1 };
+            m.SetColor("_Tint", Color.white);
+            m.SetFloat("_StoneEdge", 1f);
+            Texture(m, "_RoadDetail", Paths.Kingdom + "Ground/Paving_" + town + ".png");
+            return Store(m);
+        }
+
         public Material HallSurface() => Metal("HallFurnishings", Paths.RealmArt + "KD_Hall_Albedo.png", Paths.RealmArt + "KD_Hall_MetallicSmoothness.png", null, null);
 
         Material Metal(string name, string color, string metallic, string normal, string occlusion)

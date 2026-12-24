@@ -101,6 +101,7 @@ namespace Kotd.EditorTools
                 }
             }
             c.HallMaterial = _materials.HallSurface();
+            c.PavingNorth = _materials.Paving("North"); c.PavingGold = _materials.Paving("Gold"); c.TownEarth = _materials.Roads;
             _report.Progress("Герой и зомби", 0.7f);
             var characters = new CharacterBuilder(_report, _materials);
             c.Hero = characters.Hero();

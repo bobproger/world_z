@@ -532,7 +532,7 @@ namespace Kotd.Core
         public void Hunted(Beast b, float damage, Vec2 from) { Do(Deed.Hunted); _deeds.UInt((uint)b.Id); _deeds.Cm(damage); _deeds.Place(from); }
         public void Reap(Building farm) { Do(Deed.Reap); _deeds.UInt((uint)farm.Id); }
         public void Kindle(Building campfire) { Stock(); Do(Deed.Kindle); _deeds.UInt((uint)campfire.Id); }
-        public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Worked(in VhmpRecord r, bool rock, float damage, Vec2 from, ItemStack got, ItemStack extra) { Do(Deed.Worked); _deeds.UInt(r.Id.Key); _deeds.Place(r.Position); _deeds.Bool(rock); _deeds.Cm(damage); _deeds.Place(from); _deeds.Stack(got); _deeds.Stack(extra); }
         public void Build(BuildingDef def, Vec2 p, float yaw) { Stock(); Do(Deed.Build); Site(def, p, yaw); }
         public void Mark(BuildingDef def, Vec2 p, float yaw) { Do(Deed.Mark); Site(def, p, yaw); }
         void Site(BuildingDef def, Vec2 p, float yaw) { _deeds.Byte((int)def.Type); _deeds.Place(p); _deeds.Angle(yaw); }

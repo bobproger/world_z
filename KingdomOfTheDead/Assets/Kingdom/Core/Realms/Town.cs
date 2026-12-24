@@ -36,6 +36,8 @@ namespace Kotd.Core
         }
 
         public bool Walks => _street != null;
+        /// <summary>Его путь туда и обратно; у стоящего на месте — null.</summary>
+        public IReadOnlyList<Vec2> Street => _street;
 
         public Vec2 At(double time, out float yaw, out bool moving)
         {

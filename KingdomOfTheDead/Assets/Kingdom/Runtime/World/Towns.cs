@@ -60,7 +60,12 @@ namespace Kotd.Game
         public Towns(GameContent content, GameMap map, Transform parent)
         {
             Living = new CityLivingLayout(map.Towns);
-            foreach (var town in map.Towns) _cities.Add(Raise(content, town, parent));
+            foreach (var town in map.Towns)
+            {
+                var city = Raise(content, town, parent);
+                TownPaving.Lay(town, map, city.Root.transform, town.Key == "Gold" ? content.PavingGold : content.PavingNorth, content.TownEarth);
+                _cities.Add(city);
+            }
         }
 
         City Raise(GameContent content, Town town, Transform parent)

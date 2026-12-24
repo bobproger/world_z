@@ -99,6 +99,81 @@ namespace Kotd.Tests
             public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
         }
 
+        [TestCase(false), TestCase(true)]
+        public void BothPlayersFinishTheSameRockOnlyOnce(bool guestFirst)
+        {
+            var p=new Pair(); p.Enter();
+            var map=p.Game.Map; var rocks=new List<VhmpRecord>();
+            map.Nearby(p.H.Heart.Position,120f,null,rocks);
+            VhmpRecord rock=default; int total=0;
+            foreach (var t in rocks)
+            {
+                float size=MapData.RockRadius(map.NameOf(t))*t.Scale;
+                if (HarvestLedger.RockHealth(size)<=11f || HarvestLedger.RockStone(size)<3 || HarvestLedger.RockStone(size)>60) continue;
+                rock=t;total=HarvestLedger.RockStone(size);break;
+            }
+            Assert.Greater(total,0);
+            p.H.Hero.Position=rock.Position+new Vec2(1f,0f);
+            p.G.Hero.Position=rock.Position+new Vec2(-1f,0f);
+            p.H.Hero.Elevation=map.Elevation(p.H.Hero.Position);
+            p.G.Hero.Elevation=map.Elevation(p.G.Hero.Position);
+            float health=HarvestLedger.RockHealth(MapData.RockRadius(map.NameOf(rock))*rock.Scale);
+            while (health-p.H.Harvest.DamageOf(rock.Id)>10.001f)
+            {
+                var r=p.H.Strike(rock,true,map.NameOf(rock));Assert.IsTrue(r.Hit);Assert.IsFalse(r.Finished);
+                p.Run(1f,still:true);
+            }
+            Assert.AreEqual(p.H.Harvest.DamageOf(rock.Id),p.G.Harvest.DamageOf(rock.Id),.02f);
+            int before=p.H.Bag.Count(ItemId.Stone)+p.G.Bag.Count(ItemId.Stone);
+            HarvestResult host,guest;
+            if(guestFirst){guest=p.G.Strike(rock,true,map.NameOf(rock));host=p.H.Strike(rock,true,map.NameOf(rock));}
+            else{host=p.H.Strike(rock,true,map.NameOf(rock));guest=p.G.Strike(rock,true,map.NameOf(rock));}
+            Assert.IsTrue(host.Finished,"host final hit"); Assert.IsTrue(guest.Finished,"guest final hit before network receives it");
+            p.Run(3f,still:true);
+            int count=p.H.Bag.Count(ItemId.Stone)+p.G.Bag.Count(ItemId.Stone);
+            TestContext.WriteLine($"Both: guestFirst={guestFirst}, stone before={before} after={count} expected={total}, host={p.H.Bag.Count(ItemId.Stone)} guest={p.G.Bag.Count(ItemId.Stone)}");
+            Assert.AreEqual(HarvestState.Removed,p.H.Harvest.StateOf(rock.Id));
+            Assert.AreEqual(HarvestState.Removed,p.G.Harvest.StateOf(rock.Id));
+            Assert.AreEqual(total,count,"Only one authoritative rock can yield once");
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void GuestRockRewardMustSurviveConnectionLossBeforeNews(bool loadSave)
+        {
+            var p=new Pair();p.Enter();
+            var map=p.Game.Map;var rocks=new List<VhmpRecord>(); map.Nearby(p.H.Heart.Position,120f,null,rocks);
+            VhmpRecord rock=default;int total=0;float health=0;
+            foreach(var t in rocks)
+            {
+                float size=MapData.RockRadius(map.NameOf(t))*t.Scale;
+                if (HarvestLedger.RockHealth(size)<=11f || HarvestLedger.RockStone(size)<3 || HarvestLedger.RockStone(size)>60) continue;
+                rock=t;total=HarvestLedger.RockStone(size);health=HarvestLedger.RockHealth(size);break;
+            }
+            Assert.Greater(total,0);
+            p.H.Hero.Position=rock.Position+new Vec2(1f,0f);p.G.Hero.Position=rock.Position+new Vec2(-1f,0f);
+            while(health-p.H.Harvest.DamageOf(rock.Id)>10.001f)
+            { Assert.IsFalse(p.H.Strike(rock,true,map.NameOf(rock)).Finished);p.Run(1f,still:true); }
+            Assert.IsTrue(p.G.Strike(rock,true,map.NameOf(rock)).Finished);
+            p.Guest.Goodbye(); // flush actual deed and own snapshot before connection ends
+            p.Wire.Now+=.2f; p.Host.Receive(.2f); // host accepted final hit; no host Send yet
+            Assert.AreEqual(HarvestState.Removed,p.H.Harvest.StateOf(rock.Id));
+            p.Wire.Host.Put(new Packet(PacketKind.Left,1));
+            p.Wire.Guest.Put(new Packet(PacketKind.Lost));
+            p.Wire.Now+=.2f;p.Host.Receive(.2f);p.Guest.Receive(.2f);
+            Assert.AreEqual(0,p.H.Friends.Count);Assert.IsFalse(p.Guest.Ready);
+            if(loadSave)
+            {
+                var loaded=SaveCodec.Decode(SaveCodec.Encode(p.H),p.H.Config,map.Grid);
+                loaded.Folk.Enter(map);p.Game.S=loaded;p.Host.Bind(loaded);
+            }
+            p.Wire.Guest.Put(new Packet(PacketKind.Hello,1,true));
+            p.Run(5f,still:true);Assert.IsTrue(p.Guest.Ready);
+            int count=p.H.Bag.Count(ItemId.Stone)+p.G.Bag.Count(ItemId.Stone);
+            TestContext.WriteLine($"Lost after host commit: reload={loadSave}, stone after={count}, expected={total}, host={p.H.Bag.Count(ItemId.Stone)} guest={p.G.Bag.Count(ItemId.Stone)}");
+            Assert.AreEqual(HarvestState.Removed,p.G.Harvest.StateOf(rock.Id));
+            Assert.AreEqual(total,count,"authoritative harvest must not lose committed reward");
+        }
+
         [Test] public void GuestCannotCallNightAndHostNoticeRemainsReadable()
         {
             var p = new Pair(); p.Enter();

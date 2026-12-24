@@ -52,7 +52,7 @@ namespace Kotd.EditorTools
                 for (int i = 0; i < coats.Length; i++)
                     looks[i] = new[]
                     {
-                        Lit("Detail_Horse_" + coats[i], tex + "Horse_" + coats[i] + ".png", tex + "Horse_MetallicSmoothness.png", tex + "Horse_Normal.png", 1f),
+                        Lit("Detail_Horse_" + coats[i], tex + "Horse_" + coats[i] + ".png", tex + "Horse_MetallicSmoothness.png", tex + "Horse_Normal.png", .72f),
                         i == 3 ? light : dark
                     };
                 var e = Entry("Horse", folder + "KD_Horse", SteedMotion.Size, ApprovedActorPolicy.HorseOuterScale, clips,

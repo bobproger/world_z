@@ -3,7 +3,7 @@
 // Копия шейдера дорог Veyrholm V5: зимой тропа притоптана в снегу, в дождь темнеет.
 Shader "Kingdom/Paths"
 {
-    Properties { _Tint ("Tint", Color) = (1,1,1,1) [NoScaleOffset] _RoadDetail ("Road detail / linear", 2D) = "white" {} }
+    Properties { _Tint ("Tint", Color) = (1,1,1,1) [NoScaleOffset] _RoadDetail ("Road detail / linear", 2D) = "white" {} _StoneEdge ("Край отдельными камнями", Range(0,1)) = 0 }
     SubShader
     {
         Tags { "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "Queue"="Transparent-20" }
@@ -19,7 +19,7 @@ Shader "Kingdom/Paths"
         #include "Season.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _Tint;
-            
+            half _StoneEdge;
         CBUFFER_END
 
         TEXTURE2D(_RoadDetail); SAMPLER(sampler_RoadDetail);
@@ -85,7 +85,8 @@ Shader "Kingdom/Paths"
             half4 TerrainFragment(LandVaryings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                half3 a=saturate(i.weights.rgb)*_Tint.rgb*SAMPLE_TEXTURE2D(_RoadDetail,sampler_RoadDetail,i.metreUVs.xy).rgb*1.12h;
+                half4 detail=SAMPLE_TEXTURE2D(_RoadDetail,sampler_RoadDetail,i.metreUVs.xy);
+                half3 a=saturate(i.weights.rgb)*_Tint.rgb*detail.rgb*1.12h;
                 half3 N=normalize(i.normalWS);
                 a=KotdWet(a,1.0h);
                 a=lerp(a,KotdSnow*0.8h,(half)_KotdSeason.x*0.55h);
@@ -93,7 +94,7 @@ Shader "Kingdom/Paths"
                 Light sun=GetMainLight(shadowCoord,i.positionWS,half4(1,1,1,1));
                 half3 direct=sun.color*saturate(dot(N,sun.direction))*sun.distanceAttenuation*sun.shadowAttenuation;
                 half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
-                return half4(MixFog(a*light,i.extraLightAndFog.a),saturate(i.weights.a));
+                return half4(MixFog(a*light,i.extraLightAndFog.a),lerp(saturate(i.weights.a),saturate((i.weights.a-(1.0h-detail.a)*0.85h)*6.0h),_StoneEdge));
             }
             ENDHLSL
         }

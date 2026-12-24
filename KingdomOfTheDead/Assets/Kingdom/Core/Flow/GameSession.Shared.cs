@@ -12,7 +12,8 @@ namespace Kotd.Core
         void Hunted(Beast beast, float damage, Vec2 from);
         void Kindle(Building campfire);
         void Reap(Building farm);
-        void Worked(in VhmpRecord record, bool rock, float damage, Vec2 from);
+        /// <summary>got и extra — что этот удар уже положил игроку в сумку: хозяин сверит со своим счётом.</summary>
+        void Worked(in VhmpRecord record, bool rock, float damage, Vec2 from, ItemStack got, ItemStack extra);
         void Build(BuildingDef def, Vec2 position, float yaw);
         void Mark(BuildingDef def, Vec2 position, float yaw);
         void Cancel(Plan plan);
