@@ -1,0 +1,522 @@
+{
+  "People": [
+    {
+      "source": "Models_New/People/KD_Guard_Gold_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_Gold_LOD0.fbx",
+      "git_blob_sha": "8a0dcc69b597585c761c3b0c75ac43cb1ae40364",
+      "bytes": 781948
+    },
+    {
+      "source": "Models_New/People/KD_Guard_Gold_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_Gold_LOD1.fbx",
+      "git_blob_sha": "07fab104c9d56f5dcbb04d0a5d3fa708a9b83116",
+      "bytes": 377196
+    },
+    {
+      "source": "Models_New/People/KD_Guard_Gold_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_Gold_LOD2.fbx",
+      "git_blob_sha": "2e18bcd5c2a9f51723fb5c8d251aee77acda89a9",
+      "bytes": 227964
+    },
+    {
+      "source": "Models_New/People/KD_Guard_North_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_North_LOD0.fbx",
+      "git_blob_sha": "ad5998980e9dc0051a13c3ed06df40fb1dfe7008",
+      "bytes": 782316
+    },
+    {
+      "source": "Models_New/People/KD_Guard_North_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_North_LOD1.fbx",
+      "git_blob_sha": "83a9874f729d4a15092565487eb30b0977e1a9b1",
+      "bytes": 378380
+    },
+    {
+      "source": "Models_New/People/KD_Guard_North_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Guard_North_LOD2.fbx",
+      "git_blob_sha": "72a19536aca487ccd484c514ebfe84bccf3c15a4",
+      "bytes": 228524
+    },
+    {
+      "source": "Models_New/People/KD_King_North_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_King_North_LOD0.fbx",
+      "git_blob_sha": "e4838d293d761a8d184b5d76ca72dec5d8470551",
+      "bytes": 913356
+    },
+    {
+      "source": "Models_New/People/KD_King_North_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_King_North_LOD1.fbx",
+      "git_blob_sha": "ee3afb53d6de737acfaa78febebf912cf1bfe878",
+      "bytes": 418588
+    },
+    {
+      "source": "Models_New/People/KD_King_North_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_King_North_LOD2.fbx",
+      "git_blob_sha": "12f0a6bf90de341350a8e0786dcc5b5fd09ccfca",
+      "bytes": 247484
+    },
+    {
+      "source": "Models_New/People/KD_Queen_Gold_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Queen_Gold_LOD0.fbx",
+      "git_blob_sha": "deb063448f98273d1ee31a1858a1332f1699e88c",
+      "bytes": 931372
+    },
+    {
+      "source": "Models_New/People/KD_Queen_Gold_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Queen_Gold_LOD1.fbx",
+      "git_blob_sha": "8f2e69853da97e4e55b96440f8283b4175714874",
+      "bytes": 455772
+    },
+    {
+      "source": "Models_New/People/KD_Queen_Gold_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Queen_Gold_LOD2.fbx",
+      "git_blob_sha": "1ddddd17243703d18af4ae7ba77ee8f8d1b70b92",
+      "bytes": 279052
+    },
+    {
+      "source": "Models_New/People/KD_Trader_Gold_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_Gold_LOD0.fbx",
+      "git_blob_sha": "a0e807d6d944e435e273822e0ce27cc356a9da1c",
+      "bytes": 793868
+    },
+    {
+      "source": "Models_New/People/KD_Trader_Gold_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_Gold_LOD1.fbx",
+      "git_blob_sha": "dfe19e54887b2d36d91843d995249620400a7b85",
+      "bytes": 385068
+    },
+    {
+      "source": "Models_New/People/KD_Trader_Gold_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_Gold_LOD2.fbx",
+      "git_blob_sha": "68b44a81e4d37b9749b424eadb1dae359b70bb74",
+      "bytes": 236428
+    },
+    {
+      "source": "Models_New/People/KD_Trader_North_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_North_LOD0.fbx",
+      "git_blob_sha": "591889b11ceccd96bd0ad8652eacb9a2d35dae4b",
+      "bytes": 848620
+    },
+    {
+      "source": "Models_New/People/KD_Trader_North_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_North_LOD1.fbx",
+      "git_blob_sha": "b6761908b5dc6c5fbc98307b9d8c4297cd3ca262",
+      "bytes": 400812
+    },
+    {
+      "source": "Models_New/People/KD_Trader_North_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/KD_Trader_North_LOD2.fbx",
+      "git_blob_sha": "850ae4decf0e979e29917b7bce5d093137f43592",
+      "bytes": 248060
+    },
+    {
+      "source": "Models_New/People/Court_Gold_Color.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Court_Gold_Color.jpg",
+      "git_blob_sha": "dc57b395e8db9a3a967d46dcd7b0c3fdad535e11",
+      "bytes": 971463,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Court_Gold_MetalSmooth.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Court_Gold_MetalSmooth.png",
+      "git_blob_sha": "09e5dfe4ac842db23278899dcbcb5ae5667e9a44",
+      "bytes": 980263,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": true
+    },
+    {
+      "source": "Models_New/People/Court_North_Color.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Court_North_Color.jpg",
+      "git_blob_sha": "fc9cc886c1bfb005b70c37e2048b56440a512b95",
+      "bytes": 995487,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Court_North_MetalSmooth.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Court_North_MetalSmooth.png",
+      "git_blob_sha": "93508d44229a5dabfe36d81ba63c52465a57e426",
+      "bytes": 978588,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": true
+    },
+    {
+      "source": "Models_New/People/Guard_Gold_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Guard_Gold_Groom.png",
+      "git_blob_sha": "dee75a632a48ae892a3f31fd0893862d5c5cb982",
+      "bytes": 26382,
+      "pixels": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 40096,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Guard_Gold_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Guard_Gold_SkinEyes.jpg",
+      "git_blob_sha": "b72336f93517c88f26d4eb708793a9539439a169",
+      "bytes": 868256,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Guard_North_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Guard_North_Groom.png",
+      "git_blob_sha": "7ac64b56549477f75bef0c771c86d43bb995c6d7",
+      "bytes": 26080,
+      "pixels": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 40096,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Guard_North_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Guard_North_SkinEyes.jpg",
+      "git_blob_sha": "b94fd3e331134b0b3300380ae41b622d4cf770c5",
+      "bytes": 1141013,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/King_North_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/King_North_Groom.png",
+      "git_blob_sha": "2691eb859090151ef11b2ad4381ce5dd22e4d201",
+      "bytes": 775539,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/King_North_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/King_North_SkinEyes.jpg",
+      "git_blob_sha": "8d42b379b8e2e8538205be9e6b0b7e560802d576",
+      "bytes": 1386445,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Queen_Gold_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Queen_Gold_Groom.png",
+      "git_blob_sha": "07553a6b45f611c83cab5b2d965b09e87f723864",
+      "bytes": 759357,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Queen_Gold_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Queen_Gold_SkinEyes.jpg",
+      "git_blob_sha": "a37c0e38907e80bce0d29302c28e1aedee84a802",
+      "bytes": 1224903,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Trader_Gold_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Trader_Gold_Groom.png",
+      "git_blob_sha": "88a2c10798f9ff7c1b59ba6c266ace1440dab843",
+      "bytes": 779092,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Trader_Gold_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Trader_Gold_SkinEyes.jpg",
+      "git_blob_sha": "2bd4697464eb6621259faa763d56d006d828c7d0",
+      "bytes": 1082488,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Trader_North_Groom.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Trader_North_Groom.png",
+      "git_blob_sha": "326b86d9593c01d1f976e6303100a6148ca46171",
+      "bytes": 681978,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/People/Trader_North_SkinEyes.jpg",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Royals/V4/Textures/Trader_North_SkinEyes.jpg",
+      "git_blob_sha": "f33e7af35b6227284ba3cf716361a6bd107d2933",
+      "bytes": 1084613,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    }
+  ],
+  "Horse": [
+    {
+      "source": "Models_New/Horse/KD_Horse_LOD0.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/KD_Horse_LOD0.fbx",
+      "git_blob_sha": "e26f15831f9f98f7bd105bd93c03f375a1aeb481",
+      "bytes": 697116
+    },
+    {
+      "source": "Models_New/Horse/KD_Horse_LOD1.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/KD_Horse_LOD1.fbx",
+      "git_blob_sha": "39cdcd75a5ba520f7c186553e6d13ae5755cc9c6",
+      "bytes": 341260
+    },
+    {
+      "source": "Models_New/Horse/KD_Horse_LOD2.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/KD_Horse_LOD2.fbx",
+      "git_blob_sha": "2ad67247c358000e74239ee1a8030110f73c1406",
+      "bytes": 203884
+    },
+    {
+      "source": "Models_New/Horse/KD_Horse_Tack.fbx",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/KD_Horse_Tack.fbx",
+      "git_blob_sha": "3ab4b02515c2d45e0a0ae9c93eaff8726467519d",
+      "bytes": 56588
+    },
+    {
+      "source": "Models_New/Horse/Horse_Bay.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Bay.png",
+      "git_blob_sha": "4ee67dec9240d7a643b6ba5da64b0165183bfcab",
+      "bytes": 3873753,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Black.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Black.png",
+      "git_blob_sha": "fa0cbeb4c648cb0f95a5a05ee7cdf8702697a871",
+      "bytes": 3698122,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Grey.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Grey.png",
+      "git_blob_sha": "adf22b041fef4584d63f84f907e3a455f7eec3bf",
+      "bytes": 4800303,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Palomino.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Palomino.png",
+      "git_blob_sha": "facdd13308b1401305e2dac998e6d24e19dd027e",
+      "bytes": 4553663,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Pinto.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Pinto.png",
+      "git_blob_sha": "1fb1ac2b1f5c90d801df0ae1d2b3f345f20619d3",
+      "bytes": 4305484,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Mane.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Mane.png",
+      "git_blob_sha": "4de08a299224a817847d8de164de427385eba9b5",
+      "bytes": 760462,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Mane_Palomino.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Mane_Palomino.png",
+      "git_blob_sha": "394fc25ad65d3ea549517c52ea38df858d573d40",
+      "bytes": 954545,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": false
+    },
+    {
+      "source": "Models_New/Horse/Horse_Normal.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Normal.png",
+      "git_blob_sha": "e4e06b620559deec51cab39e12dc3d6e19bb8a88",
+      "bytes": 5474328,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "ASTC_block": 5,
+      "ideal_ASTC_full_mip_bytes": 3589680,
+      "linear_data": true
+    },
+    {
+      "source": "Models_New/Horse/Horse_MetallicSmoothness.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_MetallicSmoothness.png",
+      "git_blob_sha": "54d77fb54e4106d8d9861fecab264b9af7d78651",
+      "bytes": 2676162,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 2497712,
+      "linear_data": true
+    },
+    {
+      "source": "Models_New/Horse/Horse_Groom_MetallicSmoothness.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Groom_MetallicSmoothness.png",
+      "git_blob_sha": "de20b916f95d3961a83b75ded6c92ec68e341deb",
+      "bytes": 58955,
+      "pixels": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 626288,
+      "linear_data": true
+    },
+    {
+      "source": "Models_New/Horse/Horse_Tack_Leather.png",
+      "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Tack_Leather.png",
+      "git_blob_sha": "b76788a05628a7187bf9cd82471657af0b0204fd",
+      "bytes": 277217,
+      "pixels": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "ASTC_block": 6,
+      "ideal_ASTC_full_mip_bytes": 158432,
+      "linear_data": false
+    }
+  ],
+  "existingHorseClips": {
+    "source": "Models_New/Horse/KD_Horse_Clips.fbx",
+    "destination": "KingdomOfTheDead/Assets/Kingdom/Characters/Horse/KD_Horse_Clips.fbx",
+    "git_blob_sha": "66344e08246af3b347bf2829dfafa03ebac23c10",
+    "note": "Already exact same git blob in e5aff74; do not duplicate"
+  }
+}

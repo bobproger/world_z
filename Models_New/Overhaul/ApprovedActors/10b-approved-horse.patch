@@ -1,0 +1,307 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/World/ApprovedActorPolicy.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/ApprovedActorPolicy.cs
+@@ -38,6 +38,12 @@
+             return 0;
+         }
+ 
++        public static string[] HorseSlots() => new[] { "KD_FieldHorse_Coat", "KD_FieldHorse_Groom" };
++        public static int HorseLook(int coat) => Math.Max(0, Math.Min(4, coat - 1));
++        public const float HorseOuterScale = .975f;
++        public static bool HorsePath(string path) => path.StartsWith("Assets/Kingdom/Characters/Horse/Detail/", StringComparison.Ordinal);
++        public static bool HorseGroom(string basename) => basename == "Horse_Mane" || basename == "Horse_Mane_Palomino";
++        public static bool HorseData(string basename) => basename.EndsWith("_Roughness", StringComparison.Ordinal);
+         public static bool RoyalPath(string path) => path.StartsWith("Assets/Kingdom/Characters/Royals/V4/", StringComparison.Ordinal);
+         public static bool RoyalMetal(string basename) => basename.EndsWith("_MetalSmooth", StringComparison.Ordinal);
+         public static bool RoyalGroom(string basename) => basename.EndsWith("_Groom", StringComparison.Ordinal);
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ApprovedActorBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ApprovedActorBuilder.cs
+@@ -35,6 +35,62 @@
+                 report.Warn(name + ": V4 не выбран (" + e.Message + "); используется прежний комплект.");
+                 return null;
+             }
++        }
++
++        public static CharacterEntry Horse(AnimationClip[] clips, Report report, out CharacterEntry tack)
++        {
++            tack = null;
++            string folder = Paths.Horse + "Detail/";
++            if (!File.Exists(folder + "KD_Horse_LOD0.fbx")) return null;
++            try
++            {
++                string tex = folder + "Textures/";
++                string[] coats = { "Bay", "Black", "Grey", "Palomino", "Pinto" };
++                var looks = new Material[coats.Length][];
++                var dark = Lit("Detail_Horse_GroomDark", tex + "Horse_Mane.png", tex + "Horse_Groom_MetallicSmoothness.png", null, 1f, .26f);
++                var light = Lit("Detail_Horse_GroomLight", tex + "Horse_Mane_Palomino.png", tex + "Horse_Groom_MetallicSmoothness.png", null, 1f, .26f);
++                for (int i = 0; i < coats.Length; i++)
++                    looks[i] = new[]
++                    {
++                        Lit("Detail_Horse_" + coats[i], tex + "Horse_" + coats[i] + ".png", tex + "Horse_MetallicSmoothness.png", tex + "Horse_Normal.png", 1f),
++                        i == 3 ? light : dark
++                    };
++                var e = Entry("Horse", folder + "KD_Horse", SteedMotion.Size, ApprovedActorPolicy.HorseOuterScale, clips,
++                    _ => ApprovedActorPolicy.HorseSlots(), looks, 51);
++                // Новый конь выбирается только если также присутствует совместимая комплектная сбруя.
++                tack = DetailedTack(e);
++                if (tack == null) throw new InvalidOperationException("нет совместимой сбруи");
++                e.ApprovedArt.Horse = true;
++                report.Line("Horse: Detail, 3 LOD, 5 мастей, общий нормал/packed smoothness, внешний Visual scale .975");
++                return e;
++            }
++            catch (Exception e)
++            {
++                tack = null;
++                report.Warn("Horse Detail не выбран (" + e.Message + "); используется прежний комплект.");
++                return null;
++            }
++        }
++
++        public static CharacterEntry DetailedTack(CharacterEntry horse)
++        {
++            string folder = Paths.Horse + "Detail/";
++            var model = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "KD_Horse_Tack.fbx");
++            if (model == null) return null;
++            var bones = new HashSet<string>();
++            foreach (var t in horse.Model.GetComponentsInChildren<Transform>(true)) bones.Add(t.name);
++            var nodes = new Dictionary<string, Transform>();
++            foreach (var t in model.GetComponentsInChildren<Transform>(true)) nodes.Add(t.name, t);
++            if (!bones.Contains("RiderSocket")) return null;
++            foreach (var (piece, bone) in SteedActor.Straps)
++                if (!nodes.ContainsKey(piece) || !bones.Contains(bone)) return null;
++            var leather = Lit("Detail_Horse_Tack", folder + "Textures/Horse_Tack_Leather.png", null, null, .35f);
++            var renderers = model.GetComponentsInChildren<Renderer>(true);
++            if (renderers.Length != 4) return null;
++            var names = new string[renderers.Length]; var materials = new Material[renderers.Length];
++            for (int i = 0; i < renderers.Length; i++) { names[i] = renderers[i].name; materials[i] = leather; }
++            return new CharacterEntry { Name = "Tack", Model = model, Scale = SteedMotion.Size, Yaw = horse.Yaw,
++                MeshNames = names, MeshMaterials = materials, Clips = new AnimationClip[0] };
+         }
+ 
+         static CharacterEntry Entry(string name, string stem, float scale, float outerScale, AnimationClip[] clips,
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/CharacterBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/CharacterBuilder.cs
+@@ -15,6 +15,7 @@
+         const float HeroScale = 1.844f;
+         readonly Report _report;
+         readonly MaterialKit _materials;
++        CharacterEntry _detailTack;
+ 
+         public static readonly string[] Kinds = { "Ordinary", "Fast", "Armored", "Mutant", "Knight", "King", "Troll", "Ogre" };
+ 
+@@ -79,6 +80,8 @@
+             // Тело новое, скелет прежний: шаг, галоп и прыжок берутся из первой модели, остальное сделано заново.
+             var clips = Clips(Paths.Horse + "RidingHorse_Clips.fbx");
+             clips.AddRange(Clips(Paths.Horse + "KD_Horse_Clips.fbx"));
++            var detailed = ApprovedActorBuilder.Horse(clips.ToArray(), _report, out _detailTack);
++            if (detailed != null) return detailed;
+             var horse = Entry("Horse", Paths.Horse + "KD_Horse_LOD0.fbx", SteedMotion.Size, clips, _ => _materials.Horse);
+             horse.Far = Load(Paths.Horse + "KD_Horse_LOD1.fbx");
+             return horse;
+@@ -126,6 +129,8 @@
+         /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
+         public CharacterEntry Tack(CharacterEntry horse)
+         {
++            if (horse.ApprovedArt != null && horse.ApprovedArt.Horse)
++                return _detailTack;
+             var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Villagers);
+             tack.Yaw = horse.Yaw;
+             return tack;
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -98,7 +98,8 @@
+             c.Harness = characters.Harness(c.Horse);
+             c.DragonParts = characters.DragonParts(c.Hero);
+             c.Royals = characters.Royals(c.Villager);
+-            c.HorseCoats = _materials.Coats;
++            // Detail уже содержит все пять мастей в ApprovedArt; старые карты нужны только fallback V1.
++            c.HorseCoats = c.Horse.ApprovedArt != null && c.Horse.ApprovedArt.Horse ? null : _materials.Coats;
+             c.Beasts = characters.Beasts();
+             c.Dragon = characters.Dragon();
+             _report.Progress("Карта и интерфейс", 0.8f);
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ImportRules.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ImportRules.cs
+@@ -11,7 +11,7 @@
+     sealed class ImportRules : AssetPostprocessor
+     {
+         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
+-        public override uint GetVersion() => 7;
++        public override uint GetVersion() => 8;
+ 
+         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
+         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/") && !path.StartsWith(Paths.Hero + "Equipment/");
+@@ -28,7 +28,7 @@
+             // Корень всегда свой: иначе пути костей в файлах анимаций и в модели героя разойдутся.
+             m.preserveHierarchy = true;
+             // Только новый opt-in FBX: сохранить имена его реальных слотов. Старые ассеты без изменений.
+-            m.materialImportMode = ApprovedActorPolicy.RoyalPath(assetPath) ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
++            m.materialImportMode = (ApprovedActorPolicy.RoyalPath(assetPath) || ApprovedActorPolicy.HorsePath(assetPath)) ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
+             m.importBlendShapes = m.importVisibility = m.importCameras = m.importLights = false;
+             m.meshCompression = ModelImporterMeshCompression.Off;
+             m.generateSecondaryUV = m.addCollider = m.swapUVChannels = m.optimizeGameObjects = false;
+@@ -93,8 +93,9 @@
+             // Палитра — это готовые краски по клеткам 16 пикселей: мельчать и сжиматься ей нельзя.
+             bool palette = name.EndsWith("_Palette");
+             bool royalV4 = ApprovedActorPolicy.RoyalPath(assetPath);
+-            bool groom = royalV4 && ApprovedActorPolicy.RoyalGroom(name);
+-            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
++            bool horseDetail = ApprovedActorPolicy.HorsePath(assetPath);
++            bool groom = royalV4 && ApprovedActorPolicy.RoyalGroom(name) || horseDetail && ApprovedActorPolicy.HorseGroom(name);
++            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || horseDetail && ApprovedActorPolicy.HorseData(name) || normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
+             t.textureShape = TextureImporterShape.Texture2D;
+@@ -105,7 +106,7 @@
+             bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas";
+             // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
+             t.mipMapsPreserveCoverage = leaves || groom;
+-            t.alphaTestReferenceValue = groom ? .30f : .4f;
++            t.alphaTestReferenceValue = groom ? (horseDetail ? .26f : .30f) : .4f;
+             // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
+             bool tint = name.EndsWith("MacroTint");
+             t.mipmapEnabled = !ui && !sky && !palette && !tint;
+@@ -121,7 +122,7 @@
+             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
+             bool character = IsCharacter(assetPath);
+             var format = palette ? TextureImporterFormat.RGBA32 : living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+-            int size = royalV4 ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
++            int size = royalV4 || horseDetail ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
+         }
+     }
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ProjectCheck.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ProjectCheck.cs
+@@ -92,6 +92,8 @@
+         static void Steed(GameContent c, Report report)
+         {
+             Character(c.Horse, SteedActor.Height, report);
++            if (c.Horse.ApprovedArt != null)
++                for (int coat = 1; coat <= 5; coat++) ApprovedActor(SteedActor.Coat(c, coat), report);
+             foreach (var (clip, length) in new[] { ("Idle", 3.333f), ("Idle_2", 3.333f), ("Idle_Headlow", 3.333f), ("Eating", 6f), ("Walk", 1.167f), ("Gallop", 0.583f), ("Gallop_Jump", SteedMotion.JumpLength) }) Clip(c.Horse, clip, length, report);
+             foreach (var (clip, length) in new[] { ("Ride", 3.3f), ("Ride_Walk", 1.167f), ("Ride_Gallop", 0.6f), ("Ride_Slash_Left", SaddleStrike.Length), ("Ride_Slash_Right", SaddleStrike.Length), ("Mount_Left", HeroActor.MountLength), ("Mount_Right", HeroActor.MountLength) }) Clip(c.Hero, clip, length, report);
+             var bones = new Dictionary<string, Transform>();
+@@ -307,10 +309,13 @@
+             foreach (var g in c.Ground) Take(g.Material);
+             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
+             foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack, c.Dragon }) foreach (var m in list.MeshMaterials) Take(m);
+-            foreach (var royal in c.Royals ?? new CharacterEntry[0])
++            foreach (var royal in (c.Royals ?? new CharacterEntry[0]))
+                 if (royal?.ApprovedArt != null)
+                     foreach (var lod in royal.ApprovedArt.Lods)
+                         foreach (var look in lod.Looks) foreach (var material in look.Shared) Take(material);
++            if (c.Horse?.ApprovedArt != null)
++                foreach (var lod in c.Horse.ApprovedArt.Lods)
++                    foreach (var look in lod.Looks) foreach (var material in look.Shared) Take(material);
+             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
+             foreach (var b in c.Beasts) foreach (var m in b.MeshMaterials) Take(m);
+             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Take(m);
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/CharacterBody.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/CharacterBody.cs
+@@ -82,11 +82,13 @@
+         ArtPose[] _poses;
+         SkinnedMeshRenderer _artRenderer;
+         int _artLod = -1;
++        bool _horseArt;
+ 
+         void BindApproved(ApprovedActorVisual art, int look)
+         {
+             // Сетки каждого LOD используют тот же bind pose и координаты; редактор проверяет это
+             // при сборке GameContent. Копия скелета и второй Animator не создаются.
++            _horseArt = art.Horse;
+             _artRenderer = Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+             var mine = new Dictionary<string, Transform>();
+             foreach (var t in Model.GetComponentsInChildren<Transform>(true)) mine[t.name] = t;
+@@ -123,6 +125,7 @@
+         {
+             if (_poses == null) return false;
+             float near = profile == LodProfile.Low ? 8f : 10f, far = profile == LodProfile.Low ? 22f : 26f;
++            if (_horseArt) { near = profile == LodProfile.Low ? 9f : 16f; far = profile == LodProfile.Low ? 26f : 38f; }
+             ApplyArtLod(mounted ? 0 : ApprovedActorPolicy.ChooseLod(distance, _artLod, near, far));
+             if (_artRenderer.enabled != shown) _artRenderer.enabled = shown;
+             return true;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/SteedActor.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/SteedActor.cs
+@@ -73,9 +73,15 @@
+         public event Action<string> Refused;
+ 
+         /// <summary>Та же лошадь другой масти.</summary>
+-        static CharacterEntry Coat(GameContent content, int coat)
++        public static CharacterEntry Coat(GameContent content, int coat)
+         {
+             var e = content.Horse;
++            if (e.ApprovedArt != null && e.ApprovedArt.Horse)
++            {
++                return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips,
++                    MeshNames = e.MeshNames, MeshMaterials = e.MeshMaterials, Far = e.Far, ApprovedArt = e.ApprovedArt,
++                    ArtLook = ApprovedActorPolicy.HorseLook(coat) };
++            }
+             if (coat <= 0 || content.HorseCoats == null || coat > content.HorseCoats.Length || content.HorseCoats[coat - 1] == null) return e;
+             var skins = new Material[e.MeshMaterials.Length];
+             for (int i = 0; i < skins.Length; i++) skins[i] = content.HorseCoats[coat - 1];
+@@ -537,7 +543,8 @@
+             if (tow != _towing) { _towing = tow; foreach (var r in _harness) r.enabled = tow; }
+             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
+-            _body.Lod(on, distance > (profile == LodProfile.Low ? 9f : 16f));
++            if (!_body.ArtLod(on, distance, profile, _saddled || Steed.Rider != null))
++                _body.Lod(on, distance > (profile == LodProfile.Low ? 9f : 16f));
+         }
+     }
+ }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Wagons.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Wagons.cs
+@@ -190,7 +190,7 @@
+                 t.Wagon.Load(most, c.Goods.Count == 0 ? 0f : c.Goods.Count > 1 ? 0.7f : 0.4f);
+                 float d = Vector3.Distance(t.Wagon.Transform.position, camera);
+                 t.Wagon.Detail(d, profile);
+-                t.Body.Lod(true, d > (profile == LodProfile.Low ? 9f : 16f));
++                if (!t.Body.ArtLod(true, d, profile)) t.Body.Lod(true, d > (profile == LodProfile.Low ? 9f : 16f));
+                 var mode = d < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                 foreach (var r in t.Body.Renderers) r.shadowCastingMode = mode;
+             }
+@@ -199,11 +199,10 @@
+         Train Make(Caravan c)
+         {
+             var t = new Train { Caravan = c, Horse = _root.Child("Конь торговца").transform };
+-            var entry = _content.Horse;
++            // У Стальгарда вороные, у Златополья соловые. Выбираем весь набор слотов до создания тела:
++            // для V4 коня нельзя заменять только первый материал во всех рендерах.
++            var entry = SteedActor.Coat(_content, c.From.Index == 0 ? 2 : 4);
+             t.Body = new CharacterBody(entry, t.Horse);
+-            // У Стальгарда вороные, у Златополья соловые.
+-            var coat = _content.HorseCoats[c.From.Index == 0 ? 1 : 3];
+-            foreach (var r in t.Horse.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.sharedMaterial = coat;
+             t.Body.Renderers.AddRange(t.Body.Graft(_content.Harness.Model, _ => _content.Harness.MeshMaterials[0]));
+             t.Player = new ClipPlayer(t.Body.Animator, new[] { entry.Clip("Idle"), entry.Clip("Walk") }, new[] { entry.Clip("Eating") });
+             var body = t.Horse.gameObject.AddComponent<CapsuleCollider>();
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/ApprovedActorVisual.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/ApprovedActorVisual.cs
+@@ -23,5 +23,6 @@
+     {
+         public ApprovedActorLod[] Lods;
+         public float OuterScale = 1f;
++        public bool Horse;
+     }
+ }
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/ApprovedActorPolicyTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/ApprovedActorPolicyTests.cs
+@@ -56,5 +56,20 @@
+                 Assert.AreEqual(1, ApprovedActorPolicy.ChooseLod(far-.9f,2,near,far));
+             }
+         }
++        [Test]
++        public void HorseCoatsAndSlotsMatchActualSource()
++        {
++            string[] expected = {"KD_FieldHorse_Coat", "KD_FieldHorse_Groom"};
++            Assert.AreEqual(expected, ApprovedActorPolicy.HorseSlots());
++            Assert.AreEqual(new[]{1,0}, ApprovedActorPolicy.SlotMap(new[]{expected[1],expected[0]},expected));
++            Assert.AreEqual(new[]{0,0,1,2,3,4}, Array.ConvertAll(new[]{0,1,2,3,4,5},ApprovedActorPolicy.HorseLook));
++            Assert.AreEqual(0, ApprovedActorPolicy.HorseLook(-1)); Assert.AreEqual(4,ApprovedActorPolicy.HorseLook(6));
++            Assert.AreEqual(.975f, ApprovedActorPolicy.HorseOuterScale);
++            Assert.True(ApprovedActorPolicy.HorseGroom("Horse_Mane"));
++            Assert.True(ApprovedActorPolicy.HorseGroom("Horse_Mane_Palomino"));
++            Assert.False(ApprovedActorPolicy.HorseGroom("Horse_Groom_MetallicSmoothness"));
++            Assert.True(ApprovedActorPolicy.HorsePath("Assets/Kingdom/Characters/Horse/Detail/Textures/Horse_Mane.png"));
++            Assert.False(ApprovedActorPolicy.HorsePath("Assets/Kingdom/Characters/Horse/Textures/Horse_Bay.png"));
++        }
+     }
+ }

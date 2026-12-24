@@ -1,0 +1,601 @@
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/ApprovedActorPolicy.cs
+@@ -0,0 +1,45 @@
++using System;
++
++namespace Kotd.Core
++{
++    /// <summary>Данные совместимости только для отдельно подключаемых высокодетальных моделей.</summary>
++    public static class ApprovedActorPolicy
++    {
++        public const float Hysteresis = .8f;
++        public static string[] RoyalSlots(string name, int lod)
++        {
++            bool gold = name.EndsWith("_Gold", StringComparison.Ordinal);
++            string court = gold ? "Court_Gold_Outfit" : "Court_North_Outfit";
++            bool groom = lod != 2 || name == "King_North" || name == "Queen_Gold";
++            return groom ? new[] { court, name + "_SkinEyes", name + "_Groom" } : new[] { court, name + "_SkinEyes" };
++        }
++
++        /// <summary>Сопоставление по точному имени, не по порядку экспорта. Незнакомый/дублированный слот запрещён.</summary>
++        public static int[] SlotMap(string[] names, string[] expected)
++        {
++            if (names == null || expected == null || names.Length != expected.Length) return null;
++            var slots = new int[names.Length];
++            var used = new bool[expected.Length];
++            for (int i = 0; i < names.Length; i++)
++            {
++                int at = Array.IndexOf(expected, names[i]);
++                if (at < 0 || used[at]) return null;
++                used[at] = true;
++                slots[i] = at;
++            }
++            return slots;
++        }
++
++        public static int ChooseLod(float distance, int current, float near, float far)
++        {
++            // Быстрый перелёт камеры может сразу дать любой LOD; у границ небольшой запас.
++            if (distance > far - (current == 2 ? Hysteresis : 0f)) return 2;
++            if (distance > near - (current > 0 ? Hysteresis : 0f)) return 1;
++            return 0;
++        }
++
++        public static bool RoyalPath(string path) => path.StartsWith("Assets/Kingdom/Characters/Royals/V4/", StringComparison.Ordinal);
++        public static bool RoyalMetal(string basename) => basename.EndsWith("_MetalSmooth", StringComparison.Ordinal);
++        public static bool RoyalGroom(string basename) => basename.EndsWith("_Groom", StringComparison.Ordinal);
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/ApprovedActorPolicy.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: d8f233895e404b3995096e498d4b0e76
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ApprovedActorBuilder.cs
+@@ -0,0 +1,172 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using Kotd.Core;
++using Kotd.Game;
++using UnityEditor;
++using UnityEngine;
++using UnityEngine.Rendering;
++
++namespace Kotd.EditorTools
++{
++    /// <summary>Optional V4. Ни исходные FBX, ни игровые скелеты не редактируются.</summary>
++    static class ApprovedActorBuilder
++    {
++        public static CharacterEntry Royal(string name, AnimationClip[] clips, Report report)
++        {
++            string folder = Paths.Royals + "V4/", stem = folder + "KD_" + name;
++            if (!File.Exists(stem + "_LOD0.fbx")) return null;
++            try
++            {
++                string court = name.EndsWith("_Gold", StringComparison.Ordinal) ? "Court_Gold" : "Court_North";
++                string texture = folder + "Textures/";
++                // Контракт: R=metallic, A=smoothness; лицо и волосы — разные UV.
++                var outfit = Lit("V4_" + court + "_Outfit", texture + court + "_Color.jpg", texture + court + "_MetalSmooth.png", null, 1f);
++                var skin = Lit("V4_" + name + "_SkinEyes", texture + name + "_SkinEyes.jpg", null, null, .36f);
++                var groom = Lit("V4_" + name + "_Groom", texture + name + "_Groom.png", null, null, .27f, .30f);
++                var e = Entry(name, stem, 1f, 1f, clips,
++                    i => ApprovedActorPolicy.RoyalSlots(name, i),
++                    new[] { new[] { outfit, skin, groom } }, 67);
++                report.Line(name + ": V4, три проверенных LOD, материалы по имени слота");
++                return e;
++            }
++            catch (Exception e)
++            {
++                report.Warn(name + ": V4 не выбран (" + e.Message + "); используется прежний комплект.");
++                return null;
++            }
++        }
++
++        static CharacterEntry Entry(string name, string stem, float scale, float outerScale, AnimationClip[] clips,
++            Func<int, string[]> expected, Material[][] looks, int expectedBones)
++        {
++            var lods = new ApprovedActorLod[3];
++            SkinnedMeshRenderer baseline = null;
++            GameObject first = null;
++            float yaw = 0f;
++            for (int i = 0; i < lods.Length; i++)
++            {
++                string path = stem + "_LOD" + i + ".fbx";
++                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
++                if (model == null) throw new InvalidOperationException("нет " + path);
++                var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
++                if (skins.Length != 1 || model.GetComponentsInChildren<Renderer>(true).Length != 1 || skins[0].sharedMesh == null)
++                    throw new InvalidOperationException("ожидалась одна skinned mesh: " + path);
++                var r = skins[0];
++                if (i == 0)
++                {
++                    first = model; baseline = r;
++                    if (!CharacterBuilder.TryFacing(model.transform, out yaw)) throw new InvalidOperationException("неизвестное направление");
++                    if (r.bones.Length == 0 || r.bones.Length > expectedBones) throw new InvalidOperationException("число костей");
++                    // Каждый path уже существующих клипов должен находиться от того же Animator host.
++                    CheckClips(model, clips);
++                }
++                else CheckRig(baseline, first, r, model);
++                var source = r.sharedMaterials;
++                var names = Array.ConvertAll(source, m => m != null ? m.name : "");
++                var mapping = ApprovedActorPolicy.SlotMap(names, expected(i));
++                if (mapping == null || source.Length != r.sharedMesh.subMeshCount)
++                    throw new InvalidOperationException("слоты " + path + ": " + string.Join(", ", names));
++                var variants = new ActorMaterialSlots[looks.Length];
++                for (int v = 0; v < variants.Length; v++)
++                {
++                    var slots = new Material[mapping.Length];
++                    for (int j = 0; j < slots.Length; j++) slots[j] = looks[v][mapping[j]];
++                    variants[v] = new ActorMaterialSlots { Shared = slots };
++                }
++                lods[i] = new ApprovedActorLod { Source = model, Looks = variants };
++            }
++            return new CharacterEntry
++            {
++                Name = name, Model = first, Scale = scale, Yaw = -yaw, Clips = clips,
++                MeshNames = new[] { baseline.name }, MeshMaterials = new[] { lods[0].Looks[0].Shared[0] },
++                ApprovedArt = new ApprovedActorVisual { Lods = lods, OuterScale = outerScale }
++            };
++        }
++
++        static void CheckClips(GameObject model, AnimationClip[] clips)
++        {
++            var host = model.transform.Find("GameSpace") ?? model.transform;
++            foreach (var clip in clips)
++                foreach (var curve in AnimationUtility.GetCurveBindings(clip))
++                {
++                    if (curve.type == typeof(Transform) && curve.path.Length > 0 && host.Find(curve.path) == null)
++                        throw new InvalidOperationException("нет пути " + clip.name + ": " + curve.path);
++                }
++        }
++
++        static bool Similar(Matrix4x4 a, Matrix4x4 b)
++        {
++            for (int row = 0; row < 4; row++)
++                for (int col = 0; col < 4; col++)
++                    if (Mathf.Abs(a[row,col] - b[row,col]) > .001f) return false;
++            return true;
++        }
++
++        static void CheckRig(SkinnedMeshRenderer a, GameObject am, SkinnedMeshRenderer b, GameObject bm)
++        {
++            var ar = am.transform.worldToLocalMatrix;
++            var br = bm.transform.worldToLocalMatrix;
++            if (!Similar(am.transform.localToWorldMatrix, bm.transform.localToWorldMatrix)
++                || !Similar(ar * a.transform.localToWorldMatrix, br * b.transform.localToWorldMatrix))
++                throw new InvalidOperationException("положение сетки LOD изменилось");
++            var ap = a.sharedMesh.bindposes; var bp = b.sharedMesh.bindposes;
++            if (a.bones.Length != ap.Length || b.bones.Length != bp.Length)
++                throw new InvalidOperationException("число bind pose LOD");
++            var map = new Dictionary<string, int>();
++            var all = new Dictionary<string, Transform>();
++            foreach (var t in am.GetComponentsInChildren<Transform>(true)) all[t.name] = t;
++            for (int i = 0; i < a.bones.Length; i++) map.Add(a.bones[i].name, i);
++            for (int i = 0; i < b.bones.Length; i++)
++            {
++                var t = b.bones[i];
++                if (!all.TryGetValue(t.name, out var other)
++                    || !Similar(ar * other.localToWorldMatrix, br * t.localToWorldMatrix))
++                    throw new InvalidOperationException("положение кости " + t.name);
++                // Некоторые импортёры выбрасывают из массива skinning неиспользуемые кости.
++                // Новый LOD может иметь другой порядок или подмножество, но bind pose той же кости неизменен.
++                Matrix4x4 want = map.TryGetValue(t.name, out int j) ? ap[j] : other.worldToLocalMatrix * a.transform.localToWorldMatrix;
++                if (!Similar(want, bp[i])) throw new InvalidOperationException("разошлась привязка кости " + t.name);
++            }
++            if (a.rootBone?.name != b.rootBone?.name) throw new InvalidOperationException("корневая кость");
++        }
++
++        static Texture2D Texture(string path)
++        {
++            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
++            if (t == null) throw new InvalidOperationException("нет " + path);
++            return t;
++        }
++
++        static Material Lit(string name, string color, string metal, string normal, float smoothness, float cutoff = 0f)
++        {
++            var shader = Shader.Find("Universal Render Pipeline/Lit");
++            if (shader == null) throw new InvalidOperationException("нет URP Lit");
++            var baseMap = Texture(color);
++            var metalMap = metal == null ? null : Texture(metal);
++            var normalMap = normal == null ? null : Texture(normal);
++            var m = new Material(shader) { name = name, enableInstancing = true };
++            m.SetTexture("_BaseMap", baseMap);
++            m.SetFloat("_Metallic", 0f);
++            m.SetFloat("_Smoothness", smoothness);
++            if (metalMap != null)
++            {
++                m.SetTexture("_MetallicGlossMap", metalMap);
++                m.SetFloat("_SmoothnessTextureChannel", 0f);
++                m.EnableKeyword("_METALLICSPECGLOSSMAP");
++            }
++            if (normalMap != null) { m.SetTexture("_BumpMap", normalMap); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
++            if (cutoff > 0f)
++            {
++                m.SetFloat("_AlphaClip", 1f);
++                m.SetFloat("_Cutoff", cutoff);
++                m.SetFloat("_Cull", (float)CullMode.Off);
++                m.EnableKeyword("_ALPHATEST_ON");
++                m.SetOverrideTag("RenderType", "TransparentCutout");
++                m.renderQueue = (int)RenderQueue.AlphaTest;
++                m.doubleSidedGI = true;
++            }
++            return Assets.Save(m, Paths.Materials + name + ".mat");
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ApprovedActorBuilder.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: c985c29cc46440b29cef9efe2a77b822
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/CharacterBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/CharacterBuilder.cs
+@@ -104,8 +104,13 @@
+             var list = new List<CharacterEntry>();
+             foreach (string name in new[] { "Trader_North", "Trader_Gold", "Guard_North", "Guard_Gold", "King_North", "Queen_Gold" })
+             {
+-                var e = Entry(name, Paths.Royals + "KD_" + name + "_LOD0.fbx", 1f, new List<AnimationClip>(villager.Clips), _ => _materials.Royals);
+-                e.Far = Load(Paths.Royals + "KD_" + name + "_LOD1.fbx");
++                var clips = new List<AnimationClip>(villager.Clips);
++                var e = ApprovedActorBuilder.Royal(name, clips.ToArray(), _report);
++                if (e == null)
++                {
++                    e = Entry(name, Paths.Royals + "KD_" + name + "_LOD0.fbx", 1f, clips, _ => _materials.Royals);
++                    e.Far = Load(Paths.Royals + "KD_" + name + "_LOD1.fbx");
++                }
+                 list.Add(e);
+             }
+             return list.ToArray();
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ImportRules.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ImportRules.cs
+@@ -1,3 +1,4 @@
++using Kotd.Core;
+ using UnityEditor;
+ using UnityEngine;
+ 
+@@ -10,7 +11,7 @@
+     sealed class ImportRules : AssetPostprocessor
+     {
+         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
+-        public override uint GetVersion() => 6;
++        public override uint GetVersion() => 7;
+ 
+         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
+         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/") && !path.StartsWith(Paths.Hero + "Equipment/");
+@@ -26,7 +27,8 @@
+             m.useFileScale = true;
+             // Корень всегда свой: иначе пути костей в файлах анимаций и в модели героя разойдутся.
+             m.preserveHierarchy = true;
+-            m.materialImportMode = ModelImporterMaterialImportMode.None;
++            // Только новый opt-in FBX: сохранить имена его реальных слотов. Старые ассеты без изменений.
++            m.materialImportMode = ApprovedActorPolicy.RoyalPath(assetPath) ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
+             m.importBlendShapes = m.importVisibility = m.importCameras = m.importLights = false;
+             m.meshCompression = ModelImporterMeshCompression.Off;
+             m.generateSecondaryUV = m.addCollider = m.swapUVChannels = m.optimizeGameObjects = false;
+@@ -34,6 +36,11 @@
+             // сетки режутся по 65 тысяч вершин, картинки из FBX распаковываются в папки рядом с моделью.
+             m.indexFormat = ModelImporterIndexFormat.Auto;
+             m.materialLocation = ModelImporterMaterialLocation.InPrefab;
++            if (m.materialImportMode == ModelImporterMaterialImportMode.ImportStandard)
++            {
++                m.materialName = ModelImporterMaterialName.BasedOnMaterialName;
++                m.materialSearch = ModelImporterMaterialSearch.Local;
++            }
+             m.keepQuads = m.importConstraints = m.bakeAxisConversion = false;
+             m.weldVertices = m.useFileUnits = m.sortHierarchyByName = true;
+             m.optimizeMeshPolygons = m.optimizeMeshVertices = true;
+@@ -85,7 +92,9 @@
+             bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
+             // Палитра — это готовые краски по клеткам 16 пикселей: мельчать и сжиматься ей нельзя.
+             bool palette = name.EndsWith("_Palette");
+-            bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
++            bool royalV4 = ApprovedActorPolicy.RoyalPath(assetPath);
++            bool groom = royalV4 && ApprovedActorPolicy.RoyalGroom(name);
++            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
+             t.textureShape = TextureImporterShape.Texture2D;
+@@ -95,13 +104,13 @@
+             t.npotScale = TextureImporterNPOTScale.None;
+             bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas";
+             // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
+-            t.mipMapsPreserveCoverage = leaves;
+-            t.alphaTestReferenceValue = 0.4f;
++            t.mipMapsPreserveCoverage = leaves || groom;
++            t.alphaTestReferenceValue = groom ? .30f : .4f;
+             // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
+             bool tint = name.EndsWith("MacroTint");
+             t.mipmapEnabled = !ui && !sky && !palette && !tint;
+             t.alphaSource = TextureImporterAlphaSource.FromInput;
+-            t.alphaIsTransparency = ui || name == "VH_Dried_Stains";
++            t.alphaIsTransparency = groom || ui || name == "VH_Dried_Stains";
+             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
+             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
+@@ -112,7 +121,7 @@
+             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
+             bool character = IsCharacter(assetPath);
+             var format = palette ? TextureImporterFormat.RGBA32 : living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+-            int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
++            int size = royalV4 ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
+         }
+     }
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ProjectCheck.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ProjectCheck.cs
+@@ -41,6 +41,7 @@
+                 foreach (string clip in new[] { "Idle", "Walk", "Run" }) Clip(entry, clip, 0f, report);
+             }
+             Villagers(content.Villager, report);
++            foreach (var royal in content.Royals ?? new CharacterEntry[0]) if (royal?.ApprovedArt != null) ApprovedActor(royal, report);
+             Steed(content, report);
+             Beasts(content, report);
+             Wyrm(content, report);
+@@ -268,6 +269,35 @@
+             else if (lost > 0) report.Fail($"{entry.Name}/{name}: {lost} из {bindings.Length} дорожек не нашли кость, например {example}");
+         }
+ 
++        // Opt-in V4: проверка реального импортированного mesh/slots, не картинки или офлайн расчёта.
++        static void ApprovedActor(CharacterEntry entry, Report report)
++        {
++            var root = new GameObject("V4 QA") { hideFlags = HideFlags.HideAndDontSave };
++            try
++            {
++                var body = new CharacterBody(entry, root.transform);
++                var skin = body.Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
++                var animator = body.Animator;
++                int count = 0;
++                foreach (var (distance, index) in new[] { (0f, 0), (15f, 1), (50f, 2), (0f, 0) })
++                {
++                    body.ArtLod(true, distance, LodProfile.Low);
++                    var lod = entry.ApprovedArt.Lods[index];
++                    var src = lod.Source.GetComponentInChildren<SkinnedMeshRenderer>(true);
++                    var expected = lod.Looks[entry.ArtLook].Shared;
++                    var actual = skin.sharedMaterials;
++                    bool ok = skin.sharedMesh == src.sharedMesh && skin.enabled && body.Animator == animator
++                        && body.Model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == 1 && actual.Length == expected.Length;
++                    for (int i = 0; i < actual.Length && i < expected.Length; i++) ok &= actual[i] == expected[i];
++                    report.Check(ok, entry.Name + ": V4 LOD" + index + " и точные material slots");
++                    count++;
++                }
++                report.Line(entry.Name + ": V4 проверено переходов " + count);
++            }
++            catch (Exception e) { report.Fail(entry.Name + ": V4 " + e.Message); }
++            finally { Object.DestroyImmediate(root); }
++        }
++
+         // ---------------------------------------------------------------- шейдеры
+ 
+         static void Shaders(GameContent c, Report report)
+@@ -277,6 +307,10 @@
+             foreach (var g in c.Ground) Take(g.Material);
+             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
+             foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack, c.Dragon }) foreach (var m in list.MeshMaterials) Take(m);
++            foreach (var royal in c.Royals ?? new CharacterEntry[0])
++                if (royal?.ApprovedArt != null)
++                    foreach (var lod in royal.ApprovedArt.Lods)
++                        foreach (var look in lod.Looks) foreach (var material in look.Shared) Take(material);
+             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
+             foreach (var b in c.Beasts) foreach (var m in b.MeshMaterials) Take(m);
+             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Take(m);
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/CharacterBody.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/CharacterBody.cs
+@@ -1,4 +1,5 @@
+ using System.Collections.Generic;
++using Kotd.Core;
+ using UnityEngine;
+ 
+ namespace Kotd.Game
+@@ -18,6 +19,7 @@
+         public CharacterBody(CharacterEntry entry, Transform parent)
+         {
+             Pivot = parent.Child("Visual").transform;
++            if (entry.ApprovedArt != null) Pivot.localScale = Vector3.one * entry.ApprovedArt.OuterScale;
+             Model = Object.Instantiate(entry.Model, Pivot).transform;
+             Model.name = entry.Model.name;
+             Model.localPosition = Vector3.zero;
+@@ -46,9 +48,10 @@
+                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                 int i = System.Array.IndexOf(entry.MeshNames, r.name);
+-                if (i >= 0) r.sharedMaterial = entry.MeshMaterials[i];
++                if (entry.ApprovedArt == null && i >= 0) r.sharedMaterial = entry.MeshMaterials[i];
+                 Renderers.Add(r);
+             }
++            if (entry.ApprovedArt != null) { BindApproved(entry.ApprovedArt, entry.ArtLook); return; }
+             if (entry.Far == null) return;
+             var far = Graft(entry.Far, _ => entry.MeshMaterials[0]);
+             if (far.Count == 0 || Renderers.Count == 0) return;
+@@ -66,6 +69,63 @@
+             _near.enabled = shown && !distant;
+             _far.enabled = shown && distant;
+             _far.shadowCastingMode = _near.shadowCastingMode;
++        }
++
++        sealed class ArtPose
++        {
++            public Mesh Mesh;
++            public Transform[] Bones;
++            public Transform Root;
++            public Bounds Bounds;
++            public Material[] Slots;
++        }
++        ArtPose[] _poses;
++        SkinnedMeshRenderer _artRenderer;
++        int _artLod = -1;
++
++        void BindApproved(ApprovedActorVisual art, int look)
++        {
++            // Сетки каждого LOD используют тот же bind pose и координаты; редактор проверяет это
++            // при сборке GameContent. Копия скелета и второй Animator не создаются.
++            _artRenderer = Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
++            var mine = new Dictionary<string, Transform>();
++            foreach (var t in Model.GetComponentsInChildren<Transform>(true)) mine[t.name] = t;
++            _poses = new ArtPose[art.Lods.Length];
++            for (int i = 0; i < _poses.Length; i++)
++            {
++                var lod = art.Lods[i];
++                var source = lod.Source.GetComponentInChildren<SkinnedMeshRenderer>(true);
++                var bones = new Transform[source.bones.Length];
++                for (int j = 0; j < bones.Length; j++) bones[j] = mine[source.bones[j].name];
++                _poses[i] = new ArtPose
++                {
++                    Mesh = source.sharedMesh, Bones = bones, Root = source.rootBone != null ? mine[source.rootBone.name] : null,
++                    Bounds = source.localBounds, Slots = lod.Looks[look].Shared
++                };
++            }
++            ApplyArtLod(0);
++        }
++
++        void ApplyArtLod(int lod)
++        {
++            if (_artLod == lod) return;
++            var p = _poses[lod];
++            _artRenderer.sharedMesh = p.Mesh;
++            _artRenderer.bones = p.Bones;
++            _artRenderer.rootBone = p.Root;
++            _artRenderer.localBounds = p.Bounds;
++            _artRenderer.sharedMaterials = p.Slots;
++            _artLod = lod;
++        }
++
++        /// <summary>True — новый opt-in визуал; false — вызывающий сохраняет старое LOD-поведение.</summary>
++        public bool ArtLod(bool shown, float distance, LodProfile profile, bool mounted = false)
++        {
++            if (_poses == null) return false;
++            float near = profile == LodProfile.Low ? 8f : 10f, far = profile == LodProfile.Low ? 22f : 26f;
++            ApplyArtLod(mounted ? 0 : ApprovedActorPolicy.ChooseLod(distance, _artLod, near, far));
++            if (_artRenderer.enabled != shown) _artRenderer.enabled = shown;
++            return true;
+         }
+ 
+         /// <summary>Сетки другого файла на том же скелете надеваются на кости этого тела.</summary>
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Townsman.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Townsman.cs
+@@ -109,7 +109,8 @@
+         public void Show(float distance, LodProfile profile)
+         {
+             bool far = distance > (profile == LodProfile.Low ? 10f : 16f), shadows = distance < profile.ShadowDistance;
+-            _body.Lod(true, far); _grip?.Show(_workFrame,distance<22f);
++            if (!_body.ArtLod(true, distance, profile)) _body.Lod(true, far);
++            _grip?.Show(_workFrame,distance<22f);
+             if (_far != null && _near != null && _far.enabled != far) { _far.enabled = far; _near.enabled = !far; }
+             var mode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+             foreach (var r in _body.Renderers) if (r.shadowCastingMode != mode) r.shadowCastingMode = mode;
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/ApprovedActorVisual.cs
+@@ -0,0 +1,27 @@
++using System;
++using UnityEngine;
++
++namespace Kotd.Game
++{
++    /// <summary>Точное соответствие import material slots одного LOD. Общие материалы, не экземпляры NPC.</summary>
++    [Serializable]
++    public sealed class ActorMaterialSlots
++    {
++        public Material[] Shared;
++    }
++
++    [Serializable]
++    public sealed class ApprovedActorLod
++    {
++        public GameObject Source;
++        public ActorMaterialSlots[] Looks;
++    }
++
++    /// <summary>Три сетки на том же скелете; выбирается одна. Наличие Art не обязательно.</summary>
++    [Serializable]
++    public sealed class ApprovedActorVisual
++    {
++        public ApprovedActorLod[] Lods;
++        public float OuterScale = 1f;
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/ApprovedActorVisual.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 6eeb3e3f39b346b88e71a2bd54d411e6
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+@@ -62,6 +62,8 @@
+         public AnimationClip[] Clips;
+         /// <summary>Та же модель попроще для дальнего вида: сетка переносится на кости ближней.</summary>
+         public GameObject Far;
++        public ApprovedActorVisual ApprovedArt;
++        public int ArtLook;
+ 
+         public AnimationClip Clip(string name)
+         {
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/ApprovedActorPolicyTests.cs
+@@ -0,0 +1,60 @@
++using System;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class ApprovedActorPolicyTests
++    {
++        [TestCase("Guard_North", "Court_North_Outfit", false)]
++        [TestCase("Guard_Gold", "Court_Gold_Outfit", false)]
++        [TestCase("Trader_North", "Court_North_Outfit", false)]
++        [TestCase("Trader_Gold", "Court_Gold_Outfit", false)]
++        [TestCase("King_North", "Court_North_Outfit", true)]
++        [TestCase("Queen_Gold", "Court_Gold_Outfit", true)]
++        public void ExactSourceSlotContract(string name, string court, bool groomFar)
++        {
++            for (int i = 0; i < 3; i++)
++            {
++                bool groom = i != 2 || groomFar;
++                var expected = groom ? new[] { court, name+"_SkinEyes",name+"_Groom" } : new[] { court,name+"_SkinEyes" };
++                Assert.AreEqual(expected, ApprovedActorPolicy.RoyalSlots(name, i));
++                var source = (string[])expected.Clone(); Array.Reverse(source);
++                var map = ApprovedActorPolicy.SlotMap(source, expected);
++                for (int k = 0; k < source.Length; k++) Assert.AreEqual(source[k], expected[map[k]]);
++                source[0] = source[1];
++                Assert.IsNull(ApprovedActorPolicy.SlotMap(source, expected));
++                source[0] = "Default-Material";
++                Assert.IsNull(ApprovedActorPolicy.SlotMap(source, expected));
++            }
++        }
++
++        [Test]
++        public void NewTexturePathsDoNotAffectOriginalArt()
++        {
++            Assert.True(ApprovedActorPolicy.RoyalPath("Assets/Kingdom/Characters/Royals/V4/Textures/Court_Gold_MetalSmooth.png"));
++            Assert.False(ApprovedActorPolicy.RoyalPath("Assets/Kingdom/Characters/Royals/Textures/People_Atlas.png"));
++            Assert.False(ApprovedActorPolicy.RoyalPath("Assets/Kingdom/Characters/Royals/V40/Textures/Fake.png"));
++            Assert.True(ApprovedActorPolicy.RoyalMetal("Court_Gold_MetalSmooth"));
++            Assert.True(ApprovedActorPolicy.RoyalGroom("Guard_North_Groom"));
++            Assert.False(ApprovedActorPolicy.RoyalGroom("Guard_North_SkinEyes"));
++            Assert.False(ApprovedActorPolicy.RoyalMetal("Court_North_Color"));
++        }
++
++        [Test]
++        public void LodsHysteresisAndTeleportDoNotChangeNearVisual()
++        {
++            foreach (var (near, far) in new[] { (8f,22f),(10f,26f) })
++            {
++                Assert.AreEqual(0, ApprovedActorPolicy.ChooseLod(0f,2,near,far));
++                Assert.AreEqual(0, ApprovedActorPolicy.ChooseLod(near-.1f,0,near,far));
++                Assert.AreEqual(1, ApprovedActorPolicy.ChooseLod(near+.1f,0,near,far));
++                Assert.AreEqual(1, ApprovedActorPolicy.ChooseLod(near-.1f,1,near,far));
++                Assert.AreEqual(0, ApprovedActorPolicy.ChooseLod(near-.9f,1,near,far));
++                Assert.AreEqual(2, ApprovedActorPolicy.ChooseLod(90f,0,near,far));
++                Assert.AreEqual(2, ApprovedActorPolicy.ChooseLod(far-.2f,2,near,far));
++                Assert.AreEqual(1, ApprovedActorPolicy.ChooseLod(far-.9f,2,near,far));
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/ApprovedActorPolicyTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 13ec217c253a4478bbf687dfbd80ade6
