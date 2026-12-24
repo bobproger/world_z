@@ -20,7 +20,15 @@ namespace Kotd.Game
             if (!Game.Room.Open) yield break;
             int sent = 0;
             Game.Voice.Spoken = p => sent++;
-            for (float t = 0f; t < 20f && (Game.Voice.Source == null || t < 6f); t += Frame) { Game.Voice.Tick(Frame, true); yield return null; }
+            string last = null;
+            Game.Voice.Notice = m => Note("Игроку: " + m);
+            for (float t = 0f; t < 24f; t += Time.unscaledDeltaTime)
+            {
+                Game.Voice.Tick(Time.unscaledDeltaTime, true);
+                string now = $"{Game.Voice.Source ?? "нет"}, {Game.Voice.State}";
+                if (now != last) Note($"{t:0} с: микрофон {last = now}, пик {Game.Voice.Loudest:0.0000}");
+                yield return null;
+            }
             Check("Микрофон включился", Game.Voice.Source != null, Game.Voice.Source ?? "нет");
             Note("Посылок речи с микрофона: " + sent);
 

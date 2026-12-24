@@ -323,6 +323,7 @@ namespace Kotd.Game
             Voice = new GameObject("Голос").AddComponent<VoiceChat>();
             Voice.transform.SetParent(transform, false);
             Voice.Spoken = spoken;
+            Voice.Notice = Hud.Say;
             Hud.Voice = Voice;
             // Телефон спросит про микрофон здесь, а не посреди боя.
             if (!Voice.Muted) Voice.Ask();

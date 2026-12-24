@@ -1,46 +1,43 @@
 package com.kotd.voice;
 
+import android.app.Activity;
 import android.content.Context;
-import android.media.AudioDeviceInfo;
+import android.content.Intent;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.AutomaticGainControl;
 import android.media.audiofx.NoiseSuppressor;
-import android.os.Build;
+import android.net.Uri;
+import android.provider.Settings;
 import java.util.ArrayDeque;
 
-/** Android's voice-communication capture path; no software switching off the local speaker.
- * The platform AEC/NS are optional, controlled by the actual phone hardware. */
+/** Микрофон для разговора в игре. Телефон остаётся в обычном режиме, а не в режиме звонка: в звонке многие телефоны
+ * приглушают звук игры, а кнопки громкости меняют громкость звонка, поэтому друга почти не слышно.
+ * Подавление эха и шума берётся у самого телефона, если они в нём есть. */
 public final class KotdMic {
-    private static final int RATE = 16000, FRAME = 640, LIMIT = 5;
+    private static final int RATE = 16000, FRAME = 640, LIMIT = 15;
+    private static final int[] SOURCES = { MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.VOICE_RECOGNITION };
     private final ArrayDeque<short[]> queue = new ArrayDeque<>();
     private volatile AudioRecord record;
     private AcousticEchoCanceler aec;
     private NoiseSuppressor ns;
-    private AudioManager manager;
-    private int oldMode;
-    private boolean modeChanged;
-    private boolean speaker;
+    private AutomaticGainControl agc;
     private Thread pump;
     private volatile boolean running;
     private volatile boolean echoEnabled;
 
-    public boolean start(Context context) {
+    /** kind — какой вход микрофона пробовать: если один молчит, игра берёт следующий. */
+    public boolean start(final Activity activity, int kind) {
         stop();
         try {
-            manager = (AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
-            if (manager != null) {
-                oldMode = manager.getMode();
-                try { manager.setMode(AudioManager.MODE_IN_COMMUNICATION); modeChanged = true; }
-                catch (RuntimeException ignored) { modeChanged = false; }
-            }
-            loud();
+            activity.runOnUiThread(new Runnable() { public void run() { activity.setVolumeControlStream(AudioManager.STREAM_MUSIC); } });
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             if (min <= 0) { stop(); return false; }
-            record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, FRAME * 2 * 4));
+            record = new AudioRecord(SOURCES[Math.floorMod(kind, SOURCES.length)], RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, FRAME * 2 * 8));
             if (record.getState() != AudioRecord.STATE_INITIALIZED) { stop(); return false; }
             int session = record.getAudioSessionId();
             try {
@@ -50,6 +47,8 @@ public final class KotdMic {
                 }
             } catch (RuntimeException ignored) { echoEnabled = false; }
             try { if (NoiseSuppressor.isAvailable()) { ns = NoiseSuppressor.create(session); if (ns != null) ns.setEnabled(true); } }
+            catch (RuntimeException ignored) { }
+            try { if (AutomaticGainControl.isAvailable()) { agc = AutomaticGainControl.create(session); if (agc != null) agc.setEnabled(true); } }
             catch (RuntimeException ignored) { }
             record.startRecording();
             if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) { stop(); return false; }
@@ -61,29 +60,21 @@ public final class KotdMic {
         } catch (RuntimeException e) { stop(); return false; }
     }
 
-    /** Без наушников разговор идёт через громкий динамик: иначе телефон считает, что его держат у уха,
-     * и вычитает из микрофона не тот звук, поэтому друг слышит себя. */
-    private void loud() {
-        if (manager == null || !modeChanged) return;
+    /** Громкость звука на телефоне, от 0 до 100: при почти нулевой друга не услышать. */
+    public static int volume(Context context) {
         try {
-            for (AudioDeviceInfo d : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                int t = d.getType();
-                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                    || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == 26 /* BLE headset */) return;
-            }
-            if (Build.VERSION.SDK_INT >= 31) {
-                for (AudioDeviceInfo d : manager.getAvailableCommunicationDevices())
-                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { speaker = manager.setCommunicationDevice(d); return; }
-            }
-            manager.setSpeakerphoneOn(true);
-            speaker = true;
-        } catch (RuntimeException ignored) { }
+            AudioManager m = (AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
+            int most = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            return most <= 0 ? 100 : m.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / most;
+        } catch (RuntimeException e) { return 100; }
     }
 
-    private void quiet() {
-        if (!speaker || manager == null) return;
-        speaker = false;
-        try { if (Build.VERSION.SDK_INT >= 31) manager.clearCommunicationDevice(); else manager.setSpeakerphoneOn(false); } catch (RuntimeException ignored) { }
+    /** Страница игры в настройках телефона: оттуда возвращают запрещённый микрофон. */
+    public static void permissions(Activity activity) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.getPackageName(), null));
+            activity.startActivity(i);
+        } catch (RuntimeException ignored) { }
     }
 
     private void capture(AudioRecord active) {
@@ -116,12 +107,9 @@ public final class KotdMic {
         }
         if (aec != null) { try { aec.release(); } catch (RuntimeException ignored) {} aec = null; }
         if (ns != null) { try { ns.release(); } catch (RuntimeException ignored) {} ns = null; }
+        if (agc != null) { try { agc.release(); } catch (RuntimeException ignored) {} agc = null; }
         if (previous != null) try { previous.release(); } catch (RuntimeException ignored) {}
         synchronized (queue) { queue.clear(); }
-        quiet();
-        if (manager != null && modeChanged) try {
-            if (manager.getMode() == AudioManager.MODE_IN_COMMUNICATION) manager.setMode(oldMode);
-        } catch (RuntimeException ignored) {}
-        manager = null; modeChanged = false; echoEnabled = false;
+        echoEnabled = false;
     }
 }

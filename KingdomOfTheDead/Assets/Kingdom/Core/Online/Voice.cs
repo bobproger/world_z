@@ -18,7 +18,10 @@ namespace Kotd.Core
         readonly float[][] _kept = new float[Before + 1][];
         readonly float[] _scaled = new float[Frame];
         readonly byte[] _bits = new byte[MaxPayload];
-        float _floor = 0.002f, _least = 1f, _gain = 1f, _prev, _high, _leak = 0.15f;
+        /// <summary>Такой громкости добиваются громкие слоги, и сильнее этого тихий микрофон не усиливают.</summary>
+        const float Loud = 0.3f, Boost = 90f;
+        float _floor = Calm, _least = 1f, _gain = 6f, _prev, _high, _leak = 0.15f, _voice;
+        const float Calm = 0.0008f;
         int _hang, _at, _ready, _heard;
         ushort _seq;
         uint _stream = Fresh();
@@ -45,7 +48,8 @@ namespace Kotd.Core
         {
             _opus.ResetState();
             _hang = _ready = 0; _newTalk = true; _prev = _high = 0f;
-            _floor = 0.002f; _least = 1f; _heard = 0; _gain = 1f; _stream = Fresh(); _seq = 0;
+            // Громкость голоса помнится: после паузы или обрыва первое слово не должно быть тихим.
+            _floor = Calm; _least = 1f; _heard = 0; _stream = Fresh(); _seq = 0;
         }
 
         /// <summary>
@@ -71,15 +75,16 @@ namespace Kotd.Core
 
             // Шум вокруг — самое тихое за две секунды: между словами всегда есть паузы.
             _least = MathF.Min(_least, rms);
-            if (++_heard >= 50) { _heard = 0; _floor = Num.Lerp(_floor, Num.Clamp(_least, 0.0008f, 0.02f), 0.6f); _least = 1f; }
+            if (++_heard >= 50) { _heard = 0; _floor = Num.Lerp(_floor, Num.Clamp(_least, 0.0002f, 0.02f), 0.6f); _least = 1f; }
             float echo = 0f;
             if (played > 0.02f)
             {
                 float share = rms / played;
-                _leak = Num.Clamp(Num.Lerp(_leak, share, share < _leak ? 0.2f : 0.002f), 0f, 0.5f);
+                _leak = Num.Clamp(Num.Lerp(_leak, share, share < _leak ? 0.2f : 0.008f), 0f, 0.8f);
                 echo = _leak * played * 1.7f;
             }
-            bool speech = rms > MathF.Max(MathF.Max(0.003f, _floor * 2f), echo);
+            // Телефоны слышат очень по-разному: у одних речь на вытянутой руке в двадцать раз тише, чем у других.
+            bool speech = rms > MathF.Max(MathF.Max(0.0007f, _floor * 2f), echo);
             _hang = speech ? After : Math.Max(0, _hang - 1);
             if (_hang == 0)
             {
@@ -88,7 +93,13 @@ namespace Kotd.Core
                 return;
             }
             float gain = _gain;
-            if (speech) _gain = Num.Lerp(_gain, Num.Clamp(0.12f / rms, 0.7f, 4f), 0.12f);
+            if (speech)
+            {
+                // Меряются громкие слоги, а не окончания слов. Чем шумнее вокруг, тем меньше усиление: иначе друг слышал бы шум.
+                _voice = MathF.Max(rms, _voice * 0.98f);
+                float want = Num.Clamp(Loud / _voice, 0.7f, Num.Clamp(0.02f / _floor, 3f, Boost));
+                _gain = Num.Lerp(_gain, want, want < _gain ? 0.4f : 0.15f);
+            }
             if (_newTalk)
             {
                 _opus.ResetState();
@@ -119,6 +130,9 @@ namespace Kotd.Core
         }
     }
 
+    /// <summary>Что с микрофоном у говорящего: друг видит, почему его не слышно.</summary>
+    public enum MicState { Fine = 0, Muted = 1, Forbidden = 2, Silent = 3 }
+
     /// <summary>Несколько отрезков речи одним сообщением: на слабой сети лишние байты каждой посылки дороже самой речи.</summary>
     public static class VoiceBundle
     {
@@ -128,6 +142,9 @@ namespace Kotd.Core
             foreach (var p in packets) w.Bytes(p);
             return w.ToArray();
         }
+        /// <summary>Вместо речи — состояние микрофона. Старые версии такой отрезок просто пропускают.</summary>
+        public static byte[] Join(MicState state) => Join(new List<byte[]> { new[] { (byte)state } });
+        public static bool IsState(byte[] packet, out MicState state) { bool is1 = packet != null && packet.Length == 1 && packet[0] <= (byte)MicState.Silent; state = is1 ? (MicState)packet[0] : MicState.Fine; return is1; }
         public static IEnumerable<byte[]> Split(byte[] bundle)
         {
             var r = new WireReader(bundle);
@@ -226,6 +243,8 @@ namespace Kotd.Core
         public float Waiting { get { lock (_ring) return (float)_count / Rate; } }
         /// <summary>Насколько громко голос звучит сейчас.</summary>
         public float Level => _level;
+        /// <summary>Сколько раз речь обрывалась посреди фразы.</summary>
+        public int Cuts { get; private set; }
         public void Clear() { lock (_ring) { _head = _count = 0; _on = _cut = false; _a = _b = _fade = _level = _waited = 0f; _at = 1f; } }
 
         /// <summary>start — с этого отрезка началась фраза.</summary>
@@ -235,7 +254,7 @@ namespace Kotd.Core
             lock (_ring)
             {
                 if (start) { _cut = false; _spare = MathF.Max(Least, _spare - 0.012f); }
-                else if (_cut) { _cut = false; _spare = MathF.Min(Most, _spare * 1.3f + 0.03f); }
+                else if (_cut) { _cut = false; Cuts++; _spare = MathF.Min(Most, _spare * 1.3f + 0.03f); }
                 int over = _count + pcm.Length - Size * 8 / 10;
                 if (over > 0)
                 {

@@ -39,6 +39,29 @@ namespace Kotd.Game
             }
         }
 
+        /// <summary>Ключ -kotdTalk вместе с -kotdHost и -kotdJoin: оба стоят и говорят в настоящий микрофон, а журнал каждую секунду пишет путь речи.</summary>
+        IEnumerator Talk(int mate)
+        {
+            _always = () => H.Health = 100f;
+            // Без видеокарты две игры рисуют по четыре кадра в секунду, а речь ждёт кадра. Реже рисуя, они идут как на телефоне.
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 40;
+            int sent = 0, got = 0, frames = 0;
+            float worst = 0f, second = 0f;
+            for (float t = 0f; t < 110f && Game.Voice != null; t += Time.unscaledDeltaTime)
+            {
+                frames++;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                if ((second += Time.unscaledDeltaTime) >= 1f)
+                {
+                    var v = Game.Voice;
+                    Note($"речь: микрофон {v.Source ?? "нет"} ({v.State}), пик {v.Loudest:0.000}, ушло {v.Sent - sent}, пришло {v.Got - got}, {v.Ear(mate)}; кадров {frames}, худший {worst * 1000f:0} мс, у друга {v.StateOf(mate)}");
+                    sent = v.Sent; got = v.Got; frames = 0; worst = second = 0f;
+                }
+                yield return null;
+            }
+            Check("Разговор был", Game.Voice != null && Game.Voice.Sent > 0 && Game.Voice.Got > 0, Game.Voice != null ? $"ушло {Game.Voice.Sent}, пришло {Game.Voice.Got}" : "");
+        }
+
         IEnumerator HostStory()
         {
             string file = Value("-kotdHost");
@@ -60,6 +83,7 @@ namespace Kotd.Game
             yield return Until(() => Mate != null && Mate.Friend.Here, 240f);
             Check("Друг вошёл по ID", Mate != null);
             if (Mate == null) yield break;
+            if (Has("-kotdTalk")) { yield return Talk(1); yield break; }
             yield return Face(Mate.Friend.Position);
             yield return Wait(1f);
             yield return Shot("friend");
@@ -124,6 +148,7 @@ namespace Kotd.Game
             yield return Until(() => Mate != null && Mate.Friend.Here, 20f);
             Check("Видно друга", Mate != null && Mate.Friend.Here, Mate != null ? $"до него {Vec2.Distance(Mate.Friend.Position, H.Position):0.0} м" : "");
             Check("Сердце друга на месте", S.Heart != null);
+            if (Has("-kotdTalk")) { yield return Talk(0); yield break; }
             yield return Face(Mate.Friend.Position);
             yield return Shot("friend");
 

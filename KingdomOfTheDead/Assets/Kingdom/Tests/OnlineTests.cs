@@ -781,6 +781,59 @@ namespace Kotd.Tests
             Assert.That(q.Waiting, Is.LessThan(0.9f), "лишнее не копится");
         }
 
+        /// <summary>Слоги с гласными и паузами: громкость как у живой речи, а не ровный гул.</summary>
+        static void Syllables(float[] pcm, int k, float level)
+        {
+            for (int i = 0; i < pcm.Length; i++)
+            {
+                float t = (k * pcm.Length + i) / (float)VoiceEncoder.Rate, word = MathF.Max(0f, MathF.Sin(t * 14f)) * (t % 2.4f < 1.9f ? 1f : 0f);
+                pcm[i] = level * 2f * word * (0.7f * MathF.Sin(t * 1130f) + 0.45f * MathF.Sin(t * 3390f) + 0.2f * MathF.Sin(t * 9300f)) + level * 0.01f * MathF.Sin(t * 5100f);
+            }
+        }
+
+        /// <summary>Микрофоны телефонов отличаются по громкости в десятки раз, а друг обязан звучать одинаково хорошо.</summary>
+        [Test] public void QuietMicrophoneSoundsAsLoudAsALoudOne()
+        {
+            float low = 9f, high = 0f;
+            foreach (float level in new[] { 0.08f, 0.02f, 0.006f, 0.002f })
+            {
+                var e = new VoiceEncoder(); var d = new VoiceDecoder(); var q = new VoiceQueue();
+                var pcm = new float[VoiceEncoder.Frame]; var ear = new float[VoiceDecoder.Frame]; var packs = new List<byte[]>();
+                double sum = 0; int n = 0; float top = 0f;
+                for (int k = 0; k < 250; k++)
+                {
+                    Syllables(pcm, k, level);
+                    packs.Clear(); e.Encode(pcm, 0f, packs);
+                    foreach (var x in packs) q.Push(d.Decode(x), d.Started);
+                    Array.Clear(ear, 0, ear.Length); q.Mix(ear, 1, VoiceDecoder.Rate);
+                    if (k < 60) continue;
+                    foreach (float v in ear) { sum += v * v; n++; top = MathF.Max(top, MathF.Abs(v)); }
+                }
+                float loud = (float)Math.Sqrt(sum / n);
+                TestContext.WriteLine($"микрофон {level}: друг слышит {loud:0.000}, пик {top:0.00}");
+                Assert.That(loud, Is.GreaterThan(level > 0.005f ? 0.1f : 0.055f), $"микрофон {level}"); Assert.That(top, Is.LessThanOrEqualTo(1f));
+                low = MathF.Min(low, loud); high = MathF.Max(high, loud);
+            }
+            // Микрофоны различались в сорок раз.
+            Assert.That(high / low, Is.LessThan(2.5f), "громкость почти не зависит от телефона");
+        }
+
+        [Test] public void SteadyNoiseIsNotSentAsSpeech()
+        {
+            var e = new VoiceEncoder(); var rng = new Random(5); var pcm = new float[VoiceEncoder.Frame]; var packs = new List<byte[]>();
+            for (int k = 0; k < 400; k++) { for (int i = 0; i < pcm.Length; i++) pcm[i] = (float)(rng.NextDouble() - 0.5) * 0.02f; if (k == 200) packs.Clear(); e.Encode(pcm, 0f, packs); }
+            Assert.That(packs.Count, Is.LessThan(10), "ровный шум вентилятора другу не нужен");
+        }
+
+        [Test] public void FriendLearnsWhyTheMicrophoneIsSilent()
+        {
+            foreach (MicState state in Enum.GetValues(typeof(MicState)))
+                foreach (var x in VoiceBundle.Split(VoiceBundle.Join(state))) { Assert.IsTrue(VoiceBundle.IsState(x, out var got)); Assert.AreEqual(state, got); }
+            var e = new VoiceEncoder(); var pcm = new float[VoiceEncoder.Frame]; Syllables(pcm, 3, 0.05f);
+            foreach (var x in VoiceBundle.Split(Say(e, pcm))) Assert.IsFalse(VoiceBundle.IsState(x, out _), "речь состоянием не считается");
+            Assert.Throws<FormatException>(() => new VoiceDecoder().Decode(new[] { (byte)MicState.Muted }), "старая версия такой отрезок пропускает");
+        }
+
         [Test] public void VoiceReachesTheOtherSide()
         {
             var p = new Pair();

@@ -568,10 +568,11 @@ namespace Kotd.Game
         {
             if (Voice != null)
             {
-                string icon = Voice.Muted ? "I_MicOff" : "I_Mic";
+                bool works = Voice.State == MicState.Fine;
+                string icon = works ? "I_Mic" : "I_MicOff";
                 var sprite = _ui.Sprite(icon);
                 if (_micIcon.sprite != sprite) _micIcon.sprite = sprite;
-                _micIcon.color = Voice.Muted ? UiKit.Red : Voice.Talking ? UiKit.Amber : UiKit.Ink;
+                _micIcon.color = !works ? UiKit.Red : Voice.Talking ? UiKit.Amber : UiKit.Ink;
             }
             var friends = _play.Friends;
             while (_names.Count < friends.Count)
@@ -591,7 +592,7 @@ namespace Kotd.Game
                 if (!on) continue;
                 float d = Vec2.Distance(f.Friend.Position, s.Hero.Position), k = 1f / _ui.Scale;
                 bool talks = Voice != null && Voice.Speaking(f.Friend.Number);
-                UiKit.Set(_names[i], f.Friend.Name + (f.Friend.Alive ? "" : " пал") + (d > 15f ? $", {d:0} м" : "") + (WeakLink ? ", слабая связь" : ""));
+                UiKit.Set(_names[i], f.Friend.Name + (f.Friend.Alive ? "" : " пал") + (d > 15f ? $", {d:0} м" : "") + (WeakLink ? ", слабая связь" : "") + (Voice != null && Voice.StateOf(f.Friend.Number) != MicState.Fine ? ", без микрофона" : ""));
                 _names[i].color = talks ? UiKit.Amber : UiKit.Ink;
                 UiKit.Put(_names[i].rectTransform, new HudRect(p.x * k - 150f, p.y * k, 300f, 44f));
             }
