@@ -822,7 +822,7 @@ namespace Kotd.Tests
         {
             var p = new Pair();
             p.Enter();
-            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f); p.H.Raids.Summon(10);
+            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f); p.H.Raids.Summon(16); // Толпа, какая бывает после победы: самый большой поток.
             p.Run(40f);
             Assert.That(p.H.Enemies.Count, Is.GreaterThan(20));
             int bytes = p.Wire.Host.Bytes, count = p.Wire.Host.Count;

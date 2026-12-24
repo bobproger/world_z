@@ -115,6 +115,8 @@ namespace Kotd.EditorTools
             baked.SetTriangles(triangles, 0);
             baked.RecalculateBounds();
             baked.Optimize();
+            // В файле сетка занимает вдвое меньше; земле нельзя: края соседних кусков обязаны сходиться точно.
+            if (!keepAll) MeshUtility.SetMeshCompression(baked, ModelImporterMeshCompression.Low);
             if (!_written.Add(name)) _report.Fail("Две сетки с одним именем: " + name);
             return Assets.Save(baked, Paths.Meshes + name + ".asset");
         }

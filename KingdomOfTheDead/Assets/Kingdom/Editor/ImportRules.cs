@@ -93,7 +93,9 @@ namespace Kotd.EditorTools
             t.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             t.sRGBTexture = !data;
             t.npotScale = TextureImporterNPOTScale.None;
-            t.mipmapEnabled = !ui && !sky && !palette;
+            // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
+            bool tint = name.EndsWith("MacroTint");
+            t.mipmapEnabled = !ui && !sky && !palette && !tint;
             t.alphaSource = TextureImporterAlphaSource.FromInput;
             t.alphaIsTransparency = ui || name == "VH_Dried_Stains";
             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
@@ -105,7 +107,7 @@ namespace Kotd.EditorTools
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : character && !normal ? TextureImporterFormat.ASTC_6x6 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
         }

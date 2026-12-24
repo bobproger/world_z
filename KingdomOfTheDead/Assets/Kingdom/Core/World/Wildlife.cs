@@ -394,7 +394,8 @@ namespace Kotd.Core
 
         void Strike(Beast b, Vec2 foe, float d, Companion who, float dt)
         {
-            Slow(b, dt);
+            // С разбега скользит вперёд, но не внутрь человека: останавливается на длину лапы.
+            if (d > b.Def.Reach * 0.75f + HeroState.Radius) Slow(b, dt); else b.Speed = 0f;
             if (b.StateTime < b.Def.Contact) Face(b, (foe - b.Position).Yaw, dt);
             if (!b.Hit && b.StateTime >= b.Def.Contact)
             {

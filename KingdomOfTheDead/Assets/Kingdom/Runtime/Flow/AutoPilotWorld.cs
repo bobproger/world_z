@@ -93,6 +93,43 @@ namespace Kotd.Game
         }
 
         /// <summary>Дикие лошади, ключ -kotdWild: найти, подойти шагом, угостить, приручить, поехать; остальных — посмотреть.</summary>
+        /// <summary>Медведь: ходит, бросается, бьёт; с убитого остаются мясо и ткань.</summary>
+        IEnumerator BearStory()
+        {
+            Await(Season.Summer, Weather.Clear);
+            Beast bear = null; int count = 0;
+            foreach (var b in S.Wild.Beasts) if (b.Def.Kind == BeastKind.Bear) { count++; bear ??= b; }
+            Check("Медведи на карте", bear != null, count.ToString());
+            if (bear == null) yield break;
+            (Vector3, Vector3) Eye(float turn, float away) => (At(bear.Position + Vec2.FromYaw(bear.Yaw + turn) * away, 1.8f), At(bear.Position, 0.8f));
+            float side = Side(bear.Position, bear.Elevation + 1.2f, bear.Yaw, 5f);
+            Stand(bear.Position + Vec2.FromYaw(bear.Yaw + side) * 15f);
+            yield return Until(() => bear.Speed > 0.3f, 40f);
+            Check("Медведь идёт сам", bear.Speed > 0.3f, $"{bear.Speed:0.0} м/с, {bear.State}");
+            yield return Film("bear_walk", 12, 4, () => Eye(80f, 5.5f));
+            Stand(bear.Position + Vec2.FromYaw(bear.Yaw) * 3f); // Стоящего тихо зверь замечает только вблизи.
+            // Здоровье герою прогон возвращает сам, поэтому считаем удары, а не раны.
+            int blows = 0; float near = 9f;
+            void Hit(Beast b, HitReport r) { if (b == bear && r.Landed) blows++; }
+            S.Gored += Hit;
+            yield return Until(() => bear.State == BeastState.Charge, 8f);
+            Check("Бросился", bear.State == BeastState.Charge, bear.State.ToString());
+            yield return Film("bear_charge", 12, 2, () => Eye(80f, 6f));
+            yield return Until(() => { near = Mathf.Min(near, Vec2.Distance(bear.Position, H.Position)); return blows > 1; }, 8f);
+            Check("Достал лапой", blows > 0, $"ударов {blows}");
+            Check("Не зашёл внутрь героя", near > 0.95f, $"ближе всего {near:0.00} м");
+            yield return Until(() => bear.State == BeastState.Attack, 4f);
+            yield return Film("bear_attack", 8, 2, () => Eye(80f, 5f));
+            S.Gored -= Hit;
+            S.Hero.Health = HeroState.MaxHealth;
+            for (int i = 0; i < 30 && bear.Alive; i++) { S.HeroStrike(bear, 24f, H.Position); yield return null; }
+            yield return Film("bear_death", 10, 4, () => Eye(80f, 5f));
+            Game.World.Camera.Watch = null;
+            Pile meat = null;
+            foreach (var p in S.Piles) if (Vec2.Distance(p.Position, bear.Position) < 4f) meat = p;
+            Check("Осталась добыча", !bear.Alive && meat != null, bear.State.ToString());
+        }
+
         IEnumerator WildStory()
         {
             Await(Season.Summer, Weather.Clear);
@@ -164,6 +201,7 @@ namespace Kotd.Game
             var eye = Game.World.Camera;
             if (Has("-kotdLooks")) S.RestoreResearch(ResearchDef.AllMask);
             if (Has("-kotdRealm")) yield return RealmStory();
+            else if (Has("-kotdBear")) yield return BearStory();
             else if (Has("-kotdEast")) yield return EastTour();
             else if (Has("-kotdWild")) yield return WildStory();
             else if (!Has("-kotdLooks"))
