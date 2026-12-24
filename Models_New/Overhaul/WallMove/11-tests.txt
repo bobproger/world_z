@@ -1,0 +1,49 @@
+
+Welcome to .NET 8.0!
+---------------------
+SDK Version: 8.0.408
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, view the instructions: https://aka.ms/dotnet-https-linux
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+  Determining projects to restore...
+  Restored KingdomOfTheDead/Tools/verify/Core/Kotd.Core.csproj (in 177 ms).
+  Restored KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj (in 344 ms).
+  Kotd.Core -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 11 of 11 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed FelledTreeFreesGroundOnlyAfterStumpIsGone [150 ms]
+  Passed ForbiddenGroundIsRejected [57 ms]
+  Passed FoundationCarriesBuildings [4 ms]
+  Passed HeartFitsEveryCampAndManyOtherPlaces [257 ms]
+  Passed HutFloorStaysAboveGroundAndWithinReachOfItsPorch [1 s]
+  Passed NeighboursAndHeartRules [1 ms]
+башен 352, отказов рядом 12513
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed NothingStandsInFrontOfTowerLadder [2 s]
+  Passed PreviewSpendsNothingAndConfirmSpendsOnce [30 ms]
+  Passed WallsJoinButDoNotStack [2 ms]
+  Passed ExistingNeighbourStillSnapsWhenMoving [< 1 ms]
+  Passed MovingAnIsolatedWallNeverSnapsToItsVacatedPosition [< 1 ms]
+
+Test Run Successful.
+Total tests: 11
+     Passed: 11
+ Total time: 4.6883 Seconds

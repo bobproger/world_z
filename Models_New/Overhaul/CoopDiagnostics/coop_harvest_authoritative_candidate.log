@@ -1,0 +1,63 @@
+  Kotd.Core -> Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 5 of 5 NUnit test cases using Current Discovery mode, Non-Explicit run
+Both: guestFirst=False, stone before=3 after=4 expected=4, host=4 guest=0
+
+Both: guestFirst=True, stone before=3 after=4 expected=4, host=4 guest=0
+
+  Passed BothPlayersFinishTheSameRockOnlyOnce(False) [820 ms]
+  Passed BothPlayersFinishTheSameRockOnlyOnce(True) [215 ms]
+Lost after host commit: reload=False, stone after=3, expected=4, host=3 guest=0
+
+Lost after host commit: reload=True, stone after=3, expected=4, host=3 guest=0
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed GuestChopsAndBuildsInTheSameWorld [359 ms]
+  Failed GuestRockRewardMustSurviveConnectionLossBeforeNews(False) [535 ms]
+  Error Message:
+     authoritative harvest must not lose committed reward
+  Expected: 4
+  But was:  3
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Boolean loadSave) in Assets/Kingdom/Tests/OnlineTests.cs:line 662
+
+1)    at Kotd.Tests.OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Boolean loadSave) in Assets/Kingdom/Tests/OnlineTests.cs:line 662
+
+
+  Standard Output Messages:
+ Lost after host commit: reload=False, stone after=3, expected=4, host=3 guest=0
+
+
+  Failed GuestRockRewardMustSurviveConnectionLossBeforeNews(True) [279 ms]
+  Error Message:
+     authoritative harvest must not lose committed reward
+  Expected: 4
+  But was:  3
+
+  Stack Trace:
+     at Kotd.Tests.OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Boolean loadSave) in Assets/Kingdom/Tests/OnlineTests.cs:line 662
+   at InvokeStub_OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Object, Span`1)
+
+1)    at Kotd.Tests.OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Boolean loadSave) in Assets/Kingdom/Tests/OnlineTests.cs:line 662
+   at InvokeStub_OnlineTests.GuestRockRewardMustSurviveConnectionLossBeforeNews(Object, Span`1)
+
+
+  Standard Output Messages:
+ Lost after host commit: reload=True, stone after=3, expected=4, host=3 guest=0
+
+
+
+Test Run Failed.
+Total tests: 5
+     Passed: 3
+     Failed: 2
+ Total time: 3.6551 Seconds

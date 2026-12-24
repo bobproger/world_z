@@ -1,0 +1,69 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Building/Placement.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Building/Placement.cs
+@@ -154,7 +154,7 @@
+         }
+ 
+         /// <summary>Прилипание секции стены к свободному концу соседней. Сетки нет: работает только рядом с другой стеной.</summary>
+-        public static bool SnapWall(BuildingDef def, ref Vec2 position, float yaw, IReadOnlyList<Building> buildings, float maxDistance = 0.9f)
++        public static bool SnapWall(BuildingDef def, ref Vec2 position, float yaw, IReadOnlyList<Building> buildings, float maxDistance = 0.9f, Building ignore = null)
+         {
+             if (!def.IsWall) return false;
+             var right = new Obb(position, 1, 1, yaw).Right;
+@@ -163,7 +163,8 @@
+             Vec2 result = position;
+             foreach (var b in buildings)
+             {
+-                if (!b.IsAlive || !b.Def.IsWall) continue;
++                // A wall being moved will no longer occupy its old footprint.
++                if (b == ignore || !b.IsAlive || !b.Def.IsWall) continue;
+                 var other = b.Footprint;
+                 for (int s = -1; s <= 1; s += 2)
+                 {
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Building/BuildMode.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Building/BuildMode.cs
+@@ -98,7 +98,7 @@
+             var hero = _session.Hero.Position;
+             var aim = Override ?? Aim(hero);
+             var p = aim;
+-            PlacementRules.SnapWall(Def, ref p, _yaw, _session.Buildings);
++            PlacementRules.SnapWall(Def, ref p, _yaw, _session.Buildings, ignore: Moving);
+             Position = p;
+             _check -= dt;
+             if (_check <= 0f)
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/WallSnapMoveTests.cs
+@@ -0,0 +1,29 @@
++using Kotd.Core;
++using NUnit.Framework;
++namespace Kotd.Tests
++{
++    public class WallSnapMoveTests
++    {
++        static Building Wall(int id, Vec2 at) => new Building(id, BuildingDef.Get(BuildingType.Palisade), at,0,0);
++
++        [Test] public void MovingAnIsolatedWallNeverSnapsToItsVacatedPosition()
++        {
++            var b=Wall(1,new Vec2(0,0));
++            var aim=new Vec2(2.5f,0);
++            var ordinary=aim;
++            // Control: this is exactly what the old moving preview did, and wrongly chose x=3.
++            Assert.IsTrue(PlacementRules.SnapWall(b.Def,ref ordinary,0,new[]{b}));
++            Assert.That(ordinary.X,Is.EqualTo(3f).Within(.001));
++            Assert.IsFalse(PlacementRules.SnapWall(b.Def,ref aim,0,new[]{b},ignore:b));
++            Assert.That(aim.X,Is.EqualTo(2.5f).Within(.001));
++        }
++
++        [Test] public void ExistingNeighbourStillSnapsWhenMoving()
++        {
++            var b=Wall(1,new Vec2(0,0));var neighbour=Wall(2,new Vec2(6,0));
++            var aim=new Vec2(3.4f,0);
++            Assert.IsTrue(PlacementRules.SnapWall(b.Def,ref aim,0,new[]{b,neighbour},ignore:b));
++            Assert.That(aim.X,Is.EqualTo(3f).Within(.001));
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/WallSnapMoveTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: c13066ad72dc426ea219e50926bddd53
