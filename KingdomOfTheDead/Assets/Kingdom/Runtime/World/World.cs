@@ -18,6 +18,7 @@ namespace Kotd.Game
         public Village Village { get; private set; }
         public NearColliders Near { get; private set; }
         public MeadowRenderer Meadow { get; private set; }
+        public SettlementGround Yard { get; private set; }
         public SmallLife Small { get; private set; }
         public DayLight Light { get; private set; }
         public Effects Effects { get; private set; }
@@ -67,6 +68,8 @@ namespace Kotd.Game
             Meadow = new MeadowRenderer(Content, Map);
             Small = new SmallLife(Content, Map);
             Meadow.Worn.AddRange(Village.Towns.Worn);
+            Yard = new SettlementGround(Content, Map, Root) { Changed = Meadow.Refresh };
+            Meadow.Worn.Add(p => Yard.Worn(p) * 1.35f);
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
@@ -122,6 +125,7 @@ namespace Kotd.Game
             Air = session != null ? session.Climate : default;
             Light.Apply(daylight, sun, Profile.Land, Time.time, Air);
             _skyfall.Draw(dt, Camera.Camera, Air, daylight, session != null && Indoors, Profile == LodProfile.Low ? 0.45f : Profile == LodProfile.Medium ? 0.75f : 1f);
+            if (session != null) Yard.Tick(dt);
             if (session != null) Small.Tick(dt, Camera.Camera, focus.ToWorld(Map.Elevation(focus)), Air, daylight, Indoors, Profile);
             if (_film != null) _film.Daylight(daylight);
             _lampWait -= dt;

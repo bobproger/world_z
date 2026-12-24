@@ -57,6 +57,7 @@ namespace Kotd.Game
         }
 
         public void Bind(GameSession session) { _session = session; _buildings = -1; }
+        public void Refresh() => _buildings = -1;
 
         /// <summary>Что построили или снесли — вокруг трава перечитывается.</summary>
         int Mark()

@@ -78,6 +78,7 @@ namespace Kotd.Game
             session.Folk.Enter(map);
             world.Stream.Bind(session);
             world.Meadow.Bind(session);
+            world.Yard.Bind(session);
             world.Wounds.Bind(session);
             world.Effects.Clear();
             world.Near.Dirty = true;
