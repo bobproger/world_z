@@ -11,6 +11,7 @@ Shader "Kingdom/Painted"
         _SnowCap ("Снег сверху", Range(0,1)) = 1
         _SnowFrom ("Снег выше, м", Float) = 0
         _Sway ("Качает ветер, м", Float) = 0
+        _Moss ("Мох сверху", Range(0,1)) = 0
         _RealmOcclusion ("Local ambient relief", Range(0,0.6)) = 0
         _Cull ("Грани", Float) = 2
     }
@@ -27,7 +28,7 @@ Shader "Kingdom/Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
-            half _Fall, _Leaf, _SnowCap;
+            half _Fall, _Leaf, _SnowCap, _Moss;
             float _SnowFrom, _Sway, _Cull, _RealmOcclusion;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -100,6 +101,8 @@ Shader "Kingdom/Painted"
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 ? 1.0h : -1.0h);
             #endif
                 if (_Fall > 0.0h) a = KotdFoliage(a, _Fall, _Leaf, i.normalWS.w);
+                // Мох садится на верх камня пятнами: где камень на картинке светлее, там голо.
+                if (_Moss > 0.0h) a = lerp(a, half3(0.105h, 0.135h, 0.035h) * (0.55h + 1.5h * a.g), _Moss * (half)smoothstep(0.42, 0.86, N.y + (0.24h - a.g) * 1.1h));
                 half above = (half)saturate((i.heightAndOcc.x - _SnowFrom) * 4.0);
                 half blot = (half)frac(sin(dot(floor(i.positionWS.xz * 1.7), float2(12.9898, 78.233))) * 43758.55);
                 a = KotdSnowOn(a, _Cull < 0.5 ? abs(N.y) : N.y, _SnowCap * above, lerp(0.5h, blot, 0.25h));

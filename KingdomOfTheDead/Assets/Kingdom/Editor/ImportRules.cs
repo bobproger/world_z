@@ -103,7 +103,7 @@ namespace Kotd.EditorTools
             t.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             t.sRGBTexture = !data;
             t.npotScale = TextureImporterNPOTScale.None;
-            bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas";
+            bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas" || name == "Fern_Frond";
             // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
             t.mipMapsPreserveCoverage = leaves || groom;
             t.alphaTestReferenceValue = groom ? (horseDetail ? .26f : .30f) : .4f;

@@ -230,10 +230,15 @@ namespace Kotd.EditorTools
             {
                 string name = Path.GetFileNameWithoutExtension(f);
                 string own = Paths.Realms + name + ".fbx";
-                list.Add(Simple(name, name.Substring(0, name.IndexOf('_')), _materials.Field, File.Exists(own) ? own : f));
+                string kind = name.Substring(0, name.IndexOf('_'));
+                var paint = kind == "Rock" ? _materials.Rock : kind == "Fern" ? _materials.Fern : kind == "Bush" ? _materials.Shrub : _materials.Field;
+                list.Add(Simple(name, kind, paint, File.Exists(own) ? own : f));
             }
             foreach (string f in Assets.Files(Paths.Map + "Shrubs/FBX", "_LOD0.fbx"))
-                list.Add(Simple(Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), "shrub", f.Contains("Juniper") ? _materials.UndergrowthGreen : _materials.Undergrowth, f, f.Replace("_LOD0", "_LOD1"), f.Replace("_LOD0", "_LOD2")));
+            {
+                string name = Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), own = Paths.Realms + name;
+                list.Add(Simple(name, "shrub", name.Contains("Juniper") ? _materials.Juniper : _materials.Shrub, own + "_LOD0.fbx", own + "_LOD1.fbx", own + "_LOD2.fbx"));
+            }
             foreach (string f in Assets.Files(Paths.Map + "SettlementProps/FBX", ".fbx"))
             {
                 string name = Path.GetFileNameWithoutExtension(f);

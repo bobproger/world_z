@@ -397,6 +397,7 @@ namespace Kotd.Game
             while (b.Level < level)
             {
                 Supply();
+                if (b.NextTier == null) return false;
                 foreach (var part in b.NextTier.Cost.Parts) if (S.Bag.Count(part.Item) < part.Count) S.Bag.Add(part.Item, part.Count);
                 Stand(b.Position + Vec2.FromYaw(b.Yaw) * (b.Def.Depth * 0.5f + 1.2f));
                 if (S.Upgrade(b, out string problem)) continue;

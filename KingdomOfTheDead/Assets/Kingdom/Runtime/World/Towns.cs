@@ -99,10 +99,12 @@ namespace Kotd.Game
                     if (p.Model == "Tower") { city.Walls.Add(Merge(group, town, root)); group.Clear(); }
                     continue;
                 }
-                if (TownYards.Name(p) is string item)
+                bool rowan = p.Model == "KD_CL_CourtRowan";
+                if ((rowan ? "StreamAlder" : TownYards.Name(p)) is string item)
                 {
                     if (!yards.TryGetValue(p.Id, out var things)) yards[p.Id] = things = new List<TownPiece>();
-                    things.Add(p);
+                    // Рябина комплекта рядом с живыми деревьями выглядит бумажной: на её месте растёт такая же ольха, как в лесу.
+                    things.Add(rowan ? new TownPiece(TownYards.Prefix + item, p.At, p.Yaw, p.Solid, p.Id) : p);
                     foreach (var b in p.Solid) Box(root, b, town.Elevation, TownYards.Height(item) - 0.5f);
                     continue;
                 }

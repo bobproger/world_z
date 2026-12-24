@@ -84,12 +84,12 @@
   "category": "Rock",
   "name": "Rock_01",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_01.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_01.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.5899999737739563,
   "triangles": [
-   108
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -99,12 +99,12 @@
   "category": "Rock",
   "name": "Rock_02",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_02.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_02.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.4700000286102295,
   "triangles": [
-   120
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -114,12 +114,12 @@
   "category": "Rock",
   "name": "Rock_03",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_03.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_03.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.3100000023841858,
   "triangles": [
-   92
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -129,12 +129,12 @@
   "category": "Rock",
   "name": "Rock_04",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_04.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_04.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.6600000262260437,
   "triangles": [
-   140
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -144,12 +144,12 @@
   "category": "Rock",
   "name": "Rock_05",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_05.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_05.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.4399999976158142,
   "triangles": [
-   126
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -159,12 +159,12 @@
   "category": "Rock",
   "name": "Rock_06",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Rock_06.fbx"
+   "Assets/Kingdom/Realms/FBX/Rock_06.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.3799999952316284,
   "triangles": [
-   102
+   236
   ],
   "solid_near": "rock simple collider",
   "interaction": "Stone candidate"
@@ -219,12 +219,12 @@
   "category": "Fern",
   "name": "Fern_01",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Fern_01.fbx"
+   "Assets/Kingdom/Realms/FBX/Fern_01.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.3400000035762787,
   "triangles": [
-   116
+   66
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -234,12 +234,12 @@
   "category": "Fern",
   "name": "Fern_02",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Fern_02.fbx"
+   "Assets/Kingdom/Realms/FBX/Fern_02.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.44999998807907104,
   "triangles": [
-   120
+   84
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -249,12 +249,12 @@
   "category": "Bush",
   "name": "Bush_01",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Bush_01.fbx"
+   "Assets/Kingdom/Realms/FBX/Bush_01.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.7509000897407532,
   "triangles": [
-   140
+   71
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -264,12 +264,12 @@
   "category": "Bush",
   "name": "Bush_02",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Bush_02.fbx"
+   "Assets/Kingdom/Realms/FBX/Bush_02.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.5310132503509521,
   "triangles": [
-   179
+   67
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
