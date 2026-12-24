@@ -156,20 +156,22 @@ namespace Kotd.EditorTools
             void Take(string name) { if (!known.Contains(name)) missing.Add(name); }
             foreach (string n in map.AssetNames) Take(n);
             foreach (var list in new[] { map.Props, map.Furniture, map.Stains }) foreach (var p in list) Take(p.Model);
-            int trees = 0, nature = 0, shrubs = 0;
+            int trees = 0, nature = 0, shrubs = 0, fresh = 0;
             for (int n = 0; n < MapData.ChunksNorth; n++)
                 for (int e = 0; e < MapData.ChunksEast; e++)
                 {
                     var chunk = map.Chunk(e, n);
                     if (chunk == null) continue;
-                    trees += chunk.Trees.Length;
-                    nature += chunk.Rocks.Length + chunk.Plants.Length;
+                    // Старый остров считается отдельно: в нём не должно пропасть ничего.
+                    foreach (var r in chunk.Trees) if (r.Id.Number <= 20000) trees++; else fresh++;
+                    foreach (var r in chunk.Rocks) if (r.Id.Number <= 2000) nature++; else fresh++;
+                    foreach (var r in chunk.Plants) if (r.Id.Number <= 500000) nature++; else fresh++;
                     shrubs += chunk.Shrubs.Count;
                     foreach (var s in chunk.Shrubs) Take(s.Model);
                 }
             foreach (var h in map.Village) if (!Array.Exists(c.Houses, m => m.Name == h.Model)) missing.Add(h.Model);
             report.Check(missing.Count == 0, "у всех размещений есть модели" + (missing.Count > 0 ? "; нет: " + string.Join(", ", missing) : ""));
-            report.Check(trees == 18270 && nature == 125605 && shrubs == 3250, $"деревьев {trees}, природы {nature}, кустов {shrubs} (в комплекте 18270, 125605, 3250)");
+            report.Check(trees == 18270 && nature == 125605 && shrubs > 3250 && fresh > 60000, $"деревьев {trees}, природы {nature}, кустов {shrubs} (в комплекте 18270, 125605, 3250), на новых землях {fresh}");
         }
 
         // ---------------------------------------------------------------- карта

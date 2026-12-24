@@ -53,7 +53,7 @@ namespace Kotd.Core
     /// </summary>
     public class MapData : IPlacementWorld
     {
-        public const int ChunksEast = 10, ChunksNorth = 8;
+        public const int ChunksEast = 20, ChunksNorth = 8;
         /// <summary>Охраняемая зона Старого Брода из планировочной карты комплекта.</summary>
         public const float VillageRadius = 80f;
 
@@ -62,6 +62,10 @@ namespace Kotd.Core
         public readonly List<SettlementBuilding> Village;
         public readonly List<PropPlacement> Props, Furniture, Stains;
         public readonly List<MapPoint> Camps, WaterAccess, ExplorationSites;
+        /// <summary>Дороги между землями: по ним ходят купцы и телеги.</summary>
+        public readonly Dictionary<string, Vec2[]> Roads = new Dictionary<string, Vec2[]>();
+        /// <summary>Середины двух соседних королевств.</summary>
+        public readonly List<MapPoint> Kingdoms = new List<MapPoint>();
         readonly List<SettlementBuilding> _explorationBuildings = new List<SettlementBuilding>();
         public readonly MapPoint Start;
         public readonly Vec2 StartLook, VillageCenter;
@@ -89,7 +93,7 @@ namespace Kotd.Core
                 Add(name, data == null ? null : System.Text.Encoding.UTF8.GetBytes(data));
             }
             foreach (var name in new[] { "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv", "Interior_Placements.csv", "Horror_Stains.csv",
-                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Text(name);
+                "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv" }) Text(name);
             for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
             {
                 string name=VhmpChunk.Name(e,n);
@@ -147,6 +151,7 @@ namespace Kotd.Core
             string stains = files.Text("Exploration_Stains.csv");
             if (stains != null) Stains.AddRange(PropPlacement.Parse(stains));
             string points = files.Text("Exploration_Points.csv");
+            LoadRoads(files.Text("Roads.csv"), files.Text("Kingdoms.csv"));
             ExplorationSites = points == null ? new List<MapPoint>() : MapPoint.Parse(points);
 
             foreach (var p in Props)
@@ -158,13 +163,34 @@ namespace Kotd.Core
                 }
         }
 
+        void LoadRoads(string roads, string kingdoms)
+        {
+            if (roads != null)
+            {
+                var csv = new Csv(roads);
+                var line = new List<Vec2>();
+                for (int i = 0; i < csv.Rows.Count; i++)
+                {
+                    line.Add(new Vec2(csv.Float(i, "east"), csv.Float(i, "north")));
+                    if (i + 1 < csv.Rows.Count && csv.Str(i + 1, "road") == csv.Str(i, "road")) continue;
+                    Roads[csv.Str(i, "road")] = line.ToArray();
+                    line.Clear();
+                }
+            }
+            if (kingdoms == null) return;
+            var k = new Csv(kingdoms);
+            for (int i = 0; i < k.Rows.Count; i++)
+                Kingdoms.Add(new MapPoint(k.Str(i, "id"), k.Str(i, "id"), new Vec2(k.Float(i, "east"), k.Float(i, "north")), k.Float(i, "elevation")));
+        }
+
         void LoadStream(Csv csv)
         {
             for (int i = 0; i < csv.Rows.Count; i++)
             {
                 var s = new StreamSample(new Vec2(csv.Float(i, "east"), csv.Float(i, "north")), csv.Float(i, "water_elev_m"), csv.Float(i, "half_width_m"));
                 // Русло кладётся во все ячейки, до которых достаёт его ширина.
-                int c0 = PropCell(s.Position - new Vec2(14, 14)), c1 = PropCell(s.Position + new Vec2(14, 14));
+                float reach = MathF.Max(14f, s.HalfWidth + 4f);
+                int c0 = PropCell(s.Position - new Vec2(reach, reach)), c1 = PropCell(s.Position + new Vec2(reach, reach));
                 for (int z = c0 >> 16; z <= c1 >> 16; z++)
                     for (int x = c0 & 0xFFFF; x <= (c1 & 0xFFFF); x++)
                     {

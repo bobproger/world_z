@@ -645,9 +645,9 @@ namespace Kotd.Tests
 
         sealed class EditedMap : IMapFiles
         {
-            readonly string _root=TestMap.Folder;
-            public byte[] Bytes(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllBytes(p):null; }
-            public string Text(string name) { var p=System.IO.Path.Combine(_root,name); return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p)+(name=="Asset_Catalog.json"?"\n":""):null; }
+            readonly IMapFiles _files=TestMap.Files;
+            public byte[] Bytes(string name) => _files.Bytes(name);
+            public string Text(string name) { var t=_files.Text(name); return name=="Asset_Catalog.json"?t+"\n":t; }
         }
 
         [Test] public void MismatchedMapIsRefusedBeforeGuestEnters()

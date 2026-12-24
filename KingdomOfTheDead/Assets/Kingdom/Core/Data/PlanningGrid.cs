@@ -8,8 +8,9 @@ namespace Kotd.Core
     /// </summary>
     public sealed class PlanningGrid
     {
-        public const int Width = 1281, Height = 961;
-        public const float Step = 2f, OriginEast = -1280f, OriginNorth = -960f;
+        /// <summary>Старый остров занимает первые 1281 столбец, восточнее — новые земли.</summary>
+        public const int Width = 2561, Height = 961;
+        public const float Step = 2f, OriginEast = -1280f, OriginNorth = -960f, SpanEast = (Width - 1) * Step, SpanNorth = (Height - 1) * Step;
         public const byte Route = 1, Buildable = 2, Clear = 4, Water = 8;
 
         readonly short[] _cm = new short[Width * Height];
@@ -23,7 +24,7 @@ namespace Kotd.Core
             _flags = flagBytes;
         }
 
-        public static bool InBounds(Vec2 p) => p.X > OriginEast + 4 && p.X < -OriginEast - 4 && p.Z > OriginNorth + 4 && p.Z < -OriginNorth - 4;
+        public static bool InBounds(Vec2 p) => p.X > OriginEast + 4 && p.X < OriginEast + SpanEast - 4 && p.Z > OriginNorth + 4 && p.Z < OriginNorth + SpanNorth - 4;
 
         /// <summary>Высота рельефа с билинейной интерполяцией, м над уровнем моря.</summary>
         public float Elevation(Vec2 p)

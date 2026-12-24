@@ -74,14 +74,67 @@ namespace Kotd.EditorTools
             foreach (string file in new[] { Paths.Terrain, Paths.Roads })
                 foreach (var node in _baker.Read(file))
                 {
+                    // Море до горизонта теперь шире: в нём есть место и под новые земли.
+                    if (node.Name == "VH_Ocean_Horizon") continue;
                     var kind = node.Name.StartsWith("VH_Land_") ? GroundKind.Land : node.Name.StartsWith("VH_Ocean") ? GroundKind.Ocean
                         : node.Name.StartsWith("VH_Stream") ? GroundKind.Stream : node.Name.StartsWith("VH5_ROAD_") ? GroundKind.Road : GroundKind.Foundation;
                     var material = kind == GroundKind.Land ? _materials.Terrain : kind == GroundKind.Ocean ? _materials.Ocean
                         : kind == GroundKind.Stream ? _materials.Stream : kind == GroundKind.Road ? _materials.Roads : _materials.Foundations;
                     // Рельеф остаётся в мировых метрах, как просит документация: без перецентровки.
-                    parts.Add(new GroundPart { Name = node.Name, Kind = kind, Mesh = _baker.Bake(node.Name, Vector3.zero, true, node), Material = material });
+                    var mesh = _baker.Bake(node.Name, Vector3.zero, true, node);
+                    if (kind == GroundKind.Ocean) Shoal(mesh);
+                    parts.Add(new GroundPart { Name = node.Name, Kind = kind, Mesh = mesh, Material = material });
                 }
+            East(parts);
             return parts.ToArray();
+        }
+
+        /// <summary>У перешейка старое море обмелело: глубина в сетке воды берётся с новых высот.</summary>
+        void Shoal(Mesh sea)
+        {
+            var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.East + "Height_2m_Centimetres_I16_LE.bytes");
+            var flags = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.East + "Navigation_2m_Flags_U8.bytes");
+            if (heights == null || flags == null) { _report.Fail("Нет высот новых земель"); return; }
+            var grid = new PlanningGrid(heights.bytes, flags.bytes);
+            var at = sea.vertices;
+            var channel = sea.uv2;
+            for (int i = 0; i < at.Length; i++)
+                if (at[i].x > 930f && Mathf.Abs(at[i].z) < 220f)
+                    channel[i].x = Mathf.Min(channel[i].x, Mathf.Clamp01(-grid.Elevation(new Vec2(at[i].x, at[i].z)) / 2.5f));
+            sea.uv2 = channel;
+            EditorUtility.SetDirty(sea);
+        }
+
+        /// <summary>Новые земли: сетки уже лежат в осях игры, их пишет Tools/map/build_east.py.</summary>
+        void East(List<GroundPart> parts)
+        {
+            var file = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.East + "East_Ground.bytes");
+            if (file == null) { _report.Fail("Нет сеток новых земель"); return; }
+            using var r = new BinaryReader(new MemoryStream(file.bytes));
+            if (new string(r.ReadChars(4)) != "KTM1") { _report.Fail("Сетки новых земель: другой формат"); return; }
+            int count = r.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                var kind = new[] { GroundKind.Land, GroundKind.Ocean, GroundKind.Stream, GroundKind.Road }[r.ReadInt32()];
+                string name = System.Text.Encoding.UTF8.GetString(r.ReadBytes(r.ReadInt32()));
+                int vertices = r.ReadInt32(), indices = r.ReadInt32();
+                bool colored = r.ReadBoolean(), tangent = r.ReadBoolean();
+                Vector3[] Points() { var a = new Vector3[vertices]; for (int k = 0; k < vertices; k++) a[k] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); return a; }
+                Vector2[] Pairs() { var a = new Vector2[vertices]; for (int k = 0; k < vertices; k++) a[k] = new Vector2(r.ReadSingle(), r.ReadSingle()); return a; }
+                var mesh = new Mesh { name = name, vertices = Points(), normals = Points(), uv = Pairs(), uv2 = Pairs() };
+                if (colored) { var c = new Color32[vertices]; for (int k = 0; k < vertices; k++) c[k] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte()); mesh.colors32 = c; }
+                if (tangent) { var t = new Vector4[vertices]; for (int k = 0; k < vertices; k++) t[k] = new Vector4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); mesh.tangents = t; }
+                var triangles = new int[indices];
+                for (int k = 0; k < indices; k++) triangles[k] = r.ReadInt32();
+                mesh.triangles = triangles;
+                mesh.RecalculateBounds();
+                mesh.Optimize();
+                parts.Add(new GroundPart
+                {
+                    Name = name, Kind = kind, Mesh = Assets.Save(mesh, Paths.Meshes + name + ".asset"),
+                    Material = kind == GroundKind.Land ? _materials.Terrain : kind == GroundKind.Ocean ? _materials.Ocean : kind == GroundKind.Stream ? _materials.Stream : _materials.Roads
+                });
+            }
         }
 
         // ---------------------------------------------------------------- модели
@@ -349,17 +402,22 @@ namespace Kotd.EditorTools
             var files = new List<TextAsset>();
             void Take(string name)
             {
-                var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.Data + name);
+                if (names.Contains(name)) return;
+                // Файл новых земель перекрывает старый с тем же именем.
+                var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.East + name);
+                if (asset == null) asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Paths.Data + name);
                 if (asset == null) { _report.Fail("Нет файла карты " + name); return; }
                 names.Add(name);
                 files.Add(asset);
             }
             foreach (string name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes", "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv",
                 "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
-            foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv" }) Take(name);
+            foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv" }) Take(name);
             foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
             // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
             foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));
+            foreach (string f in Assets.Files(Paths.East + "Chunks", ".bytes")) Take(f.Substring(Paths.East.Length));
+            foreach (string f in Assets.Files(Paths.East + "ShrubChunks", ".csv")) Take(f.Substring(Paths.East.Length));
             c.MapNames = names.ToArray();
             c.MapFiles = files.ToArray();
         }

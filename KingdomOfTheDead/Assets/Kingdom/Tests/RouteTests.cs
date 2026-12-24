@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Kotd.Core;
 using NUnit.Framework;
 
@@ -61,12 +62,16 @@ namespace Kotd.Tests
         public void EveryCampIsReachableFromStart()
         {
             var map = TestMap.Shared;
-            var nav = new GridNav(new Vec2(0, 0), 960, 4f, p => Walkable(map, p));
-            foreach (var camp in map.Camps)
+            var nav = new GridNav(new Vec2(1280, 0), 2560, 4f, p => Walkable(map, p));
+            // Через перешеек пешком доходят до всех новых мест, до обоих королевств и обратно.
+            foreach (var place in map.Camps.Concat(map.ExplorationSites).Concat(map.Kingdoms))
             {
-                nav.Find(map.Start.Position, camp.Position, out bool complete, 8f);
-                Assert.IsTrue(complete, camp.Name);
+                nav.Find(map.Start.Position, place.Position, out bool complete, 8f);
+                Assert.IsTrue(complete, place.Name);
             }
+            foreach (var road in map.Roads)
+                foreach (var p in road.Value)
+                    Assert.IsTrue(Walkable(map, p), $"дорога {road.Key} проходима у {p.X:0}; {p.Z:0}: глубина {map.WaterDepth(p):0.0}, уклон {map.Grid.SlopeDegrees(p):0}");
         }
 
         [Test]

@@ -13,7 +13,8 @@ namespace Kotd.Tests
 
         /// <summary>Общая карта для чтения. Тесты, которые рубят лес, берут Fresh.</summary>
         public static MapData Shared => Loaded.Value;
-        public static MapData Fresh() => new MapData(new TestMap(Folder));
+        public static MapData Fresh() => new MapData(Files);
+        public static IMapFiles Files => new TestMap(Folder);
 
         public static string Folder
         {
@@ -29,7 +30,14 @@ namespace Kotd.Tests
             }
         }
 
-        public byte[] Bytes(string name) { string p = Path.Combine(_root, name); return File.Exists(p) ? File.ReadAllBytes(p) : null; }
-        public string Text(string name) { string p = Path.Combine(_root, name); return File.Exists(p) ? File.ReadAllText(p) : null; }
+        /// <summary>Новые земли лежат рядом с кодом и перекрывают старые файлы, как и в сборке.</summary>
+        string Find(string name)
+        {
+            string fresh = Path.Combine(_root, "..", "..", "Kingdom", "Map", name);
+            return File.Exists(fresh) ? fresh : Path.Combine(_root, name);
+        }
+
+        public byte[] Bytes(string name) { string p = Find(name); return File.Exists(p) ? File.ReadAllBytes(p) : null; }
+        public string Text(string name) { string p = Find(name); return File.Exists(p) ? File.ReadAllText(p) : null; }
     }
 }

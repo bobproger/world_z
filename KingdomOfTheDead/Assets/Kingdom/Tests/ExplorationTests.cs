@@ -14,8 +14,8 @@ namespace Kotd.Tests
             Vec2 sum = new Vec2(0,0);
             foreach(var h in original) sum += h.Position;
             Assert.That(Vec2.Distance(sum*(1f/original.Count),map.VillageCenter),Is.LessThan(.001f));
-            Assert.AreEqual(9,map.ExplorationSites.Count);
-            Assert.AreEqual(original.Count+6,map.Village.Count);
+            Assert.AreEqual(9+7,map.ExplorationSites.Count);
+            Assert.AreEqual(original.Count+6+5,map.Village.Count);
             foreach(var site in map.ExplorationSites)
             {
                 Assert.IsFalse(map.IsWater(site.Position),site.Name);
@@ -87,6 +87,14 @@ namespace Kotd.Tests
             var restored=new ExplorationMap();
             restored.Decode(fog.Encode());
             Assert.IsTrue(restored.IsSeen(site.Position));
+            var east=map.ExplorationSites[12].Position;
+            restored.Reveal(east);
+            var again=new ExplorationMap(); again.Decode(restored.Encode());
+            Assert.IsTrue(again.IsSeen(east) && again.IsSeen(site.Position));
+            // Запись старой игры: сорок клеток в строке.
+            var bits=new byte[150]; int cell=12*40+17; bits[cell>>3]|=(byte)(1<<(cell&7));
+            var past=new ExplorationMap(); past.Decode(System.Convert.ToBase64String(bits));
+            Assert.AreEqual(1,past.SeenCount); Assert.IsTrue(past.IsSeen(17,12));
             Assert.IsFalse(restored.IsSeen(map.ExplorationSites[1].Position));
         }
     }

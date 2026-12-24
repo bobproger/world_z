@@ -106,11 +106,16 @@ namespace Kotd.Tests
                 var p = c + new Vec2(rng.Range(-60, 60), rng.Range(-60, 60));
                 if (PlanningGrid.InBounds(p) && map.Grid.IsRoute(p)) points.Add((p, rng.Range(0, 360)));
             }
+            for (int k = 0; k < 160;)
+            {
+                var p = new Vec2(rng.Range(1300, 3750), rng.Range(-880, 880));
+                if (map.Grid.IsRoute(p)) { points.Add((p, rng.Range(0, 360))); k++; }
+            }
             foreach (var s in map.ExplorationSites)
                 for(int i=0;i<8;i++) points.Add((s.Position+Vec2.FromYaw(i*45)*4f,i*45f));
             foreach (var profile in LodProfile.All)
             {
-                var totals = new List<int>(); int batches = 0, items = 0;
+                var totals = new List<int>(); int batches = 0, items = 0, worst = 0; Vec2 heavy = default;
                 foreach (var (p, yaw) in points)
                 {
                     var view = View(p, map.Grid.Elevation(p), yaw, 20f / 9f, profile.ShadowDistance*.75f);
@@ -124,11 +129,12 @@ namespace Kotd.Tests
                             if (Vec2.Distance(p, new Vec2(-1280 + e * 256 + 128, -960 + n * 256 + 128)) < profile.Land + 181) land += 1200;
                     foreach (var h in map.Village) { float d = Vec2.Distance(h.Position, p); if (d < profile.BuildingFar) houses += d < profile.BuildingLod ? 2400 : 1050; }
                     totals.Add(counter.Triangles + land / 3 + houses / 2 + creatures + playerBase + water);
+                    if (totals[^1] > worst) { worst = totals[^1]; heavy = p; }
                     batches = Math.Max(batches, counter.Batches.Count);
                     items = Math.Max(items, counter.Items);
                 }
                 totals.Sort();
-                TestContext.WriteLine($"{profile.Name}: медиана {totals[totals.Count / 2]:N0}, 95% {totals[totals.Count * 95 / 100]:N0}, максимум {totals[^1]:N0}; пачек до {batches}, объектов до {items}");
+                TestContext.WriteLine($"{profile.Name}: медиана {totals[totals.Count / 2]:N0}, 95% {totals[totals.Count * 95 / 100]:N0}, максимум {totals[^1]:N0}; пачек до {batches}, объектов до {items}; тяжелее всего у {heavy.X:0}; {heavy.Z:0}");
                 Assert.That(totals[totals.Count * 95 / 100], Is.LessThan(profile == LodProfile.Low ? 210000 : 250000), profile.Name);
                 Assert.That(totals[^1],Is.LessThanOrEqualTo(250000),profile.Name + " sampled maximum");
             }

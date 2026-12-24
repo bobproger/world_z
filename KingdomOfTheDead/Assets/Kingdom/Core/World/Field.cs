@@ -134,8 +134,8 @@ namespace Kotd.Core
         public uint Revision { get; private set; }
 
         static int Key(int column, int row) => row << 12 | column;
-        static int Column(float x) => Num.Clamp((int)((x - PlanningGrid.OriginEast) / CellSize), 0, 79);
-        static int Row(float z) => Num.Clamp((int)((z - PlanningGrid.OriginNorth) / CellSize), 0, 59);
+        static int Column(float x) => Num.Clamp((int)((x - PlanningGrid.OriginEast) / CellSize), 0, (int)(PlanningGrid.SpanEast / CellSize) - 1);
+        static int Row(float z) => Num.Clamp((int)((z - PlanningGrid.OriginNorth) / CellSize), 0, (int)(PlanningGrid.SpanNorth / CellSize) - 1);
 
         public void Add(in FieldItem item)
         {

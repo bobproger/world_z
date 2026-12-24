@@ -64,7 +64,8 @@ namespace Kotd.Tests
             string count = string.Join(", ", BeastDef.All.Select(d => $"{d.Name}: {a.S.Wild.Beasts.Count(x => x.Def == d)}"));
             TestContext.WriteLine(count);
             foreach (var d in BeastDef.All) Assert.GreaterOrEqual(a.S.Wild.Beasts.Count(x => x.Def == d), 3, d.Name);
-            Assert.LessOrEqual(a.S.Wild.Beasts.Count, 60);
+            Assert.LessOrEqual(a.S.Wild.Beasts.Count(x => x.Home.X < 1280f), 60);
+            Assert.That(a.S.Wild.Beasts.Count(x => x.Home.X > 1280f), Is.InRange(8, 40), "и на новых землях есть на кого охотиться");
             // Поодиночке: двух зверей в одном месте не бывает.
             float gap = float.MaxValue;
             for (int i = 0; i < a.S.Wild.Beasts.Count; i++) for (int j = 0; j < i; j++) gap = Math.Min(gap, Vec2.Distance(a.S.Wild.Beasts[i].Home, a.S.Wild.Beasts[j].Home));

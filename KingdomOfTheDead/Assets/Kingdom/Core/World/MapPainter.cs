@@ -5,10 +5,11 @@ namespace Kotd.Core
     /// <summary>Рисует карту острова для экрана карты: берег, вода, рельеф, старая деревня. Результат RGBA32, строки снизу вверх.</summary>
     public static class MapPainter
     {
-        public static byte[] Paint(PlanningGrid grid, System.Collections.Generic.IReadOnlyList<SettlementBuilding> village, int width, int height)
+        public static byte[] Paint(PlanningGrid grid, System.Collections.Generic.IReadOnlyList<SettlementBuilding> village, int width, int height,
+            System.Collections.Generic.IEnumerable<Vec2[]> roads = null)
         {
             var rgba = new byte[width * height * 4];
-            float spanX = -2f * PlanningGrid.OriginEast, spanZ = -2f * PlanningGrid.OriginNorth;
+            const float spanX = PlanningGrid.SpanEast, spanZ = PlanningGrid.SpanNorth;
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                 {
@@ -32,6 +33,17 @@ namespace Kotd.Core
                     int i = (y * width + x) * 4;
                     rgba[i] = Byte(r); rgba[i + 1] = Byte(g); rgba[i + 2] = Byte(b); rgba[i + 3] = 255;
                 }
+            if (roads != null)
+                foreach (var road in roads)
+                    for (int k = 0; k + 1 < road.Length; k++)
+                        for (float t = 0f; t < 1f; t += 0.34f)
+                        {
+                            var p = road[k] + (road[k + 1] - road[k]) * t;
+                            int x = (int)((p.X - PlanningGrid.OriginEast) / spanX * width), y = (int)((p.Z - PlanningGrid.OriginNorth) / spanZ * height);
+                            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+                            int i = (y * width + x) * 4;
+                            rgba[i] = 196; rgba[i + 1] = 160; rgba[i + 2] = 104;
+                        }
             foreach (var v in village)
             {
                 var foot = v.Footprint.Grow(1.5f);

@@ -44,7 +44,7 @@ namespace Kotd.Core
             if(Folk.Map!=null)foreach(var site in Folk.Map.ExplorationSites)if(site.Id==r.SiteId){where=site.Name;break;}
             return "Найди чертёж: "+where;
         }
-        internal void RestoreResearch(int mask)
+        public void RestoreResearch(int mask)
         {
             int next=mask&ResearchDef.AllMask, changed=ResearchMask^next;
             ResearchMask=next;

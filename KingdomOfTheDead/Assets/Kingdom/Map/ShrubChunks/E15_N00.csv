@@ -1,0 +1,7 @@
+model,east_m,north_m,elevation_m,yaw_deg,scale
+V7_Shrub_Bilberry,2776.03,-741.68,3.89,224,1.12
+V7_Shrub_Bilberry,2772.33,-732.80,4.22,154,1.11
+V7_Shrub_Hazel,2778.16,-734.14,4.35,152,1.05
+V7_Shrub_Juniper,2791.11,-731.59,4.85,169,0.91
+V7_Shrub_Bilberry,2782.90,-711.56,5.30,124,0.88
+V7_Shrub_Hazel,2800.55,-713.98,5.71,187,0.80

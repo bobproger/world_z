@@ -43,7 +43,7 @@ namespace Kotd.Core
     /// <summary>Разведанная карта: клетки 64 м.</summary>
     public sealed class ExplorationMap
     {
-        public const int Columns = 40, Rows = 30;
+        public const int Columns = 80, Rows = 30, OldColumns = 40;
         public const float Cell = 64f;
         readonly bool[] _seen = new bool[Columns * Rows];
         public int SeenCount { get; private set; }
@@ -79,11 +79,16 @@ namespace Kotd.Core
         {
             var bytes = Convert.FromBase64String(text);
             SeenCount = 0;
-            for (int i = 0; i < _seen.Length; i++)
-            {
-                _seen[i] = (i >> 3) < bytes.Length && (bytes[i >> 3] & (1 << (i & 7))) != 0;
-                if (_seen[i]) SeenCount++;
-            }
+            // Записи до новых земель хранили половину ширины: клетки те же, но в строке их было сорок.
+            int width = bytes.Length <= (OldColumns * Rows + 7) / 8 ? OldColumns : Columns;
+            for (int r = 0; r < Rows; r++)
+                for (int c = 0; c < Columns; c++)
+                {
+                    int i = r * width + c;
+                    bool seen = c < width && (i >> 3) < bytes.Length && (bytes[i >> 3] & (1 << (i & 7))) != 0;
+                    _seen[r * Columns + c] = seen;
+                    if (seen) SeenCount++;
+                }
         }
     }
 }

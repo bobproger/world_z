@@ -58,7 +58,8 @@ namespace Kotd.Core
         public Lairs(GameSession session) { _s = session; }
 
         /// <summary>Погост и алтарь — самые мёртвые места, заставу и двор брали приступом.</summary>
-        static int DangerOf(string id) => id == "KD-E-GR" || id == "KD-E-AL" ? 3 : id == "KD-E-NW" || id == "KD-E-S" || id == "KD-E-BU" ? 2 : 1;
+        static int DangerOf(string id) => id == "KD-E-GR" || id == "KD-E-AL" || id == "KD-N-BG" || id == "KD-N-MN" ? 3
+            : id == "KD-E-NW" || id == "KD-E-S" || id == "KD-E-BU" || id == "KD-N-CP" || id == "KD-N-FM" || id == "KD-N-ST" ? 2 : 1;
 
         public void Enter(MapData map)
         {

@@ -10,7 +10,7 @@ namespace Kotd.Tests
         public void EveryChunkLoadsWithUniqueIds()
         {
             var map = TestMap.Shared;
-            int chunks = 0, trees = 0, rocks = 0, plants = 0, shrubs = 0;
+            int chunks = 0, trees = 0, rocks = 0, plants = 0, shrubs = 0, freshTrees = 0, freshRocks = 0, freshPlants = 0;
             var ids = new HashSet<ulong>();
             var cleared = new HashSet<string>();
             var csv = new Csv(System.IO.File.ReadAllText(System.IO.Path.Combine(TestMap.Folder, "Cleared_Entities.csv")));
@@ -30,13 +30,19 @@ namespace Kotd.Tests
                         }
                     foreach (var t in c.Trees) { Assert.IsTrue(t.IsHarvestableTree && t.Id.IsTree); Assert.That(map.SpeciesOf(t).Trunk, Is.GreaterThan(0)); }
                     foreach (var r in c.Rocks) Assert.IsTrue(r.Id.IsRock);
-                    trees += c.Trees.Length; rocks += c.Rocks.Length; plants += c.Plants.Length; shrubs += c.Shrubs.Count;
+                    // Всё, что посажено на новых землях, имеет свои номера.
+                    foreach (var r in c.Trees) if (r.Id.Number > 20000) freshTrees++; else trees++;
+                    foreach (var r in c.Rocks) if (r.Id.Number > 2000) freshRocks++; else rocks++;
+                    foreach (var r in c.Plants) if (r.Id.Number > 500000) freshPlants++; else plants++;
+                    shrubs += c.Shrubs.Count;
                 }
-            Assert.AreEqual(54, chunks);
+            Assert.That(chunks, Is.GreaterThan(54 + 60));
+            TestContext.WriteLine($"новые земли: деревьев {freshTrees}, камней {freshRocks}, растений {freshPlants}, всего кустов {shrubs}");
+            Assert.That(freshTrees, Is.InRange(15000, 40000)); Assert.That(freshRocks, Is.InRange(600, 2000)); Assert.That(freshPlants, Is.GreaterThan(50000));
             Assert.AreEqual(18270, trees);
             Assert.AreEqual(501, rocks);
             Assert.AreEqual(143875, trees + rocks + plants);
-            Assert.AreEqual(3250, shrubs);
+            Assert.That(shrubs, Is.GreaterThan(3250 + 3000));
             Assert.AreEqual(87, cleared.Count);
         }
 

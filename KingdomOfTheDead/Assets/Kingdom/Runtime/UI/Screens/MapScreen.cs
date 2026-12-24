@@ -8,7 +8,7 @@ namespace Kotd.Game
     /// <summary>Карта острова: рисуется из высот, неразведанное скрыто, метки — герой, сердце, конь, деревня и места для лагеря.</summary>
     public sealed class MapScreen : Modal
     {
-        const float Width = 1024f, Height = 768f;
+        const float Width = 1700f, Height = Width * PlanningGrid.SpanNorth / PlanningGrid.SpanEast;
         readonly RawImage _land, _fog;
         readonly RectTransform _marks;
         readonly System.Collections.Generic.List<UnityEngine.UI.Image> _friends = new System.Collections.Generic.List<UnityEngine.UI.Image>();
@@ -24,11 +24,11 @@ namespace Kotd.Game
         Texture2D _landTexture, _fogTexture;
         Play _play;
 
-        public MapScreen(UiKit ui) : base(ui, "Вейрхольм", 1190f, 1010f, true, 0.72f)
+        public MapScreen(UiKit ui) : base(ui, "Вейрхольм", 1790f, 900f, true, 0.72f)
         {
             Title.rectTransform.anchoredPosition = new Vector2(44f, -14f);
             var frame = UiKit.Rect(Panel, "Карта");
-            UiKit.Top(frame, 83f, 108f, Width, Height);
+            UiKit.Top(frame, 45f, 96f, Width, Height);
             _land = UiKit.Rect(frame, "Остров").gameObject.AddComponent<RawImage>();
             UiKit.Stretch(_land.rectTransform);
             _fog = UiKit.Rect(frame, "Неизвестное").gameObject.AddComponent<RawImage>();
@@ -40,8 +40,8 @@ namespace Kotd.Game
             for (int i = 0; i < _sides.Length; i++) _sides[i] = ui.Picture(_marks, "I_Arrow", new Color32(232, 74, 58, 255));
             _steed = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
-            _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 83f, 878f, Width, 42f);
-            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),83f,924f,Width,74f);
+            _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 45f, 744f, Width, 42f);
+            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,Width,80f);
             _siteInfo.horizontalOverflow=HorizontalWrapMode.Wrap;
         }
 
@@ -54,9 +54,9 @@ namespace Kotd.Game
 
         void Paint(GameMap map)
         {
-            const int w = 640, h = 480;
+            const int w = 1360, h = 510;
             _landTexture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            _landTexture.LoadRawTextureData(MapPainter.Paint(map.Grid, map.Village, w, h));
+            _landTexture.LoadRawTextureData(MapPainter.Paint(map.Grid, map.Village, w, h, map.Roads.Values));
             _landTexture.Apply(false, true);
             _land.texture = _landTexture;
             _fogTexture = new Texture2D(ExplorationMap.Columns, ExplorationMap.Rows, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -88,6 +88,7 @@ namespace Kotd.Game
                 case "KD-E-W": return "Лесной стан";
                 case "KD-E-S": return "Часовня";
                 case "KD-E-SE": return "Рыбацкий приют";
+                case "KD-N-MN": return "Шахта";
                 default:return site.Name;
             }
         }
@@ -102,7 +103,7 @@ namespace Kotd.Game
             _spots.Add((OnMap(at), above));
         }
 
-        static Vector2 OnMap(Vec2 p) => new Vector2((p.X - PlanningGrid.OriginEast) / (-2f * PlanningGrid.OriginEast) * Width, (p.Z - PlanningGrid.OriginNorth) / (-2f * PlanningGrid.OriginNorth) * Height);
+        static Vector2 OnMap(Vec2 p) => new Vector2((p.X - PlanningGrid.OriginEast) / PlanningGrid.SpanEast * Width, (p.Z - PlanningGrid.OriginNorth) / PlanningGrid.SpanNorth * Height);
 
         /// <summary>Метка коня не ложится на другие: рядом с ними она отходит вбок и в сторону от подписи.</summary>
         Vector2 Aside(Vector2 at, GameSession s)
@@ -124,7 +125,7 @@ namespace Kotd.Game
 
         static void Place(RectTransform r, Vec2 p, float size)
         {
-            r.anchorMin = r.anchorMax = new Vector2((p.X - PlanningGrid.OriginEast) / (-2f * PlanningGrid.OriginEast), (p.Z - PlanningGrid.OriginNorth) / (-2f * PlanningGrid.OriginNorth));
+            r.anchorMin = r.anchorMax = new Vector2((p.X - PlanningGrid.OriginEast) / PlanningGrid.SpanEast, (p.Z - PlanningGrid.OriginNorth) / PlanningGrid.SpanNorth);
             r.pivot = new Vector2(0.5f, 0.5f);
             r.anchoredPosition = Vector2.zero;
             r.sizeDelta = new Vector2(size, size);

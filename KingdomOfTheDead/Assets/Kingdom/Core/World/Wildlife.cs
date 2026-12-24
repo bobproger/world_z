@@ -110,14 +110,20 @@ namespace Kotd.Core
             // Вокруг мест, куда герой придёт наверняка, есть по одному зверю, дальше — как повезёт.
             var camps = map.Camps;
             Settle(map.Start.Position, ref rng, 0, 0, 1, 1);
+            // Новые земли заселяются последними: на старом острове звери остаются прежними.
+            static bool East(Vec2 p) => p.X > 1280f;
             foreach (var c in camps)
             {
+                if (East(c.Position)) continue;
                 bool first = c.Position.Equals(camps[0].Position);
                 Settle(c.Position, ref rng, 1, first || rng.Chance(0.5f) ? 1 : 0, first ? 0 : 1, !first && rng.Chance(0.4f) ? 1 : 0);
             }
             Settle(map.VillageCenter, ref rng, 0, 0, 0, 2);
-            foreach (var p in map.ExplorationSites) Settle(p.Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.25f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
-            for (int i = 0; i < map.WaterAccess.Count; i += 6) Settle(map.WaterAccess[i].Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.2f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
+            foreach (var p in map.ExplorationSites) if (!East(p.Position)) Settle(p.Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.25f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
+            for (int i = 0; i < map.WaterAccess.Count; i += 6) if (!East(map.WaterAccess[i].Position)) Settle(map.WaterAccess[i].Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.2f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
+            foreach (var list in new[] { map.Camps, map.ExplorationSites, map.WaterAccess })
+                for (int i = 0; i < list.Count; i += list == map.WaterAccess ? 4 : 1)
+                    if (East(list[i].Position)) Settle(list[i].Position, ref rng, list == map.Camps || rng.Chance(0.5f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, list == map.Camps || rng.Chance(0.35f) ? 1 : 0, 0);
             foreach (var kv in _saved) if (Get(kv.Key) is Beast b) Apply(b, kv.Value.day, kv.Value.health);
             _saved.Clear();
         }
