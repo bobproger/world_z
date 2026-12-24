@@ -98,7 +98,7 @@ namespace Kotd.Game
             var hero = _session.Hero.Position;
             var aim = Override ?? Aim(hero);
             var p = aim;
-            PlacementRules.SnapWall(Def, ref p, _yaw, _session.Buildings);
+            PlacementRules.SnapWall(Def, ref p, _yaw, _session.Buildings, ignore: Moving);
             Position = p;
             _check -= dt;
             if (_check <= 0f)

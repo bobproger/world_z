@@ -18,7 +18,7 @@ namespace Kotd.Tests
 
             public Catalog(MapData map)
             {
-                foreach (var a in new JsonNode(Json.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestMap.Folder, "Asset_Catalog.json")))).Items)
+                foreach (var a in new JsonNode(Json.Parse(TestMap.Files.Text("Asset_Catalog.json"))).Items)
                 {
                     string name = a["name"].Str, kind = a["kind"].Str;
                     if (kind == "building") continue;
@@ -33,6 +33,7 @@ namespace Kotd.Tests
 
             void Add(string name, string category, float height, float radius, int[] tris)
             {
+                Assert.IsFalse(_index.ContainsKey(name), "Duplicate catalog model: " + name);
                 _index[name] = Models.Count;
                 Models.Add(new FieldModel(name, Field.ClassOf(category, name), height, radius));
                 Triangles.Add(tris);
@@ -137,6 +138,50 @@ namespace Kotd.Tests
                 TestContext.WriteLine($"{profile.Name}: медиана {totals[totals.Count / 2]:N0}, 95% {totals[totals.Count * 95 / 100]:N0}, максимум {totals[^1]:N0}; пачек до {batches}, объектов до {items}; тяжелее всего у {heavy.X:0}; {heavy.Z:0}");
                 Assert.That(totals[totals.Count * 95 / 100], Is.LessThan(profile == LodProfile.Low ? 210000 : 250000), profile.Name);
                 Assert.That(totals[^1],Is.LessThanOrEqualTo(250000),profile.Name + " sampled maximum");
+            }
+        }
+
+        [Test]
+        public void TrailBudgetCatalogContainsVerifiedModelsExactlyOnce()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var expected = new Dictionary<string,int[]>
+            {
+                ["KD_TR_TornDryingNet"] = new[] { 3554, 1532, 554 },
+                ["KD_TR_SpentBeacon"] = new[] { 1210, 914, 504 },
+                ["KD_TR_BrokenBier"] = new[] { 996, 524, 388 }
+            };
+            foreach (var kv in expected)
+            {
+                int i = catalog.IndexOf(kv.Key);
+                Assert.That(i, Is.GreaterThanOrEqualTo(0), kv.Key);
+                CollectionAssert.AreEqual(kv.Value, catalog.Triangles[i], kv.Key);
+                Assert.AreEqual(1, map.AssetNames.Count(n => n == kv.Key), kv.Key);
+                Assert.AreEqual(1, map.Props.Count(p => p.Model == kv.Key), kv.Key);
+                Assert.AreEqual(1, catalog.Models.Count(m => m.Name == kv.Key), kv.Key);
+            }
+        }
+
+        [Test]
+        public void OldFordBudgetCatalogContainsVerifiedModelsExactlyOnce()
+        {
+            var map = TestMap.Fresh();
+            var catalog = new Catalog(map);
+            var expected = new Dictionary<string,int[]>
+            {
+                ["KD_OF_SilentBell"] = new[] { 1730, 1134, 564 },
+                ["KD_OF_TornLinen"] = new[] { 1378, 744, 224 },
+                ["KD_OF_LeftCradle"] = new[] { 868, 592, 428 }
+            };
+            foreach (var kv in expected)
+            {
+                int i = catalog.IndexOf(kv.Key);
+                Assert.That(i, Is.GreaterThanOrEqualTo(0), kv.Key);
+                CollectionAssert.AreEqual(kv.Value, catalog.Triangles[i], kv.Key);
+                Assert.AreEqual(1, map.AssetNames.Count(n => n == kv.Key), kv.Key);
+                Assert.AreEqual(1, map.Props.Count(p => p.Model == kv.Key), kv.Key);
+                Assert.AreEqual(1, catalog.Models.Count(m => m.Name == kv.Key), kv.Key);
             }
         }
 
@@ -248,6 +293,71 @@ namespace Kotd.Tests
             s.DamageBuilding(heart, 9999);
             stream.OnBuildingsChanged(heart);
             Assert.AreEqual(before, Visible(heart.Position, 1.4f), "после сноса трава возвращается");
+        }
+
+        [Test]
+        public void CellFilteredCoverageEqualsExactReference()
+        {
+            // Горизонтальный охват в старом и новом коде один и тот же: выбранные клетки 32 м.
+            // Проверяем повёрнутые пятна, поля по обе стороны границы, мёртвые дома и снятие покрытия.
+            var models = new List<FieldModel>();
+            for (int c = 0; c < 11; c++) models.Add(new FieldModel("test_" + c, (FieldClass)c, 1f, .2f));
+            var field = new Field(models);
+            var items = new List<FieldItem>();
+            var buildings = new List<Building>();
+            var rng = new Rng(7913);
+            int id = 1;
+            foreach (var type in new[] { BuildingType.Hut, BuildingType.Palisade, BuildingType.Farm, BuildingType.Storage })
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    var b = new Building(id++, BuildingDef.Get(type), new Vec2(rng.Range(-80f, 80f), rng.Range(-80f, 80f)), 0f, rng.Range(0f, 360f));
+                    if (i % 7 == 0) b.Health = 0;
+                    buildings.Add(b);
+                }
+            }
+            // У самого края клеток и ровно на допустимой границе .25 м.
+            var edge = new Building(id++, BuildingDef.Get(BuildingType.Hut), new Vec2(32.01f, -32.01f), 0f, 33f);
+            buildings.Add(edge);
+            void Add(Vec2 p, int model)
+            {
+                var item = FieldItem.Place((ushort)model, p.X, p.Z, 1f, 40f, 1f, (ulong)items.Count + 1);
+                item.StaticCovered = items.Count % 17 == 0;
+                field.Add(item); items.Add(item);
+            }
+            for (int i = 0; i < 12000; i++) Add(new Vec2(rng.Range(-92f, 92f), rng.Range(-92f, 92f)), i % models.Count);
+            foreach (float margin in new[] { -.0001f, 0f, .2499f, .25f, .2501f, .251f })
+                Add(edge.Footprint.Point(1f, .17f) + edge.Footprint.Right * margin, (int)FieldClass.Grass);
+            bool Expected(FieldItem item)
+            {
+                var cls = models[item.Model].Class;
+                return cls >= FieldClass.Grass && cls <= FieldClass.SmallProp && cls != FieldClass.Rock &&
+                    buildings.Any(b => b.IsAlive && b.Footprint.Distance(item.Position) < .25f);
+            }
+            void Verify()
+            {
+                uint before = field.Revision;
+                field.Cover(default, 145f, buildings);
+                uint changes = 0;
+                foreach (var item in items)
+                {
+                    Assert.IsTrue(field.TryGet(item.Key, out var got));
+                    bool want = Expected(item);
+                    Assert.AreEqual(want, got.Covered, "key " + item.Key);
+                    Assert.AreEqual(item.StaticCovered, got.StaticCovered, "static mask");
+                    if (before == (uint)items.Count && want) changes++;
+                }
+                if (before == (uint)items.Count) Assert.AreEqual(before + changes, field.Revision);
+                before = field.Revision;
+                field.Cover(default, 145f, buildings);
+                Assert.AreEqual(before, field.Revision, "повторная обработка без изменений");
+            }
+            Verify();
+            foreach (var b in buildings) if (b.Id % 3 == 0) b.Health = 0;
+            edge.Shift(new Vec2(-32.01f, 32.01f), 0f, 247f);
+            Verify();
+            buildings.Clear();
+            Verify();
         }
 
         sealed class Near : IFieldSink

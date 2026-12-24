@@ -51,6 +51,8 @@ namespace Kotd.Core
         public TargetKind Desired { get; private set; }
         public TargetKind Target { get; private set; }
         public Building TargetBuilding { get; private set; }
+        // Открытая створка уже не перекрывает проход; предыдущая цель/маршрут могут быть устаревшими.
+        internal bool TargetGateOpen => Target == TargetKind.Building && TargetBuilding?.Def.Type == BuildingType.Gate && TargetBuilding.DoorOpen;
         public Villager Prey { get; private set; }
         /// <summary>Башня, на которую он зол. Desired в это время Building.</summary>
         public Building Nest { get; private set; }
@@ -89,6 +91,14 @@ namespace Kotd.Core
                 Enter(ZombieState.Approach);
             }
 
+            // Ворота открылись до контакта. Не ударять пустой проём: отменить только незавершённый замах,
+            // дождаться обычной паузы перед следующим ударом и идти к прежней желаемой цели.
+            if (State == ZombieState.Attack && !_contactDone && TargetGateOpen)
+            {
+                Enter(ZombieState.Approach);
+                AttackIndex = -1;
+                _cooldown = System.MathF.Max(_cooldown, Def.Cooldown);
+            }
             if (State != ZombieState.Attack) SelectTarget(s);
             if (Target == TargetKind.None) { if (s.Bed.HasValue) Return(dt, s, ref intent); return intent; }
             _idle = 0f;
@@ -208,7 +218,7 @@ namespace Kotd.Core
             Nest = nest;
             Desired = kind;
             if (Desired == TargetKind.None) { Target = TargetKind.None; TargetBuilding = null; return; }
-            if (!s.PathComplete && s.Barrier != null && s.Barrier.IsAlive)
+            if (!s.PathComplete && s.Barrier != null && s.Barrier.BlocksPath)
             {
                 Target = TargetKind.Building;
                 TargetBuilding = s.Barrier;

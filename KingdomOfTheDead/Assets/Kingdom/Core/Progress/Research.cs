@@ -30,8 +30,32 @@ namespace Kotd.Core
         public static bool ReservedStorage(BuildingType t) => t==BuildingType.HealingTent || t==BuildingType.ForgeWorkshop || t==BuildingType.WardStone || t==BuildingType.Campfire || t==BuildingType.Market || t==BuildingType.Treasury;
     }
 
+    /// <summary>Статус только известной игроку точки; не меняет туман, лут или состояние логова.</summary>
+    public enum SiteMark { Hidden, Unfinished, Hostile, Complete }
+
     public sealed partial class GameSession
     {
+        public SiteMark MarkSite(MapPoint site)
+        {
+            if (!Explored.IsSeen(site.Position)) return SiteMark.Hidden;
+            var lair = Lairs.Get(site.Id);
+            if (lair != null && !lair.Cleared) return SiteMark.Hostile;
+            var research = ResearchDef.ForSite(site.Id);
+            if (research != null) return HasResearch(research) ? SiteMark.Complete : SiteMark.Unfinished;
+            return lair != null && lair.Cleared ? SiteMark.Complete : SiteMark.Unfinished;
+        }
+
+        public string KnownSiteSummary(MapPoint site)
+        {
+            if (MarkSite(site) == SiteMark.Hidden) return "";
+            var lair = Lairs.Get(site.Id);
+            string danger = lair == null ? "Угрозы не отмечены" : lair.Cleared ? "Очищено" : "Там мертвецы";
+            var research = ResearchDef.ForSite(site.Id);
+            string goal = research == null ? "Осмотр местности и припасы" :
+                (HasResearch(research) ? "Изучено: " : "Чертёж: ") + research.Unlock;
+            return $"{site.Name} ({Vec2.Distance(Hero.Position,site.Position):0} м) · {danger} · {goal}\n{site.Description}";
+        }
+
         public int ResearchMask { get; private set; }
         public int ResearchCount { get { int n=0;foreach(var r in ResearchDef.All)if(HasResearch(r))n++;return n; } }
         public bool HasResearch(ResearchDef r) => r!=null && (ResearchMask&(1<<r.Bit))!=0;

@@ -208,6 +208,26 @@ namespace Kotd.Game
             eye.Yaw = town.GateYaw + 180f; eye.Pitch = 6f;
             yield return Wait(3f);
             yield return Shot(key + "gate");
+            // Fixed-condition framing comparison: the same hero, transform, pitch, FOV and HUD.
+            float initialWalk = eye.WalkDistance;
+            eye.ZoomOnFoot((initialWalk - 4.7f) / 4f);
+            yield return Wait(1.6f);
+            float FramedHeight()
+            {
+                Vector3 feet = Game.Play.Hero.Position;
+                var cam = eye.Camera;
+                return (cam.WorldToScreenPoint(feet + Vector3.up * 1.8f).y - cam.WorldToScreenPoint(feet).y) / Screen.height;
+            }
+            float oldHeight = FramedHeight();
+            yield return Shot(key + "walk_470");
+            eye.ZoomOnFoot((eye.WalkDistance - 3.85f) / 4f);
+            yield return Wait(1.6f);
+            float height = FramedHeight();
+            Check("Герой крупнее, без смены перспективы: " + town.Key,
+                height > oldHeight * 1.14f && height < oldHeight * 1.32f,
+                $"проекция от стоп до 1,8 м: {oldHeight:P0} → {height:P0}");
+            yield return Shot(key + "walk_385");
+            eye.ZoomOnFoot((eye.WalkDistance - initialWalk) / 4f);
             yield return Look(key + "above", (town.Center + forward * 95f + side * 40f).ToWorld(town.Elevation + 55f), town.Center.ToWorld(town.Elevation), 1.5f);
             // Пешком через ворота на площадь: стены не держат, земля ровная.
             yield return Go(town.Gate, 1.5f, 25f, true);
@@ -265,6 +285,15 @@ namespace Kotd.Game
             eye.Yaw = keep.Yaw; eye.Pitch = 6f;
             yield return Wait(0.8f);
             yield return Shot(key + "hall_back");
+            yield return Until(() => Game.Play.Current.Kind == InteractionKind.Audience, 2f);
+            Check("Аудиенция у трона: " + town.Key, Game.Play.Current.Kind == InteractionKind.Audience, Game.Play.Current.Kind.ToString());
+            if (Game.Play.Current.Kind == InteractionKind.Audience)
+            {
+                C.Interact = true;
+                yield return Wait(.6f);
+                Check("У правителя не торговая лавка", Game.Top is AudienceScreen, Game.Top?.GetType().Name ?? "нет окна");
+                if (Game.Top is AudienceScreen) { yield return Shot(key + "audience"); Game.Back(); yield return Wait(.4f); }
+            }
             var piece = town.Pieces.Find(p => p.Model == "Works");
             Stand(piece.At + Vec2.FromYaw(piece.Yaw) * 12f);
             eye.Yaw = piece.Yaw + 180f; eye.Pitch = 2f;

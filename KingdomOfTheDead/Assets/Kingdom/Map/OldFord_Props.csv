@@ -1,0 +1,4 @@
+id,model,east_m,north_m,elevation_m,yaw_deg,scale,role,parent_building_id,interactive_candidate,loot_table
+VH-OF-01,KD_OF_SilentBell,-178.75,-38.75,14.724,0,1,story_inspection,,False,
+VH-OF-02,KD_OF_TornLinen,-209,-38,16.89,100,1,story_inspection,,False,
+VH-OF-03,KD_OF_LeftCradle,-258.75,-90.75,17.814,0,1,story_inspection,,False,

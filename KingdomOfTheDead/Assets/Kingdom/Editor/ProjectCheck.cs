@@ -41,6 +41,7 @@ namespace Kotd.EditorTools
                 foreach (string clip in new[] { "Idle", "Walk", "Run" }) Clip(entry, clip, 0f, report);
             }
             Villagers(content.Villager, report);
+            foreach (var royal in content.Royals ?? new CharacterEntry[0]) if (royal?.ApprovedArt != null) ApprovedActor(royal, report);
             Steed(content, report);
             Beasts(content, report);
             Wyrm(content, report);
@@ -91,6 +92,8 @@ namespace Kotd.EditorTools
         static void Steed(GameContent c, Report report)
         {
             Character(c.Horse, SteedActor.Height, report);
+            if (c.Horse.ApprovedArt != null)
+                for (int coat = 1; coat <= 5; coat++) ApprovedActor(SteedActor.Coat(c, coat), report);
             foreach (var (clip, length) in new[] { ("Idle", 3.333f), ("Idle_2", 3.333f), ("Idle_Headlow", 3.333f), ("Eating", 6f), ("Walk", 1.167f), ("Gallop", 0.583f), ("Gallop_Jump", SteedMotion.JumpLength) }) Clip(c.Horse, clip, length, report);
             foreach (var (clip, length) in new[] { ("Ride", 3.3f), ("Ride_Walk", 1.167f), ("Ride_Gallop", 0.6f), ("Ride_Slash_Left", SaddleStrike.Length), ("Ride_Slash_Right", SaddleStrike.Length), ("Mount_Left", HeroActor.MountLength), ("Mount_Right", HeroActor.MountLength) }) Clip(c.Hero, clip, length, report);
             var bones = new Dictionary<string, Transform>();
@@ -268,6 +271,35 @@ namespace Kotd.EditorTools
             else if (lost > 0) report.Fail($"{entry.Name}/{name}: {lost} из {bindings.Length} дорожек не нашли кость, например {example}");
         }
 
+        // Opt-in V4: проверка реального импортированного mesh/slots, не картинки или офлайн расчёта.
+        static void ApprovedActor(CharacterEntry entry, Report report)
+        {
+            var root = new GameObject("V4 QA") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var body = new CharacterBody(entry, root.transform);
+                var skin = body.Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                var animator = body.Animator;
+                int count = 0;
+                foreach (var (distance, index) in new[] { (0f, 0), (15f, 1), (50f, 2), (0f, 0) })
+                {
+                    body.ArtLod(true, distance, LodProfile.Low);
+                    var lod = entry.ApprovedArt.Lods[index];
+                    var src = lod.Source.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                    var expected = lod.Looks[entry.ArtLook].Shared;
+                    var actual = skin.sharedMaterials;
+                    bool ok = skin.sharedMesh == src.sharedMesh && skin.enabled && body.Animator == animator
+                        && body.Model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == 1 && actual.Length == expected.Length;
+                    for (int i = 0; i < actual.Length && i < expected.Length; i++) ok &= actual[i] == expected[i];
+                    report.Check(ok, entry.Name + ": V4 LOD" + index + " и точные material slots");
+                    count++;
+                }
+                report.Line(entry.Name + ": V4 проверено переходов " + count);
+            }
+            catch (Exception e) { report.Fail(entry.Name + ": V4 " + e.Message); }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         // ---------------------------------------------------------------- шейдеры
 
         static void Shaders(GameContent c, Report report)
@@ -277,6 +309,13 @@ namespace Kotd.EditorTools
             foreach (var g in c.Ground) Take(g.Material);
             foreach (var list in new[] { c.Models, c.Houses, c.Buildings }) foreach (var e in list) foreach (var p in e.Parts) Take(p.Material);
             foreach (var list in new[] { c.Hero, c.Villager, c.Horse, c.Tack, c.Dragon }) foreach (var m in list.MeshMaterials) Take(m);
+            foreach (var royal in (c.Royals ?? new CharacterEntry[0]))
+                if (royal?.ApprovedArt != null)
+                    foreach (var lod in royal.ApprovedArt.Lods)
+                        foreach (var look in lod.Looks) foreach (var material in look.Shared) Take(material);
+            if (c.Horse?.ApprovedArt != null)
+                foreach (var lod in c.Horse.ApprovedArt.Lods)
+                    foreach (var look in lod.Looks) foreach (var material in look.Shared) Take(material);
             foreach (var z in c.Zombies) foreach (var m in z.MeshMaterials) Take(m);
             foreach (var b in c.Beasts) foreach (var m in b.MeshMaterials) Take(m);
             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Take(m);

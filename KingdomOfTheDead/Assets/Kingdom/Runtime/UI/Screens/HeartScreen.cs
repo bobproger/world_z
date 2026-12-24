@@ -8,12 +8,12 @@ namespace Kotd.Game
     public sealed class HeartScreen : Modal
     {
         readonly ProgressBar _health;
-        readonly Text _healthText, _night, _note, _repairText, _folkText;
+        readonly Text _healthText, _night, _note, _repairText, _folkText, _callHint;
         readonly Button _repair, _upgrade, _call;
         readonly Text _upgradeText;
         Play _play;
 
-        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 830f)
+        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 900f)
         {
             _health = ui.Bar(Panel, new Color32(236, 128, 56, 255));
             UiKit.Top(_health.Back, 50f, 124f, 860f, 56f);
@@ -25,16 +25,25 @@ namespace Kotd.Game
             _upgradeText = UiKit.TextOf(_upgrade);
             _repairText = UiKit.TextOf(_repair);
             _folkText = UiKit.TextOf(UiKit.Top(ui.TextButton(Panel, "", folk, "I_Folk"), 50f, 506f, 860f, 92f));
-            _call = UiKit.Top(ui.TextButton(Panel, "Начать ночь сейчас", Call, "I_Moon"), 50f, 616f, 860f, 92f);
-            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 744f, 860f, 56f);
+            _callHint = UiKit.Fit(UiKit.Top(ui.Label(Panel, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 50f, 606f, 860f, 74f), 22);
+            _call = UiKit.Top(ui.TextButton(Panel, "Начать ночь сейчас", Call, "I_Moon"), 50f, 690f, 860f, 92f);
+            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 814f, 860f, 56f);
         }
 
-        public void Open(Play play) { _play = play; _note.text = ""; }
+        float _again;
+        public void Open(Play play) { _play = play; _note.text = ""; _again = 0f; }
+        public void Watch(float dt) { _again -= dt; if (_again > 0f) return; _again = 0.4f; Refresh(); }
 
         public override void Refresh()
         {
             var s = _play?.Session;
-            if (s?.Heart == null) return;
+            if (s?.Heart == null)
+            {
+                _call.interactable = _repair.interactable = _upgrade.interactable = false;
+                UiKit.Set(_callHint, "Сначала поставь сердце.");
+                _callHint.color = UiKit.Dim;
+                return;
+            }
             var h = s.Heart;
             Title.text = $"{h.Name} · ур. {h.Level}/{h.Def.MaxLevel}";
             _health.Set(h.Health / h.MaxHealth);
@@ -42,6 +51,8 @@ namespace Kotd.Game
             string ahead = s.Cycle.Phase == DayPhase.Night ? s.Wave.Active ? $"{s.Wave.Raid.Title}: осталось {s.Wave.Remaining}" : "Тихая ночь" : s.Raids.Warned ? $"Ночью нападут: {s.Raids.Next.Title.ToLowerInvariant()}" : "Нападения не слышно";
             _night.text = $"{ahead} · Отбито {s.Raids.Repelled}{(s.Raids.Repelled < WaveTable.Goal ? " из " + WaveTable.Goal : "")}";
             _call.interactable = s.CanCallNight;
+            UiKit.Set(_callHint, s.CallNightNotice(out bool shortage));
+            _callHint.color = shortage ? UiKit.Amber : UiKit.Dim;
             bool damaged = h.Health < h.MaxHealth - 0.5f;
             _repair.interactable = damaged;
             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";

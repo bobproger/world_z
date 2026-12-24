@@ -12,6 +12,8 @@ namespace Kotd.Game
         public Vector2 Move;
         /// <summary>Поворот камеры за кадр, градусы.</summary>
         public Vector2 Look;
+        /// <summary>Pinch separation delta in screen heights. Positive = move closer.</summary>
+        public float ZoomDelta;
         public bool Sprint, AttackHeld, Block;
         /// <summary>Нажатия живут один кадр.</summary>
         public bool Attack, AttackReleased, AttackCancelled, Jump, Dismount, Interact, Heal, Repair, CallSteed;
@@ -19,6 +21,7 @@ namespace Kotd.Game
         public void EndFrame()
         {
             Look = Vector2.zero;
+            ZoomDelta = 0f;
             Attack = AttackReleased = AttackCancelled = Jump = Dismount = Interact = Heal = Repair = CallSteed = false;
         }
 

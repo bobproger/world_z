@@ -107,7 +107,8 @@ namespace Kotd.Game
                 _main.transform.rotation = Quaternion.LookRotation(-Aim(azimuth, Mathf.Max(19f, height)));
                 _main.color = Color.Lerp(Sun, LowSun, Mathf.Clamp01(warm * 1.15f));
                 _main.intensity = Mathf.Lerp(1.2f, 1.5f, warm) * strength * (1f - 0.58f * grey) * (1f - 0.18f * air.Snow);
-                _main.shadowStrength = 0.72f * (1f - 0.55f * grey);
+                // Только сила существующей тени: ни карта теней, ни число источников не растут.
+                _main.shadowStrength = LightMood.SunShadowStrength(daylight, grey, veil, air.Snow);
             }
             else
             {
@@ -150,7 +151,9 @@ namespace Kotd.Game
             _sky.SetColor(CloudShade, Color.Lerp(Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f), GreyShade, 0.8f * grey));
             _sky.SetVector(SunAt, Aim(azimuth, height));
             _sky.SetVector(MoonAt, moonAt);
-            _sky.SetVector(Power, new Vector4(Mathf.InverseLerp(0.4f, 0f, daylight), moonUp, Mathf.InverseLerp(-7f, -1f, height) * (1f - 0.95f * Mathf.Clamp01(air.Clouds * 1.3f - 0.3f)), time % 3600f));
+            // Облака и дымка скрывают рисунок ночного неба, но не гасят свет на игровой земле.
+            float skyTransparency = LightMood.NightSkyTransmission(air.Clouds, veil);
+            _sky.SetVector(Power, new Vector4(Mathf.InverseLerp(0.4f, 0f, daylight) * skyTransparency, moonUp * LightMood.MoonTransmission(skyTransparency), Mathf.InverseLerp(-7f, -1f, height) * (1f - 0.95f * Mathf.Clamp01(air.Clouds * 1.3f - 0.3f)), time % 3600f));
             // Отражения пересчитываются редко: это заметная работа для телефона.
             if (Mathf.Abs(_seen - daylight) > 0.12f) { _seen = daylight; DynamicGI.UpdateEnvironment(); }
         }

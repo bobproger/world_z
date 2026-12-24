@@ -75,14 +75,51 @@ namespace Kotd.Game
         public Action<Vector2> Look;
         /// <summary>Короткое нажатие без поворота камеры: точка экрана в пикселях.</summary>
         public Action<Vector2> Tapped;
+        public Action<float> Pinched;
+        const int None = int.MinValue;
+        int _a = None, _b = None;
+        Vector2 _pa, _pb;
         float _since;
+        bool _suppressTap;
         public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
-        public void OnPointerDown(PointerEventData e) => _since = Time.unscaledTime;
-        public void OnDrag(PointerEventData e) => Look?.Invoke(e.delta);
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (_a == None) { _a = e.pointerId; _pa = e.position; _since = Time.unscaledTime; _suppressTap = false; }
+            else if (_a >= 0 && e.pointerId >= 0 && e.pointerId != _a && _b == None)
+            { _b = e.pointerId; _pb = e.position; _suppressTap = true; }
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (e.pointerId != _a && e.pointerId != _b) return;
+            if (_b == None)
+            {
+                // A drag may return to its starting pixel. Do not treat the entire orbit as a world tap.
+                if (!WithinTapSlop(e)) _suppressTap = true;
+                _pa = e.position; Look?.Invoke(e.delta); return;
+            }
+            float before = Vector2.Distance(_pa, _pb);
+            if (e.pointerId == _a) _pa = e.position; else _pb = e.position;
+            Pinched?.Invoke((Vector2.Distance(_pa, _pb) - before) / Mathf.Max(1f, Screen.height));
+        }
+
         public void OnPointerUp(PointerEventData e)
         {
-            if (Time.unscaledTime - _since < 0.35f && (e.position - e.pressPosition).magnitude < Screen.height * 0.025f) Tapped?.Invoke(e.position);
+            if (e.pointerId == _b) { _b = None; return; }
+            if (e.pointerId != _a) return;
+            bool tap = !_suppressTap && Time.unscaledTime - _since < .35f && WithinTapSlop(e);
+            _a = _b; _pa = _pb; _b = None;
+            if (tap) Tapped?.Invoke(e.position);
         }
+
+        static bool WithinTapSlop(PointerEventData e)
+        {
+            float radius = Screen.height * .025f;
+            return (e.position - e.pressPosition).sqrMagnitude < radius * radius;
+        }
+
+        void OnDisable() { _a = _b = None; _suppressTap = false; }
     }
 
     /// <summary>Игровая кнопка: действует в момент касания, а не отпускания, и позволяет тем же пальцем вести камеру.</summary>

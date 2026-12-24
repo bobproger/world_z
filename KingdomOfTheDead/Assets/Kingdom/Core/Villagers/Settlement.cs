@@ -192,6 +192,23 @@ namespace Kotd.Core
             return _s.Bag.Remove(item, 1);
         }
 
+        // Догнать пропущенное утреннее кормление можно только полной порцией.
+        // Проверяем те же хранилища, что Consume, до любого списания.
+        bool HasPortion(ItemId item)
+        {
+            if (_s.Config.Endless || _s.Bag.Count(item) > 0 || _s.Loose(item) > 0) return true;
+            foreach (var b in _s.Buildings)
+                if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type) && b.Storage.Count(item) > 0)
+                    return true;
+            return false;
+        }
+
+        bool CatchUpMeal()
+        {
+            if (!HasPortion(ItemId.Food) || !HasPortion(ItemId.Water)) return false;
+            return Consume(ItemId.Food) && Consume(ItemId.Water);
+        }
+
         // ---------------------------------------------------------------- поручения
 
         /// <summary>Следующее дело жителя. null — дела нет, причина записана в его состоянии.</summary>
@@ -202,7 +219,7 @@ namespace Kotd.Core
             if (v.Job == Job.Guard) return Guard(v, night);
             if (Threatened(v)) return Escape(v);
             if (night) return Hide(v);
-            if (v.Hungry && Consume(ItemId.Food)) v.Hungry = !Consume(ItemId.Water);
+            if (v.Hungry && CatchUpMeal()) v.Hungry = false;
             // Груз от прежней работы сначала относит.
             if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v) ?? Walk(v);
             if (v.Training) return Study(v);

@@ -22,7 +22,8 @@ namespace Kotd.Game
         readonly Image[] _sides = new Image[4];
         /// <summary>Свои телеги и караваны торговцев.</summary>
         readonly List<Image> _carts = new List<Image>();
-        readonly Text _where, _siteInfo;
+        readonly Text _where, _siteInfo, _routeText;
+        readonly Button _routeButton;
         readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
         int _lastFogCount=-1;
         MapPoint? _selected;
@@ -46,8 +47,12 @@ namespace Kotd.Game
             for (int i = 0; i < _steeds.Length; i++) _steeds[i] = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
             _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 45f, 744f, Width, 42f);
-            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,Width,80f);
+            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,1320f,80f);
             _siteInfo.horizontalOverflow=HorizontalWrapMode.Wrap;
+            UiKit.Fit(_siteInfo,19);
+            _routeButton=UiKit.Top(ui.TextButton(Panel,"Отметить",ToggleRoute,"I_Target",32),1400f,786f,345f,92f);
+            _routeText=_routeButton.GetComponentInChildren<Text>();
+            UiKit.Show(_routeButton,false);
         }
 
         public void Open(Play play)
@@ -55,6 +60,15 @@ namespace Kotd.Game
             if (_play != play) { _lastFogCount=-1; _selected=null; }
             _play = play;
             if (_landTexture == null) Paint(play.World.Map);
+        }
+
+        void ToggleRoute()
+        {
+            if (_play == null || !_selected.HasValue) return;
+            string id = _selected.Value.Id;
+            if (_play.SiteRoute.Selected == id) _play.SiteRoute.Clear();
+            else _play.SiteRoute.Choose(_play.Session, id);
+            Refresh();
         }
 
         void Paint(GameMap map)
@@ -151,11 +165,15 @@ namespace Kotd.Game
             int discovered=0;
             foreach(var item in _exploration)
             {
-                bool seen=s.Explored.IsSeen(item.Site.Position);
+                var mark=s.MarkSite(item.Site);
+                bool seen=mark!=SiteMark.Hidden;
                 if(seen)discovered++;
                 item.Pin.gameObject.SetActive(seen);
                 var picture=item.Pin.GetComponent<Image>();
-                picture.color=_selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white : s.Lairs.Get(item.Site.Id)?.Cleared == false ? new Color32(226,104,84,255) : s.HasResearch(ResearchDef.ForSite(item.Site.Id)) ? new Color32(125,211,139,255) : new Color32(214,168,116,255);
+                picture.color=_play.SiteRoute.Selected==item.Site.Id ? new Color32(120,220,245,255) :
+                    _selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white :
+                    mark==SiteMark.Hostile ? new Color32(226,104,84,255) :
+                    mark==SiteMark.Complete ? new Color32(125,211,139,255) : new Color32(214,168,116,255);
             }
             Place(_hero.rectTransform, s.Hero.Position, 46f);
             _hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -s.Hero.Yaw);
@@ -205,11 +223,15 @@ namespace Kotd.Game
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря";
             
-            if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count} · Чертежи {s.ResearchCount}/9";
+            if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count} · Чертежи {s.ResearchCount}/{ResearchDef.All.Length}";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
-            _siteInfo.text=_selected.HasValue && s.Explored.IsSeen(_selected.Value.Position)
-                ? $"{_selected.Value.Name} ({Vec2.Distance(s.Hero.Position,_selected.Value.Position):0} м). {(s.Lairs.Get(_selected.Value.Id)?.Cleared == false ? "Там мертвецы. " : "Очищено. ")}{(s.HasResearch(ResearchDef.ForSite(_selected.Value.Id)) ? "Изучено: " : "Чертёж: ")+ResearchDef.ForSite(_selected.Value.Id)?.Unlock}"
-                : "";
+            bool picked=_selected.HasValue && s.MarkSite(_selected.Value)!=SiteMark.Hidden;
+            _siteInfo.text=picked ? s.KnownSiteSummary(_selected.Value) :
+                "Выбери открытую метку · красная — опасность, охра — осмотр или чертёж, зелёная — очищено/изучено";
+            UiKit.Show(_routeButton,picked);
+            _routeButton.interactable=picked && s.Heart!=null;
+            if (picked) UiKit.Set(_routeText,_play.SiteRoute.Selected==_selected.Value.Id ? "Убрать метку" :
+                s.Heart==null ? "Сначала Сердце" : "Отметить");
         }
     }
 }

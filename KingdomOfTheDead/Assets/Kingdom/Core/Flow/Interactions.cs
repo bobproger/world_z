@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience, HallProp, DistrictReading = 150 }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -138,7 +138,7 @@ namespace Kotd.Core
                     if (d < 2.4f) Consider(new Interaction(InteractionKind.Trade, realm.Name, "Торговать", spot, realm.Town.Elevation, venue: new Venue(realm)), d, 2.4f, -0.2f, false);
                 }
                 float far = Vec2.Distance(realm.Town.Throne, hero);
-                if (far < 3f) Consider(new Interaction(InteractionKind.Trade, realm.Def.Ruler, "Поговорить", realm.Town.Throne, realm.Town.Elevation, venue: new Venue(realm)), far, 3f, -0.2f, false);
+                if (far < 3f) Consider(new Interaction(InteractionKind.Audience, realm.Def.Ruler, "Поговорить", realm.Town.Throne, realm.Town.Elevation + Town.KeepFloor, venue: new Venue(realm)), far, 3f, -0.2f, lift: 1.05f);
             }
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, Meat(p) ? "Добыча" : "Вещи", Meat(p) ? "Взять мясо" : "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);

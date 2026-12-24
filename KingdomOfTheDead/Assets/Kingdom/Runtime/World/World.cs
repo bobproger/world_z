@@ -64,7 +64,7 @@ namespace Kotd.Game
             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
-            _skyfall = new Skyfall(Content.Weather);
+            _skyfall = new Skyfall(Content.Weather, Map.Towns);
             Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
             Near.Shape = Wounds.Shape;
             progress(0.9f, "Сажаю лес");
@@ -93,7 +93,7 @@ namespace Kotd.Game
             Meter.Lap("участки");
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
-            Village.Towns.Tick(dt, eye, Profile, Time.time, Effects);
+            Village.Towns.Tick(dt, eye, Profile, Time.time, Effects, session);
             Village.Landmarks.Tick(dt, eye, Profile);
             Meter.Lap("земля и деревня");
             Effects.Tick(dt);

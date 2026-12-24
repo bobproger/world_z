@@ -15,6 +15,7 @@ namespace Kotd.EditorTools
         const float HeroScale = 1.844f;
         readonly Report _report;
         readonly MaterialKit _materials;
+        CharacterEntry _detailTack;
 
         public static readonly string[] Kinds = { "Ordinary", "Fast", "Armored", "Mutant", "Knight", "King", "Troll", "Ogre" };
 
@@ -79,6 +80,8 @@ namespace Kotd.EditorTools
             // Тело новое, скелет прежний: шаг, галоп и прыжок берутся из первой модели, остальное сделано заново.
             var clips = Clips(Paths.Horse + "RidingHorse_Clips.fbx");
             clips.AddRange(Clips(Paths.Horse + "KD_Horse_Clips.fbx"));
+            var detailed = ApprovedActorBuilder.Horse(clips.ToArray(), _report, out _detailTack);
+            if (detailed != null) return detailed;
             var horse = Entry("Horse", Paths.Horse + "KD_Horse_LOD0.fbx", SteedMotion.Size, clips, _ => _materials.Horse);
             horse.Far = Load(Paths.Horse + "KD_Horse_LOD1.fbx");
             return horse;
@@ -104,8 +107,13 @@ namespace Kotd.EditorTools
             var list = new List<CharacterEntry>();
             foreach (string name in new[] { "Trader_North", "Trader_Gold", "Guard_North", "Guard_Gold", "King_North", "Queen_Gold" })
             {
-                var e = Entry(name, Paths.Royals + "KD_" + name + "_LOD0.fbx", 1f, new List<AnimationClip>(villager.Clips), _ => _materials.Royals);
-                e.Far = Load(Paths.Royals + "KD_" + name + "_LOD1.fbx");
+                var clips = new List<AnimationClip>(villager.Clips);
+                var e = ApprovedActorBuilder.Royal(name, clips.ToArray(), _report);
+                if (e == null)
+                {
+                    e = Entry(name, Paths.Royals + "KD_" + name + "_LOD0.fbx", 1f, clips, _ => _materials.Royals);
+                    e.Far = Load(Paths.Royals + "KD_" + name + "_LOD1.fbx");
+                }
                 list.Add(e);
             }
             return list.ToArray();
@@ -121,6 +129,8 @@ namespace Kotd.EditorTools
         /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
         public CharacterEntry Tack(CharacterEntry horse)
         {
+            if (horse.ApprovedArt != null && horse.ApprovedArt.Horse)
+                return _detailTack;
             var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Villagers);
             tack.Yaw = horse.Yaw;
             return tack;

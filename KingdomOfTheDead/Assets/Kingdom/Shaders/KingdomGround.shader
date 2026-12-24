@@ -130,7 +130,9 @@ Shader "Kingdom/Ground"
                 a+=SAMPLE_TEXTURE2D(_Riverbank,sampler_Meadow,uv*(1.0/1.6)).rgb*w.w;
                 a+=SAMPLE_TEXTURE2D(_BeachSand,sampler_Meadow,uv*(1.0/2.4)).rgb*sand;
                 half3 broadPalette=half3(0.13177h,0.20748h,0.05933h)*w.x+half3(0.08671h,0.11466h,0.04621h)*w.y+half3(0.16357h,0.18538h,0.19826h)*w.z+half3(0.19386h,0.16032h,0.09328h)*w.w+half3(0.40210h,0.30334h,0.15640h)*sand;
-                half fineDetail=1.0h-smoothstep(9.0h,42.0h,distance(i.positionWS,GetCameraPositionWS()));
+                // Keep the textured middle distance readable from a third-person camera.
+                // Reuse the existing mip-filtered texture samples; no new fetches or passes.
+                half fineDetail=1.0h-smoothstep(9.0h,74.0h,distance(i.positionWS,GetCameraPositionWS()));
                 a=lerp(broadPalette,a,fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;

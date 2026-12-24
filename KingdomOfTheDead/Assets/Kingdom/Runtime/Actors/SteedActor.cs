@@ -73,9 +73,15 @@ namespace Kotd.Game
         public event Action<string> Refused;
 
         /// <summary>Та же лошадь другой масти.</summary>
-        static CharacterEntry Coat(GameContent content, int coat)
+        public static CharacterEntry Coat(GameContent content, int coat)
         {
             var e = content.Horse;
+            if (e.ApprovedArt != null && e.ApprovedArt.Horse)
+            {
+                return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips,
+                    MeshNames = e.MeshNames, MeshMaterials = e.MeshMaterials, Far = e.Far, ApprovedArt = e.ApprovedArt,
+                    ArtLook = ApprovedActorPolicy.HorseLook(coat) };
+            }
             if (coat <= 0 || content.HorseCoats == null || coat > content.HorseCoats.Length || content.HorseCoats[coat - 1] == null) return e;
             var skins = new Material[e.MeshMaterials.Length];
             for (int i = 0; i < skins.Length; i++) skins[i] = content.HorseCoats[coat - 1];
@@ -537,7 +543,8 @@ namespace Kotd.Game
             if (tow != _towing) { _towing = tow; foreach (var r in _harness) r.enabled = tow; }
             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
-            _body.Lod(on, distance > (profile == LodProfile.Low ? 9f : 16f));
+            if (!_body.ArtLod(on, distance, profile, _saddled || Steed.Rider != null))
+                _body.Lod(on, distance > (profile == LodProfile.Low ? 9f : 16f));
         }
     }
 }

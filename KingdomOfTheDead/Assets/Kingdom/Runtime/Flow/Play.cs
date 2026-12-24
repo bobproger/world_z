@@ -13,6 +13,7 @@ namespace Kotd.Game
     {
         public readonly World World;
         public readonly GameSession Session;
+        public readonly LocalSiteRoute SiteRoute = new LocalSiteRoute();
         public readonly HeroActor Hero;
         public readonly Horses Horses;
         /// <summary>Конь героя.</summary>
@@ -42,6 +43,12 @@ namespace Kotd.Game
 
         /// <summary>Нужен экран: хранилище, верстак, сердце, жители.</summary>
         public event Action<Interaction> ScreenWanted;
+        public event Action<string, string> HallReading;
+        readonly DistrictLedger _districtLedger;
+        readonly Func<Vec2,float,bool> _districtSight;
+        DistrictLedger.Desk _districtDesk;
+        HallAnchor _hallPoint;
+        CastleHallLayer _hallLayer;
         public event Action<string> Notice;
         /// <summary>Герой получил удар: сила 0–1, заблокирован ли.</summary>
         public event Action<float, bool> HeroStruck;
@@ -90,6 +97,8 @@ namespace Kotd.Game
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);
+            _districtLedger = new DistrictLedger(world.Village.Towns.Living);
+            _districtSight = Hero.Sees;
             new PileViews(world.Content, world.Field, map, session, root);
             Herd = new Herd(world.Content, map, session, root);
             Flock = new Flock(world.Content, map, session, world.Effects, root);
@@ -434,6 +443,11 @@ namespace Kotd.Game
             {
                 _look = 0.12f;
                 Current = Build.Active || Hero.Attacking && Session.HeroStation == null ? default : Interactor.Find(Session, Hero.Sees);
+                _hallPoint = null; _hallLayer = null;
+                // A courtier, merchant, dropped item or other real action always has precedence.
+                if (!Current.Exists && !Build.Active && !Hero.Attacking && !Hero.Busy && Session.Hero.Alive && !Session.Steed.Ridden && Session.HeroStation == null)
+                    Current = FindHallObject();
+                if (!Current.Exists) Current = FindDistrictDesk();
                 Damaged = Build.Active || Session.Steed.Ridden ? null : Interactor.FindDamaged(Session);
                 Own = Build.Active || Hero.InFight ? null : Interactor.FindOwn(Session);
             }
@@ -466,6 +480,8 @@ namespace Kotd.Game
             camera.Draw = Hero.AimCharge;
             camera.Roomy = Session.HeroStation != null;
             camera.Above = Hero.AtBallista;
+            if (!Build.Active && !camera.Roomy && !camera.Aiming && Hero.Mounted < .01f && Session.Hero.Alive && c.ZoomDelta != 0f)
+                camera.ZoomOnFoot(c.ZoomDelta);
             _loosedFor -= dt;
             // Прицел ведут точнее, чем просто смотрят.
             if (Hero.Bowing) look *= .7f;
@@ -493,10 +509,79 @@ namespace Kotd.Game
 
         // ---------------------------------------------------------------- действия
 
+        bool CanRead(HallAnchor a)
+        {
+            Vector3 at = a.World;
+            if (Mathf.Abs(Session.Hero.Elevation - a.FloorY) > .75f || Vec2.SqrDistance(Session.Hero.Position, at.ToMap()) > HallAnchor.Reach * HallAnchor.Reach) return false;
+            // The sight line stops just short of the destination so a lid does not hide its own grip.
+            Vector3 delta = at - Hero.Chest;
+            return delta.sqrMagnitude < .02f || !Physics.Raycast(Hero.Chest, delta.normalized, Mathf.Max(0f, delta.magnitude - .14f), Layers.SolidMask, QueryTriggerInteraction.Ignore);
+        }
+
+        Interaction FindHallObject()
+        {
+            var realm = Session.Realms.At(Session.Hero.Position);
+            if (realm == null) return default;
+            float best = float.MaxValue;
+            var layers = CastleHallLayer.Active;
+            for (int h = 0; h < layers.Count; ++h)
+            {
+                var layer = layers[h];
+                if (!layer.IsNearLod || layer.Side != realm.Town.Key) continue;
+                var anchors = layer.Anchors;
+                for (int j = 0; j < anchors.Count; j++)
+                {
+                    var a = anchors[j]; var d = a.World.ToMap() - Session.Hero.Position;
+                    float turn = Mathf.Abs(Angles.Delta(Session.Hero.Yaw, d.Yaw));
+                    if (turn > 80f && d.Length > .4f) continue;
+                    float score = d.Length + turn * .009f;
+                    if (score >= best || !CanRead(a)) continue;
+                    best = score; _hallPoint = a; _hallLayer = layer;
+                }
+            }
+            if (_hallPoint == null) return default;
+            var act = _hallPoint.Action;
+            string title = act == HallAction.InspectCoffer ? "Сундук" : act == HallAction.Chart ? "Грамота" : "Реестр";
+            return new Interaction(InteractionKind.HallProp, title, act == HallAction.InspectCoffer ? "Осмотреть сундук" : "Прочесть: " + title, _hallPoint.World.ToMap(), _hallPoint.FloorY, venue: new Venue(realm));
+        }
+
+        void ReadHall(in Interaction i)
+        {
+            // State can change between the 0.12s scan and the tap.
+            if (_hallPoint == null || _hallLayer == null || !_hallLayer.IsNearLod || Hero.Busy || Hero.Attacking || !Session.Hero.Alive ||
+                Build.Active || Session.Steed.Ridden || Session.HeroStation != null || !CanRead(_hallPoint)) return;
+            var realm = i.Venue.Realm;
+            if (realm == null || Session.Realms.At(Session.Hero.Position) != realm) return;
+            if (_hallPoint.Action == HallAction.InspectCoffer) { _hallLayer.ToggleInspection(_hallPoint.Id); return; }
+            HallReading?.Invoke(i.Title, _hallPoint.Action == HallAction.Chart ? AudienceAdvice.Clue(Session, realm) : AudienceAdvice.Supply(realm));
+        }
+
+        Interaction FindDistrictDesk()
+        {
+            if (Build.Active || Hero.Attacking || Hero.Busy || Hero.InFight || !Session.Hero.Alive ||
+                Session.Steed.Ridden || Session.HeroStation != null) return default;
+            var h=Session.Hero;var realm=Session.Realms.At(h.Position);
+            if (realm==null || !_districtLedger.Find(realm.Town,h.Position,h.Elevation,h.Yaw,_districtSight,out var desk))
+                return default;
+            _districtDesk=desk;
+            return new Interaction(InteractionKind.DistrictReading,desk.Title,desk.Verb,desk.Spot.Approach,realm.Town.Elevation,venue:new Venue(realm));
+        }
+
+        void ReadDistrict(in Interaction i)
+        {
+            if (i.Venue.Realm==null || _districtDesk.Spot.Id==null || Interactor.Find(Session,_districtSight).Exists) return;
+            // A cached HUD prompt is not permission: recheck the authoring ID, range, floor, facing, occlusion and present stock.
+            var id=_districtDesk.Spot.Id;var fresh=FindDistrictDesk();
+            if (!fresh.Exists || fresh.Venue.Realm!=i.Venue.Realm || _districtDesk.Spot.Id!=id) return;
+            HallReading?.Invoke(fresh.Title,DistrictLedger.Read(_districtDesk,i.Venue.Realm,Guest,_map,Session.Explored));
+        }
+
         public void Interact()
         {
             var i = Current;
             if (!i.Exists) return;
+            if (i.Kind == InteractionKind.HallProp) { ReadHall(i); return; }
+            if (i.Kind == InteractionKind.DistrictReading) { ReadDistrict(i); return; }
             if (i.Kind == InteractionKind.Station)
             {
                 if (Hero.StationTransition || Session.HeroStation == null && Hero.Busy) return;
@@ -513,7 +598,7 @@ namespace Kotd.Game
                 Hero.StartUse(i.Position, false, () => { if (Session.Stud.Treat(i.Horse)) _sound.Effect(i.Horse.Owned ? "Horse_Neigh" : "Horse_Snort", i.Position.ToWorld(i.Elevation + 1.3f), .7f); _look = 0f; });
                 return;
             }
-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Trade || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Yard || i.Kind == InteractionKind.Cargo) { if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Cargo) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Trade || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Yard || i.Kind == InteractionKind.Cargo) { if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Cargo) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }

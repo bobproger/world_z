@@ -365,7 +365,8 @@ namespace Kotd.Core
         /// <summary>Контактная фаза удара зомби: промах, блок щитом, урон герою или постройке.</summary>
         public HitReport ResolveEnemyContact(Enemy enemy)
         {
-            if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0) return default;
+            // Створка могла открыться после вычисления контакта, до применения урона.
+            if (enemy == null || !enemy.Alive || enemy.Brain.AttackIndex < 0 || enemy.Brain.TargetGateOpen) return default;
             var attack = enemy.Def.Attacks[enemy.Brain.AttackIndex];
             if (enemy.Def.Quake > 0f) Quake(enemy, attack);
             if (enemy.Brain.Target == TargetKind.Hero)
@@ -541,9 +542,20 @@ namespace Kotd.Core
         string Homemade(BuildingDef def, Vec2 position) =>
             def.Furniture || def.FitsIndoors && HutRoom.Around(position, Buildings) != null ? "Дом внутри обустраивают сами жители" : null;
 
-        /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
-        PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
+        /// <summary>Намеченный фундамент занимает место, но пока не является физической опорой.</summary>
+        bool NeedsBuiltFoundation(BuildingDef def, Vec2 position, float yaw)
         {
+            if (def.Type == BuildingType.Foundation || Folk.Plans.Count == 0) return false;
+            var foot = new Obb(position, def.Width, def.Depth, yaw);
+            foreach (var plan in Folk.Plans)
+                if (plan.Site.Def.Type == BuildingType.Foundation && plan.Site.Footprint.Grow(0.05f).ContainsFully(foot)) return true;
+            return false;
+        }
+
+        /// <summary>Годится ли место само по себе: рельеф, вода, деревья, постройки и уже намеченные планы.</summary>
+        PlacementResult CheckSite(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world, bool planning = false)
+        {
+            if (!planning && NeedsBuiltFoundation(def, position, yaw)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Сначала дострой фундамент");
             string why=Homemade(def, position) ?? ResearchProblem(def.Type);
             if(why==null && def.Type==BuildingType.FishRack && !NearFishingWater(position))why="Нужна пресная вода в 120 м";
             if (why == null && def.Shore && !AtShore(position)) why = "Ставь у самой воды: ручей, река или море";
@@ -572,7 +584,7 @@ namespace Kotd.Core
         /// <summary>Можно ли наметить постройку здесь: материалы пока не нужны, они понадобятся строителю.</summary>
         public PlacementResult CheckPlan(BuildingDef def, Vec2 position, float yaw, IPlacementWorld world)
         {
-            var result = CheckSite(def, position, yaw, world);
+            var result = CheckSite(def, position, yaw, world, planning: true);
             return result;
         }
 
@@ -680,16 +692,24 @@ namespace Kotd.Core
             return new ResourcePool(stores, Loose, TakeLoose, Config.Endless);
         }
 
-        public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
+        // Отдельно проверяем право улучшить постройку — закупка не обходит чертёж или предел сердца.
+        string UpgradeAccessProblem(Building b, Vec2 at)
         {
             if (b == null || !b.IsAlive || !Buildings.Contains(b) || Status == SessionStatus.Defeat) return "Постройки больше нет";
             if (b.Footprint.Distance(at) > ManageRange) return "Подойди ближе";
-            var next = b.NextTier;
-            if (next == null) return "Максимальный уровень";
+            if (b.NextTier == null) return "Максимальный уровень";
             string research=ResearchProblem(b.Def.Type,b.Level+1);if(research!=null)return research;
             if (b != Heart && b.Level >= Levels.Cap(Heart)) return Heart == null ? "Сначала поставь сердце" : $"Сердце держит до уровня {Levels.Cap(Heart)}: улучши его";
+            return null;
+        }
+
+        public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
+        {
+            string why = UpgradeAccessProblem(b, at);
+            if (why != null) return why;
+            var cost = b.NextTier.Cost;
             var pool = UpgradeResources(includeBag);
-            return pool.Has(next.Cost) ? null : "Не хватает: " + pool.Missing(next.Cost);
+            return pool.Has(cost) ? null : "Не хватает: " + pool.Missing(cost);
         }
 
         public bool Upgrade(Building b, out string problem)
@@ -800,7 +820,7 @@ namespace Kotd.Core
             problem = null;
             if (b.Def.Type == BuildingType.Heart) { problem = "Сердце нельзя снести"; return false; }
             if (!b.IsAlive || !Buildings.Contains(b)) { problem = "Постройки больше нет"; return false; }
-            if (Topped(b)) { problem = "Сначала убери постройки сверху"; return false; }
+            if (Topped(b)) { problem = "Сначала убери постройки или отмени планы сверху"; return false; }
             if (Owner != null) { Owner.Demolish(b); return true; }
             foreach (var item in Inner(b)) Demolish(item, out _);
             var refund = Refund(b);
@@ -819,7 +839,10 @@ namespace Kotd.Core
         bool Topped(Building b)
         {
             if (b.Def.Type != BuildingType.Foundation) return false;
-            foreach (var o in Buildings) if (o != b && o.IsAlive && o.Def.Type != BuildingType.Foundation && o.Elevation > b.Elevation + 0.1f && b.Footprint.Grow(0.05f).Contains(o.Position)) return true;
+            bool RestsOn(Building o) => o != b && o.IsAlive && o.Def.Type != BuildingType.Foundation && o.Elevation > b.Elevation + 0.1f && b.Footprint.Grow(0.05f).Contains(o.Position);
+            foreach (var o in Buildings) if (RestsOn(o)) return true;
+            // План уже занял место и сохранил высоту площадки, в том числе до первого удара строителя.
+            foreach (var plan in Folk.Plans) if (RestsOn(plan.Site)) return true;
             return false;
         }
 
@@ -830,12 +853,13 @@ namespace Kotd.Core
             if (b == Heart) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сердце нельзя переставить");
             // Иначе стену можно было бы переставлять прямо перед мертвецами.
             if (Cycle.Phase == DayPhase.Night) return new PlacementResult(PlacementError.Locked, b.Elevation, "Ночью не переставить: дождись утра");
-            if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки сверху");
+            if (Topped(b)) return new PlacementResult(PlacementError.Locked, b.Elevation, "Сначала убери постройки или отмени планы сверху");
             foreach (var v in Folk.People) if (v.Inside == b) return new PlacementResult(PlacementError.Locked, b.Elevation, "Внутри люди: подожди, пока выйдут");
             foreach (var v in Folk.People) if (v.Bunk == b && v.Inside != null) return new PlacementResult(PlacementError.Locked, b.Elevation, "Здесь спят");
             if (Homemade(b.Def, position) is string home) return new PlacementResult(PlacementError.Locked, b.Elevation, home);
             if (b.Def.Type == BuildingType.FishRack && !NearFishingWater(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Нужна пресная вода в 120 м");
             if (b.Def.Shore && !AtShore(position)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Ставь у самой воды: ручей, река или море");
+            if (NeedsBuiltFoundation(b.Def, position, yaw)) return new PlacementResult(PlacementError.Locked, world.Elevation(position), "Сначала дострой фундамент");
             _taken.Clear();
             foreach (var o in Buildings) if (o != b) _taken.Add(o);
             foreach (var p in Folk.Plans) _taken.Add(p.Site);
@@ -1114,9 +1138,15 @@ namespace Kotd.Core
                     }
                     return "Выбери место и поставь сердце";
                 }
-                if (Cycle.IsDusk) return Raids.Tonight ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
+                // Предупреждение, уже известное игроку, важнее местной подсказки.
+                if (Cycle.IsDusk) return Raids.Warned ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
+                if (Raids.Warned) return "Сегодня нападение: подготовь оборону";
+                // Показываем контекст посещения, не раскрываем места за туманом и не меняем задания.
+                // У ворот снаружи прежняя подсказка о поселении остаётся, внутри город имеет свой смысл.
+                var realm = Realms.At(Hero.Position, Town.Radius - 5f);
+                if (realm != null) return $"{realm.Name}: рынок и замок";
                 int walls = 0;
-                foreach (var b in Buildings) if (b.Def.IsWall) walls++;
+                foreach (var b in Buildings) if (b.IsAlive && b.Def.IsWall) walls++;
                 if (walls == 0) return "Огороди сердце частоколом";
                 if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай железный топор на верстаке" : "Построй верстак";
                 if (Folk.Workers(Job.None) > 0 && Folk.Workers(Job.None) == Folk.Settled) return "Назначь работы жителям: осмотри сердце";

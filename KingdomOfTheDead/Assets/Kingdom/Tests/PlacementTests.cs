@@ -176,6 +176,69 @@ namespace Kotd.Tests
             Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Workbench, f.Position + new Vec2(2, 0), 0, heart, f), "половина висит в воздухе");
         }
 
+        (HeadlessGame game, Plan support, Villager worker, Vec2 elsewhere) PendingFoundation()
+        {
+            var g=new HeadlessGame(TestMap.Fresh(),11){Bot=null};
+            var s=g.S;var map=g.Map;var home=map.Camps[0].Position;
+            s.Hero.Position=home+new Vec2(-5,0);s.Folk.Enter(map);
+            g.Heart(home);
+            var worker=s.Folk.People[0];worker.Stage=VillagerStage.Settled;worker.Job=Job.Builder;
+            worker.Position=home+new Vec2(-5,-5);worker.Elevation=map.Elevation(worker.Position);
+            s.Bag.Add(ItemId.Wood,60);s.Bag.Add(ItemId.Stone,30);
+            var foundation=BuildingDef.Get(BuildingType.Foundation);var bench=BuildingDef.Get(BuildingType.Workbench);
+            Plan support=null;
+            for(int i=0;i<200&&support==null;i++)
+            {
+                var at=home+Vec2.FromYaw(i*17f)*(7f+.08f*i);
+                var check=s.CheckPlan(foundation,at,0,map); if(!check.Ok)continue;
+                var floor=new Building(9000,foundation,at,check.Elevation,0);
+                var buildings=new List<Building>(s.Buildings){floor};
+                var top=PlacementRules.Check(bench,at,0,map,buildings,new List<Obstacle>());
+                if(!top.Ok || top.Elevation<=map.Elevation(at)+.1f)continue;
+                support=s.Mark(foundation,at,0,map,out _);
+            }
+            Assert.IsNotNull(support);
+            Assert.IsFalse(s.Buildings.Exists(b=>b.Def.Type==BuildingType.Foundation));
+            Vec2 elsewhere=default;bool valid=false;
+            for(int i=0;i<200&&!valid;i++)
+            {
+                var at=home+Vec2.FromYaw(19f*i)*(12f+.1f*i);
+                if(Vec2.Distance(at,support.Site.Position)<6f)continue;
+                if(!s.CheckPlacement(bench,at,0,map).Ok)continue;
+                elsewhere=at;valid=true;
+            }
+            Assert.IsTrue(valid);
+            return(g,support,worker,elsewhere);
+        }
+
+        [TestCase(false),TestCase(true)]
+        public void APlanIsNotASolidFoundationForManualPlacement(bool moving)
+        {
+            var (g,support,worker,elsewhere)=PendingFoundation();var s=g.S;var map=g.Map;
+            var at=support.Site.Position;var d=BuildingDef.Get(BuildingType.Workbench);
+            Building bench=moving?s.Build(d,elsewhere,0,map,out _):null;
+            if(moving)Assert.IsNotNull(bench);
+            int before=s.Resources().Count(ItemId.Wood);
+            bool allowed;
+            if(moving)allowed=s.Move(bench,at,0,map,out _);
+            else {bench=s.Build(d,at,0,map,out _);allowed=bench!=null;}
+            if(allowed)TestContext.WriteLine($"Ghost foundation: move={moving}, workbench exists={s.Buildings.Contains(bench)}, elevationAboveGround={bench.Elevation-map.Elevation(at):F3}, foundationBuilt=false");
+            Assert.IsFalse(allowed,"paper blueprint is not a solid working platform");
+            Assert.AreEqual(before,s.Resources().Count(ItemId.Wood),"failed placement costs nothing");
+            if(moving)Assert.AreEqual(elsewhere,bench.Position);
+            StringAssert.Contains("дострой фундамент",s.CheckPlacement(d,at,0,map).Message);
+            Assert.IsNull(s.BuildFor(d,at,0,map,out var remote),"authoritative host must reject it too");
+            StringAssert.Contains("дострой фундамент",remote.Message);
+            Assert.IsTrue(s.CheckPlan(d,at,0,map).Ok,"ordinary automatic plan queue unchanged");
+
+            // An actual builder finishes the foundation, then the very same site is valid.
+            var builder=new RaisePlan(s,worker,support);
+            for(int i=0;i<100&&s.Folk.Plans.Contains(support);i++)builder.Strike();
+            Assert.IsTrue(s.Buildings.Contains(support.Site));Assert.AreEqual(0,s.Folk.Plans.Count);
+            if(moving)Assert.IsTrue(s.Move(bench,at,0,map,out var moved),moved.Message);
+            else Assert.IsNotNull(s.Build(d,at,0,map,out _));
+        }
+
         [Test]
         public void PreviewSpendsNothingAndConfirmSpendsOnce()
         {

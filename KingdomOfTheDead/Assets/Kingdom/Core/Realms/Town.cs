@@ -11,7 +11,9 @@ namespace Kotd.Core
         public readonly float Yaw;
         /// <summary>Пятно, через которое не пройти. У ворот и прилавков его нет или оно своё.</summary>
         public readonly Obb[] Solid;
-        public TownPiece(string model, Vec2 at, float yaw, Obb[] solid) { Model = model; At = at; Yaw = yaw; Solid = solid; }
+        /// <summary>Постоянный ID добавленного объекта двора; null у прежней застройки.</summary>
+        public readonly string Id;
+        public TownPiece(string model, Vec2 at, float yaw, Obb[] solid, string id = null) { Model = model; At = at; Yaw = yaw; Solid = solid; Id = id; }
     }
 
     public enum ResidentRole { Guard, Trader, Ruler, Folk }
@@ -137,11 +139,16 @@ namespace Kotd.Core
                 : new[] { new[] { P(0f, -52f), P(0f, -18f) }, new[] { P(-16f, -22f), P(-34f, -20f), P(-44f, 0f), P(-36f, 20f) }, new[] { P(16f, -22f), P(34f, -20f), P(44f, 0f), P(36f, 20f) }, new[] { P(-4f, 2f), P(-4f, 17f) } };
             for (int i = 0; i < 8; i++) People.Add(new Resident(People.Count, ResidentRole.Folk, streets[i % 4][0], front, streets[i % 4], i * 17.3f));
             for (int i = 0; i < 2; i++) People.Add(new Resident(People.Count, ResidentRole.Guard, streets[i + 1][0], front, streets[i + 1], 31f + i * 23f));
+            CityLivingLayout.Append(this);
         }
 
         static Obb Box(Vec2 at, float yaw, float right, float forward, float width, float depth) => new Obb(at + Vec2.FromYaw(yaw + 90f) * right + Vec2.FromYaw(yaw) * forward, width, depth, yaw);
 
-        void House(string model, Vec2 at, float yaw, float width, float depth) => Pieces.Add(new TownPiece(model, at, yaw, new[] { new Obb(at, width, depth, yaw) }));
+        void House(string model, Vec2 at, float yaw, float width, float depth)
+        {
+            if(PublicVenueLayout.Matches(Key,model)) Pieces.Add(PublicVenueLayout.Build(Key,model,at,yaw));
+            else Pieces.Add(new TownPiece(model,at,yaw,new[] {new Obb(at,width,depth,yaw)}));
+        }
 
         /// <summary>Десять сторон: в стороне с воротами между башнями стоит надвратная, в остальных — шесть кусков стены.</summary>
         void Walls(bool secondGate)

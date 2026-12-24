@@ -5,7 +5,7 @@ namespace Kotd.Game
     /// <summary>Камера третьего лица: вращается вокруг героя и не проходит сквозь стены, дома и рельеф.</summary>
     public sealed class OrbitCamera
     {
-        const float Distance = 4.7f, Shoulder = 0.35f, AimShoulder = 0.86f, AimNear = 0.56f, AimAngle = 0.8f, DrawAngle = 0.7f, Radius = 0.2f, Highest = -32f, AimHighest = -54f;
+        const float CloseWalk = 3.85f, LegacyDistance = 4.7f, Shoulder = 0.35f, AimShoulder = 0.86f, AimNear = 0.56f, AimAngle = 0.8f, DrawAngle = 0.7f, Radius = 0.2f, Highest = -32f, AimHighest = -54f;
         /// <summary>Верхом: взгляд выше, камера дальше и быстрее доворачивает вслед.</summary>
         const float SaddleRise = 0.55f, SaddleFar = 0.36f, FollowOnFoot = 38f, FollowOnHorse = 54f;
         public readonly Camera Camera;
@@ -26,14 +26,21 @@ namespace Kotd.Game
         public bool Above;
         /// <summary>Съёмка для протокола: камера стоит, где скажут, а не за спиной героя. В обычной игре пусто.</summary>
         public System.Func<(Vector3 From, Vector3 To)> Watch;
-        float _distance = Distance, _zoom = 1f, _shake, _sinceLook = 10f, _aim;
+        float _walk = CloseWalk, _distance = CloseWalk, _zoom = 1f, _shake, _sinceLook = 10f, _aim;
         Vector3 _focus;
         bool _placed;
 
         public OrbitCamera(Camera camera) { Camera = camera; _angle = camera.fieldOfView; Sight = new Ray(camera.transform.position, camera.transform.forward); }
 
         /// <summary>Поставить сразу на место: новая партия, загрузка, возвращение к жизни.</summary>
-        public void Snap(float yaw) { Yaw = yaw; Pitch = 13f; Zoom = 1f; _placed = false; }
+        public void Snap(float yaw) { Yaw = yaw; Pitch = 13f; Zoom = _zoom = 1f; _placed = false; }
+
+        // The user controls only the free on-foot camera. Mounted/aim/build keep their own framing.
+        public float WalkDistance => _walk;
+        public void ZoomOnFoot(float delta)
+        {
+            _walk = Mathf.Clamp(_walk - 4f * delta, 3.45f, 5.4f);
+        }
 
         public void Shake(float power) => _shake = Mathf.Max(_shake, power);
 
@@ -53,7 +60,7 @@ namespace Kotd.Game
             _lift = Mathf.MoveTowards(_lift, Above ? 1f : 0f, dt * 2f);
             var focus = feet + Vector3.up * (1.52f + SaddleRise * mounted + .62f * _lift);
             // По горизонтали камера идёт точно за героем, по высоте сглаживает ступени и прыжки.
-            if (!_placed) { _focus = focus; _distance = Distance; _placed = true; }
+            if (!_placed) { _focus = focus; _distance = _walk; _placed = true; }
             else _focus = new Vector3(focus.x, Mathf.Lerp(_focus.y, focus.y, 1f - Mathf.Exp(-9f * dt)), focus.z);
 
             _zoom = Mathf.Lerp(_zoom, Zoom, 1f - Mathf.Exp(-5f * dt));
@@ -61,16 +68,20 @@ namespace Kotd.Game
             float shoulder = Mathf.Lerp(Shoulder, AimShoulder, Mathf.SmoothStep(0f, 1f, Mathf.Max(_aim, _lift)));
             var side = rotation * Vector3.right * shoulder;
             var origin = _focus;
-            if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.SolidMask, QueryTriggerInteraction.Ignore)) origin += side;
+            if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.CameraBlockMask, QueryTriggerInteraction.Ignore)) origin += side;
 
             var back = rotation * Vector3.back;
-            float want = Distance * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, Roomy ? .85f : AimNear, Mathf.SmoothStep(0f, 1f, _aim)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, Highest, Pitch)) * Mathf.Lerp(1f, 0.75f, Mathf.InverseLerp(Highest, AimHighest, Pitch));
-            float free = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? hit.distance : want;
+            // Keep the original boom in aim, mounted, building, station and menu views.
+            float wide = Mathf.Max(Mathf.Clamp01(mounted), Mathf.SmoothStep(0f, 1f, _aim));
+            wide = Roomy ? 1f : Mathf.Max(wide, Mathf.InverseLerp(1f, 1.5f, _zoom));
+            float want = Mathf.Lerp(_walk, LegacyDistance, wide) * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, Roomy ? .85f : AimNear, Mathf.SmoothStep(0f, 1f, _aim)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, Highest, Pitch)) * Mathf.Lerp(1f, 0.75f, Mathf.InverseLerp(Highest, AimHighest, Pitch));
+            bool blocked = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.CameraBlockMask, QueryTriggerInteraction.Ignore);
+            float free = blocked ? Mathf.Max(0f, hit.distance - .015f) : want;
             // К стене камера прижимается мгновенно, к прицелу — вместе с плечом, назад отходит плавно.
-            _distance = free < want - .01f && free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp((Aiming ? -11f : -6f) * dt));
+            _distance = blocked && free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp((Aiming ? -11f : -6f) * dt));
 
             var t = Camera.transform;
-            t.position = origin + back * Mathf.Max(0.35f, _distance);
+            t.position = origin + back * _distance;
             Sight = new Ray(t.position, rotation * Vector3.forward);
             if (_shake > 0f)
             {

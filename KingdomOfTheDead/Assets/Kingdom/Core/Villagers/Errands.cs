@@ -57,7 +57,6 @@ namespace Kotd.Core
         public const float Damage = 9f;
         readonly VhmpRecord _tree;
         readonly Species _species;
-        int _wood;
         public ChopTree(GameSession s, Villager v, VhmpRecord tree, Species species) : base(s, v) { _tree = tree; _species = species; Target = tree.Id; }
 
         public override object Target { get; }
@@ -73,11 +72,10 @@ namespace Kotd.Core
         public override bool Strike()
         {
             var r = S.Harvest.HitTree(_tree.Id, _species.Trunk * _tree.Scale, Damage);
-            _wood += r.Yield.Count;
             Folk.OnTreeStruck(V, _tree, r, Damage);
-            if (!r.Finished) return false;
-            S.Drop(new ItemStack(ItemId.Wood, _wood), V.Position, V.Elevation);
-            return true;
+            // Ledger уже выдал эту щепу. Она должна стать частью мира сейчас, а не исчезнуть вместе с поручением.
+            if (!r.Yield.IsEmpty) S.Drop(r.Yield, V.Position, V.Elevation);
+            return r.Finished;
         }
     }
 
@@ -87,7 +85,6 @@ namespace Kotd.Core
         public const float Damage = 8f;
         readonly VhmpRecord _rock;
         readonly float _size;
-        int _stone;
         public BreakRock(GameSession s, Villager v, VhmpRecord rock, float size) : base(s, v) { _rock = rock; _size = size; Target = rock.Id; }
 
         public override object Target { get; }
@@ -103,10 +100,10 @@ namespace Kotd.Core
         public override bool Strike()
         {
             var r = S.Harvest.HitRock(_rock.Id, _size, Damage);
-            _stone += r.Yield.Count;
             Folk.OnRockStruck(V, _rock, r, Damage);
+            // Куча сохраняется и синхронизируется обычным путём; повторный вход в работу не теряет осколки.
+            if (!r.Yield.IsEmpty) S.Drop(r.Yield, V.Position, V.Elevation);
             if (!r.Finished) return false;
-            S.Drop(new ItemStack(ItemId.Stone, _stone), V.Position, V.Elevation);
             int iron = HarvestLedger.RockIron(S.Seed, _rock.Id, Tool.Pickaxe);
             if (iron > 0) S.Drop(new ItemStack(ItemId.Iron, iron), V.Position, V.Elevation);
             return true;

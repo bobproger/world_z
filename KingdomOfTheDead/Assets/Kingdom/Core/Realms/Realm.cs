@@ -48,6 +48,49 @@ namespace Kotd.Core
         };
     }
 
+    /// <summary>Слова правителя только читают существующий мир; не выдают вещи и не раскрывают карту.</summary>
+    public static class AudienceAdvice
+    {
+        public static string Clue(GameSession s, Realm r)
+        {
+            bool north = r.Def.Key == "North";
+            if (north && !s.ResearchTaken("KD-BP-NW")) return "«Старая дозорная застава. Ищи там чертёж сигнального поста, пока мертвецы не вышли на дорогу».";
+            if (north && !s.ResearchTaken("KD-BP-BU")) return "«В сожжённом дворе жил кузнец. Его чертежи могли уцелеть».";
+            if (!north && !s.ResearchTaken("KD-BP-S")) return "«Наш лекарь оставил травник в часовне Последнего света. Хочешь открыть лазарет — ищи там».";
+            if (!north && !s.ResearchTaken("KD-BP-SE")) return "«У приюта Тихой воды рыбаки оставили промысловый чертёж».";
+            return "«Эти места ты уже знаешь. Лучше спроси, чего не хватает городу».";
+        }
+
+        public static string Supply(Realm r)
+        {
+            foreach (var g in r.Def.Goods)
+            {
+                if (g.Usual <= 0 || r.Count(g.Item) >= g.Usual * .65f || !Trade.Sells(g.Item)) continue;
+                int gold = r.Bid(g.Item);
+                if (gold <= 0 || r.Coins < gold) continue;
+                return $"«Нам нужен товар: {Items.Name(g.Item)}. На рынке сейчас дадут {gold} золотых за {Trade.Lot(g.Item)} шт. Цены меняются вместе с запасами».";
+            }
+            return "«Срочных закупок сейчас нет. На площади по-прежнему торгуют».";
+        }
+    }
+
+    /// <summary>Only already announced danger at the player's own settlement. No knowledge of future raids or new network data.</summary>
+    public enum HeartWatchState { NoHeart, NoWord, Warned, UnderAttack }
+    public static class HeartWatch
+    {
+        public static HeartWatchState Read(GameSession session)
+        {
+            if (session?.Heart == null || !session.Heart.IsAlive) return HeartWatchState.NoHeart;
+            if (session.Wave.Active) return session.Wave.Cleared ? HeartWatchState.NoWord : HeartWatchState.UnderAttack;
+            if (session.Cycle.Phase == DayPhase.Aftermath || session.Cycle.Phase == DayPhase.Dawn) return HeartWatchState.NoWord;
+            return session.Raids.Warned ? HeartWatchState.Warned : HeartWatchState.NoWord;
+        }
+        public static string Message(HeartWatchState state) => state == HeartWatchState.UnderAttack
+            ? "Дозор: у твоего Сердца идёт бой." : state == HeartWatchState.Warned
+            ? "Дозор: к твоему Сердцу идут мертвецы." : state == HeartWatchState.NoHeart
+            ? "Дозор: твой лагерь ещё не подаёт знаков." : "Дозор: от твоего Сердца пока нет вестей.";
+    }
+
     /// <summary>Цены: сколько стоит вещь сама по себе и какими партиями её берут.</summary>
     public static class Trade
     {
@@ -127,7 +170,27 @@ namespace Kotd.Core
         public int Count(ItemId item) => _stock.TryGetValue(item, out float n) ? (int)n : 0;
         public IEnumerable<KeyValuePair<ItemId, float>> Stock => _stock;
         internal void Put(ItemId item, float n) => _stock[item] = MathF.Max(0f, (_stock.TryGetValue(item, out float was) ? was : 0f) + n);
-        internal void Restore(ItemId item, float n) => _stock[item] = MathF.Max(0f, n);
+        internal void Restore(ItemId item, float n)
+        {
+            _stock[item] = MathF.Max(0f, n);
+            _seenStock[item] = (int)_stock[item]; // save-load and authoritative realm snapshots only
+        }
+
+        /// <summary>Read-only visual bucket for a sample counter: no trade, prediction or new network data.</summary>
+        readonly Dictionary<ItemId, int> _seenStock = new Dictionary<ItemId, int>();
+        public bool HasConfirmedDisplayCount(ItemId item, bool networkGuest) => !networkGuest || _seenStock.ContainsKey(item);
+        public int ConfirmedDisplayCount(ItemId item, bool networkGuest)
+        {
+            if (!networkGuest) return Count(item);
+            return _seenStock.TryGetValue(item, out var count) ? count : 0;
+        }
+
+        public int DisplayStock(ItemId item, bool networkGuest = false)
+        {
+            float usual = Usual(item); int count = ConfirmedDisplayCount(item, networkGuest);
+            if (usual <= 0 || count < Trade.Lot(item)) return 0;
+            return count * 2f < usual ? 1 : 2;
+        }
 
         public string Mood => Standing >= 70f ? "союзник" : Standing >= 40f ? "друг" : Standing >= 20f ? "добрый сосед" : "сосед";
 

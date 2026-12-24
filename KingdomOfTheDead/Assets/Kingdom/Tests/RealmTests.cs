@@ -45,6 +45,41 @@ namespace Kotd.Tests
         // ---------------------------------------------------------------- города
 
         [Test]
+        public void AudienceReadsActualProgressWithoutGrantingOrSpending()
+        {
+            var g = Fresh(heart: false);
+            var n = g.S.Realms.All[0];
+            var south = g.S.Realms.All[1];
+            var coins = n.Coins; int purse = g.S.Purse, visits = g.S.ResearchMask;
+            for (int k = 0; k < 100; k++) { AudienceAdvice.Supply(n); AudienceAdvice.Clue(g.S, n); }
+            Assert.AreEqual(visits, g.S.ResearchMask); Assert.AreEqual(coins, n.Coins); Assert.AreEqual(purse, g.S.Purse);
+            Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("застава"));
+            g.S.RestoreResearch(1); Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("кузнец"));
+            Assert.That(AudienceAdvice.Clue(g.S, south), Does.Contain("травник"));
+            g.S.RestoreResearch(ResearchDef.AllMask); Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("уже знаешь"));
+            n.Coins = 0; Assert.That(AudienceAdvice.Supply(n), Does.Contain("нет"));
+        }
+
+        [Test]
+        public void ThroneRequiresSightAndOffersAudienceNotTrade()
+        {
+            var g = Fresh(heart: false);
+            var use = new Interactor(g.Map);
+            foreach (var r in g.S.Realms.All)
+            {
+                var t = r.Town;
+                Put(g, t.Throne + new Vec2(0f, 1.5f));
+                g.S.Hero.Elevation = t.Elevation + Town.KeepFloor;
+                var visible = use.Find(g.S, (p, y) => true);
+                Assert.AreEqual(InteractionKind.Audience, visible.Kind, r.Name);
+                Assert.AreSame(r, visible.Venue.Realm);
+                Assert.AreNotEqual(InteractionKind.Audience, use.Find(g.S, (p, y) => false).Kind);
+                Put(g, t.Counters[0]);
+                Assert.AreEqual(InteractionKind.Trade, use.Find(g.S).Kind);
+            }
+        }
+
+        [Test]
         public void TownsAreWalledAndTheStreetsAreFree()
         {
             var g = Fresh(heart: false);
@@ -52,11 +87,13 @@ namespace Kotd.Tests
             foreach (var r in g.S.Realms.All)
             {
                 var t = r.Town;
-                var solid = t.Pieces.SelectMany(p => p.Solid.Select(b => (p.Model, Box: b))).ToList();
+                var solid = t.Pieces.SelectMany(p => p.Solid.Select(b => (p.Model, p.Id, Box: b))).ToList();
                 for (int i = 0; i < solid.Count; i++)
                     for (int k = i + 1; k < solid.Count; k++)
                     {
                         string a = solid[i].Model, b = solid[k].Model;
+                        // Части одной составной модели двора могут стыковаться или пересекаться.
+                        if (solid[i].Id != null && solid[i].Id == solid[k].Id) continue;
                         // Стена входит в башню и в надвратную, стены замка сходятся в углах.
                         if (a == b && (a == "Keep" || a == "Wall" || a == "Gatehouse") || a == "Wall" && (b == "Tower" || b == "Gatehouse") || b == "Wall" && (a == "Tower" || a == "Gatehouse")) continue;
                         Assert.IsFalse(solid[i].Box.Grow(-0.05f).Overlaps(solid[k].Box), $"{r.Name}: {a} {solid[i].Box.Center} и {b} {solid[k].Box.Center}");
@@ -105,6 +142,65 @@ namespace Kotd.Tests
             }
         }
 
+        [Test]
+        public void CountersHideStockBelowOneLotAndUseTheActualFactionUsual()
+        {
+            var g = Fresh(heart: false);
+            foreach (var r in g.S.Realms.All)
+            foreach (var item in r.Def.Key == "Gold" ? new[] { ItemId.Food, ItemId.Cloth } : new[] { ItemId.Iron, ItemId.Stone })
+            {
+                var unsynced = new Realm(r.Index, r.Def, r.Town);
+                Assert.IsFalse(unsynced.HasConfirmedDisplayCount(item, true));
+                Assert.IsTrue(unsynced.HasConfirmedDisplayCount(item, false));
+                unsynced.Restore(item, 0); Assert.IsTrue(unsynced.HasConfirmedDisplayCount(item, true));
+                int lot = Trade.Lot(item), half = (int)r.Def.Goods.First(x => x.Item == item).Usual / 2;
+                foreach (var t in new[] { (0,0), (lot-1,0), (lot,1), (half-1,1), (half,2), (half+1,2) }) {
+                    r.Restore(item, t.Item1);
+                    for (int i = 0; i < 100; i++) Assert.AreEqual(t.Item2, r.DisplayStock(item));
+                    Assert.AreEqual(t.Item1, r.Count(item));
+                }
+            }
+        }
+
+        [Test] public void CastleWatchNeverLeaksUnannouncedRaidsAndFallsAfterTheLastEnemy()
+        {
+            var fresh = Fresh(heart:false);
+            fresh.S.Raids.Summon(2); Assert.AreEqual(HeartWatchState.NoHeart, HeartWatch.Read(fresh.S));
+            var g = Fresh(); var s = g.S;
+            s.Raids.Summon(2); s.Cycle.Restore(DayPhase.Day, 1, 15);
+            Assert.IsTrue(s.Raids.Tonight,"Hidden to the player."); Assert.AreEqual(HeartWatchState.NoWord, HeartWatch.Read(s));
+            Raise(g, BuildingType.SignalPost, s.Heart.Position + new Vec2(12,0));
+            Assert.AreEqual(HeartWatchState.Warned, HeartWatch.Read(s));
+            var dusk = Fresh(); dusk.S.Raids.Summon(2); dusk.S.Cycle.Restore(DayPhase.Day,1,599);
+            Assert.AreEqual(HeartWatchState.Warned, HeartWatch.Read(dusk.S));
+            s.Cycle.Restore(DayPhase.Night,1,0); s.Wave.Begin(2,s.Seed);
+            Assert.AreEqual(HeartWatchState.UnderAttack, HeartWatch.Read(s));
+            s.Wave.Restore(s.Wave.Raid, s.Seed, s.Wave.Total, s.Wave.Total, s.Wave.Total);
+            Assert.IsTrue(s.Wave.Cleared); Assert.AreEqual(HeartWatchState.NoWord,HeartWatch.Read(s));
+            s.Cycle.Restore(DayPhase.Aftermath,1,0);s.Wave.End();Assert.AreEqual(HeartWatchState.NoWord,HeartWatch.Read(s));
+            Assert.AreNotEqual(HeartWatch.Message(HeartWatchState.NoWord),HeartWatch.Message(HeartWatchState.Warned));
+        }
+        [Test]
+        public void ExistingMarketWorkersWalkContinuouslyAndFitThroughBothRealTowns()
+        {
+            var g=Fresh(heart:false);
+            foreach(var r in g.S.Realms.All){
+                var t=r.Town;int n=t.People.Count;var host=new MarketWorkShift(t);var lateGuest=new MarketWorkShift(t);
+                Assert.IsTrue(t.People.Contains(host.Worker));Assert.AreEqual(ResidentRole.Folk,host.Worker.Role);
+                var start=host.At(3,DayPhase.Day,0,600);var was=start;var acts=new HashSet<MarketWorkAct>();
+                for(int i=1;i<=6000;i++){
+                    var p=host.At(3,DayPhase.Day,i*.1f,600);acts.Add(p.Act);
+                    Assert.That(Vec2.Distance(was.At,p.At),Is.LessThanOrEqualTo(.123f),t.Key+" teleport "+i);
+                    if(i%3==0) Assert.IsFalse(t.Solid(p.At,.33f),t.Key+" collider at "+p.At);
+                    if(i%77==0){var other=lateGuest.At(3,DayPhase.Day,i*.1f,600);Assert.AreEqual(p.At,other.At);Assert.AreEqual(p.Act,other.Act);}
+                    was=p;
+                }
+                Assert.AreEqual(5,acts.Count);Assert.AreEqual(start.At,was.At);
+                foreach(var phase in new[]{DayPhase.Night,DayPhase.Aftermath,DayPhase.Dawn})
+                    Assert.AreEqual(start.At,host.At(3,phase,0f,600).At);
+                Assert.AreEqual(n,t.People.Count);Assert.IsFalse(start.Holding);
+            }
+        }
         // ---------------------------------------------------------------- цены
 
         [Test]

@@ -128,6 +128,7 @@ namespace Kotd.Core
         public readonly List<FieldModel> Models;
         readonly Dictionary<int, FieldCell> _cells = new Dictionary<int, FieldCell>();
         readonly Dictionary<ulong, long> _where = new Dictionary<ulong, long>();
+        readonly List<Obb> _coverCandidates = new List<Obb>();
 
         public Field(List<FieldModel> models) { Models = models; }
         public int Count => _where.Count;
@@ -192,6 +193,22 @@ namespace Kotd.Core
                 for (int c = Column(center.X - radius); c <= Column(center.X + radius); c++)
                 {
                     if (!_cells.TryGetValue(Key(c, r), out var cell)) continue;
+                    // Один расчёт повёрнутого пятна на здание/клетку, а не на каждую травинку.
+                    // Отбрасываем только заведомо далёкие пятна. Min/Max включают фактические позиции,
+                    // даже когда элемент у края карты был отнесён в крайнюю клетку.
+                    _coverCandidates.Clear();
+                    for (int j = 0; j < buildings.Count; j++)
+                    {
+                        var b = buildings[j];
+                        if (!b.IsAlive) continue;
+                        Obb footprint = b.Footprint;
+                        const float margin = .251f; // исходный зазор .25 м + запас для округления
+                        float x = System.MathF.Abs(footprint.Right.X) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.X) * footprint.HalfDepth + margin;
+                        float z = System.MathF.Abs(footprint.Right.Z) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.Z) * footprint.HalfDepth + margin;
+                        var p = footprint.Center;
+                        if (p.X + x < cell.MinX || p.X - x > cell.MaxX || p.Z + z < cell.MinZ || p.Z - z > cell.MaxZ) continue;
+                        _coverCandidates.Add(footprint);
+                    }
                     for (int k = (int)FieldClass.Grass; k <= (int)FieldClass.SmallProp; k++)
                     {
                         if (k == (int)FieldClass.Rock || cell.Classes[k] == null) continue;
@@ -200,9 +217,9 @@ namespace Kotd.Core
                         {
                             var item = list[i];
                             bool covered = false;
-                            foreach (var b in buildings) if (b.IsAlive && b.Footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
+                            // Точный исходный предикат сохраняется для всех кандидатов.
+                            foreach (var footprint in _coverCandidates) if (footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
                             if (covered == item.Covered) continue;
-                            if (item.Covered == covered) continue;
                             item.Covered = covered;
                             list[i] = item; Revision++;
                         }

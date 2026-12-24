@@ -152,40 +152,101 @@ namespace Kotd.Core
 
         // ---------------------------------------------------------------- золото вместо материалов
 
-        /// <summary>Во сколько обойдётся купить недостающее для улучшения. 0 — всего хватает или купить нельзя.</summary>
-        public int Shortfall(Building b)
+        // Заказ только из имеющихся запасов соседей; доставка на рынок сохраняет прежнюю наценку.
+        string MissingOrder(Building b, out List<(Realm From, ItemId Item, int Count)> order, out int price)
         {
-            var next = b.NextTier;
-            if (next == null || Realms.All.Count == 0) return 0;
-            var pool = UpgradeResources(Owner == null);
-            float sum = 0f;
-            foreach (var p in next.Cost.Parts)
+            order = new List<(Realm, ItemId, int)>();
+            price = 0;
+            if (Owner != null) return "Заказать может хозяин мира";
+            if (!Hero.Alive) return "Герой не может строить";
+            if (Config.Endless) return "Всё уже есть"; // проба не расходует конечные запасы городов
+            string why = UpgradeAccessProblem(b, Hero.Position);
+            if (why != null) return why;
+            var pool = UpgradeResources();
+            var need = new Dictionary<ItemId, int>();
+            foreach (var p in b.NextTier.Cost.Parts)
             {
-                int lack = p.Count - pool.Count(p.Item);
-                if (lack <= 0) continue;
-                if (!Trade.Sells(p.Item)) return 0;
-                sum += lack * Trade.Worth(p.Item) * 1.5f;
+                need.TryGetValue(p.Item, out int n);
+                need[p.Item] = n + p.Count;
             }
-            return (int)MathF.Ceiling(sum);
+            float sum = 0f;
+            foreach (var p in need)
+            {
+                int lack = p.Value - pool.Count(p.Key);
+                if (lack <= 0) continue;
+                if (!Trade.Sells(p.Key)) return "Нет у соседей: " + Items.Name(p.Key);
+                // Та же стоимость недостающего предмета, независимо от числа поставщиков.
+                sum += lack * Trade.Worth(p.Key) * 1.5f;
+                var sellers = new List<Realm>(Realms.All);
+                sellers.Sort((a, z) =>
+                {
+                    int cmp = a.Ask(p.Key).CompareTo(z.Ask(p.Key));
+                    return cmp != 0 ? cmp : a.Index.CompareTo(z.Index);
+                });
+                foreach (var seller in sellers)
+                {
+                    int take = Math.Min(lack, seller.Count(p.Key));
+                    if (take <= 0) continue;
+                    order.Add((seller, p.Key, take));
+                    lack -= take;
+                    if (lack == 0) break;
+                }
+                if (lack > 0) return $"Нет у соседей: {Items.Name(p.Key)} ({lack})";
+            }
+            if (order.Count == 0) return "Всё уже есть";
+            price = (int)MathF.Ceiling(sum);
+            return null;
         }
 
-        /// <summary>Докупить недостающее за золото: его привозят на рынок поселения. Нужен рынок.</summary>
+        /// <summary>Цена прежней доставки. Нулевой результат: нет недостачи либо заказ невозможен.</summary>
+        public int Shortfall(Building b) => Shortfall(b, out _);
+        public int Shortfall(Building b, out string problem)
+        {
+            problem = MissingOrder(b, out _, out int price);
+            return problem == null ? price : 0;
+        }
+
+        /// <summary>Закупка для ближайшего допустимого улучшения; цену и весь заказ проверяем до оплаты.</summary>
         public bool BuyMissing(Building b, out string problem)
         {
-            int price = Shortfall(b);
             bool market = false;
             foreach (var m in Buildings) if (m.IsAlive && m.Def.Type == BuildingType.Market) market = true;
-            problem = !market ? "Нужен рынок" : price == 0 ? "Всё уже есть" : Purse < price ? $"Нужно золота: {price}" : null;
+            if (!market) { problem = "Нужен рынок"; return false; }
+            problem = MissingOrder(b, out var order, out int price);
             if (problem != null) return false;
-            var pool = UpgradeResources(Owner == null);
-            var lack = new List<ItemStack>();
-            foreach (var p in b.NextTier.Cost.Parts) { int n = p.Count - pool.Count(p.Item); if (n > 0) lack.Add(new ItemStack(p.Item, n)); }
-            Pay(price, "Материалы: " + b.Def.Name.ToLowerInvariant());
-            foreach (var s in lack)
+            if (Purse < price) { problem = $"Нужно золота: {price}"; return false; }
+
+            // Проверяем все ячейки вместе (а не отдельно для каждого товара), учитывая монеты из сумки.
+            // Без места заказ не оплачиваем и не выбрасываем товар на землю вне общего запаса.
+            var stores = new List<Inventory>();
+            foreach (var x in Buildings)
+                if (x.IsAlive && x.Storage != null && !ResearchDef.ReservedStorage(x.Def.Type)) stores.Add(x.Storage);
+            stores.Add(Bag);
+            var copies = new List<Inventory>();
+            foreach (var inv in stores) { var copy = new Inventory(inv.SlotCount); copy.Restore(inv.Snapshot()); copies.Add(copy); }
+            if (!copies[copies.Count - 1].Remove(ItemId.Gold, Math.Max(0, price - Vault))) { problem = "Не хватает золота"; return false; }
+            foreach (var line in order)
             {
-                int left = s.Count;
-                foreach (var x in Buildings) if (left > 0 && x.IsAlive && x.Storage != null && !ResearchDef.ReservedStorage(x.Def.Type)) left = x.Storage.Add(s.Item, left);
-                if (left > 0) Gain(new ItemStack(s.Item, left));
+                int left = line.Count;
+                foreach (var inv in copies) if (left > 0) left = inv.Add(line.Item, left);
+                if (left > 0) { problem = "Освободи место в сумке или амбаре"; return false; }
+            }
+
+            if (!Pay(price, "Материалы: " + b.Def.Name.ToLowerInvariant())) { problem = "Не хватает золота"; return false; }
+            // Весь заказ сформирован, деньги есть, места хватит. Ни один частичный заказ не исполнится.
+            float sum = 0f;
+            int paid = 0;
+            for (int i = 0; i < order.Count; i++)
+            {
+                var line = order[i];
+                line.From.Put(line.Item, -line.Count);
+                sum += line.Count * Trade.Worth(line.Item) * 1.5f;
+                // Делим ровно уплаченное целое число монет; не создаём золото округлением каждой партии.
+                int through = i == order.Count - 1 ? price : Math.Min(price, (int)MathF.Floor(sum));
+                line.From.Coins += through - paid;
+                paid = through;
+                int left = line.Count;
+                foreach (var x in stores) if (left > 0) left = x.Add(line.Item, left);
             }
             return true;
         }

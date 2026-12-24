@@ -81,12 +81,14 @@ namespace Kotd.Game
             _price.text = next == null ? "" : "Нужно: " + Price(next.Cost, s.UpgradeResources(owner));
             // Чего не хватает, можно докупить за золото, если в поселении есть рынок.
             bool market = s.Buildings.Exists(x => x.IsAlive && x.Def.Type == BuildingType.Market);
-            int buy = next != null && market && s.Owner == null ? s.Shortfall(b) : 0;
-            UiKit.Show(_buy, buy > 0);
-            _buy.interactable = s.Purse >= buy;
-            _buyText.text = $"Докупить: {buy} золотых";
+            string supply = null;
+            int buy = next != null && market && s.Owner == null ? s.Shortfall(b, out supply) : 0;
+            bool unavailable = supply != null && supply.StartsWith("Нет у соседей:", System.StringComparison.Ordinal);
+            UiKit.Show(_buy, buy > 0 || unavailable);
+            _buy.interactable = buy > 0 && s.Purse >= buy;
+            _buyText.text = unavailable ? supply : $"Докупить: {buy} золотых";
             var box = _price.rectTransform;
-            box.sizeDelta = new Vector2(buy > 0 ? Inner - 400f : Inner, box.sizeDelta.y);
+            box.sizeDelta = new Vector2(buy > 0 || unavailable ? Inner - 400f : Inner, box.sizeDelta.y);
             _upgrade.interactable = next != null && problem == null;
             _upgradeText.text = next == null ? "Максимальный уровень" : problem ?? $"Улучшить до уровня {b.Level + 1}";
             int twins = next == null ? 0 : s.Twins(b).Count;

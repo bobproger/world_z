@@ -62,6 +62,10 @@ namespace Kotd.Game
         public AnimationClip[] Clips;
         /// <summary>Та же модель попроще для дальнего вида: сетка переносится на кости ближней.</summary>
         public GameObject Far;
+        [SerializeField] ApprovedActorVisual _art;
+        /// <summary>Сохраняя ассет, Unity кладёт на место null пустой объект, поэтому «нет» — это и пустой список сеток.</summary>
+        public ApprovedActorVisual ApprovedArt { get => _art != null && _art.Lods != null && _art.Lods.Length > 0 ? _art : null; set => _art = value; }
+        public int ArtLook;
 
         public AnimationClip Clip(string name)
         {
@@ -81,6 +85,15 @@ namespace Kotd.Game
         public ModelEntry[] Models, Houses, Buildings;
         /// <summary>Телеги с грузом, города двух королевств, мосты и мелочь вроде зелий: ищутся по имени.</summary>
         public ModelEntry[] Realms;
+        // Original FBX (not flattened): North0, North1, Gold0, Gold1; share one material.
+        public Quaternion HallImportRotation = Quaternion.identity; // MeshBaker Coordinate_Check, same basis as Keep Body
+        public Quaternion[] HallLayerFrames;
+        public Quaternion HallFrame(int index) => HallLayerFrames!=null && index>=0 && index<HallLayerFrames.Length ?
+            HallLayerFrames[index] : Quaternion.identity;
+        public GameObject[] HallLayers;
+        public Material HallMaterial;
+        public GameObject[] PublicRoomLayers;
+        public Quaternion[] PublicRoomFrames;
         public ModelEntry ArrowModel, BoltModel, MeatModel;
         [Header("Персонажи")]
         public CharacterEntry Hero, Villager, Horse;

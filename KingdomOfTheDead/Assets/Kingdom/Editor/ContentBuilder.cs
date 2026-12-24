@@ -22,6 +22,46 @@ namespace Kotd.EditorTools
 
         public ContentBuilder(Report report, MeshBaker baker, MaterialKit materials) { _report = report; _baker = baker; _materials = materials; }
 
+        // Calibrate from the actual project's Coordinate_Check, not by fitting a screenshot.
+        // Four noncoplanar markers, already present in BOTH existing LODs; XYZ values are metres in game coordinates.
+        Quaternion ValidateHallFrame(GameObject prefab, string side, Quaternion correction, string asset)
+        {
+            bool north=side=="North";
+            string[] names=north ? new[] {"MarchRunner","OathLights","NorthernCoast","MessNear"} :
+                new[] {"HarvestRunner","HighCrown","GrainRoutes","TitheRegistry"};
+            Vector3[] expected=north ? new[] {new Vector3(0f,.12976f,.77135f),new Vector3(0f,3.53562f,1.15703f),
+                new Vector3(-3.63478f,.98734f,-.82645f),new Vector3(3.63478f,.98734f,-.82645f)} :
+                new[] {new Vector3(0f,.0895f,-1.19834f),new Vector3(0f,5.22f,.44090f),
+                new Vector3(-5.32711f,.07f,-3.53848f),new Vector3(5.09787f,.07f,-4.11504f)};
+            return ResolveFrame(prefab,correction,asset,names,expected);
+        }
+        // Only two supported cases: the raw basis measured by the project's calibration or an already canonical import.
+        // Never fit arbitrary angles/scales to the four landmarks.
+        Quaternion ResolveFrame(GameObject prefab,Quaternion calibration,string asset,string[] names,Vector3[] expected)
+        {
+            var hierarchy=prefab.GetComponentsInChildren<Transform>(true);
+            float rawMax=0f, fixedMax=0f;int worst=0;var values=new Vector3[names.Length];
+            for(int i=0;i<names.Length;i++) {
+                Transform found=null;
+                foreach(var t in hierarchy) if(t.name==names[i]) {found=t;break;}
+                if(found==null){_report.Fail(asset+": отсутствует узел "+names[i]+
+                    ". Сохраните иерархию исходного FBX и повторите Kingdom → Собрать проект.");return Quaternion.identity;}
+                values[i]=found.position;
+                float raw=(values[i]-expected[i]).magnitude, corrected=(calibration*values[i]-expected[i]).magnitude;
+                if(float.IsNaN(raw)||float.IsInfinity(raw)||float.IsNaN(corrected)||float.IsInfinity(corrected)){
+                    _report.Fail(asset+": неверное положение узла "+names[i]+". Проверьте единицы импорта.");return Quaternion.identity;}
+                rawMax=Mathf.Max(rawMax,raw);
+                if(corrected>fixedMax){fixedMax=corrected;worst=i;}
+            }
+            const float tol=.022f;
+            if(rawMax<=tol) { _report.Line(asset+": 4 узла уже в игровых осях; повторный поворот не нужен.");return Quaternion.identity;}
+            if(fixedMax<=tol) { _report.Line(asset+": 4 узла по Coordinate_Check, максимальное отклонение "+fixedMax.ToString("0.0000")+" м");return calibration;}
+            _report.Fail(asset+": контроль "+names[worst]+": ожидалось "+expected[worst]+", в исходном импорте "+values[worst]+
+                ", после Coordinate_Check "+(calibration*values[worst])+"; ошибка "+fixedMax.ToString("0.000")+" м (допуск 0.022)."+
+                " Сверьте единицы (метры), Bake Axis Conversion, трансформ корня и настройки импорта с оригинальным FBX; затем повторите Kingdom → Собрать проект.");
+            return Quaternion.identity;
+        }
+
         public void Fill(GameContent c)
         {
             _report.Progress("Рельеф, вода и дороги", 0.2f);
@@ -35,6 +75,32 @@ namespace Kotd.EditorTools
             c.Houses = Houses();
             c.Buildings = Buildings();
             c.Realms = RealmModels();
+            // Keep the imported sockets and lids. Never pass these four assets through Simple / Whole.
+            c.HallImportRotation = _baker.HierarchyRotation;
+            c.HallLayerFrames = new Quaternion[4];
+            c.HallLayers = new GameObject[4];
+            for (int k = 0; k < c.HallLayers.Length; k++)
+            {
+                string side = k < 2 ? "North" : "Gold";
+                string asset = Paths.Realms + $"KD_{side}_HallLayer_LOD{k % 2}.fbx";
+                c.HallLayers[k] = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+                if (c.HallLayers[k] == null) _report.Fail("Нет слоя зала: " + asset);
+                else c.HallLayerFrames[k]=ValidateHallFrame(c.HallLayers[k],side,c.HallImportRotation,asset);
+            }
+            c.PublicRoomLayers=new GameObject[4];c.PublicRoomFrames=new Quaternion[4];
+            for(int i=0;i<4;i++){
+                string kind=i<2?"KD_North_GuildRoom":"KD_Gold_FactorsHall";
+                string file=Paths.Realms+kind+"_LOD"+(i%2)+".fbx";
+                c.PublicRoomLayers[i]=AssetDatabase.LoadAssetAtPath<GameObject>(file);
+                if(c.PublicRoomLayers[i]==null) _report.Fail("Нет общественного интерьера: "+file);
+                else {
+                    var targets=i<2 ? new[]{"JoinersBench","QuenchTub","At_GuildBook","PatternWheel"} : new[]{"FactorsTable","GrainTests","At_FactorsBook","DyersSamples"};
+                    var xyz=i<2 ? new[]{new Vector3(-.75f,.057f,2.56f),new Vector3(1.29f,.057f,-.53f),new Vector3(-1.60f,1.057f,1.80f),new Vector3(-2.94f,.057f,.75f)} :
+                        new[]{new Vector3(.63f,.074f,2.67f),new Vector3(2.94f,.074f,.90f),new Vector3(-.01f,1.074f,1.91f),new Vector3(-3.44f,.074f,1.48f)};
+                    c.PublicRoomFrames[i]=ResolveFrame(c.PublicRoomLayers[i],c.HallImportRotation,file,targets,xyz);
+                }
+            }
+            c.HallMaterial = _materials.HallSurface();
             _report.Progress("Герой и зомби", 0.7f);
             var characters = new CharacterBuilder(_report, _materials);
             c.Hero = characters.Hero();
@@ -45,7 +111,8 @@ namespace Kotd.EditorTools
             c.Harness = characters.Harness(c.Horse);
             c.DragonParts = characters.DragonParts(c.Hero);
             c.Royals = characters.Royals(c.Villager);
-            c.HorseCoats = _materials.Coats;
+            // Detail уже содержит все пять мастей в ApprovedArt; старые карты нужны только fallback V1.
+            c.HorseCoats = c.Horse.ApprovedArt != null && c.Horse.ApprovedArt.Horse ? null : _materials.Coats;
             c.Beasts = characters.Beasts();
             c.Dragon = characters.Dragon();
             _report.Progress("Карта и интерфейс", 0.8f);
@@ -175,6 +242,10 @@ namespace Kotd.EditorTools
                 list.Add(Simple(name, "prop", _materials.SettlementPalette, Paths.Structures + name + "_Body.fbx"));
             foreach (string name in new[] { "KD_ShrineRuin", "KD_GraveCross", "KD_GraveSlab", "KD_BurnedWall", "KD_WaySign", "KD_CampAshes" })
                 list.Add(Simple(name, "prop", _materials.WeatheredStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx"));
+            foreach (string name in new[] { "KD_TR_TornDryingNet", "KD_TR_SpentBeacon", "KD_TR_BrokenBier" })
+                list.Add(Simple(name, "prop", _materials.TrailStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx", Paths.Structures + name + "_LOD2.fbx"));
+            foreach (string name in new[] { "KD_OF_SilentBell", "KD_OF_TornLinen", "KD_OF_LeftCradle" })
+                list.Add(Simple(name, "prop", _materials.OldFordStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx", Paths.Structures + name + "_LOD2.fbx"));
             foreach(string name in new[]{"KD_BlueprintScroll","KD_BlueprintLedger","KD_BlueprintTablet"}) list.Add(Simple(name,"prop",_materials.DevelopmentAtlas,Paths.Structures+name+"_Body.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
@@ -341,6 +412,21 @@ namespace Kotd.EditorTools
                 foreach (string node in moving) parts.Add(Part(model, node, material, node, true, Array.FindAll(files, f => Has(f, node))));
                 list.Add(Finish(model, "realm", parts.ToArray()));
             }
+            Whole("KD_CL_ApothecaryBed", _materials.CityLiving);
+            Whole("KD_CL_CourtRowan", _materials.CityLiving);
+            Whole("KD_CL_GoldBakeCourt", _materials.CityLiving);
+            Whole("KD_CL_GoldClothDyer", _materials.CityLiving);
+            Whole("KD_CL_GoldGuildArch", _materials.CityLiving);
+            Whole("KD_CL_GuildNotice", _materials.CityLiving);
+            Whole("KD_CL_MarketCargo", _materials.CityLiving);
+            Whole("KD_CL_MarketHandbarrow", _materials.CityLiving, "Wheel");
+            Whole("KD_CL_NorthGuildArch", _materials.CityLiving);
+            Whole("KD_CL_NorthTimberRick", _materials.CityLiving);
+            Whole("KD_CL_NorthWheelwright", _materials.CityLiving, "Grindstone", "Wheel_Truing");
+            Whole("KD_CL_StreetSettle", _materials.CityLiving);
+            Whole("KD_CL_WaterCourtWell", _materials.CityLiving, "Bucket", "LiftRope", "Winch");
+            Whole("KD_CL_WattleBoundary", _materials.CityLiving);
+            Whole("KD_CL_WornPaving", _materials.CityLiving);
             Whole("KD_Cart_Small", _materials.Carts, "Shafts", "Wheel_L", "Wheel_R");
             Whole("KD_Cart_Large", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
             Whole("KD_Cart_People", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
@@ -351,6 +437,20 @@ namespace Kotd.EditorTools
             {
                 string stem = "KD_" + side + "_";
                 foreach (string model in new[] { "House_A", "House_B", "Trade", "Stall", "Tower", "Wall" }) Whole(stem + model, material);
+                // Variant of the actual faction stall, same dimensions/UVs. Only its tabletop stock was separated.
+                string supply = stem + "SupplyStall";
+                var sf = Levels(supply);
+                list.Add(Finish(supply, "realm",
+                    Part(supply, "Body", material, "Body", false, sf),
+                    Part(supply, "LeftLow", material, "LeftLow", false, sf),
+                    Part(supply, "LeftAdd", material, "LeftAdd", false, sf),
+                    Part(supply, "RightLow", side == "North" ? _materials.Carts : material, "RightLow", false, sf),
+                    Part(supply, "RightAdd", side == "North" ? _materials.Carts : material, "RightAdd", false, sf)));
+                string pennons = stem + "WatchPennons";
+                var pf = Levels(pennons);
+                list.Add(Finish(pennons, "realm",
+                    Part(pennons, "Warning", material, "Warning", false, pf),
+                    Part(pennons, "Battle", material, "Battle", false, pf)));
                 Whole(stem + "Gatehouse", material, "Gate_L", "Gate_R");
                 if (side == "Gold") { Whole(stem + "Keep", material, "Door_L", "Door_R"); Whole(stem + "Works", material, "Sails"); }
                 else { Whole(stem + "Keep", material); Whole(stem + "Works", material); }
@@ -490,6 +590,8 @@ namespace Kotd.EditorTools
             foreach (string name in new[] { "Height_2m_Centimetres_I16_LE.bytes", "Navigation_2m_Flags_U8.bytes", "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv",
                 "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
             foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv", "Bridges.csv", "Cliffs.csv" }) Take(name);
+            Take("TrailSites_Props.csv");
+            Take("OldFord_Props.csv");
             foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
             // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
             foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));

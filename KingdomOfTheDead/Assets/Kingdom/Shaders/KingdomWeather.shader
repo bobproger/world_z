@@ -21,9 +21,19 @@ Shader "Kingdom/Weather"
                 float4 _Box;      // размер куба, доля капель
                 float4 _Drift;    // сдвиг узора, время
                 float4 _Fall;     // скорость капли, 0 дождь — 1 снег
+                float _DryCount;
+                float4 _DryBox0, _DryBox1;   // центр XZ, нижняя Y и верхняя W границы
+                float4 _DryAxes0, _DryAxes1; // right.xz, полуширина, полуглубина
             CBUFFER_END
             struct Attributes { float3 cell : POSITION; float4 corner : TEXCOORD0; }; // угол, порядковая доля, своё число
             struct Varyings { float4 positionCS : SV_POSITION; half3 uv : TEXCOORD0; };
+
+            float UnderRoof(float3 at, float4 box, float4 axes)
+            {
+                float2 d = at.xz - box.xz;
+                float2 local = float2(dot(d, axes.xy), dot(d, float2(-axes.y, axes.x)));
+                return step(abs(local.x), axes.z) * step(abs(local.y), axes.w) * step(box.y, at.y) * step(at.y, box.w);
+            }
 
             Varyings Vert(Attributes v)
             {
@@ -35,6 +45,13 @@ Shader "Kingdom/Weather"
                 float3 at = cam + p * _Box.xyz;
                 float far = length(p.xz) * 2.0;
                 float show = step(v.corner.z, _Box.w) * saturate((1.0 - far) * 5.0);
+                // Один центр на четыре вершины капли: скрываем целую карточку, не отдельные углы.
+                // В комнате сухо, но дождь в открытом дворе за проёмом остаётся.
+                if (show > 0.0 && _DryCount > 0.0)
+                {
+                    show *= 1.0 - UnderRoof(at, _DryBox0, _DryAxes0);
+                    if (_DryCount > 1.0) show *= 1.0 - UnderRoof(at, _DryBox1, _DryAxes1);
+                }
                 float3 view = normalize(cam - at);
                 float3 along = normalize(_Fall.xyz), side = normalize(cross(along, view));
                 float3 up = snow > 0.5 ? cross(view, side) : along;

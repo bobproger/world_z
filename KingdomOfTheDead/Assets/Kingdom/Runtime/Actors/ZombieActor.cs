@@ -174,7 +174,7 @@ namespace Kotd.Game
             // Цель — постройка: сердце или башня, с которой в него стреляли.
             var solid = heart ? s.Heart : nest;
             _plan -= dt;
-            if (_plan > 0f && heart == _wasHeart && prey == _prey && nest == _nest && _revision == nav.Revision && _around == Enemy.Around && (_barrier == null || _barrier.IsAlive)) return;
+            if (_plan > 0f && heart == _wasHeart && prey == _prey && nest == _nest && _revision == nav.Revision && _around == Enemy.Around && (_barrier == null || _barrier.BlocksPath)) return;
             _wasHeart = heart;
             _prey = prey;
             _nest = nest;

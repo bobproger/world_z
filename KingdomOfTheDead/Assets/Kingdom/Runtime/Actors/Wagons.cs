@@ -190,7 +190,7 @@ namespace Kotd.Game
                 t.Wagon.Load(most, c.Goods.Count == 0 ? 0f : c.Goods.Count > 1 ? 0.7f : 0.4f);
                 float d = Vector3.Distance(t.Wagon.Transform.position, camera);
                 t.Wagon.Detail(d, profile);
-                t.Body.Lod(true, d > (profile == LodProfile.Low ? 9f : 16f));
+                if (!t.Body.ArtLod(true, d, profile)) t.Body.Lod(true, d > (profile == LodProfile.Low ? 9f : 16f));
                 var mode = d < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
                 foreach (var r in t.Body.Renderers) r.shadowCastingMode = mode;
             }
@@ -199,11 +199,10 @@ namespace Kotd.Game
         Train Make(Caravan c)
         {
             var t = new Train { Caravan = c, Horse = _root.Child("Конь торговца").transform };
-            var entry = _content.Horse;
+            // У Стальгарда вороные, у Златополья соловые. Выбираем весь набор слотов до создания тела:
+            // для V4 коня нельзя заменять только первый материал во всех рендерах.
+            var entry = SteedActor.Coat(_content, c.From.Index == 0 ? 2 : 4);
             t.Body = new CharacterBody(entry, t.Horse);
-            // У Стальгарда вороные, у Златополья соловые.
-            var coat = _content.HorseCoats[c.From.Index == 0 ? 1 : 3];
-            foreach (var r in t.Horse.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.sharedMaterial = coat;
             t.Body.Renderers.AddRange(t.Body.Graft(_content.Harness.Model, _ => _content.Harness.MeshMaterials[0]));
             t.Player = new ClipPlayer(t.Body.Animator, new[] { entry.Clip("Idle"), entry.Clip("Walk") }, new[] { entry.Clip("Eating") });
             var body = t.Horse.gameObject.AddComponent<CapsuleCollider>();

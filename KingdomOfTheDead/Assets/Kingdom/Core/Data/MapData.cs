@@ -96,6 +96,12 @@ namespace Kotd.Core
             }
             foreach (var name in new[] { "Asset_Catalog.json", "Settlement_Buildings.csv", "Settlement_Props.csv", "Interior_Placements.csv", "Horror_Stains.csv",
                 "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv", "Bridges.csv", "Cliffs.csv" }) Text(name);
+            // Include the optional static story layer in the compatibility hash only when present.
+            // It is not a loot/marker/blueprint table, and older map readers remain safe.
+            string trailProps = _files.Text("TrailSites_Props.csv");
+            if (trailProps != null) Add("TrailSites_Props.csv", System.Text.Encoding.UTF8.GetBytes(trailProps));
+            string oldFordProps = _files.Text("OldFord_Props.csv");
+            if (oldFordProps != null) Add("OldFord_Props.csv", System.Text.Encoding.UTF8.GetBytes(oldFordProps));
             for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
             {
                 string name=VhmpChunk.Name(e,n);
@@ -151,6 +157,10 @@ namespace Kotd.Core
             if (houses != null) { _explorationBuildings.AddRange(SettlementBuilding.Parse(houses)); Village.AddRange(_explorationBuildings); }
             string props = files.Text("Exploration_Props.csv");
             if (props != null) Props.AddRange(PropPlacement.Parse(props));
+            string trailProps = files.Text("TrailSites_Props.csv");
+            if (trailProps != null) Props.AddRange(PropPlacement.Parse(trailProps));
+            string oldFordProps = files.Text("OldFord_Props.csv");
+            if (oldFordProps != null) Props.AddRange(PropPlacement.Parse(oldFordProps));
             string stains = files.Text("Exploration_Stains.csv");
             if (stains != null) Stains.AddRange(PropPlacement.Parse(stains));
             string points = files.Text("Exploration_Points.csv");
@@ -367,6 +377,12 @@ namespace Kotd.Core
         {
             switch (model)
             {
+                case "KD_TR_TornDryingNet": return 1.6f;
+                case "KD_TR_SpentBeacon": return 1.08f;
+                case "KD_TR_BrokenBier": return 1.37f;
+                case "KD_OF_SilentBell": return 1.10f;
+                case "KD_OF_TornLinen": return 1.48f;
+                case "KD_OF_LeftCradle": return 1.10f;
                 case "KD_ShrineRuin": return 1.84f;
                 case "KD_BurnedWall": return 1.76f;
                 case "KD_GraveCross": case "KD_GraveSlab": return 0.55f;
@@ -388,7 +404,9 @@ namespace Kotd.Core
         }
 
         public static bool IsStoryRuin(string model) => model == "KD_ShrineRuin" || model == "KD_BurnedWall" || model == "KD_GraveCross" ||
-            model == "KD_GraveSlab" || model == "KD_WaySign" || model == "KD_CampAshes";
+            model == "KD_GraveSlab" || model == "KD_WaySign" || model == "KD_CampAshes" ||
+            model == "KD_TR_TornDryingNet" || model == "KD_TR_SpentBeacon" || model == "KD_TR_BrokenBier" ||
+            model == "KD_OF_SilentBell" || model == "KD_OF_TornLinen" || model == "KD_OF_LeftCradle";
 
         /// <summary>Крупная мебель, о которую упираются. Коврики, посуда и книги не мешают.</summary>
         public static bool IsSolidFurniture(string model)
@@ -418,6 +436,12 @@ namespace Kotd.Core
         {
             switch(model)
             {
+                case "KD_TR_TornDryingNet": return "Сеть порвана изнутри. Один поплавок сорвался вниз.";
+                case "KD_TR_SpentBeacon": return "Золу залило дождём. Последний дозор так и не увидел ответного огня.";
+                case "KD_TR_BrokenBier": return "Носилки пусты. Погребальный покров разорван там, где его придерживали ремни.";
+                case "KD_OF_SilentBell": return "Опустился перекошенный колокол; оборванный конец верёвки внизу. Когда к воротам ворвались, набат замолк.";
+                case "KD_OF_TornLinen": return "Сырой лён сорван со шнура; домашние вещи остались прямо во дворе.";
+                case "KD_OF_LeftCradle": return "Деревянная игрушка под колыбелью, а рядом маленький башмак. Похоже, семью успели увести.";
                 case "KD_ShrineRuin": return "Алтарь разрушен. Кто-то оставил здесь последние подношения.";
                 case "KD_BurnedWall": return "Чёрные балки и обломки. Похоже, жители не успели потушить пожар.";
                 case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила. Имена стёрты дождём и временем.";
@@ -443,6 +467,12 @@ namespace Kotd.Core
                 case "KD_RaidBarricade": return "Разрушенная баррикада";
                 case "KD_RaidDoor": return "Выбитая дверь";
                 case "KD_RaidRemains": return "Останки";
+                case "KD_TR_TornDryingNet": return "Рваная рыбацкая сеть";
+                case "KD_TR_SpentBeacon": return "Остывший сигнальный огонь";
+                case "KD_TR_BrokenBier": return "Брошенные погребальные носилки";
+                case "KD_OF_SilentBell": return "Сорванный набат";
+                case "KD_OF_TornLinen": return "Оборванная бельевая верёвка";
+                case "KD_OF_LeftCradle": return "Оставленная колыбель";
                 case "KD_ShrineRuin": return "Разрушенное святилище";
                 case "KD_BurnedWall": return "Сгоревшая стена";
                 case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила";

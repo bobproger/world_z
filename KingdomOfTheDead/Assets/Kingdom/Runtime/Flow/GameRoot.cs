@@ -42,6 +42,8 @@ namespace Kotd.Game
         FolkScreen _folk;
         CampScreen _camp;
         TradeScreen _trade;
+        AudienceScreen _audience;
+        HallReadingScreen _hallReading;
         VaultScreen _vault;
         YardScreen _yard;
         CartScreen _cargo;
@@ -127,12 +129,14 @@ namespace Kotd.Game
                 Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Def.Type == BuildingType.Treasury ? InteractionKind.Vault : b.Def.Type == BuildingType.CartYard ? InteractionKind.Yard : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
             };
             _trade = new TradeScreen(_ui);
+            _hallReading = new HallReadingScreen(_ui);
+            _audience = new AudienceScreen(_ui) { MarketWanted = r => { _trade.Open(Play, new Venue(r)); Open(_trade); } };
             _vault = new VaultScreen(_ui);
             _yard = new YardScreen(_ui);
             _cargo = new CartScreen(_ui);
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _hallReading, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -206,6 +210,7 @@ namespace Kotd.Game
             // Одно чтение состояния: сначала партия, потом лес, иначе срубленное показалось бы целым.
             Play = new Play(_world, session);
             Play.ScreenWanted += OpenFor;
+            Play.HallReading += (title, body) => { _hallReading.Set(title, body); Open(_hallReading); };
             Play.CardWanted += OpenCard;
             session.StatusChanged += OnStatus;
             _pause.Guest = _guest != null;
@@ -414,6 +419,7 @@ namespace Kotd.Game
                 case InteractionKind.Craft: _bag.OpenCraft(Play); Open(_bag); break;
                 case InteractionKind.Heart: _heart.Open(Play); Open(_heart); break;
                 case InteractionKind.Camp: OpenCamp(i.Building); break;
+                case InteractionKind.Audience: _audience.Open(Play, i.Venue.Realm); Open(_audience); break;
                 case InteractionKind.Trade: _trade.Open(Play, i.Venue); Open(_trade); break;
                 case InteractionKind.Vault: _vault.Open(Play); Open(_vault); break;
                 case InteractionKind.Yard: _yard.Open(Play, i.Building); Open(_yard); break;
@@ -454,9 +460,11 @@ namespace Kotd.Game
             Clock();
             if (Top == null && !_measured) _settings.Pace.Tick(Time.unscaledDeltaTime, _settings.Profile);
             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
+            if (Top == _heart && Together) _heart.Watch(real);
             if (Top == _card && Together) _card.Watch(real);
             if (Top == _camp && Together) _camp.Watch(real);
             if (Top == _trade && Together) _trade.Watch(real);
+            if (Top == _audience && Together) _audience.Watch(real);
             if (Top == _vault && Together) _vault.Watch(real);
             if (Top == _cargo && Together) _cargo.Watch(real);
             if (Top != null) { Play.Hero.CancelArmory(); Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }

@@ -7,7 +7,60 @@ using UnityEngine.UI;
 
 namespace Kotd.Game
 {
-    /// <summary>Торговля: в городе другого королевства, у его правителя или с приезжим торговцем.</summary>
+    /// <summary>Исследование, снабжение, привычные сделки: разговор читает игровые данные, но ничего не выдаёт.</summary>
+    public sealed class HallReadingScreen : Modal
+    {
+        readonly Text _page;
+        public HallReadingScreen(UiKit ui) : base(ui, "Грамота", 1140f, 520f)
+        {
+            _page = UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.UpperLeft, UiKit.Ink), 55f, 135f, 1030f, 204f);
+            _page.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UiKit.Top(ui.TextButton(Panel, "Положить на место", () => Closed?.Invoke()), 306f, 365f, 528f, 86f);
+        }
+        public void Set(string title, string text) { Title.text = title; _page.text = text; }
+    }
+
+    public sealed class AudienceScreen : Modal
+    {
+        readonly Text _words, _state;
+        readonly Button _market;
+        public Action<Realm> MarketWanted;
+        Play _play;
+        Realm _realm;
+        float _refresh;
+        int _topic;
+        public AudienceScreen(UiKit ui) : base(ui, "Аудиенция", 1220f, 670f)
+        {
+            _words = UiKit.Top(ui.Label(Panel, "", 35, TextAnchor.UpperLeft, UiKit.Ink), 52f, 130f, 1110f, 196f);
+            _state = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.UpperLeft, UiKit.Dim), 52f, 330f, 1110f, 106f);
+            _words.horizontalOverflow = _state.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UiKit.Top(ui.TextButton(Panel, "Окрестности", () => Topic(1)), 52f, 477f, 323f, 100f);
+            UiKit.Top(ui.TextButton(Panel, "Снабжение", () => Topic(2)), 393f, 477f, 321f, 100f);
+            _market = UiKit.Top(ui.TextButton(Panel, "Торговля и люди", Market, "I_Folk"), 732f, 477f, 436f, 100f);
+        }
+
+        public void Open(Play play, Realm realm) { _play = play; _realm = realm; _topic = 0; _refresh = 0f; }
+        public void Watch(float dt) { _refresh -= dt; if (_refresh <= 0f) { _refresh = .5f; Refresh(); } }
+        void Topic(int topic) { _topic = topic; Refresh(); }
+        bool Here => _play != null && _realm != null && _play.Session.Hero.Alive && Vec2.Distance(_play.Session.Hero.Position, _realm.Town.Throne) < 3.2f;
+        void Market() { if (Here) MarketWanted?.Invoke(_realm); else Refresh(); }
+        public override void Refresh()
+        {
+            if (_realm == null || _play == null) return;
+            var s = _play.Session;
+            Title.text = _realm.Def.Ruler + " • " + _realm.Name;
+            _market.interactable = Here;
+            _words.text = !Here ? "Ты слишком далеко от трона." : _topic == 1 ? AudienceAdvice.Clue(s, _realm) : _topic == 2 ? AudienceAdvice.Supply(_realm) :
+                _realm.Def.Key == "North" ? "«Слышишь молоты за стеной? Пока горны горят, Стальгард не пуст. С чем пришёл, путник?»" :
+                "«Мельницу заметил ещё с дороги? Зерно у нас есть. Но кое-кто из моих людей хочет перебраться за стены. Чем могу помочь?»";
+            if (_realm.Def.Key == "Gold" && _topic == 0 && Here && _realm.Count(ItemId.Food) == 0)
+                _words.text = "«Мельница сегодня молчит. Мы ждём караваны. С чем ты пришёл, путник?»";
+            if (_topic == 0 && Here) _words.text += "\n" + HeartWatch.Message(HeartWatch.Read(s));
+            _state.text = $"Отношения: {_realm.Mood}   •   Готовы к переезду: {(int)_realm.Settlers}\nМест у тебя: {Mathf.Max(0, s.Folk.Beds - s.Folk.Count)}   •   Дорога на одного: {Realms.HirePrice} золотых";
+        }
+    }
+
+    /// <summary>Торговля на городской площади или с приезжим торговцем.</summary>
     public sealed class TradeScreen : Modal
     {
         const float Width = 1400f, Inner = Width - 100f, RowHeight = 112f;

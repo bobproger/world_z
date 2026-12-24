@@ -52,6 +52,10 @@ namespace Kotd.EditorTools
             return new MeshBaker(axes.inverse, report);
         }
 
+        // Imported geometry and raw prefab hierarchies must use the same calibrated basis.
+        // Create rejects reflected/scaled coordinate fixtures. HallAnchor validation below also rejects a warped import.
+        public Quaternion HierarchyRotation => Quaternion.LookRotation(_toGame.MultiplyVector(Vector3.forward), _toGame.MultiplyVector(Vector3.up));
+
         static string Axis(Vector4 v) => $"({v.x:0.##}; {v.y:0.##}; {v.z:0.##})";
 
         /// <summary>Все сетки файла. Имена без хвоста «.001», который Blender дописывает второму уровню детализации.</summary>
@@ -111,6 +115,23 @@ namespace Kotd.EditorTools
                 if (Any(tangents, new Vector4(0, 0, 0, 0))) baked.SetTangents(tangents);
                 if (Any(colors, new Color32(0, 0, 0, 0))) baked.SetColors(colors);
                 if (Any(uv2, Vector2.zero)) baked.SetUVs(1, uv2);
+            }
+            // Static architecture only. The UV1 lane stores a short-range, editor-baked
+            // ambient-occlusion amount. Terrain UVs, animated doors/sails, people and LOD topology stay untouched.
+            if (!keepAll && RealmAmbientBake.Applies(name))
+            {
+                var xyz = new float[positions.Count * 3];
+                var nrm = new float[xyz.Length];
+                for (int i = 0; i < positions.Count; i++)
+                {
+                    var p = positions[i]; var n = normals[i]; int k = i * 3;
+                    xyz[k] = p.x; xyz[k + 1] = p.y; xyz[k + 2] = p.z;
+                    nrm[k] = n.x; nrm[k + 1] = n.y; nrm[k + 2] = n.z;
+                }
+                var occ = RealmAmbientBake.Compute(xyz, nrm, triangles.ToArray());
+                var channel = new List<Vector2>(occ.Length);
+                foreach (byte amount in occ) channel.Add(new Vector2(amount / 255f, 0f));
+                baked.SetUVs(1, channel);
             }
             baked.SetTriangles(triangles, 0);
             baked.RecalculateBounds();

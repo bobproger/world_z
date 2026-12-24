@@ -43,6 +43,8 @@ namespace Kotd.Game
         public const int Ghost = 2;
         public const int GroundMask = 1 << Ground;
         /// <summary>Сквозь это не проходит камера и взгляд героя.</summary>
+        public const int CameraDecor = 14;
+        public const int CameraBlockMask = SolidMask | (1 << CameraDecor);
         public const int SolidMask = 1 << Ground | 1 << Static | 1 << Buildings;
         /// <summary>Во что упираются грудью: стены, ограды, стволы, камни, но не склон.</summary>
         public const int BarrierMask = 1 << Static | 1 << Buildings | 1 << Nature;

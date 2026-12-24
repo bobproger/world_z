@@ -16,9 +16,12 @@ namespace Kotd.EditorTools
         public readonly Material Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
+        public readonly Material TrailStory;
+        public readonly Material OldFordStory;
         public readonly Material[] Coats;
         /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
+        public readonly Material CityLiving;
         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, UndergrowthGreen;
@@ -39,6 +42,8 @@ namespace Kotd.EditorTools
             SettlementPalette = World("SettlementDevelopment", Paths.Kingdom + "Buildings/Textures/Settlement_Palette.png", from: 1.9f);
             DevelopmentAtlas = World("ResearchDevelopment", Paths.Kingdom + "Buildings/Textures/KD_DevelopmentAtlas.png", from: 1.9f);
             WeatheredStory = World("WeatheredStory", Paths.Kingdom + "Buildings/Textures/Veyrholm_WeatheredAtlas.png", from: 0.2f);
+            TrailStory = World("TrailStory", Paths.Kingdom + "Buildings/Textures/KD_TR_FieldTales_Atlas.png", from: 0.2f);
+            OldFordStory = World("OldFordStory", Paths.Kingdom + "Buildings/Textures/KD_OF_Aftermath_Atlas.png", from: 0.2f);
             HeritageLeaves = World("HeritageLeaves", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", true, cap: 0f);
             Undergrowth = World("Undergrowth", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", fall: 0.9f, leaf: 0.8f, sway: 1.2f);
             UndergrowthGreen = World("UndergrowthGreen", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", sway: 0.8f);
@@ -83,9 +88,13 @@ namespace Kotd.EditorTools
             Horse = Coats[0];
             Bear = Painted("Bear", Paths.Animals + "Textures/Bear_BaseColor.png");
             Royals = Painted("Royals", Paths.Royals + "Textures/People_Atlas.png");
+            CityLiving = World("CityLiving", Paths.RealmArt + "KD_CityLiving_Atlas.png", from: 1.9f);
             Carts = World("Carts", Paths.RealmArt + "Carts_Atlas.png", from: 1.9f);
             North = World("North", Paths.RealmArt + "North_Atlas.png", from: 2.6f);
             Gold = World("Gold", Paths.RealmArt + "Gold_Atlas.png", from: 2.6f);
+            // Baked short-range ambient visibility. No new pass, realtime light or AO texture.
+            Set(North, "_RealmOcclusion", .40f); Set(Gold, "_RealmOcclusion", .40f);
+            EditorUtility.SetDirty(North); EditorUtility.SetDirty(Gold);
             Trade = World("Trade", Paths.RealmArt + "Player_Atlas.png", from: 1.9f);
             // Скалы и мосты ветер не качает; горная сосна осенью не желтеет, берёза — да.
             Wild = World("Wild", Paths.RealmArt + "Nature_Atlas.png", from: 0.6f);
@@ -203,6 +212,8 @@ namespace Kotd.EditorTools
             Emission(m, glow);
             return Store(m);
         }
+
+        public Material HallSurface() => Metal("HallFurnishings", Paths.RealmArt + "KD_Hall_Albedo.png", Paths.RealmArt + "KD_Hall_MetallicSmoothness.png", null, null);
 
         Material Metal(string name, string color, string metallic, string normal, string occlusion)
         {

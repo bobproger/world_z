@@ -154,7 +154,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Прилипание секции стены к свободному концу соседней. Сетки нет: работает только рядом с другой стеной.</summary>
-        public static bool SnapWall(BuildingDef def, ref Vec2 position, float yaw, IReadOnlyList<Building> buildings, float maxDistance = 0.9f)
+        public static bool SnapWall(BuildingDef def, ref Vec2 position, float yaw, IReadOnlyList<Building> buildings, float maxDistance = 0.9f, Building ignore = null)
         {
             if (!def.IsWall) return false;
             var right = new Obb(position, 1, 1, yaw).Right;
@@ -163,7 +163,8 @@ namespace Kotd.Core
             Vec2 result = position;
             foreach (var b in buildings)
             {
-                if (!b.IsAlive || !b.Def.IsWall) continue;
+                // A wall being moved will no longer occupy its old footprint.
+                if (b == ignore || !b.IsAlive || !b.Def.IsWall) continue;
                 var other = b.Footprint;
                 for (int s = -1; s <= 1; s += 2)
                 {

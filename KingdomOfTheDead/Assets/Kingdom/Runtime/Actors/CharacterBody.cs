@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kotd.Core;
 using UnityEngine;
 
 namespace Kotd.Game
@@ -18,6 +19,7 @@ namespace Kotd.Game
         public CharacterBody(CharacterEntry entry, Transform parent)
         {
             Pivot = parent.Child("Visual").transform;
+            if (entry.ApprovedArt != null) Pivot.localScale = Vector3.one * entry.ApprovedArt.OuterScale;
             Model = Object.Instantiate(entry.Model, Pivot).transform;
             Model.name = entry.Model.name;
             Model.localPosition = Vector3.zero;
@@ -46,9 +48,10 @@ namespace Kotd.Game
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 int i = System.Array.IndexOf(entry.MeshNames, r.name);
-                if (i >= 0) r.sharedMaterial = entry.MeshMaterials[i];
+                if (entry.ApprovedArt == null && i >= 0) r.sharedMaterial = entry.MeshMaterials[i];
                 Renderers.Add(r);
             }
+            if (entry.ApprovedArt != null) { BindApproved(entry.ApprovedArt, entry.ArtLook); return; }
             if (entry.Far == null) return;
             var far = Graft(entry.Far, _ => entry.MeshMaterials[0]);
             if (far.Count == 0 || Renderers.Count == 0) return;
@@ -66,6 +69,66 @@ namespace Kotd.Game
             _near.enabled = shown && !distant;
             _far.enabled = shown && distant;
             _far.shadowCastingMode = _near.shadowCastingMode;
+        }
+
+        sealed class ArtPose
+        {
+            public Mesh Mesh;
+            public Transform[] Bones;
+            public Transform Root;
+            public Bounds Bounds;
+            public Material[] Slots;
+        }
+        ArtPose[] _poses;
+        SkinnedMeshRenderer _artRenderer;
+        int _artLod = -1;
+        bool _horseArt;
+
+        void BindApproved(ApprovedActorVisual art, int look)
+        {
+            // Сетки каждого LOD используют тот же bind pose и координаты; редактор проверяет это
+            // при сборке GameContent. Копия скелета и второй Animator не создаются.
+            _horseArt = art.Horse;
+            _artRenderer = Model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var mine = new Dictionary<string, Transform>();
+            foreach (var t in Model.GetComponentsInChildren<Transform>(true)) mine[t.name] = t;
+            _poses = new ArtPose[art.Lods.Length];
+            for (int i = 0; i < _poses.Length; i++)
+            {
+                var lod = art.Lods[i];
+                var source = lod.Source.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                var bones = new Transform[source.bones.Length];
+                for (int j = 0; j < bones.Length; j++) bones[j] = mine[source.bones[j].name];
+                _poses[i] = new ArtPose
+                {
+                    Mesh = source.sharedMesh, Bones = bones, Root = source.rootBone != null ? mine[source.rootBone.name] : null,
+                    Bounds = source.localBounds, Slots = lod.Looks[look].Shared
+                };
+            }
+            ApplyArtLod(0);
+        }
+
+        void ApplyArtLod(int lod)
+        {
+            if (_artLod == lod) return;
+            var p = _poses[lod];
+            _artRenderer.sharedMesh = p.Mesh;
+            _artRenderer.bones = p.Bones;
+            _artRenderer.rootBone = p.Root;
+            _artRenderer.localBounds = p.Bounds;
+            _artRenderer.sharedMaterials = p.Slots;
+            _artLod = lod;
+        }
+
+        /// <summary>True — новый opt-in визуал; false — вызывающий сохраняет старое LOD-поведение.</summary>
+        public bool ArtLod(bool shown, float distance, LodProfile profile, bool mounted = false)
+        {
+            if (_poses == null) return false;
+            float near = profile == LodProfile.Low ? 8f : 10f, far = profile == LodProfile.Low ? 22f : 26f;
+            if (_horseArt) { near = profile == LodProfile.Low ? 9f : 16f; far = profile == LodProfile.Low ? 26f : 38f; }
+            ApplyArtLod(mounted ? 0 : ApprovedActorPolicy.ChooseLod(distance, _artLod, near, far));
+            if (_artRenderer.enabled != shown) _artRenderer.enabled = shown;
+            return true;
         }
 
         /// <summary>Сетки другого файла на том же скелете надеваются на кости этого тела.</summary>

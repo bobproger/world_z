@@ -79,6 +79,7 @@ namespace Kotd.Game
             var look = pad.gameObject.AddComponent<LookPad>();
             look.Look = d => Look(d, 1f);
             look.Tapped = at => _play?.Tap(at);
+            look.Pinched = delta => _controls.ZoomDelta += delta;
 
             _stick = MakeStick();
 
@@ -513,10 +514,13 @@ namespace Kotd.Game
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
             // Цель показывается, когда сменилась, и гаснет: дальше игрок знает сам. Пока нет сердца, она нужна всё время.
             string goal = h.Alive && c.Phase != DayPhase.Day ? "" : s.Objective;
+            string route = "";
+            bool guiding = !_play.Build.Active && _play.SiteRoute.TryGuide(s, _play.World.Camera.Yaw, out route);
+            if (guiding) goal = route;
             string kind = System.Text.RegularExpressions.Regex.Replace(goal, "[0-9]+", "");
             if (kind != _aimed) { _aimed = kind; _goal = 9f; }
             else _goal -= 0.15f;
-            _objective.Set(_goal > 0f || s.Heart == null || !h.Alive ? goal : "");
+            _objective.Set(guiding || _goal > 0f || s.Heart == null || !h.Alive ? goal : "");
 
             if (s.Heart != null)
             {
@@ -531,10 +535,10 @@ namespace Kotd.Game
             if (i.Exists)
             {
                 // Что делать, видно по картинке кнопки; имя нужно только людям и находкам.
-                bool named = i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
+                bool named = i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
                 _prompt.Set(named ? i.Title : i.Verb);
                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Trade ? "I_Trade" : i.Kind == InteractionKind.Vault ? "I_Coin" : i.Kind == InteractionKind.Cargo || i.Kind == InteractionKind.Hitch || i.Kind == InteractionKind.Yard ? "I_Cart" : i.Kind == InteractionKind.Camp ? "I_Block" :
-                    i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
+                    i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
             else if (_play.Damaged != null) _prompt.Set(_play.Damaged.RepairCost.ToString());

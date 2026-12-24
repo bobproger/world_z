@@ -99,6 +99,21 @@ namespace Kotd.Tests
             public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
         }
 
+        [Test] public void GuestCannotCallNightAndHostNoticeRemainsReadable()
+        {
+            var p = new Pair(); p.Enter();
+            p.H.Folk.People[0].Stage = VillagerStage.Settled;
+            p.H.Bag.Add(ItemId.Food,1);
+            p.Run(0.6f, still:true);
+            Assert.IsTrue(p.H.CanCallNight);
+            StringAssert.Contains("Сейчас: еда 1, вода 0",p.H.CallNightNotice(out bool low));
+            Assert.IsTrue(low);
+            Assert.IsFalse(p.G.CanCallNight);
+            StringAssert.Contains("хозяин мира",p.G.CallNightNotice(out low));
+            Assert.IsFalse(low); Assert.IsFalse(p.G.CallNight());
+            Assert.IsTrue(p.H.CallNight());
+        }
+
         [Test] public void DragonIsTheSameForBothAndTheGuestCanShootItDown()
         {
             var p = new Pair(); p.Enter();
@@ -226,6 +241,51 @@ namespace Kotd.Tests
             Assert.AreEqual(30, his.Cargo.Count(ItemId.Stone));
         }
 
+        [Test] public void GuestAndHostSeeTheSameCounterOnlyWhenTradeIsConfirmed()
+        {
+            var p = new Pair(); p.Enter();
+            var mine = p.H.Realms.Get(0); var mirror = p.G.Realms.Get(0);
+            var vault = Raise(p.H, 763, BuildingType.Treasury, p.H.Heart.Position + new Vec2(-16, 0), p.H.Heart.Elevation);
+            vault.Storage.Add(ItemId.Gold, 100);
+            mine.Restore(ItemId.Iron, Trade.Lot(ItemId.Iron));
+            p.G.Hero.Position = mirror.Town.Counters[2]; p.G.Hero.Elevation = mirror.Town.Elevation; p.Run(1.5f);
+            var v = p.G.Realms.Here(p.G.Hero.Position); Assert.IsTrue(v.Exists);
+            Assert.AreEqual(1, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true));
+            Assert.IsTrue(p.G.Realms.Buy(v, ItemId.Iron, out string why), why);
+            Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true), "No speculative disappearance on a guest.");
+            p.Run(1.5f); Assert.AreEqual(0, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(0, mirror.DisplayStock(ItemId.Iron, true));
+            Assert.IsTrue(p.G.Realms.Sell(v, ItemId.Iron, out why), why);
+            Assert.AreEqual(0, mirror.DisplayStock(ItemId.Iron, true), "No speculative reappearance on a guest.");
+            p.Run(1.5f); Assert.AreEqual(1, mine.DisplayStock(ItemId.Iron)); Assert.AreEqual(1, mirror.DisplayStock(ItemId.Iron, true));
+        }
+
+        [Test] public void HostsMarketOrderConsumesBothRealStocksAndMirrors()
+        {
+            var p = new Pair(); p.Enter();
+            p.H.Heart.SetLevel(4,true);
+            var home=p.H.Heart.Position; float y=p.H.Heart.Elevation;
+            Raise(p.H, 961, BuildingType.Market, home+new Vec2(-20,0),y);
+            var chest=Raise(p.H,962,BuildingType.Chest,home+new Vec2(20,0),y);
+            var vault=Raise(p.H,963,BuildingType.Treasury,home+new Vec2(-30,0),y);
+            foreach (var part in p.H.Heart.NextTier.Cost.Parts)
+                if (part.Item!=ItemId.Crystal) Assert.AreEqual(0,chest.Storage.Add(part.Item,part.Count));
+            Assert.AreEqual(0,vault.Storage.Add(ItemId.Gold,200));
+            p.H.Realms.Get(0).Restore(ItemId.Crystal,4);
+            p.H.Realms.Get(1).Restore(ItemId.Crystal,2);
+            p.Run(1.5f);
+            Assert.AreEqual(4,p.G.Realms.Get(0).Count(ItemId.Crystal));
+            Assert.AreEqual(2,p.G.Realms.Get(1).Count(ItemId.Crystal));
+            Assert.IsFalse(p.G.BuyMissing(p.G.Heart,out _));
+            Assert.AreEqual(144,p.H.Shortfall(p.H.Heart));
+            Assert.IsTrue(p.H.BuyMissing(p.H.Heart,out var why),why);
+            p.Run(1.5f);
+            Assert.AreEqual(56,p.H.Vault); Assert.AreEqual(56,p.G.Vault);
+            Assert.AreEqual(0,p.G.Realms.Get(0).Count(ItemId.Crystal));
+            Assert.AreEqual(0,p.G.Realms.Get(1).Count(ItemId.Crystal));
+            Assert.AreEqual(6,p.G.Resources().Count(ItemId.Crystal));
+            Assert.AreEqual(6,p.H.Resources().Count(ItemId.Crystal));
+        }
+
         [Test] public void GuestTradesOnceAndTheTreasuryIsShared()
         {
             var p = new Pair(); p.Enter();
@@ -350,6 +410,21 @@ namespace Kotd.Tests
             Assert.AreEqual(0, p.G.Ammo(ItemId.Crossbow));
         }
 
+        [Test] public void HostAndJoiningGuestSeeExistingCarrierOnSameRoute()
+        {
+            var p=new Pair(); p.H.Cycle.Restore(DayPhase.Day,3,93f); p.Enter();
+            for(int side=0;side<2;side++){
+                var sh=new MarketWorkShift(p.H.Realms.Get(side).Town); var sg=new MarketWorkShift(p.G.Realms.Get(side).Town);
+                float biggest=0f;int close=0;
+                for(int i=0;i<100;i++){
+                    p.Run(.25f);var h=p.H.Cycle;var g=p.G.Cycle;
+                    var a=sh.At(h.Day,h.Phase,h.PhaseTime,p.H.Config.DayLength);var b=sg.At(g.Day,g.Phase,g.PhaseTime,p.G.Config.DayLength);
+                    biggest=System.Math.Max(biggest,Vec2.Distance(a.At,b.At));if(a.Act==b.Act)close++;
+                }
+                Assert.Less(biggest,.6f,"120ms test wire; no new packets are sent for workers.");
+                Assert.GreaterOrEqual(close,94);
+            }
+        }
         [Test] public void GuestHuntsCooksAndIsGoredLikeTheHost()
         {
             var p = new Pair(); p.Enter();
@@ -532,6 +607,46 @@ namespace Kotd.Tests
             Assert.That(Vec2.Distance(p.H.Friends[0].Position, p.G.Hero.Position), Is.LessThan(0.05f));
         }
 
+        [Test] public void InterruptedWorkerHarvestIsSharedAndPickedUpOnlyOnce()
+        {
+            var p=new Pair();p.Enter();
+            var map=p.Game.Map;var trees=new List<VhmpRecord>();
+            map.Nearby(p.H.Heart.Position,100f,trees,null);
+            VhmpRecord tree=default;Species kind=default;int partial=0;
+            foreach(var t in trees)
+            {
+                var spec=map.SpeciesOf(t);var ledger=new HarvestLedger();
+                var first=ledger.HitTree(t.Id,spec.Trunk*t.Scale,ChopTree.Damage);
+                if(first.Finished||first.Yield.IsEmpty)continue;
+                tree=t;kind=spec;partial=first.Yield.Count;break;
+            }
+            Assert.Greater(partial,0);
+            var v=p.H.Folk.Get(1);v.Stage=VillagerStage.Settled;v.Job=Job.Woodcutter;
+            v.Position=tree.Position+new Vec2(kind.Trunk*tree.Scale+.7f,0);v.Elevation=map.Elevation(v.Position);
+            int Piled(GameSession s)
+            {
+                int n=0;foreach(var pile in s.Piles)foreach(var t in pile.Items)if(t.Item==ItemId.Wood)n+=t.Count;
+                return n;
+            }
+            var task=new ChopTree(p.H,v,tree,kind);v.Brain.Take(task);
+            Assert.IsFalse(task.Strike());
+            p.Run(1.5f,still:true);
+            Assert.AreEqual(partial,Piled(p.H));Assert.AreEqual(partial,Piled(p.G));
+
+            // Гость забрал первую щепу; после прерывания рабочий возобновил работу по тому же дереву.
+            p.G.Hero.Position=p.G.Piles[0].Position;p.G.Hero.Elevation=p.G.Piles[0].Elevation;
+            Assert.IsTrue(p.G.PickUp(p.G.Piles[0]));p.Run(1.5f,still:true);
+            Assert.AreEqual(0,Piled(p.H));Assert.AreEqual(partial,p.G.Bag.Count(ItemId.Wood));
+            v.Brain.Reconsider();task=new ChopTree(p.H,v,tree,kind);v.Brain.Take(task);
+            bool done=false;for(int i=0;i<1000;i++)if(task.Strike()){done=true;break;}
+            Assert.IsTrue(done);p.Run(1.5f,still:true);
+            int total=HarvestLedger.TreeWood(kind.Trunk*tree.Scale);
+            Assert.AreEqual(total-partial,Piled(p.H));Assert.AreEqual(total-partial,Piled(p.G));
+            Assert.IsTrue(p.G.PickUp(p.G.Piles[0]));p.Run(1.5f,still:true);
+            Assert.AreEqual(0,Piled(p.H));Assert.AreEqual(0,Piled(p.G));
+            Assert.AreEqual(total,p.G.Bag.Count(ItemId.Wood));Assert.AreEqual(0,p.H.Bag.Count(ItemId.Wood));
+        }
+
         [Test] public void GuestChopsAndBuildsInTheSameWorld()
         {
             var p = new Pair();
@@ -678,6 +793,114 @@ namespace Kotd.Tests
             Assert.IsTrue(p.Guest.Ready);
             Assert.IsNull(entered);
             Assert.IsTrue(p.G.Opened.Contains("дом"));
+        }
+
+        (Building foundation, Vec2 elsewhere, Villager worker) PrepareFoundation(Pair p)
+        {
+            var s=p.H;var map=p.Game.Map;var home=s.Heart.Position;
+            s.Hero.Position=home+new Vec2(-5,0);p.G.Hero.Position=home+new Vec2(0,-5);
+            var worker=s.Folk.People[0];worker.Stage=VillagerStage.Settled;worker.Job=Job.Builder;worker.Position=home+new Vec2(-5,-5);
+            worker.Elevation=map.Elevation(worker.Position);
+            s.Bag.Add(ItemId.Wood,60);s.Bag.Add(ItemId.Stone,30);
+            p.Run(1.2f,still:true);
+            var floor=BuildingDef.Get(BuildingType.Foundation);var workbench=BuildingDef.Get(BuildingType.Workbench);
+            Building foundation=null;
+            for(int i=0;i<200&&foundation==null;i++)
+            {
+                var at=home+Vec2.FromYaw(17f*i)*(7f+.08f*i);
+                var check=s.CheckPlacement(floor,at,0,map);if(!check.Ok)continue;
+                var b=new Building(9000,floor,at,check.Elevation,0);
+                var buildings=new List<Building>(s.Buildings){b};
+                var plan=PlacementRules.Check(workbench,at,0,map,buildings,new List<Obstacle>());
+                if(!plan.Ok || plan.Elevation<=map.Elevation(at)+.1f)continue;
+                foundation=s.Build(floor,at,0,map,out _);
+            }
+            Assert.IsNotNull(foundation,"valid floor and workshop site on actual terrain");
+            Vec2 elsewhere=default;bool valid=false;
+            for(int i=0;i<200&&!valid;i++)
+            {
+                var at=home+Vec2.FromYaw(19f*i)*(12f+.1f*i);
+                if(Vec2.Distance(at,foundation.Position)<6f)continue;
+                if(!s.CheckMove(foundation,at,0,map).Ok)continue;
+                elsewhere=at;valid=true;
+            }
+            Assert.IsTrue(valid,"free destination before plan");
+            p.Run(1.2f,still:true);
+            Assert.IsTrue(p.G.Folk.CanPlan);
+            return(foundation,elsewhere,worker);
+        }
+
+        [TestCase(false,false),TestCase(false,true),TestCase(true,false),TestCase(true,true)]
+        public void FoundationSupportsGuestPlanUntilCancelled(bool paid,bool demolish)
+        {
+            var p=new Pair();p.Enter();var s=p.H;var map=p.Game.Map;
+            var (foundation,elsewhere,worker)=PrepareFoundation(p);
+            var at=foundation.Position;var d=BuildingDef.Get(BuildingType.Workbench);
+            int before=s.Resources().Count(ItemId.Wood);
+            int guestBefore=p.G.Bag.Count(ItemId.Wood);
+            p.G.Mark(d,at,0,p.There,out var marked);Assert.IsTrue(marked.Ok,marked.Message);
+            p.Run(1.2f,still:true);Assert.AreEqual(1,s.Folk.Plans.Count);
+            var plan=s.Folk.Plans[0];Assert.That(plan.Site.Elevation,Is.EqualTo(foundation.Elevation+foundation.Def.Height).Within(.01f));
+            var job=new RaisePlan(s,worker,plan);
+            if(paid){Assert.IsFalse(job.Strike());Assert.IsTrue(plan.Paid);}
+            p.Run(1.2f,still:true);
+            int pendingWood=s.Resources().Count(ItemId.Wood);
+            Assert.AreEqual(before-(paid?d.Cost.Parts[0].Count:0),pendingWood);
+            var guestFloor=Same(p.G,foundation);
+            var preview=p.G.CheckMove(guestFloor,elsewhere,0,p.There);
+            bool allowed=demolish?s.Demolish(foundation,out _):s.Move(foundation,elsewhere,0,map,out _);
+            if(allowed)
+            {
+                // Baseline: actual builder can finish the orphaned site at the saved top elevation.
+                for(int i=0;i<100 && s.Folk.Plans.Contains(plan);i++)job.Strike();
+                float height=plan.Site.Elevation-map.Elevation(at);
+                TestContext.WriteLine($"Orphan plan: paid={paid} demolish={demolish} finished={s.Buildings.Contains(plan.Site)} elevationAboveGround={height:F3}");
+            }
+            Assert.IsFalse(allowed,"foundation must not be removed or moved while a planned building depends on it");
+            Assert.AreEqual(PlacementError.Locked,preview.Error,"guest preview rejects moving supporting foundation");
+            Assert.AreEqual(pendingWood,s.Resources().Count(ItemId.Wood),"failed removal costs nothing");
+            Assert.AreEqual(at,foundation.Position);Assert.AreEqual(1,s.Folk.Plans.Count);
+
+            // Existing save data preserves the dependency and paid status; guest cancellation refunds at most once.
+            var loaded=SaveCodec.Decode(SaveCodec.Encode(s),s.Config,map.Grid);loaded.Folk.Enter(map);
+            var savedFloor=Same(loaded,foundation);
+            Assert.AreEqual(PlacementError.Locked,loaded.CheckMove(savedFloor,elsewhere,0,map).Error);
+            Assert.IsFalse(loaded.Demolish(savedFloor,out _));
+            Assert.AreEqual(paid,loaded.Folk.Plans[0].Paid);
+            p.G.Cancel(p.G.Folk.Plans[0]);p.Run(1.2f,still:true);
+            Assert.AreEqual(0,s.Folk.Plans.Count);Assert.AreEqual(0,p.G.Folk.Plans.Count);
+            int returned=paid?d.Cost.Parts[0].Count:0;
+            Assert.AreEqual(before-returned,s.Resources().Count(ItemId.Wood));
+            Assert.AreEqual(guestBefore+returned,p.G.Bag.Count(ItemId.Wood),"guest who cancelled receives actual refund");
+            Assert.AreEqual(before+guestBefore,s.Resources().Count(ItemId.Wood)+p.G.Bag.Count(ItemId.Wood),"cancelled paid plan returns exact wood once");
+            s.Cancel(plan);p.Run(1.2f,still:true);
+            Assert.AreEqual(before+guestBefore,s.Resources().Count(ItemId.Wood)+p.G.Bag.Count(ItemId.Wood));
+            Assert.IsTrue(s.CheckMove(foundation,elsewhere,0,map).Ok);
+            if(demolish)Assert.IsTrue(s.Demolish(foundation,out _));
+            else Assert.IsTrue(s.Move(foundation,elsewhere,0,map,out _));
+            p.Run(1.2f,still:true);
+            Assert.AreEqual(demolish?0:1,s.Buildings.FindAll(x=>x.Def.Type==BuildingType.Foundation).Count);
+            Assert.AreEqual(demolish?0:1,p.G.Buildings.FindAll(x=>x.Def.Type==BuildingType.Foundation).Count);
+        }
+
+        [TestCase(false),TestCase(true)]
+        public void GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(bool demolish)
+        {
+            var p=new Pair();p.Enter();var s=p.H;
+            var (foundation,elsewhere,worker)=PrepareFoundation(p);
+            var at=foundation.Position;var guestFloor=Same(p.G,foundation);
+            p.G.Mark(BuildingDef.Get(BuildingType.Workbench),at,0,p.There,out var marked);
+            Assert.IsTrue(marked.Ok);Assert.AreEqual(0,p.G.Folk.Plans.Count,"planned site still in transit");
+            int before=s.Resources().Count(ItemId.Wood);
+            // The two deeds arrive together at the host. The guest cannot see its own plan yet.
+            bool queued=demolish?p.G.Demolish(guestFloor,out _):p.G.Move(guestFloor,elsewhere,0,p.There,out _);
+            Assert.IsTrue(queued,"local mirror has not received the plan");
+            p.Run(2f,still:true);
+            TestContext.WriteLine($"Stale guest: demolish={demolish}, foundationExists={s.Buildings.Contains(foundation)}, moved={!at.Equals(foundation.Position)}, plans={s.Folk.Plans.Count}");
+            Assert.IsTrue(s.Buildings.Contains(foundation),"host rejects demolition of support");
+            Assert.AreEqual(at,foundation.Position,"host rejects stale pending move");
+            Assert.AreEqual(before,s.Resources().Count(ItemId.Wood));
+            Assert.AreEqual(1,s.Folk.Plans.Count);Assert.AreEqual(1,p.G.Folk.Plans.Count);
         }
 
         [Test] public void HorseCarriesOnlyOne()

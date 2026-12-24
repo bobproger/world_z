@@ -1,3 +1,4 @@
+using Kotd.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 8;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/") && !path.StartsWith(Paths.Hero + "Equipment/");
@@ -26,7 +27,8 @@ namespace Kotd.EditorTools
             m.useFileScale = true;
             // Корень всегда свой: иначе пути костей в файлах анимаций и в модели героя разойдутся.
             m.preserveHierarchy = true;
-            m.materialImportMode = ModelImporterMaterialImportMode.None;
+            // Только новый opt-in FBX: сохранить имена его реальных слотов. Старые ассеты без изменений.
+            m.materialImportMode = (ApprovedActorPolicy.RoyalPath(assetPath) || ApprovedActorPolicy.HorsePath(assetPath)) ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
             m.importBlendShapes = m.importVisibility = m.importCameras = m.importLights = false;
             m.meshCompression = ModelImporterMeshCompression.Off;
             m.generateSecondaryUV = m.addCollider = m.swapUVChannels = m.optimizeGameObjects = false;
@@ -34,6 +36,11 @@ namespace Kotd.EditorTools
             // сетки режутся по 65 тысяч вершин, картинки из FBX распаковываются в папки рядом с моделью.
             m.indexFormat = ModelImporterIndexFormat.Auto;
             m.materialLocation = ModelImporterMaterialLocation.InPrefab;
+            if (m.materialImportMode == ModelImporterMaterialImportMode.ImportStandard)
+            {
+                m.materialName = ModelImporterMaterialName.BasedOnMaterialName;
+                m.materialSearch = ModelImporterMaterialSearch.Local;
+            }
             m.keepQuads = m.importConstraints = m.bakeAxisConversion = false;
             m.weldVertices = m.useFileUnits = m.sortHierarchyByName = true;
             m.optimizeMeshPolygons = m.optimizeMeshVertices = true;
@@ -85,7 +92,10 @@ namespace Kotd.EditorTools
             bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
             // Палитра — это готовые краски по клеткам 16 пикселей: мельчать и сжиматься ей нельзя.
             bool palette = name.EndsWith("_Palette");
-            bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+            bool royalV4 = ApprovedActorPolicy.RoyalPath(assetPath);
+            bool horseDetail = ApprovedActorPolicy.HorsePath(assetPath);
+            bool groom = royalV4 && ApprovedActorPolicy.RoyalGroom(name) || horseDetail && ApprovedActorPolicy.HorseGroom(name);
+            bool data = royalV4 && ApprovedActorPolicy.RoyalMetal(name) || horseDetail && ApprovedActorPolicy.HorseData(name) || normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
             t.textureShape = TextureImporterShape.Texture2D;
@@ -95,13 +105,13 @@ namespace Kotd.EditorTools
             t.npotScale = TextureImporterNPOTScale.None;
             bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas";
             // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
-            t.mipMapsPreserveCoverage = leaves;
-            t.alphaTestReferenceValue = 0.4f;
+            t.mipMapsPreserveCoverage = leaves || groom;
+            t.alphaTestReferenceValue = groom ? (horseDetail ? .26f : .30f) : .4f;
             // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
             bool tint = name.EndsWith("MacroTint");
             t.mipmapEnabled = !ui && !sky && !palette && !tint;
             t.alphaSource = TextureImporterAlphaSource.FromInput;
-            t.alphaIsTransparency = ui || name == "VH_Dried_Stains";
+            t.alphaIsTransparency = groom || ui || name == "VH_Dried_Stains";
             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
@@ -112,7 +122,9 @@ namespace Kotd.EditorTools
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
             var format = palette ? TextureImporterFormat.RGBA32 : living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
-            int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+            int size = royalV4 && name.EndsWith("_Color") ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+            // Настольная сборка — для проверок: пусть показывает людей и коня с теми же картинками, что телефон.
+            if (royalV4 || horseDetail) t.maxTextureSize = size;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
         }
     }

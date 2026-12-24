@@ -1,0 +1,4 @@
+id,model,east_m,north_m,elevation_m,yaw_deg,scale,role,parent_building_id,interactive_candidate,loot_table
+KD-E-SE-TR01,KD_TR_TornDryingNet,882,-101.5,9.118,115,1,story_inspection,,False,
+KD-E-NW-TR01,KD_TR_SpentBeacon,90.4,539.5,79.685,15,1,story_inspection,,False,
+KD-E-GR-TR01,KD_TR_BrokenBier,-383.5,377,26.116,-30,1,story_inspection,,False,

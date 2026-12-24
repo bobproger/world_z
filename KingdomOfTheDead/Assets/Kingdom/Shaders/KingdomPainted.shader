@@ -11,6 +11,7 @@ Shader "Kingdom/Painted"
         _SnowCap ("Снег сверху", Range(0,1)) = 1
         _SnowFrom ("Снег выше, м", Float) = 0
         _Sway ("Качает ветер, м", Float) = 0
+        _RealmOcclusion ("Local ambient relief", Range(0,0.6)) = 0
         _Cull ("Грани", Float) = 2
     }
     SubShader
@@ -27,11 +28,11 @@ Shader "Kingdom/Painted"
             float4 _BaseMap_ST;
             half4 _BaseColor;
             half _Fall, _Leaf, _SnowCap;
-            float _SnowFrom, _Sway, _Cull;
+            float _SnowFrom, _Sway, _Cull, _RealmOcclusion;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
-        struct Attributes { float4 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Attributes { float4 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uvAux : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
         float3 WorldAt(float3 os)
         {
@@ -62,7 +63,7 @@ Shader "Kingdom/Painted"
                 float2 uv : TEXCOORD1;
                 half4 normalWS : TEXCOORD2;      // w — своё число дерева
                 half4 lightAndFog : TEXCOORD3;
-                float height : TEXCOORD4;
+                float2 heightAndOcc : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -77,7 +78,7 @@ Shader "Kingdom/Painted"
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
                 o.normalWS.w = KotdHash(floor(origin.xz * 2.0));
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.height = v.positionOS.y;
+                o.heightAndOcc = float2(v.positionOS.y, saturate(v.uvAux.x) * _RealmOcclusion);
             #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 o.lightAndFog.rgb = VertexLighting(o.positionWS, o.normalWS.xyz);
             #endif
@@ -99,13 +100,13 @@ Shader "Kingdom/Painted"
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 ? 1.0h : -1.0h);
             #endif
                 if (_Fall > 0.0h) a = KotdFoliage(a, _Fall, _Leaf, i.normalWS.w);
-                half above = (half)saturate((i.height - _SnowFrom) * 4.0);
+                half above = (half)saturate((i.heightAndOcc.x - _SnowFrom) * 4.0);
                 half blot = (half)frac(sin(dot(floor(i.positionWS.xz * 1.7), float2(12.9898, 78.233))) * 43758.55);
                 a = KotdSnowOn(a, _Cull < 0.5 ? abs(N.y) : N.y, _SnowCap * above, lerp(0.5h, blot, 0.25h));
                 a = KotdWet(a, above * 0.6h);
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 Light sun = GetMainLight(shadowCoord, i.positionWS, half4(1,1,1,1));
-                half3 light = max(half3(0,0,0), SampleSH(N)) + sun.color * (
+                half3 light = max(half3(0,0,0), SampleSH(N)) * (1.0h - (half)i.heightAndOcc.y) + sun.color * (
             #if defined(_ALPHATEST_ON)
                     lerp(saturate(dot(N, sun.direction)), saturate(dot(N, sun.direction) * 0.6h + 0.4h), leafy) *
             #else
