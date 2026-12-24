@@ -25,7 +25,7 @@ namespace Kotd.Game
         /// <summary>На сколько градусов вокруг цели герой готов обойти, если с его стороны неудобно: круто или тесно.</summary>
         static readonly float[] Turns = { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f };
         /// <summary>Свежая древесина — годовые кольца из атласа леса, скол камня — светлые клетки палитры, жила — рыжие.</summary>
-        static readonly CutPaint FreshWood = new CutPaint { U = 0.875f, V = 0.875f, Span = 0.105f }, WoodChunk = new CutPaint { U = 0.875f, V = 0.875f, Span = 0.09f };
+        static readonly CutPaint FreshWood = new CutPaint { U = 0.125f, V = 0.625f, Span = 0.105f }, WoodChunk = new CutPaint { U = 0.125f, V = 0.625f, Span = 0.09f };
         static readonly CutPaint FreshRock = new CutPaint { U = 0.031f, V = 0.531f }, OreRock = new CutPaint { U = 0.031f, V = 0.531f, OreU = 0.719f, OreV = 0.594f, Ore = 0.42f };
 
         sealed class View { public GameObject Object; public Transform Transform; public MeshRenderer Renderer; public Mesh Mesh; }

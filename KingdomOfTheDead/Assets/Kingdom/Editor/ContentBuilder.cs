@@ -161,7 +161,8 @@ namespace Kotd.EditorTools
             foreach (string f in Assets.Files(Paths.Map + "Nature/FBX", ".fbx"))
             {
                 string name = Path.GetFileNameWithoutExtension(f);
-                list.Add(Simple(name, name.Substring(0, name.IndexOf('_')), _materials.Field, f));
+                string own = Paths.Realms + name + ".fbx";
+                list.Add(Simple(name, name.Substring(0, name.IndexOf('_')), _materials.Field, File.Exists(own) ? own : f));
             }
             foreach (string f in Assets.Files(Paths.Map + "Shrubs/FBX", "_LOD0.fbx"))
                 list.Add(Simple(Path.GetFileNameWithoutExtension(f).Replace("_LOD0", ""), "shrub", f.Contains("Juniper") ? _materials.UndergrowthGreen : _materials.Undergrowth, f, f.Replace("_LOD0", "_LOD1"), f.Replace("_LOD0", "_LOD2")));
@@ -190,10 +191,10 @@ namespace Kotd.EditorTools
         ModelEntry Tree(string name)
         {
             var files = new string[3];
-            bool wild = !Directory.Exists(Paths.Map + "Trees/" + name);
-            for (int i = 0; i < 3; i++) files[i] = (wild ? Paths.Realms : $"{Paths.Map}Trees/{name}/") + $"{name}_LOD{i}.fbx";
+            // Живые породы того же роста и с тем же местом реза собирает Tools/assets/build_living_trees.py, исходные деревья карты не тронуты.
+            for (int i = 0; i < 3; i++) files[i] = Paths.Realms + $"{name}_LOD{i}.fbx";
             // Верх падает вокруг места реза: его начало координат в комплекте уже стоит на срезе.
-            var bark = name == "Birch" ? _materials.Birch : wild ? _materials.Pine : name.Contains("Fir") || name.Contains("Pine") ? _materials.ForestFir : _materials.Forest;
+            var bark = name.Contains("Fir") || name.Contains("Pine") ? _materials.Pine : _materials.Birch;
             var fell = Part(name, "Fell", bark, "_Fell", true, files);
             var stump = Part(name, "Stump", bark, "_Stump", false, files);
             var whole = new ModelPart { Role = "Whole", Material = bark, Lods = new Mesh[3] };

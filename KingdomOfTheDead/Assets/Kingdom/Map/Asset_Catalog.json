@@ -4,15 +4,15 @@
   "name": "ElderOak",
   "species": "Oak",
   "fbx": [
-   "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD0.fbx",
-   "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD1.fbx",
-   "Assets/Veyrholm/Trees/ElderOak/ElderOak_LOD2.fbx"
+   "Assets/Kingdom/Realms/FBX/ElderOak_LOD0.fbx",
+   "Assets/Kingdom/Realms/FBX/ElderOak_LOD1.fbx",
+   "Assets/Kingdom/Realms/FBX/ElderOak_LOD2.fbx"
   ],
-  "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png",
   "triangles": [
-   2913,
-   719,
-   241
+   1094,
+   449,
+   139
   ],
   "cut_height_m": 0.54,
   "stump_fell_separate": true,
@@ -24,15 +24,15 @@
   "name": "StreamAlder",
   "species": "Alder",
   "fbx": [
-   "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD0.fbx",
-   "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD1.fbx",
-   "Assets/Veyrholm/Trees/StreamAlder/StreamAlder_LOD2.fbx"
+   "Assets/Kingdom/Realms/FBX/StreamAlder_LOD0.fbx",
+   "Assets/Kingdom/Realms/FBX/StreamAlder_LOD1.fbx",
+   "Assets/Kingdom/Realms/FBX/StreamAlder_LOD2.fbx"
   ],
-  "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png",
   "triangles": [
-   2797,
-   724,
-   183
+   1014,
+   423,
+   152
   ],
   "cut_height_m": 0.38,
   "stump_fell_separate": true,
@@ -44,15 +44,15 @@
   "name": "HighlandFir",
   "species": "Pine",
   "fbx": [
-   "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD0.fbx",
-   "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD1.fbx",
-   "Assets/Veyrholm/Trees/HighlandFir/HighlandFir_LOD2.fbx"
+   "Assets/Kingdom/Realms/FBX/HighlandFir_LOD0.fbx",
+   "Assets/Kingdom/Realms/FBX/HighlandFir_LOD1.fbx",
+   "Assets/Kingdom/Realms/FBX/HighlandFir_LOD2.fbx"
   ],
-  "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png",
   "triangles": [
-   1718,
-   589,
-   193
+   1112,
+   531,
+   166
   ],
   "cut_height_m": 0.48,
   "stump_fell_separate": true,
@@ -64,15 +64,15 @@
   "name": "YoungFir",
   "species": "YoungPine",
   "fbx": [
-   "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD0.fbx",
-   "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD1.fbx",
-   "Assets/Veyrholm/Trees/YoungFir/YoungFir_LOD2.fbx"
+   "Assets/Kingdom/Realms/FBX/YoungFir_LOD0.fbx",
+   "Assets/Kingdom/Realms/FBX/YoungFir_LOD1.fbx",
+   "Assets/Kingdom/Realms/FBX/YoungFir_LOD2.fbx"
   ],
-  "texture": "Assets/Veyrholm/Trees/Textures/Veyrholm_PaintedForest_v4.png",
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png",
   "triangles": [
-   1274,
-   469,
-   135
+   972,
+   475,
+   149
   ],
   "cut_height_m": 0.34,
   "stump_fell_separate": true,
@@ -174,12 +174,12 @@
   "category": "Grass",
   "name": "Grass_01",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Grass_01.fbx"
+   "Assets/Kingdom/Realms/FBX/Grass_01.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.25999999046325684,
   "triangles": [
-   25
+   46
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -189,12 +189,12 @@
   "category": "Grass",
   "name": "Grass_02",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Grass_02.fbx"
+   "Assets/Kingdom/Realms/FBX/Grass_02.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.30000001192092896,
   "triangles": [
-   30
+   54
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -204,12 +204,12 @@
   "category": "Grass",
   "name": "Grass_03",
   "fbx": [
-   "Assets/Veyrholm/Nature/FBX/Grass_03.fbx"
+   "Assets/Kingdom/Realms/FBX/Grass_03.fbx"
   ],
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.3400000035762787,
   "triangles": [
-   35
+   60
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -1125,12 +1125,13 @@
    "Assets/Kingdom/Realms/FBX/Birch_LOD2.fbx"
   ],
   "triangles": [
-   2181,
-   662,
-   189
+   1014,
+   423,
+   152
   ],
   "cut_height_m": 0.48,
-  "stump_fell_separate": true
+  "stump_fell_separate": true,
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png"
  },
  {
   "kind": "tree",
@@ -1142,11 +1143,12 @@
    "Assets/Kingdom/Realms/FBX/MountainPine_LOD2.fbx"
   ],
   "triangles": [
-   2327,
-   480,
-   231
+   1188,
+   543,
+   170
   ],
   "cut_height_m": 0.48,
-  "stump_fell_separate": true
+  "stump_fell_separate": true,
+  "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png"
  }
 ]

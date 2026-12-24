@@ -46,6 +46,7 @@ Shader "Kingdom/Painted"
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma target 3.0
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
@@ -87,8 +88,16 @@ Shader "Kingdom/Painted"
             half4 Frag(Varyings i, half facing : VFACE) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                half3 a = paint.rgb * _BaseColor.rgb;
+            #if defined(_ALPHATEST_ON)
+                // Нижняя половина картинки — листва: у неё нормаль кроны, общая для обеих сторон, и свет проходит насквозь.
+                clip(paint.a - 0.4h);
+                half leafy = i.uv.y < 0.5 ? 1.0h : 0.0h;
+                half3 N = normalize(i.normalWS.xyz) * (facing > 0 || leafy > 0.5h ? 1.0h : -1.0h);
+            #else
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 ? 1.0h : -1.0h);
-                half3 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+            #endif
                 if (_Fall > 0.0h) a = KotdFoliage(a, _Fall, _Leaf, i.normalWS.w);
                 half above = (half)saturate((i.height - _SnowFrom) * 4.0);
                 half blot = (half)frac(sin(dot(floor(i.positionWS.xz * 1.7), float2(12.9898, 78.233))) * 43758.55);
@@ -96,7 +105,13 @@ Shader "Kingdom/Painted"
                 a = KotdWet(a, above * 0.6h);
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 Light sun = GetMainLight(shadowCoord, i.positionWS, half4(1,1,1,1));
-                half3 light = max(half3(0,0,0), SampleSH(N)) + sun.color * (saturate(dot(N, sun.direction)) * sun.distanceAttenuation * sun.shadowAttenuation) + i.lightAndFog.rgb;
+                half3 light = max(half3(0,0,0), SampleSH(N)) + sun.color * (
+            #if defined(_ALPHATEST_ON)
+                    lerp(saturate(dot(N, sun.direction)), saturate(dot(N, sun.direction) * 0.6h + 0.4h), leafy) *
+            #else
+                    saturate(dot(N, sun.direction)) *
+            #endif
+                     sun.distanceAttenuation * sun.shadowAttenuation) + i.lightAndFog.rgb;
                 return half4(MixFog(a * light, i.lightAndFog.a), 1);
             }
             ENDHLSL
@@ -109,16 +124,18 @@ Shader "Kingdom/Painted"
             ColorMask 0
             HLSLPROGRAM
             #pragma target 3.0
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex ShadowVertex
             #pragma fragment ShadowFragment
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             float3 _LightDirection;
             float3 _LightPosition;
-            struct ShadowVaryings { float4 positionCS : SV_POSITION; };
+            struct ShadowVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             ShadowVaryings ShadowVertex(Attributes v)
             {
                 ShadowVaryings o;
+                o.uv = v.uv;
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 P = WorldAt(v.positionOS.xyz), N = TransformObjectToWorldNormal(v.normalOS);
             #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
@@ -134,7 +151,13 @@ Shader "Kingdom/Painted"
             #endif
                 return o;
             }
-            half4 ShadowFragment(ShadowVaryings i) : SV_Target { return 0; }
+            half4 ShadowFragment(ShadowVaryings i) : SV_Target
+            {
+            #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4h);
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -145,18 +168,26 @@ Shader "Kingdom/Painted"
             ColorMask R
             HLSLPROGRAM
             #pragma target 3.0
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
-            struct DepthVaryings { float4 positionCS : SV_POSITION; };
+            struct DepthVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             DepthVaryings DepthVertex(Attributes v)
             {
                 DepthVaryings o;
+                o.uv = v.uv;
                 UNITY_SETUP_INSTANCE_ID(v);
                 o.positionCS = TransformWorldToHClip(WorldAt(v.positionOS.xyz));
                 return o;
             }
-            half4 DepthFragment(DepthVaryings i) : SV_Target { return 0; }
+            half4 DepthFragment(DepthVaryings i) : SV_Target
+            {
+            #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4h);
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
     }

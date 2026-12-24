@@ -188,8 +188,8 @@ namespace Kotd.EditorTools
             {
                 if (t.name == "LeftUpperLeg" || t.name == "Left_UpperLeg") left = t;
                 if (t.name == "RightUpperLeg" || t.name == "Right_UpperLeg") right = t;
-                if (t.name == "Tail1" || t.name == "Tail_01" || t.name == "Tail") tail = t;
-                if (t.name == "Head" || t.name == "Skull") head = t;
+                if (t.name == "Tail1" || t.name == "Tail_01" || t.name == "Tail" || t.name == "tail1") tail = t;
+                if (t.name == "Head" || t.name == "Skull" || t.name == "head") head = t;
             }
             yaw = 0f;
             Vector3 forward;

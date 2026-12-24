@@ -13,7 +13,7 @@ namespace Kotd.EditorTools
         const string Urp = "Universal Render Pipeline/";
         readonly Report _report;
 
-        public readonly Material Forest, Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
+        public readonly Material Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
         public readonly Material[] Coats;
@@ -21,15 +21,13 @@ namespace Kotd.EditorTools
         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, ForestFir, UndergrowthGreen;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, UndergrowthGreen;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
             _report = report;
             const string map = Paths.Map;
-            Forest = World("Forest", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", fall: 1f, leaf: 1f, sway: 0.55f);
             // Ели и пихты осенью не желтеют, а снег держат лучше всех.
-            ForestFir = World("ForestFir", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", fall: 0f, sway: 0.35f);
             // Трава, папоротник, цветы и ботва — тонкие листы: им нужны обе стороны, остальному хватает лицевой.
             Field = World("Field", map + "Nature/Textures/VH_FieldPalette.png", true, fall: 0.85f, cap: 0.9f, sway: 1.4f);
             Settlement = World("Settlement", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", cap: 0.75f, from: 0.25f);
@@ -57,6 +55,9 @@ namespace Kotd.EditorTools
             HeartGlow = Store(glow);
 
             Terrain = Reshaded("Ground", map + "Terrain/VH_Terrain_FINAL.mat", "Kingdom/Ground");
+            // Живая земля вместо красок комплекта; где какая лежит, по-прежнему решают вершины карты.
+            foreach (string ground in new[] { "Meadow", "ForestFloor", "Slate", "Riverbank", "BeachSand" }) Texture(Terrain, "_" + ground, Paths.Kingdom + "Ground/" + ground + "_BaseColor.png");
+            EditorUtility.SetDirty(Terrain);
             Ocean = Provided(map + "Water/VH_Water_Ocean_v2.mat");
             Stream = Provided(map + "Water/VH_Water_Stream_v3.mat");
             Roads = Reshaded("Paths", map + "Settlement/VH_Paths_FINAL.mat", "Kingdom/Paths");
@@ -88,8 +89,8 @@ namespace Kotd.EditorTools
             Trade = World("Trade", Paths.RealmArt + "Player_Atlas.png", from: 1.9f);
             // Скалы и мосты ветер не качает; горная сосна осенью не желтеет, берёза — да.
             Wild = World("Wild", Paths.RealmArt + "Nature_Atlas.png", from: 0.6f);
-            Pine = World("Pine", Paths.RealmArt + "Nature_Atlas.png", sway: 0.35f);
-            Birch = World("Birch", Paths.RealmArt + "Nature_Atlas.png", fall: 1f, leaf: 1f, sway: 0.7f);
+            Pine = Leafy(World("Pine", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.35f));
+            Birch = Leafy(World("Birch", Paths.RealmArt + "Forest_Atlas.png", true, fall: 1f, leaf: 1f, sway: 0.6f));
             Treasures = Painted("Treasures", Paths.RealmArt + "Items_Atlas.png");
             // Лезвие огненного меча и сердце дракона светятся сами.
             FireGlow = Shining("FireGlow", new Color(0.9f, 0.3f, 0.06f), new Color(2.6f, 0.95f, 0.2f));
@@ -115,7 +116,7 @@ namespace Kotd.EditorTools
             Particle = Store(Create("Particles/Unlit", "Particle", null));
             Chip = Store(Create("Particles/Simple Lit", "Chip", null));
             // Свежий срез и скол: та же роспись, но светлее коры и видна даже в тени.
-            FreshWood = Fresh("FreshWood", map + "Trees/Textures/Veyrholm_PaintedForest_v4.png", new Color(1.18f, 1.14f, 1.06f), new Color(0.13f, 0.1f, 0.06f));
+            FreshWood = Fresh("FreshWood", Paths.RealmArt + "Forest_Atlas.png", new Color(1.18f, 1.14f, 1.06f), new Color(0.13f, 0.1f, 0.06f));
             FreshRock = Fresh("FreshRock", map + "Nature/Textures/VH_FieldPalette.png", new Color(1.2f, 1.2f, 1.2f), new Color(0.05f, 0.052f, 0.055f));
             Line = Store(Create("Particles/Unlit", "Line", null));
 
@@ -182,6 +183,9 @@ namespace Kotd.EditorTools
             m.doubleSidedGI = bothSides;
             return Store(m);
         }
+
+        /// <summary>Листва вырезана по прозрачности, кора из той же картинки остаётся сплошной.</summary>
+        static Material Leafy(Material m) { m.EnableKeyword("_ALPHATEST_ON"); EditorUtility.SetDirty(m); return m; }
 
         /// <summary>Материал комплекта с нашим шейдером: текстуры и числа те же, исходный файл не меняется.</summary>
         Material Reshaded(string name, string path, string shader)

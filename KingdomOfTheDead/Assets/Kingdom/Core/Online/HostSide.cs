@@ -15,7 +15,7 @@ namespace Kotd.Core
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
         public const int Version = 15; // Raid calendar, seasons, bigger map, herd, kingdoms, carts. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261224-kingdoms"; // Increment whenever shared model/map assets change.
+        public const string ContentRevision = "vey-20261224-living"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);

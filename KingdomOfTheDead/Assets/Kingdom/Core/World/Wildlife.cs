@@ -32,7 +32,7 @@ namespace Kotd.Core
             new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 2, Cloth = 1, Notice = 0f },
             new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 1, Cloth = 1, Notice = 2.4f, Turn = 420f },
             // Медведь живёт только в горах новых земель: к нему идут за шкурой с хорошим оружием.
-            new BeastDef { Kind = BeastKind.Bear, Name = "Медведь", Health = 210f, Radius = 0.6f, Walk = 0.95f, Run = 6.6f, WalkStride = 0.726f, RunStride = 2.4f, Aim = 0.8f, Meat = 14, Cloth = 8, Notice = 8f, Damage = 27f, Reach = 1.5f, AttackTime = 1f, Contact = 0.45f, Turn = 160f }
+            new BeastDef { Kind = BeastKind.Bear, Name = "Медведь", Health = 210f, Radius = 0.6f, Walk = 0.95f, Run = 6.6f, WalkStride = 1.15f, RunStride = 3.3f, Aim = 0.8f, Meat = 14, Cloth = 8, Notice = 8f, Damage = 27f, Reach = 1.5f, AttackTime = 1.2f, Contact = 0.55f, Turn = 160f }
         };
 
         public static BeastDef Get(BeastKind kind) => All[(int)kind - 1];

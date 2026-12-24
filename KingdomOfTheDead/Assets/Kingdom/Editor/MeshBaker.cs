@@ -100,7 +100,7 @@ namespace Kotd.EditorTools
                 }
                 for (int s = 0; s < mesh.subMeshCount; s++) foreach (int i in mesh.GetTriangles(s)) triangles.Add(start + i);
             }
-            if (!keepAll) TurnInsideOut(name, positions, normals, triangles);
+            if (!keepAll && !name.Contains("_Whole_") && !name.Contains("_Fell_")) TurnInsideOut(name, positions, normals, triangles);
 
             var baked = new Mesh { name = name, indexFormat = positions.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             baked.SetVertices(positions);

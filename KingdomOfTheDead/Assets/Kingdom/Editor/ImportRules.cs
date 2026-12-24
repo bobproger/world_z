@@ -93,6 +93,10 @@ namespace Kotd.EditorTools
             t.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             t.sRGBTexture = !data;
             t.npotScale = TextureImporterNPOTScale.None;
+            bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas";
+            // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
+            t.mipMapsPreserveCoverage = leaves;
+            t.alphaTestReferenceValue = 0.4f;
             // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
             bool tint = name.EndsWith("MacroTint");
             t.mipmapEnabled = !ui && !sky && !palette && !tint;
@@ -101,13 +105,13 @@ namespace Kotd.EditorTools
             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
-            bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || name.EndsWith("Road_Detail");
+            bool ground = assetPath.StartsWith(Paths.Map + "Terrain/") || assetPath.StartsWith(Paths.Map + "Water/") || living || name.EndsWith("Road_Detail");
             t.filterMode = ground ? FilterMode.Trilinear : FilterMode.Bilinear;
             t.anisoLevel = ground ? 4 : 1;
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
             bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            var format = palette ? TextureImporterFormat.RGBA32 : living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
             int size = character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
         }

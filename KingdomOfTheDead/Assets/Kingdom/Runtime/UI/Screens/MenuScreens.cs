@@ -148,6 +148,8 @@ namespace Kotd.Game
             "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n" +
             "AFK.ai, Dragon: полёт дракона. CC0 1.0. Огонь, рёв и падение доделаны для этой игры.\n" +
             "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n\n" +
+            "<b>Природа</b>\nPoly Haven: земля, кора и хвоя (Leafy Grass, Forest Ground 04, River Small Rocks, Rock Ground 02, Damp Beach Sand, Pine Bark, Pine Sapling). CC0 1.0, https://polyhaven.com/\n" +
+            "Grab3D, Grizzly Bear: медведь. CC0 1.0, https://grab3d.com/models/animals/grizzly-bear/\n\n" +
             "<b>Голос</b>\nРазговор — Concentus, Copyright © Logan Stromberg, Xiph.Org, Skype Limited и другие авторы Opus, лицензия BSD, https://github.com/lostromb/concentus\n\n" +
             "<b>Звуки</b>\nНастоящие записи участников Freesound из набора FSD50K, все CC0 1.0. https://freesound.org, https://zenodo.org/records/4060432. Нарезаны, сведены и выровнены по громкости для игры.\n\n" +
             "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1, https://openfontlicense.org/\n\n" +
