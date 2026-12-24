@@ -1,0 +1,37 @@
+  Kotd.Core -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 13 of 13 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed BothCitiesHaveLocalContextAndHomeGoalReturns [2 s]
+  Passed FindingHeartRemainsFirstPriorityWithoutSettlement [382 ms]
+  Passed HiddenRaidDoesNotSpoilVisitAndKnownWarningWins [564 ms]
+    67 с  Пусто
+   600 с  Вдалеке вой: ночью нападут
+   720 с  Нападение! Отбито: 0 из 12
+   780 с  Нападение отбито
+   785 с  Рассвет
+   805 с  Сердце поселения разрушено
+
+  Passed FirstPlayableLoop [9 s]
+  Passed AClearedSiteGivesItsTroveOnceAndStaysCleared [1 s]
+  Passed AnArrowKillsASleeperWithoutWakingTheOthers [816 ms]
+  Passed EverySiteHasItsDeadLyingOnDryFreeGround [6 s]
+  Passed GuardsDoNotCountInTheNightWave [506 ms]
+  Passed HarderPlacesAndLaterDaysHaveStrongerBands [255 ms]
+  Passed TheDeadReturnLaterButNotWhereTheSettlementStands [150 ms]
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed TheyDoNotChaseFarAndLieDownAgain [802 ms]
+  Passed TheyRiseOneAfterAnotherWhenTheHeroComesClose [370 ms]
+  Passed WhoIsLeftIsRememberedWhenTheHeroLeavesAndInTheSave [442 ms]
+
+Test Run Successful.
+Total tests: 13
+     Passed: 13
+ Total time: 30.0761 Seconds

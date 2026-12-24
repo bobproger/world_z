@@ -1,0 +1,82 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+@@ -1114,9 +1114,15 @@
+                     }
+                     return "Выбери место и поставь сердце";
+                 }
+-                if (Cycle.IsDusk) return Raids.Tonight ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
++                // Предупреждение, уже известное игроку, важнее местной подсказки.
++                if (Cycle.IsDusk) return Raids.Warned ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
++                if (Raids.Warned) return "Сегодня нападение: подготовь оборону";
++                // Показываем контекст посещения, не раскрываем места за туманом и не меняем задания.
++                // У ворот снаружи прежняя подсказка о поселении остаётся, внутри город имеет свой смысл.
++                var realm = Realms.At(Hero.Position, Town.Radius - 5f);
++                if (realm != null) return $"{realm.Name}: рынок и замок";
+                 int walls = 0;
+-                foreach (var b in Buildings) if (b.Def.IsWall) walls++;
++                foreach (var b in Buildings) if (b.IsAlive && b.Def.IsWall) walls++;
+                 if (walls == 0) return "Огороди сердце частоколом";
+                 if (Bag.Count(ItemId.Axe) == 0) return HasBuilding(BuildingType.Workbench) ? "Сделай железный топор на верстаке" : "Построй верстак";
+                 if (Folk.Workers(Job.None) > 0 && Folk.Workers(Job.None) == Folk.Settled) return "Назначь работы жителям: осмотри сердце";
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/ContextObjectiveTests.cs
+@@ -0,0 +1,54 @@
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class ContextObjectiveTests
++    {
++        HeadlessGame Setup(bool heart)
++        {
++            var g = new HeadlessGame(TestMap.Fresh(), 7) { Bot = null };
++            g.S.Folk.Enter(g.Map);
++            if (heart) g.Heart(g.Map.Camps[0].Position);
++            return g;
++        }
++
++        [Test] public void BothCitiesHaveLocalContextAndHomeGoalReturns()
++        {
++            var g = Setup(true);
++            Assert.AreEqual(2, g.S.Realms.All.Count);
++            foreach (var realm in g.S.Realms.All)
++            {
++                g.S.Hero.Position = realm.Town.Square;
++                Assert.AreEqual(realm.Name + ": рынок и замок", g.S.Objective);
++                g.S.Hero.Position = g.Map.Camps[0].Position;
++                Assert.AreEqual("Огороди сердце частоколом", g.S.Objective);
++            }
++        }
++
++        [Test] public void HiddenRaidDoesNotSpoilVisitAndKnownWarningWins()
++        {
++            var g = Setup(true);
++            var realm = g.S.Realms.All[0];
++            g.S.Hero.Position = realm.Town.Square;
++            g.S.Raids.Summon(1);
++            Assert.IsFalse(g.S.Raids.Warned);
++            Assert.AreEqual(realm.Name + ": рынок и замок", g.S.Objective);
++            var home = g.S.Heart.Position;
++            g.S.RestoreBuilding(new Building(90001, BuildingDef.Get(BuildingType.SignalPost), home + new Vec2(8,0), g.Map.Grid.Elevation(home), 0f));
++            Assert.IsTrue(g.S.Raids.Warned);
++            Assert.AreEqual("Сегодня нападение: подготовь оборону", g.S.Objective);
++            g.S.Cycle.SkipTo(10);
++            Assert.IsTrue(g.S.Raids.Warned);
++            Assert.AreEqual("Ночью нападут: вернись к сердцу", g.S.Objective);
++        }
++
++        [Test] public void FindingHeartRemainsFirstPriorityWithoutSettlement()
++        {
++            var g = Setup(false);
++            var realm = g.S.Realms.All[1];
++            g.S.Hero.Position = realm.Town.Square;
++            StringAssert.StartsWith("Сруби дерево", g.S.Objective);
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/ContextObjectiveTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: aabf33b143f64039ab3fd44d353dcc2c
