@@ -127,6 +127,7 @@ namespace Kotd.Game
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
             Meter.Lap("свет");
+            if (session != null) foreach (var hall in CastleHallLayer.Active) hall.ClearView(Camera.Camera.transform.position, Camera.Hero);
             Shader.SetGlobalVector(HeroId, session != null ? Camera.Hero : Vector4.zero);
             Field.Render(Camera.Camera, Stream, Profile, dt);
             Meadow.Render(Camera.Camera, Profile, dt, Field.Detail * Pace.Lush);

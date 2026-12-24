@@ -68,6 +68,7 @@ namespace Kotd.EditorTools
             c.Ground = Ground();
             _report.Progress("Лес, камни и предметы", 0.35f);
             c.Models = Models();
+            foreach (var m in c.Models) if (m.Name.StartsWith("Hut")) m.Chimney = Chimney(m.Part("Body")?.Lods[0]);
             c.ArrowModel = Ammunition("KD_Arrow");
             c.BoltModel = Ammunition("KD_Bolt");
             c.MeatModel = Simple("KD_Meat", "item", _materials.Heritage, Paths.Structures + "KD_Meat.fbx");
@@ -146,6 +147,7 @@ namespace Kotd.EditorTools
             c.Mist = _materials.Mist;
             c.Stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             _report.Line($"кусков земли {c.Ground.Length}, моделей {c.Models.Length}, домов {c.Houses.Length}, построек {c.Buildings.Length}, файлов карты {c.MapNames.Length}");
+            _report.Line("трубы у домов: " + string.Join(", ", System.Array.ConvertAll(System.Array.FindAll(c.Models, m => m.Chimney != Vector3.zero), m => m.Name + " " + m.Chimney.ToString("0.0"))));
             if (_baker.Turned.Count > 0) _report.Line("вывернутые грани исправлены: " + string.Join(", ", _baker.Turned));
         }
 
@@ -631,6 +633,16 @@ namespace Kotd.EditorTools
                 if (bounds.size == Vector3.zero) bounds = b; else bounds.Encapsulate(b);
             }
             return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds, Base = Footing(parts) };
+        }
+
+        /// <summary>Труба — самое высокое место дома, если наверху меньше полутора метров: конёк крыши длиннее.</summary>
+        static Vector3 Chimney(Mesh mesh)
+        {
+            if (mesh == null) return Vector3.zero;
+            float top = mesh.bounds.max.y;
+            var box = new Bounds(); bool any = false;
+            foreach (var v in mesh.vertices) if (v.y > top - 0.12f) { if (any) box.Encapsulate(v); else { box = new Bounds(v, Vector3.zero); any = true; } }
+            return any && Mathf.Max(box.size.x, box.size.z) < 1.5f ? new Vector3(box.center.x, top, box.center.z) : Vector3.zero;
         }
 
         /// <summary>Чем модель стоит на земле: всё тело ниже колена.</summary>

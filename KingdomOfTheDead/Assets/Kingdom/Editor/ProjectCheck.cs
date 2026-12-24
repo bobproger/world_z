@@ -41,6 +41,7 @@ namespace Kotd.EditorTools
                 foreach (string clip in new[] { "Idle", "Walk", "Run" }) Clip(entry, clip, 0f, report);
             }
             Villagers(content.Villager, report);
+            Glows(report);
             foreach (var royal in content.Royals ?? new CharacterEntry[0]) if (royal?.ApprovedArt != null) ApprovedActor(royal, report);
             Steed(content, report);
             Beasts(content, report);
@@ -269,6 +270,16 @@ namespace Kotd.EditorTools
             foreach (var b in bindings) if (!bones.Contains(b.path)) { lost++; example = b.path; }
             if (bindings.Length == 0) report.Fail($"{entry.Name}/{name}: клип пустой");
             else if (lost > 0) report.Fail($"{entry.Name}/{name}: {lost} из {bindings.Length} дорожек не нашли кость, например {example}");
+        }
+
+        /// <summary>Светится всё, что должно: ключ свечения теряется молча.</summary>
+        static void Glows(Report report)
+        {
+            foreach (string name in new[] { "HeartGlow", "FireGlow", "HeartFire", "Dragon", "GhostGood", "FreshWood" })
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(Paths.Materials + name + ".mat");
+                report.Check(m != null && m.IsKeywordEnabled("_EMISSION") && m.GetColor("_EmissionColor").maxColorComponent > 0.01f, "светится материал " + name);
+            }
         }
 
         // Opt-in V4: проверка реального импортированного mesh/slots, не картинки или офлайн расчёта.

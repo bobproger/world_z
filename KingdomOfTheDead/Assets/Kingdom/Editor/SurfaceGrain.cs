@@ -18,6 +18,7 @@ namespace Kotd.EditorTools
             ["Veyrholm_BuiltHeritage"] = new[] { "WWW.", "SSS.", "PPSS", "WWWP" },
             ["KD_DevelopmentAtlas"] = new[] { "WW.P", "S...", "PW..", "....", "..W.", "PP.W", "SSSS", "WWWW" },
             ["VH_Settlement_Atlas"] = new[] { "WWWWWWWW", ".S.WWWSS", "SSS---S-", "--------" },
+            ["VH_Indoor_Atlas"] = new[] { "WWWW", "W..W", "S..S", "PWW." },
             ["North_Atlas"] = new[] { "SSSW", "WWS.", ".PWW", "S..S" },
             ["Gold_Atlas"] = new[] { "PSSS", "WWW.", "..P.", "...." },
             ["Player_Atlas"] = new[] { "WWSS", "PSS.", "...W", ".S.." },

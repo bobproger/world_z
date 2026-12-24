@@ -177,6 +177,26 @@ namespace Kotd.Game
                 || n == "GrainRoutes_Body";
         }
 
+        /// <summary>
+        /// Знамя на стойке, люстра или канделябр между камерой и героем не закрывают кадр: пока мешают, остаётся одна тень.
+        /// </summary>
+        public void ClearView(Vector3 eye, Vector3 hero)
+        {
+            if (!IsNearLod) return;
+            if (_loose.Count == 0)
+                foreach (var r in _level[0].GetComponentsInChildren<MeshRenderer>(true))
+                    if (!r.name.Contains("Runner") && r.bounds.size.x * r.bounds.size.z < 4.5f && r.bounds.size.y > 0.9f) _loose.Add(r);
+            var way = hero - eye; float long_ = way.magnitude;
+            foreach (var r in _loose)
+            {
+                var b = r.bounds; b.Expand(0.3f);
+                bool hides = long_ > 0.2f && (b.Contains(eye) || b.IntersectRay(new Ray(eye, way / long_), out float at) && at < long_ - 0.7f);
+                var mode = hides ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                if (r.shadowCastingMode != mode) r.shadowCastingMode = mode;
+            }
+        }
+        readonly List<MeshRenderer> _loose = new List<MeshRenderer>();
+
         public void SetKeepLod(int lod)
         {
             if (!_ready || lod == _lod) return;

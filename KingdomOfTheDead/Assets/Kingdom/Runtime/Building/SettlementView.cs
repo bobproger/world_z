@@ -115,6 +115,20 @@ namespace Kotd.Game
             g.AddComponent<BoxCollider>().size = size;
         }
 
+        bool Lived(Building hut)
+        {
+            // Дома заселяются по порядку, примерно по трое.
+            int left = _session.Folk.People.Count;
+            foreach (var b in _session.Buildings)
+            {
+                if (b.Def.Type != BuildingType.Hut || !b.IsAlive) continue;
+                if (left <= 0) return false;
+                if (b == hut) return true;
+                left -= 3;
+            }
+            return false;
+        }
+
         /// <summary>Забор наклоняется вдоль склона: столбы стоят, а жерди идут за землёй.</summary>
         float Lean(Building b)
         {
@@ -240,6 +254,12 @@ namespace Kotd.Game
                     if (Random.value < dt * 5f) _effects.Embers(v.Glow.position + Random.insideUnitSphere * 0.4f);
                 }
                 if (v.Coals != null) Hearthside(v, dt, camera);
+                // В доме, где живут, топится печь: вечером и ночью сильнее.
+                if (v.Building.Def.Type == BuildingType.Hut && v.Grow >= 1f && v.Model.Entry.Chimney != Vector3.zero && Random.value < dt * (_session.Cycle.Phase == DayPhase.Day ? 0.8f : 1.7f))
+                {
+                    var pipe = v.Model.Root.TransformPoint(v.Model.Entry.Chimney);
+                    if ((pipe - camera).sqrMagnitude < 75f * 75f && Lived(v.Building)) _effects.Plume(pipe, _session.Climate.Wind);
+                }
                 if (v.Catch != null) Seen(v.Catch, v.Building.Storage.Count(ItemId.Food) > 0);
                 if (v.Crops != null)
                 {

@@ -77,10 +77,14 @@ namespace Kotd.Game
             var b = Film(town, map, World, Stone, at => { float n = Rough(at, 0.07f, 31f); return new Color(0.92f + 0.12f * n, 0.92f + 0.10f * n, 0.92f + 0.07f * n); }, 0.25f);
             Show(root, "Вытоптанная земля", a, earth);
             Show(root, "Мостовая", b, stone);
+            // В тронном зале трава не растёт.
+            var seat = town.Pieces.Find(p => p.Model == "Keep");
+            var keep = new Obb(seat.At, 22f, 20f, seat.Yaw);
             return at =>
             {
                 float far = Vec2.Distance(at, town.Center);
                 if (far > 74f) return 0f;
+                if (keep.Distance(at) < 1f) return 1f;
                 if (far > 58f && far < 67f) return 1f;
                 foreach (var p in town.Pieces) if (Vec2.SqrDistance(p.At, at) < 500f) foreach (var box in p.Solid) if (box.Distance(at) < 0.9f) return 1f;
                 return Mathf.Max(Stone(at, Rough(at, 0.33f, 13f)) * 1.6f, Earth(at, Rough(at, 0.33f, 13f)) * 1.25f);

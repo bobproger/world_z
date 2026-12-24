@@ -31,6 +31,8 @@ namespace Kotd.Game
         public Bounds Bounds;
         /// <summary>Пятно опоры на земле: x вправо, y назад. Под ним кладётся цоколь.</summary>
         public Rect[] Base;
+        /// <summary>Верх печной трубы жилого дома; ноль — трубы нет.</summary>
+        public Vector3 Chimney;
         public ModelPart Part(string role)
         {
             foreach (var p in Parts) if (p.Role == role) return p;

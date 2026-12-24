@@ -37,7 +37,9 @@ namespace Kotd.EditorTools
             Field = World("Field", map + "Nature/Textures/VH_FieldPalette.png", true, fall: 0.85f, cap: 0.9f, sway: 1.4f);
             Settlement = World("Settlement", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", cap: 0.75f, from: 0.25f);
             SettlementLeaves = World("SettlementLeaves", map + "SettlementProps/Textures/VH_Settlement_Atlas.png", true, fall: 1f);
-            Indoor = Painted("Indoor", map + "InteriorFurniture/Textures/VH_Indoor_Atlas.png");
+            // Мебель с тем же волокном, что и дома; под крышей ни снега, ни сырости.
+            Indoor = World("Indoor", map + "InteriorFurniture/Textures/VH_Indoor_Atlas.png", cap: 0f, from: 1000f);
+            Set(Indoor, "_Grime", 0f); Set(Indoor, "_Rough", 1.1f);
             // Полы и крыльцо под крышей остаются чистыми: снег лежит выше человеческого роста.
             Heritage = World("Heritage", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", from: 1.9f);
             Banner = Painted("Banner", Paths.Kingdom + "Buildings/Textures/Banner_BaseColor.png");
@@ -275,7 +277,8 @@ namespace Kotd.EditorTools
         {
             m.SetColor("_EmissionColor", color);
             m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // С флагом None URP при перезаписи материала снимает свечение: сердце и огненный меч гаснут.
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
         }
 
         /// <summary>То же, что делает инспектор URP при выборе Surface Type = Transparent, Blending Mode = Alpha.</summary>
