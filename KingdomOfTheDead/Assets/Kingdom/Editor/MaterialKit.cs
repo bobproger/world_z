@@ -24,7 +24,7 @@ namespace Kotd.EditorTools
         public readonly Material CityLiving;
         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, UndergrowthGreen;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, Flutter, UndergrowthGreen;
         /// <summary>Подлесок из живых веток, папоротник и валуны.</summary>
         public readonly Material Shrub, Juniper, Fern, Rock, Meadow;
 
@@ -150,6 +150,7 @@ namespace Kotd.EditorTools
             Mist = Store(mist);
 
             Weather = Store(new Material(Find("Kingdom/Weather")) { name = "Weather" });
+            Flutter = Store(new Material(Find("Kingdom/Flutter")) { name = "Flutter", enableInstancing = true });
 
             var sky = new Material(Find("Kingdom/Sky")) { name = "Sky" };
             Texture(sky, "_Clouds", Paths.Kingdom + "Textures/Sky_Clouds.png");

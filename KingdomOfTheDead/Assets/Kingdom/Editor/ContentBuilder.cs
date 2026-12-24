@@ -136,6 +136,7 @@ namespace Kotd.EditorTools
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
             c.Weather = _materials.Weather;
+            c.Flutter = _materials.Flutter;
             c.Particle = _materials.Particle;
             c.Chip = _materials.Chip;
             c.FreshWood = _materials.FreshWood;

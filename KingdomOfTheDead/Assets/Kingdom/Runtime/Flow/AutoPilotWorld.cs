@@ -130,6 +130,49 @@ namespace Kotd.Game
             Check("Осталась добыча", !bear.Alive && meat != null, bear.State.ToString());
         }
 
+        /// <summary>Мелкая жизнь: стая, вороны на поляне, бабочки, светлячки.</summary>
+        IEnumerator LifeStory()
+        {
+            Await(Season.Summer, Weather.Clear);
+            var small = Game.World.Small; var eye = Game.World.Camera;
+            var cover = new GroundCover(Game.Content.GroundCover, Game.Content.GroundRoads);
+            // Ближайшая к сердцу большая поляна.
+            var place = H.Position; bool found = false;
+            for (float away = 20f; away < 400f && !found; away += 10f)
+                for (float turn = 0f; turn < 360f && !found; turn += 15f)
+                {
+                    var p = S.Heart.Position + Vec2.FromYaw(turn) * away; float sum = 0f;
+                    for (int i = 0; i < 12; i++) { cover.At(p + Vec2.FromYaw(i * 30f) * (i % 2 == 0 ? 8f : 17f), out float m, out _); sum += m; }
+                    if (sum > 10.5f) { place = p; found = true; }
+                }
+            Stand(place); eye.Pitch = 4f;
+            yield return Wait(5f);
+            Check("Стая в небе", small.BirdsShown >= 4, small.BirdsShown.ToString());
+            Check("Бабочки над лугом", small.FliesShown >= 4, small.FliesShown.ToString());
+            yield return Look("life_flock", At(place, 1.7f), At(place + new Vec2(20f, 60f), 30f), 0.5f);
+            yield return Film("life_butterfly", 4, 2, () => { var b = small.Butterfly ?? At(place, 1f); return (b + new Vector3(0.9f, 0.35f, -0.9f), b); });
+            float until = _clock + 40f;
+            while (small.Sitting == null && _clock < until) yield return null;
+            Check("Вороны сели на поляну", small.Sitting != null, $"{_clock - until + 40f:0} с");
+            if (small.Sitting is Vector3 near)
+            {
+                yield return Look("life_crows", near + new Vector3(2.1f, 0.9f, -1.7f), near, 0.4f);
+                bool flew = false; small.Flushed += _ => flew = true;
+                float start = _clock;
+                while (!flew && _clock - start < 20f) { var gap = near.ToMap() - H.Position; Steer(gap.Yaw, 1f, true); eye.Yaw = gap.Yaw; yield return null; }
+                Halt();
+                Check("Вспорхнули от героя", flew, $"до них {Vec2.Distance(H.Position, near.ToMap()):0.0} м");
+                yield return Film("life_flush", 6, 3, () => (near + new Vector3(7f, 2.4f, -7f), near + Vector3.up * 2.2f));
+            }
+            S.Cycle.SkipTo(0f);
+            until = _clock + 60f;
+            while (small.SparksShown < 5 && _clock < until) yield return null;
+            Stand(place); yield return Wait(6f);
+            Check("Светлячки ночью", small.SparksShown >= 5, small.SparksShown.ToString());
+            eye.Yaw = 40f; eye.Pitch = 8f; yield return Wait(0.5f);
+            yield return Shot("life_fireflies");
+        }
+
         IEnumerator WildStory()
         {
             Await(Season.Summer, Weather.Clear);
@@ -204,6 +247,7 @@ namespace Kotd.Game
             else if (Has("-kotdBear")) yield return BearStory();
             else if (Has("-kotdEast")) yield return EastTour();
             else if (Has("-kotdWild")) yield return WildStory();
+            else if (Has("-kotdLife")) yield return LifeStory();
             else if (!Has("-kotdLooks"))
             {
                 foreach (var (season, weather, name) in new[]

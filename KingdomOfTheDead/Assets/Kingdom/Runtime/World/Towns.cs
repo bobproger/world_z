@@ -55,6 +55,7 @@ namespace Kotd.Game
         }
 
         readonly List<City> _cities = new List<City>();
+        float _wind;
         /// <summary>Не зависит от загрузки моделей или LOD; только проверенные координаты и ID.</summary>
         public readonly CityLivingLayout Living;
         /// <summary>Огни города: площадь, ворота, зал замка. Ночью у ближайшего горит свет.</summary>
@@ -326,6 +327,7 @@ namespace Kotd.Game
         public void Tick(float dt, Vector3 camera, LodProfile profile, float time, Effects effects, GameSession session = null)
         {
             _interactingHero = session == null ? (Vec2?)null : session.Hero.Position;
+            _wind = session == null ? 0f : session.Climate.Wind;
             foreach (var city in _cities)
                 foreach (var well in city.Wells) well.Tick(dt, _interactingHero);
             foreach (var c in _cities)
@@ -335,12 +337,12 @@ namespace Kotd.Game
                 for (int i = 0; i < c.Cloths.Count; i++) c.Cloths[i].localRotation = Quaternion.Euler(Mathf.Sin(time * 1.3f + i * 1.7f) * 3.5f, Mathf.Sin(time * 0.8f + i) * 5f, 0f);
                 Live(c, dt, camera, effects);
                 // Дымит одна труба за раз, по кругу: частиц немного, а курятся все.
-                if (c.Stoves.Count > 0 && Random.value < dt * 0.9f * c.Stoves.Count) { var stove = c.Stoves[Random.Range(0, c.Stoves.Count)]; if ((stove - camera).sqrMagnitude < 70f * 70f) effects.Smoke(stove); }
+                if (c.Stoves.Count > 0 && Random.value < dt * (profile == LodProfile.Low ? 0.9f : 1.7f) * c.Stoves.Count) { var stove = c.Stoves[Random.Range(0, c.Stoves.Count)]; if ((stove - camera).sqrMagnitude < 95f * 95f) effects.Plume(stove, _wind); }
                 if (c.Chimney == null || (c.Chimney.Value - camera).sqrMagnitude > 90f * 90f) continue;
                 c.Smoke += dt * 2.2f;
                 if (c.Smoke < 1f) continue;
                 c.Smoke -= 1f;
-                effects.Smoke(c.Chimney.Value);
+                effects.Plume(c.Chimney.Value, _wind);
                 if ((c.Forge.Value - camera).sqrMagnitude < 40f * 40f) effects.Flame(c.Forge.Value, 0.7f, 1f);
             }
             _wait -= dt;

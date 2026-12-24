@@ -13,7 +13,7 @@ namespace Kotd.Game
         public System.Action<Vector3> Stuck;
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _flame, _breath;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _plume, _flame, _breath;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         readonly Material _line;
@@ -76,6 +76,17 @@ namespace Kotd.Game
                 new[] { new GradientAlphaKey(0.2f, 0f), new GradientAlphaKey(0.9f, 0.1f), new GradientAlphaKey(0.75f, 0.75f), new GradientAlphaKey(0f, 1f) });
             cools.color = embers;
             _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = soft }, -0.02f, null, false);
+            _plume = Particles("Дым", new Material(content.Mist) { mainTexture = soft }, -0.004f, null, false);
+            _plume.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+            main = _plume.main;
+            main.maxParticles = 150;
+            var rise = _plume.sizeOverLifetime;
+            rise.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.18f), new Keyframe(0.35f, 0.55f), new Keyframe(1f, 1f)));
+            var thin = _plume.colorOverLifetime;
+            thin.enabled = true;
+            var pale = new Gradient();
+            pale.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            thin.color = pale;
             var puff = _mist.GetComponent<ParticleSystemRenderer>();
             puff.renderMode = ParticleSystemRenderMode.Billboard;
             main = _mist.main;
@@ -377,6 +388,17 @@ namespace Kotd.Game
         public void Spark(Vector3 at) => Burst(_sparks, at, Vector3.up * 0.8f, Fire, 1, 0.3f, 1f, 0.016f);
 
         /// <summary>Дымок над костром: редкий и светлый, готовку не закрывает.</summary>
+        /// <summary>Дым из трубы: густой у самой трубы, выше расплывается и уходит по ветру.</summary>
+        public void Plume(Vector3 at, float wind)
+        {
+            var drift = Skyfall.Breeze(0.35f + wind);
+            _plume.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + Random.insideUnitSphere * 0.1f, velocity = new Vector3(drift.x * Random.Range(0.5f, 0.9f), Random.Range(0.8f, 1.15f), drift.y * Random.Range(0.5f, 0.9f)),
+                startLifetime = Random.Range(4.5f, 6.5f), startSize = Random.Range(1.5f, 2.3f), rotation = Random.Range(0f, 360f), startColor = new Color(0.70f, 0.69f, 0.68f, 0.34f)
+            }, 1);
+        }
+
         public void Smoke(Vector3 at) => _mist.Emit(new ParticleSystem.EmitParams
         {
             position = at + Random.insideUnitSphere * 0.08f, velocity = new Vector3(Random.Range(-0.08f, 0.16f), Random.Range(0.55f, 0.8f), Random.Range(-0.08f, 0.08f)),
@@ -549,7 +571,7 @@ namespace Kotd.Game
             _leaves.Clear();
             _blood.Clear();
             _stains.Clear();
-            _mist.Clear();
+            _mist.Clear(); _plume.Clear();
         }
     }
 }

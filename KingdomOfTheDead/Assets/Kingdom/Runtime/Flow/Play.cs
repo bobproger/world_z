@@ -122,6 +122,7 @@ namespace Kotd.Game
             People.Stepped = (actor, at) => { if (Near(at, 13f)) _sound.Effect(Underfoot(at), at, .3f, actor.Villager.Def.Woman ? 1.12f : 1f, 8); };
             Crowd.Stepped = Tread;
             fx.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
+            World.Small.Flushed = at => { _sound.Effect("Wild_Crow", at + Vector3.up * 2f, 0.7f); };
             World.Village.Towns.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
             Crowd.Cry = (actor, name) =>
             {
