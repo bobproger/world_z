@@ -1,0 +1,226 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs
+@@ -22,29 +22,32 @@
+ 
+         public Skyfall(Material source, IReadOnlyList<Town> towns = null)
+         {
+-            _mesh = Drops(1500);
++            _mesh = Drops();
+             _rain = new Material(source);
+             _snow = new Material(source);
+             if (towns != null) foreach (var town in towns) KeepWeatherRoof.Append(town, _roofs);
+         }
+ 
+-        static Mesh Drops(int count)
++        static Mesh Drops()
+         {
++            const int count = WeatherCardRange.Total;
+             var cell = new Vector3[count * 4];
+             var corner = new Vector4[count * 4];
+-            var index = new int[count * 6];
+             var dice = new System.Random(7);
+             for (int i = 0; i < count; i++)
+             {
+                 var c = new Vector3((float)dice.NextDouble(), (float)dice.NextDouble(), (float)dice.NextDouble());
+-                float seed = (float)dice.NextDouble(), rank = (i + 0.5f) / count;
++                float seed = (float)dice.NextDouble(), rank = WeatherCardRange.Rank(i);
+                 for (int k = 0; k < 4; k++) { cell[i * 4 + k] = c; corner[i * 4 + k] = new Vector4(k == 0 || k == 3 ? -1f : 1f, k < 2 ? -1f : 1f, rank, seed); }
+-                int v = i * 4, t = i * 6;
+-                index[t] = v; index[t + 1] = v + 1; index[t + 2] = v + 2; index[t + 3] = v; index[t + 4] = v + 2; index[t + 5] = v + 3;
+             }
+             var m = new Mesh { name = "Осадки", vertices = cell };
+             m.SetUVs(0, corner);
+-            m.triangles = index;
++            // Общие вершины, одинаковый порядок индексов. Каждый проход отрисует только один префикс.
++            // Вершинный shader всё ещё применяет точный amount, ветер, цвет и маски крыши.
++            var index = WeatherCardRange.Indices();
++            m.subMeshCount = WeatherCardRange.Submeshes;
++            for (int slot = 0; slot < m.subMeshCount; slot++)
++                m.SetTriangles(index, 0, WeatherCardRange.IndexCount(slot), slot, calculateBounds: false);
+             m.bounds = new Bounds(Vector3.zero, Vector3.one * 60f);
+             m.UploadMeshData(true);
+             return m;
+@@ -104,7 +107,7 @@
+             if (_open <= 0f) return;
+             ApplyRoofs(m);
+             var rp = new RenderParams(m) { worldBounds = new Bounds(p, Vector3.one * 60f), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, camera = camera };
+-            Graphics.RenderMesh(rp, _mesh, 0, Matrix4x4.identity);
++            Graphics.RenderMesh(rp, _mesh, WeatherCardRange.Submesh(amount), Matrix4x4.identity);
+         }
+     }
+ }
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/WeatherCardRange.cs
+@@ -0,0 +1,29 @@
++namespace Kotd.Core
++{
++    /// <summary>
++    /// Префикс неизменённой последовательности карточек дождя/снега.
++    /// Ранг (i+.5)/1500 — возрастающий, shader показывает только rank <= amount.
++    /// Выбор меньшего префикса убирает только заведомо скрытые карточки.
++    /// </summary>
++    public static class WeatherCardRange
++    {
++        public const int Total = 1500, Low = 675, Medium = 1125, Submeshes = 3;
++        public static float Rank(int index) => (index + .5f) / Total;
++        public static int Submesh(float amount) => amount <= .45f ? 0 : amount <= .75f ? 1 : 2;
++        public static int Count(int submesh) => submesh == 0 ? Low : submesh == 1 ? Medium : Total;
++        public static int IndexCount(int submesh) => Count(submesh) * 6;
++
++        /// <summary>Тот же winding и порядок карточек/вершин, что и раньше.</summary>
++        public static int[] Indices()
++        {
++            var result = new int[Total * 6];
++            for (int i = 0; i < Total; i++)
++            {
++                int v = i * 4, t = i * 6;
++                result[t] = v; result[t + 1] = v + 1; result[t + 2] = v + 2;
++                result[t + 3] = v; result[t + 4] = v + 2; result[t + 5] = v + 3;
++            }
++            return result;
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/WeatherCardRange.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 2e97b6f2f5f550aebe437e40fb78116f
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/WeatherCardRangeTests.cs
+@@ -0,0 +1,130 @@
++using System;
++using System.Collections.Generic;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class WeatherCardRangeTests
++    {
++        static float OldRank(int i) => (i + .5f) / 1500;
++        static float Around(float x, int direction) => BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(x) + direction);
++
++        [Test]
++        public void EveryRankThresholdKeepsExactlyTheOldVisibleCards()
++        {
++            var amounts = new List<float> { 0f, 1f, .45f, .75f, Around(.45f,-1), Around(.45f,1), Around(.75f,-1), Around(.75f,1) };
++            for (int i = 0; i < WeatherCardRange.Total; i++)
++            {
++                float r = OldRank(i);
++                Assert.AreEqual(r, WeatherCardRange.Rank(i));
++                amounts.Add(r);
++                amounts.Add(Around(r,-1));
++                amounts.Add(Around(r,1));
++            }
++            // Also dense sample of intermediate climate blends.
++            for (int i = 0; i <= 10000; i++) amounts.Add(i / 10000f);
++            long comparisons = 0;
++            foreach (float amount in amounts)
++            {
++                int limit = WeatherCardRange.Count(WeatherCardRange.Submesh(amount));
++                for (int i = 0; i < 1500; i++)
++                {
++                    bool old = OldRank(i) <= amount;
++                    bool next = i < limit && WeatherCardRange.Rank(i) <= amount;
++                    if (old != next) Assert.Fail($"Amount {amount:R}, particle {i}");
++                    comparisons++;
++                }
++            }
++            TestContext.WriteLine($"Exact threshold cases {amounts.Count}, card comparisons {comparisons}");
++        }
++
++        [Test]
++        public void IndexPrefixesAndAllProfileMaximaMatchOriginalWinding()
++        {
++            var index = WeatherCardRange.Indices();
++            Assert.AreEqual(1500*6,index.Length);
++            for (int p = 0; p < 3; p++)
++            {
++                int want = p == 0 ? 675 : p == 1 ? 1125 : 1500;
++                int limit = WeatherCardRange.Count(p);
++                Assert.AreEqual(want,limit);
++                Assert.AreEqual(want*6,WeatherCardRange.IndexCount(p));
++                Assert.AreEqual(p,WeatherCardRange.Submesh(new[] {.45f,.75f,1f}[p]));
++                for (int i = 0; i < limit; i++)
++                {
++                    int v = i * 4, t = i * 6;
++                    Assert.AreEqual(v,index[t]);
++                    Assert.AreEqual(v+1,index[t+1]);
++                    Assert.AreEqual(v+2,index[t+2]);
++                    Assert.AreEqual(v,index[t+3]);
++                    Assert.AreEqual(v+2,index[t+4]);
++                    Assert.AreEqual(v+3,index[t+5]);
++                }
++            }
++        }
++
++        [Test]
++        public void ClimateAndKeepMasksDoNotChangeTheDrawnSet()
++        {
++            var map = TestMap.Fresh();
++            var config = new GameConfig();
++            var cycle = new DayCycle(config);
++            var rng = new Rng(7412);
++            float[] thrift={.45f,.75f,1f};
++            int[] maxCount = new int[3], maxVisible = new int[3];
++            long checks=0;int samples=0,both=0;
++            foreach (var town in map.Towns)
++            {
++                var masks = new List<WeatherRoofVolume>();
++                KeepWeatherRoof.Append(town,masks);
++                var keep = town.Pieces.Find(p=>p.Model=="Keep");
++                foreach (var eye in new[] { (at:town.Throne, y:town.Elevation+2.6f), (at:keep.At+Vec2.FromYaw(keep.Yaw)*12f,y:town.Elevation+2.6f), (at:keep.At,y:town.Elevation+27f) })
++                {
++                    // Stable deterministic world-space test pattern surrounding the eye; no Unity rendering.
++                    var offsets = new Vec2[1500]; var ys = new float[1500]; var covered = new bool[1500]; var frustum = new bool[1500];
++                    for (int i=0;i<1500;i++)
++                    {
++                        offsets[i]=new Vec2(rng.Range(-13,13),rng.Range(-13,13));
++                        ys[i]=eye.y+rng.Range(-7.5f,7.5f);
++                        frustum[i]=offsets[i].Length<13f;
++                        foreach (var mask in masks) if (mask.HidesCenter(eye.at+offsets[i],ys[i])) { covered[i]=true; break; }
++                    }
++                    for (int seed=1;seed<=6;seed++)
++                        for (int day=1;day<=16;day++)
++                            foreach (DayPhase phase in new[]{DayPhase.Day,DayPhase.Night})
++                            {
++                                float len=phase==DayPhase.Day?config.DayLength:90f;
++                                for (int k=0;k<=23;k++)
++                                {
++                                    cycle.Restore(phase,day,len*k/23f);
++                                    var air=Climate.At(seed,cycle,config);
++                                    if (air.Rain>.02f && air.Snowfall>.02f) both++;
++                                    for (int p=0;p<3;p++)
++                                        foreach (float precipitation in new[]{air.Rain,air.Snowfall})
++                                        {
++                                            if (precipitation<=.02f) continue;
++                                            float amount=precipitation*thrift[p];
++                                            int limit=WeatherCardRange.Count(WeatherCardRange.Submesh(amount));
++                                            int n=0;
++                                            for (int i=0;i<1500;i++)
++                                            {
++                                                bool old = OldRank(i)<=amount && frustum[i] && !covered[i];
++                                                bool next = i<limit && WeatherCardRange.Rank(i)<=amount && frustum[i] && !covered[i];
++                                                if(old!=next)Assert.Fail($"Climate mask mismatch {town.Key}, {p}, {seed}, {day}, {i}");
++                                                if(next)n++;
++                                                checks++;
++                                            }
++                                            maxCount[p]=Math.Max(maxCount[p],limit);
++                                            maxVisible[p]=Math.Max(maxVisible[p],n);
++                                            samples++;
++                                        }
++                                }
++                            }
++                }
++            }
++            Assert.AreEqual(new[]{675,1125,1500},maxCount);
++            TestContext.WriteLine($"Climate draws {samples}, both-weather states {both}, exact card/roof comparisons {checks}; max submitted cards {string.Join("/",maxCount)}, sampled shown cards {string.Join("/",maxVisible)}");
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/WeatherCardRangeTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 0b5e435088005372af22f6af4bb0afe4

@@ -1,0 +1,41 @@
+SHA-256 64970e180ce1af0048ece9a42afab36c8578e7c4372d33548aa0f43bdd5d326a
+git apply --check: PASS (exact base, current audience QA, market + night-call preceding OnlineTests hunks).
+Worker + hero total 57 / expected 57
+Wood after first hit: 2; final total 57 / expected 57
+Stone before save 1; final total 33 / expected 33
+Passed HeroFinishingWorkerTreeCannotLoseWorkersPriorYield
+Passed InterruptedWorkerTreeKeepsEveryUnitOfWood
+Passed SavedMidRockKeepsFragmentsAndSingleFinalOre
+Food after six reassignments without water: 29 -> 29
+Passed RepeatedJobReconsiderationWithoutWaterCannotWasteFood
+Passed ReservedOrDistantWaterDoesNotTriggerPartialMealButDeliveredWaterClearsHunger
+120 real game seconds: food 29 -> 29, wood 0 -> 36, carried wood=0, water 0, state Идёт за дровами
+Passed WorkingWoodcutterDoesNotEatAgainForEveryErrandWhenThirsty
+Passed GuestChopsAndBuildsInTheSameWorld
+Passed InterruptedWorkerHarvestIsSharedAndPickedUpOnlyOnce
+Passed DuskInterruptsWork(Farmer)
+Passed DuskInterruptsWork(Woodcutter)
+Passed DuskInterruptsWork(Builder)
+Passed DuskInterruptsWork(WaterCarrier)
+Passed SearchGrowsWhenNearbyIsExhausted(Woodcutter,Wood)
+Passed SearchGrowsWhenNearbyIsExhausted(Miner,Stone)
+Passed TwoWoodcuttersNeverShareTree
+Passed WoodcutterFellsTreesAndFillsChest
+Passed WoodWaitsAtHeartWithoutChest
+Passed EachBlowBreaksOffItsShareOfTheRock
+Passed EveryHitGivesSomethingFromThickTree
+Passed EveryRockCanBeBrokenWithSwordButPickaxeIsFaster
+Passed HeroStandsSoThatBladeStopsInTheNotch
+Passed LeanBringsTheBladeToTheCut
+Passed NotchReachesAlmostThroughWhenTreeFalls
+Passed NotchTakesAWedgeAndClosesTheCut
+Passed SecondNotchFromTheOtherSideWorksToo
+Passed SlabsAddUpToTheRock
+Passed StumpNotchGetsItsOwnFloor
+Passed StumpsRotAwayAndFreeThePlace
+Passed SwitchingToolsNeverChangesTheTotal
+Passed ThickTreesTakeLongerAndGiveMore
+Test Run Successful.
+Total tests: 30; passed 30; failed 0.
+Total time: 30.2452 Seconds.
+Core with real MapData, HeadlessGame and HostSide/GuestSide. Unity Player/Android not run. Machine paths omitted.

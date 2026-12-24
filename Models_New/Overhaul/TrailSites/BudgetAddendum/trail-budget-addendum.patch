@@ -1,0 +1,113 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json b/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
+--- a/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
++++ b/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
+@@ -1150,5 +1150,59 @@
+   "cut_height_m": 0.48,
+   "stump_fell_separate": true,
+   "texture": "Assets/Kingdom/Realms/Textures/Forest_Atlas.png"
++ },
++ {
++  "kind": "prop",
++  "name": "KD_TR_TornDryingNet",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_TR_FieldTales_Atlas.png",
++  "triangles": [
++   3554,
++   1532,
++   554
++  ],
++  "height_m": 1.975,
++  "radius_m": 1.583
++ },
++ {
++  "kind": "prop",
++  "name": "KD_TR_SpentBeacon",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_TR_FieldTales_Atlas.png",
++  "triangles": [
++   1210,
++   914,
++   504
++  ],
++  "height_m": 2.806,
++  "radius_m": 1.04
++ },
++ {
++  "kind": "prop",
++  "name": "KD_TR_BrokenBier",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_TR_FieldTales_Atlas.png",
++  "triangles": [
++   996,
++   524,
++   388
++  ],
++  "height_m": 0.687,
++  "radius_m": 1.382
+  }
+ ]
+\ No newline at end of file
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+@@ -18,7 +18,7 @@
+ 
+             public Catalog(MapData map)
+             {
+-                foreach (var a in new JsonNode(Json.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestMap.Folder, "Asset_Catalog.json")))).Items)
++                foreach (var a in new JsonNode(Json.Parse(TestMap.Files.Text("Asset_Catalog.json"))).Items)
+                 {
+                     string name = a["name"].Str, kind = a["kind"].Str;
+                     if (kind == "building") continue;
+@@ -33,6 +33,7 @@
+ 
+             void Add(string name, string category, float height, float radius, int[] tris)
+             {
++                Assert.IsFalse(_index.ContainsKey(name), "Duplicate catalog model: " + name);
+                 _index[name] = Models.Count;
+                 Models.Add(new FieldModel(name, Field.ClassOf(category, name), height, radius));
+                 Triangles.Add(tris);
+@@ -140,6 +141,28 @@
+             }
+         }
+ 
++        [Test]
++        public void TrailBudgetCatalogContainsVerifiedModelsExactlyOnce()
++        {
++            var map = TestMap.Fresh();
++            var catalog = new Catalog(map);
++            var expected = new Dictionary<string,int[]>
++            {
++                ["KD_TR_TornDryingNet"] = new[] { 3554, 1532, 554 },
++                ["KD_TR_SpentBeacon"] = new[] { 1210, 914, 504 },
++                ["KD_TR_BrokenBier"] = new[] { 996, 524, 388 }
++            };
++            foreach (var kv in expected)
++            {
++                int i = catalog.IndexOf(kv.Key);
++                Assert.That(i, Is.GreaterThanOrEqualTo(0), kv.Key);
++                CollectionAssert.AreEqual(kv.Value, catalog.Triangles[i], kv.Key);
++                Assert.AreEqual(1, map.AssetNames.Count(n => n == kv.Key), kv.Key);
++                Assert.AreEqual(1, map.Props.Count(p => p.Model == kv.Key), kv.Key);
++                Assert.AreEqual(1, catalog.Models.Count(m => m.Name == kv.Key), kv.Key);
++            }
++        }
++
+         [Test] public void DecorationGovernorPreservesInteractiveObjectsAndNearGrass()
+         {
+             var map=TestMap.Fresh();

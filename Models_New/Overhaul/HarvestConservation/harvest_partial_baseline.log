@@ -1,0 +1,9 @@
+Base e5aff74 Errands.cs Git blob ecf373fa3b279528e155b6645c10be5becdb0c41 (same as repository).
+Worker + hero total 55 / expected 57
+Failed HeroFinishingWorkerTreeCannotLoseWorkersPriorYield (expected 57, actual 55).
+Wood after first hit: 0; final total 55 / expected 57
+Failed InterruptedWorkerTreeKeepsEveryUnitOfWood (expected 57, actual 55).
+Stone before save 0; final total 32 / expected 33
+Failed SavedMidRockKeepsFragmentsAndSingleFinalOre (expected 33, actual 32).
+Original WorkTests: all 13 passed.
+Total tests 16, passed 13, failed all 3 added regression cases. 7.1553 s.

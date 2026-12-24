@@ -1,0 +1,17 @@
+{
+  "base/Skyfall.cs": "33fd78473946dc71d9f7b811af4e3dec032cbdb6587c9aff95d762658eb7db85",
+  "deliver/WeatherCardRange.cs.meta": "14e65fc9db34da434d4d485e20cf17c77301f795a9a42c98aca4c752b2bb475c",
+  "deliver/WeatherCardRange.cs": "88bbd139c732be5b592c5ad91f10dc645ef830dfde6b1597a110bf2b79ea1f14",
+  "deliver/WeatherCardRangeTests.cs.meta": "0639512e98160636c36f33ffd1a7d3d061d9a978ab0ae6ae678524df3cf95900",
+  "deliver/Skyfall.cs": "3a05f13aa2f4100ebcac6c79af432945ce79e862211358b9b05d457cc9cd9a9e",
+  "deliver/WeatherCardRangeTests.cs": "279c99968da96e3056eafd8d37a7ab1ee32d99e9d236e3e1795dd836716cebaf",
+  "handoff/WEATHER_PREFIX_RU.md": "536f6c3a9f940f60e468a94c4d000dc26492ca46270c87d7babd8ac817f71aeb",
+  "handoff/09-weather-card-prefix.patch": "90dc3472a2695dcfa0abe5eb49f297fdd19dfb3271df2227fd1f777fe2ff51da",
+  "qa/tests/Tests.csproj": "feb70c9303a1025fff0558a37004db317c94e8f435a6cbdacea37fd361adf59b",
+  "qa/typecheck/Check.csproj": "9afb59705c97ed5393feb6942755e8558c213ef756e6e94b47dbf1197d7427ed",
+  "qa/test.log": "5343dcadacb438abc52f6815f56a06845b717a64861e0ecd8c964dcaff6e3cc4",
+  "qa/test-restore.log": "4c80c01897238062f7ab79ae3fceff15ca205a3afdd684bd1c08110617cbd248",
+  "qa/typecheck.log": "99288366c4f5e37eacf2554e3c0d798cf13f069d2fa5fcd7c56c12b513a1d27a",
+  "qa/typecheck-restore.log": "f9c9f36a990b71257e008e0cddd1ad1e1c1dffa47d04264545b0f13faf5923e5",
+  "qa/patchcheck.log": "5cb1116672c931b96c083d526719beb9d96bfeed7f6405be0272dbf722ea17fa"
+}
