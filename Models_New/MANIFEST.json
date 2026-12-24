@@ -3821,6 +3821,370 @@
           "bytes": 679711
         }
       ]
+    },
+    "Items": {
+      "assets": {
+        "models": [
+          {
+            "name": "KD_DragonHeart",
+            "files": [
+              "KD_DragonHeart.fbx"
+            ],
+            "triangles": {
+              "LOD0": 840
+            },
+            "dimensions_m": [
+              0.29801,
+              0.24125,
+              0.35
+            ],
+            "bounds_min_m": [
+              -0.15617,
+              -0.12062,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Glow"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Separate Glow mesh is ray-projected onto exterior with tiny visual offset; no floating tips. BaseColor atlas only.",
+            "preview": "KD_DragonHeart.png"
+          },
+          {
+            "name": "KD_Potion_Dragon",
+            "files": [
+              "KD_Potion_Dragon.fbx"
+            ],
+            "triangles": {
+              "LOD0": 331
+            },
+            "dimensions_m": [
+              0.116,
+              0.08605,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.058,
+              -0.04303,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Dragon.png"
+          },
+          {
+            "name": "KD_Potion_Guard",
+            "files": [
+              "KD_Potion_Guard.fbx"
+            ],
+            "triangles": {
+              "LOD0": 275
+            },
+            "dimensions_m": [
+              0.092,
+              0.07288,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.046,
+              -0.037,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Guard.png"
+          },
+          {
+            "name": "KD_Potion_Life",
+            "files": [
+              "KD_Potion_Life.fbx"
+            ],
+            "triangles": {
+              "LOD0": 338
+            },
+            "dimensions_m": [
+              0.12,
+              0.09051,
+              0.22
+            ],
+            "bounds_min_m": [
+              -0.06,
+              -0.046,
+              0
+            ],
+            "nodes": [
+              "Body",
+              "Liquid"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Opaque stylized colored bottle, Liquid is separate visible mesh for shader animation.",
+            "preview": "KD_Potion_Life.png"
+          },
+          {
+            "name": "KD_Coins",
+            "files": [
+              "KD_Coins.fbx"
+            ],
+            "triangles": {
+              "LOD0": 314
+            },
+            "dimensions_m": [
+              0.4,
+              0.22655,
+              0.18174
+            ],
+            "bounds_min_m": [
+              -0.22471,
+              -0.12463,
+              0
+            ],
+            "nodes": [
+              "Body"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "Original handcrafted by GPT",
+            "license": "Original created for owner",
+            "notes": "Decorative currency pile and bag.",
+            "preview": "KD_Coins.png"
+          },
+          {
+            "name": "KD_Sword_Fire",
+            "files": [
+              "KD_Sword_Fire.fbx"
+            ],
+            "triangles": {
+              "LOD0": 912
+            },
+            "dimensions_m": [
+              0.23851,
+              0.0482,
+              0.90935
+            ],
+            "bounds_min_m": [
+              -0.11925,
+              -0.0241,
+              -0.14909
+            ],
+            "nodes": [
+              "Body",
+              "Glow"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "owner repository Hero/Sword.glb exact geometry plus virtual painted runes",
+            "license": "Original created for owner (source asset reused only from owner repository)",
+            "notes": "Original grip/origin and silhouette unchanged. Glow separate for optional shader. (0.23850931227207184, 0.04820241034030914, 0.9093478918075562)",
+            "preview": "KD_Sword_Fire.png"
+          },
+          {
+            "name": "KD_DragonArmor_Parts",
+            "files": [
+              "KD_DragonArmor_Parts.fbx"
+            ],
+            "triangles": {
+              "LOD0": 560
+            },
+            "dimensions_m": [
+              0.10462,
+              0.38411,
+              0.24919
+            ],
+            "bounds_min_m": [
+              -0.0534,
+              -0.19015,
+              0.73381
+            ],
+            "nodes": [
+              "Armature",
+              "KD_DragonArmor_Parts"
+            ],
+            "clips": [],
+            "texture": "Items_Atlas.png",
+            "source": "owner repository Hero_Knight.fbx bone rig; original hand-made digital armor parts",
+            "license": "Original created for owner (source asset reused only from owner repository)",
+            "notes": "Fitted to exact original hero rig/model scale, not separately scaled. Apply same hero scale in Unity. Weight groups: head/left and right upper arm. Original rigs preserved.",
+            "additional_texture": "Hero_Dragon.png",
+            "preview": "KD_DragonArmor_Parts.png"
+          }
+        ],
+        "icons": [
+          "Icon_DragonHeart",
+          "Icon_PotionDragon",
+          "Icon_PotionGuard",
+          "Icon_PotionLife",
+          "Icon_SwordFire",
+          "Icon_DragonArmor",
+          "Icon_Coin",
+          "Icon_Cart",
+          "Icon_PeopleCart",
+          "Icon_Market",
+          "Icon_Treasury"
+        ],
+        "additional_textures": [
+          "Hero_Dragon.png"
+        ],
+        "verification": "All 7 FBX reimported; exact mesh stats, named nodes, atlas paths, 67-bone skeleton + normalized weights. Icon crops from actual model renders, not concepts. Unity not run."
+      },
+      "notes": "7 FBX, 11 transparent 256px icons, 7 previews, shared Items_Atlas and Hero_Dragon UV recolor. Hero armor weights on exact 67-bone rig; original virtual sword shape/origin retained. Glow projected onto heart and sword as separate node, Liquid parts for potions. Blender reimport 7/7.",
+      "files": [
+        {
+          "file": "Models_New/Items/Hero_Dragon.png",
+          "sha": "bcafbf59c17f3a21274aef3cdb4054c699646016",
+          "bytes": 1161932
+        },
+        {
+          "file": "Models_New/Items/Icon_Cart.png",
+          "sha": "48d2f9722b79ab14420aa8cc9fa2386e5eb22985",
+          "bytes": 48254
+        },
+        {
+          "file": "Models_New/Items/Icon_Coin.png",
+          "sha": "965f3768fac15bf770322dd81599c6adde8d2d1b",
+          "bytes": 28090
+        },
+        {
+          "file": "Models_New/Items/Icon_DragonArmor.png",
+          "sha": "449e2289b176dfaab40fd35667e9519d454a0776",
+          "bytes": 34744
+        },
+        {
+          "file": "Models_New/Items/Icon_DragonHeart.png",
+          "sha": "b5a75fe78f5bb424f8ae7b9f058a99e3d2dbcd0b",
+          "bytes": 62177
+        },
+        {
+          "file": "Models_New/Items/Icon_Market.png",
+          "sha": "648d092c8fa8d274eb81a73eafc85acbe6be444d",
+          "bytes": 43878
+        },
+        {
+          "file": "Models_New/Items/Icon_PeopleCart.png",
+          "sha": "2fddf2fd0054ec7bd37e944518d99785ddecdb38",
+          "bytes": 61702
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionDragon.png",
+          "sha": "0a96bd7d8c9871888a09a1ab179825e9baa51dee",
+          "bytes": 31610
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionGuard.png",
+          "sha": "659e5d0861005e14d1489ac18d9a18e537e87766",
+          "bytes": 27295
+        },
+        {
+          "file": "Models_New/Items/Icon_PotionLife.png",
+          "sha": "1b5b30db3a227bd65d7ed581ebcb37f545f227a3",
+          "bytes": 31500
+        },
+        {
+          "file": "Models_New/Items/Icon_SwordFire.png",
+          "sha": "8cd296251caa1da8986a457714eaa2b4adbb6625",
+          "bytes": 11252
+        },
+        {
+          "file": "Models_New/Items/Icon_Treasury.png",
+          "sha": "9a03791fd47ff5b50038871379cbd2eb384c6402",
+          "bytes": 58273
+        },
+        {
+          "file": "Models_New/Items/Items_Atlas.png",
+          "sha": "dacdc5990d2ff0fd357e64fb9695b04cc09e05ec",
+          "bytes": 223379
+        },
+        {
+          "file": "Models_New/Items/KD_Coins.fbx",
+          "sha": "1f6628d8ab60638a5c0a29f9b7fab087eeaccd4d",
+          "bytes": 24892
+        },
+        {
+          "file": "Models_New/Items/KD_Coins.png",
+          "sha": "f776c5e4dbedf011170b0b8e9de668490558897d",
+          "bytes": 65092
+        },
+        {
+          "file": "Models_New/Items/KD_DragonArmor_Parts.fbx",
+          "sha": "bdc3e4934286139570b406a84bf945b5c5cd8a41",
+          "bytes": 166028
+        },
+        {
+          "file": "Models_New/Items/KD_DragonArmor_Parts.png",
+          "sha": "6992a0e17e45eac873ff06a9119f8c7618e11a75",
+          "bytes": 82320
+        },
+        {
+          "file": "Models_New/Items/KD_DragonHeart.fbx",
+          "sha": "075b60029fc691e4a29a3b2ca4fdd79c7d488b57",
+          "bytes": 48156
+        },
+        {
+          "file": "Models_New/Items/KD_DragonHeart.png",
+          "sha": "80555df0719b9043e9d7966fae68ac792bfad7b3",
+          "bytes": 124504
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Dragon.fbx",
+          "sha": "f248c12fe3d9309162a5ea60d55171cfe420b653",
+          "bytes": 26428
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Dragon.png",
+          "sha": "1ade2a2beef3fce0faa938e06b181f8c57e61d0c",
+          "bytes": 71844
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Guard.fbx",
+          "sha": "424820f69dd5ab9b75c7c18af428a3a011b509ae",
+          "bytes": 25244
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Guard.png",
+          "sha": "a822a3ae20dcce67801f399ac3529cd5b3766bf9",
+          "bytes": 66136
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Life.fbx",
+          "sha": "3b0538e63fe1845f420f4b45d62ff21059bc22ba",
+          "bytes": 26460
+        },
+        {
+          "file": "Models_New/Items/KD_Potion_Life.png",
+          "sha": "e5bb55e5660d5c41054b28d588542cec1ed97c68",
+          "bytes": 70972
+        },
+        {
+          "file": "Models_New/Items/KD_Sword_Fire.fbx",
+          "sha": "ba54a8c788da09400126b77f79e8bee28da7bd10",
+          "bytes": 59516
+        },
+        {
+          "file": "Models_New/Items/KD_Sword_Fire.png",
+          "sha": "c450b51bf519b99d66117de1dcdd4eaebe952ec5",
+          "bytes": 31907
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
