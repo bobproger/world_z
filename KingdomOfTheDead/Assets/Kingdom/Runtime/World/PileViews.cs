@@ -8,7 +8,7 @@ namespace Kotd.Game
     public sealed class PileViews
     {
         readonly Dictionary<int, GameObject> _views = new Dictionary<int, GameObject>();
-        readonly ModelEntry _sack, _meat;
+        readonly ModelEntry _sack, _meat, _heart, _coins;
         readonly Transform _root;
         readonly GameMap _map;
 
@@ -16,6 +16,8 @@ namespace Kotd.Game
         {
             _sack = field.Entry("Sack_01");
             _meat = content.MeatModel;
+            _heart = content.Realm("KD_DragonHeart");
+            _coins = content.Realm("KD_Coins");
             _map = map;
             _root = parent.Child("Вещи на земле").transform;
             foreach (var p in session.Piles) Add(p);
@@ -29,10 +31,13 @@ namespace Kotd.Game
             // Добыча со зверя лежит куском мяса, а не мешком.
             bool meat = _meat?.Parts != null && _meat.Parts.Length > 0 && p.Items.Count > 0;
             foreach (var item in p.Items) if (item.Item != ItemId.RawMeat) meat = false;
-            var model = meat ? _meat : _sack;
+            // Сердце дракона светится сквозь мешок, а золото лежит горкой.
+            bool heart = false, coins = p.Items.Count == 1 && p.Items[0].Item == ItemId.Gold;
+            foreach (var item in p.Items) if (item.Item == ItemId.DragonHeart) heart = true;
+            var model = heart ? _heart : coins ? _coins : meat ? _meat : _sack;
             var t = _root.Child((meat ? "Мясо " : "Мешок ") + p.Id).transform;
             t.SetPositionAndRotation(p.Position.ToWorld(_map.Elevation(p.Position)), Quaternion.Euler(0f, p.Id * 77f, 0f));
-            t.localScale = Vector3.one * (meat ? 1.15f : 0.7f);
+            t.localScale = Vector3.one * (heart ? 1.5f : coins ? 1.3f : meat ? 1.15f : 0.7f);
             foreach (var part in model.Parts) t.MeshChild(part.Role, part.Lods[0], part.Material, 0).transform.localPosition = part.Pivot;
             _views[p.Id] = t.gameObject;
         }

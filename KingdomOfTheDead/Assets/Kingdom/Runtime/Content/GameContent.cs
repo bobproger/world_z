@@ -60,6 +60,8 @@ namespace Kotd.Game
         /// <summary>Масштаб до игрового роста и доворот, при котором лицо смотрит в +Z.</summary>
         public float Scale = 1f, Yaw;
         public AnimationClip[] Clips;
+        /// <summary>Та же модель попроще для дальнего вида: сетка переносится на кости ближней.</summary>
+        public GameObject Far;
 
         public AnimationClip Clip(string name)
         {
@@ -77,6 +79,8 @@ namespace Kotd.Game
         public TextAsset[] MapFiles;
         public GroundPart[] Ground;
         public ModelEntry[] Models, Houses, Buildings;
+        /// <summary>Телеги с грузом, города двух королевств, мосты и мелочь вроде зелий: ищутся по имени.</summary>
+        public ModelEntry[] Realms;
         public ModelEntry ArrowModel, BoltModel, MeatModel;
         [Header("Персонажи")]
         public CharacterEntry Hero, Villager, Horse;
@@ -85,11 +89,18 @@ namespace Kotd.Game
         /// <summary>Масти диких лошадей: гнедая, вороная, серая, соловая, пегая.</summary>
         public Material[] HorseCoats;
         public CharacterEntry[] Zombies;
+        /// <summary>Торговцы, стража и правители: у каждого своя модель на скелете жителя.</summary>
+        public CharacterEntry[] Royals;
+        /// <summary>Хомут и вожжи упряжной лошади, драконьи наплечники и гребень героя: ездят на тех же костях.</summary>
+        public CharacterEntry Harness, DragonParts;
+        /// <summary>Огненный меч в осях обычного: его сетки надеваются на тот же меч в руке.</summary>
+        public GameObject FireSword;
+        public Material Treasures;
         /// <summary>Звери по порядку BeastKind.</summary>
         public CharacterEntry[] Beasts;
         public CharacterEntry Dragon;
         [Header("Материалы")]
-        public Material GhostGood, SettlementDetails, Masonry, Banner;
+        public Material GhostGood, SettlementDetails, Masonry, Banner, FireGlow, HeartFire;
         public Material GhostBad, GhostPlan, Sky, Weather, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;
@@ -109,8 +120,8 @@ namespace Kotd.Game
         {
             switch (type)
             {
-                case BuildingType.Palisade: case BuildingType.Camp: return 5;
-                case BuildingType.Tower: case BuildingType.Hut: return 3;
+                case BuildingType.Palisade: case BuildingType.Camp: case BuildingType.Tower: case BuildingType.Hut: return 5;
+                case BuildingType.Market: case BuildingType.Treasury: return 3;
                 case BuildingType.StoneWall: return 2;
                 default: return 1;
             }
@@ -118,6 +129,18 @@ namespace Kotd.Game
 
         /// <summary>Какая по счёту модель у такого уровня.</summary>
         public static int Shape(BuildingType type, int level) => Mathf.Clamp(type == BuildingType.StoneWall ? Levels.Look(level) - 2 : Levels.Look(level), 1, Shapes(type));
+
+        public ModelEntry Realm(string name)
+        {
+            foreach (var m in Realms) if (m.Name == name) return m;
+            throw new KeyNotFoundException("Нет модели " + name);
+        }
+
+        public CharacterEntry Royal(string name)
+        {
+            foreach (var r in Royals) if (r.Name == name) return r;
+            throw new KeyNotFoundException("Нет персонажа " + name);
+        }
 
         public ModelEntry Building(BuildingType type, int level = 1)
         {

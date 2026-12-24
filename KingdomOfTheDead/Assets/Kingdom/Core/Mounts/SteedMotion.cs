@@ -3,27 +3,29 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum SteedGait { Stand, Walk, Gallop }
+    public enum SteedGait { Stand, Walk, Gallop, Trot }
 
     /// <summary>
-    /// Ход коня под седлом. В комплекте у него два хода, шаг и галоп, поэтому до половины джойстика он идёт шагом, дальше — лёгким галопом,
+    /// Ход коня под седлом. До половины джойстика он идёт шагом, чуть дальше рысью, потом лёгким галопом, дальше — лёгким галопом,
     /// а на спринте — во весь опор. Конь тяжёлый: разгоняется и поворачивает плавно и только вперёд, на месте разворачивается шагом.
     /// </summary>
     public static class SteedMotion
     {
-        public const float Walk = 1.4f, Canter = 5.4f, Gallop = 10f, Acceleration = 5.5f, Braking = 9f;
+        public const float Walk = 1.4f, Trot = 3f, Canter = 5.4f, Gallop = 10f, Acceleration = 5.5f, Braking = 9f;
         /// <summary>Половина ширины груди и вынос морды и крупа от середины, м.</summary>
         public const float HalfWidth = 0.38f * Size, Nose = 1.16f * Size, Rump = 0.86f * Size;
         /// <summary>Во сколько раз конь крупнее своей модели.</summary>
         public const float Size = 1.1f;
         /// <summary>Замеры по модели: путь за один цикл шага и галопа без скольжения копыт, м.</summary>
         public const float WalkStride = 0.957f * Size, GallopStride = 2.68f * Size;
-        /// <summary>Быстрее этого шаг сменяется галопом, медленнее второго числа — обратно. Между ними ход прежний, иначе он бы дёргался.</summary>
-        const float ToGallop = 2.7f, ToWalk = 2.0f;
+        /// <summary>Границы ходов: вверх и вниз разные, иначе ход мигал бы.</summary>
+        const float ToTrot = 1.95f, FromTrot = 1.65f;
+        /// <summary>Быстрее этого рысь сменяется галопом, медленнее второго числа — обратно. Между ними ход прежний, иначе он бы дёргался.</summary>
+        const float ToGallop = 3.7f, ToWalk = 3.1f;
         /// <summary>Скорость разворота, когда просят повернуть почти назад.</summary>
         const float Wheel = 1.2f;
 
-        public static float SpeedFor(float tilt, bool sprint) => tilt < 0.12f ? 0f : sprint ? Gallop : tilt < 0.5f ? Walk : Num.Lerp(Canter * 0.8f, Canter, (tilt - 0.5f) / 0.4f);
+        public static float SpeedFor(float tilt, bool sprint) => tilt < 0.12f ? 0f : sprint ? Gallop : tilt < 0.5f ? Walk : tilt < 0.7f ? Trot : Num.Lerp(Canter * 0.8f, Canter, (tilt - 0.7f) / 0.2f);
 
         /// <summary>Поворот, °/с: на галопе дуга шире, чем на шагу.</summary>
         public static float TurnAt(float speed) => speed < Canter ? Num.Lerp(150f, 98f, speed / Canter) : Num.Lerp(98f, 72f, (speed - Canter) / (Gallop - Canter));
@@ -53,7 +55,8 @@ namespace Kotd.Core
         public static SteedGait GaitFor(float speed, SteedGait now)
         {
             if (speed < 0.12f) return SteedGait.Stand;
-            return speed > (now == SteedGait.Gallop ? ToWalk : ToGallop) ? SteedGait.Gallop : SteedGait.Walk;
+            if (speed > (now == SteedGait.Gallop ? ToWalk : ToGallop)) return SteedGait.Gallop;
+            return speed > (now == SteedGait.Trot || now == SteedGait.Gallop ? FromTrot : ToTrot) ? SteedGait.Trot : SteedGait.Walk;
         }
 
         /// <summary>
@@ -64,6 +67,8 @@ namespace Kotd.Core
         {
             if (gait == SteedGait.Stand) return 0f;
             if (gait == SteedGait.Walk) return MathF.Min(speed / WalkStride, 2.3f);
+            // На рыси между толчками тело летит: ноги ходят реже, чем просит скорость.
+            if (gait == SteedGait.Trot) return Num.Clamp(speed * 0.55f, 1.15f, 1.8f);
             return speed <= Canter ? speed / GallopStride : Canter / GallopStride + (speed - Canter) * 0.13f;
         }
 

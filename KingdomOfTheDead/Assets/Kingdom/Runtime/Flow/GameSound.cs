@@ -55,7 +55,7 @@ namespace Kotd.Game
             ["Flesh_Hit"] = "Sword_Hit", ["Shield_Block"] = "Sword_Hit", ["Zombie_Attack"] = "Zombie_Grunt", ["Zombie_Death"] = "Zombie_Grunt", ["Body_Fall"] = "Land",
             ["Tree_Crack"] = "Wood_Impact", ["Tree_Land"] = "Build_Impact", ["Rock_Break"] = "Stone_Impact", ["Hoof_Walk"] = "Hoof_Ground", ["Axe_Swing"] = "Sword_Swing",
             ["Arrow_Shot"] = "Sword_Swing", ["Bow_Draw"] = "Equip", ["Arrow_Hit"] = "Flesh_Hit", ["Arrow_Stuck"] = "Wood_Impact", ["Hammer"] = "Wood_Impact", ["Dig"] = "Footstep_Ground", ["Chest_Open"] = "Door_Open", ["Building_Collapse"] = "Build_Impact",
-            ["Villager_Hurt"] = "Hero_Hurt", ["Hero_Death"] = "Hero_Hurt", ["Footstep_Water"] = "Footstep_Ground", ["Footstep_Soil"] = "Footstep_Ground", ["Footstep_Wood"] = "Footstep_Ground", ["Footstep_Stone"] = "Footstep_Ground", ["Hoof_Hard"] = "Hoof_Walk"
+            ["Villager_Hurt"] = "Hero_Hurt", ["Hero_Death"] = "Hero_Hurt", ["Footstep_Water"] = "Footstep_Ground", ["Footstep_Soil"] = "Footstep_Ground", ["Footstep_Wood"] = "Footstep_Ground", ["Footstep_Stone"] = "Footstep_Ground", ["Hoof_Hard"] = "Hoof_Walk", ["Coins"] = "Equip"
         };
         readonly Dictionary<string, AudioClip[]> _takes = new Dictionary<string, AudioClip[]>();
         /// <summary>Все записи одного звука: имя_01, имя_02 и дальше, сколько есть.</summary>

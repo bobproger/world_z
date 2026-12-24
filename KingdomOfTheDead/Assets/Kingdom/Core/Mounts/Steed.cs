@@ -418,15 +418,20 @@ namespace Kotd.Core
             Show();
         }
 
-        void Show() => Shown = new Snap { Position = Position, Elevation = Elevation, Yaw = Yaw, Speed = Speed, Part = _eat > 0f && Speed < 0.1f ? 1 : 0 };
+        void Show() => Shown = new Snap { Position = Position, Elevation = Elevation, Yaw = Yaw, Speed = Speed, Part = Speed >= 0.1f ? 0 : _startle > 0f ? (_rear ? Rears : Spooks) : Errand == SteedErrand.Tame ? (_eat > 0f ? Sniffs : Calms) : _eat > 0f ? 1 : 0 };
+        /// <summary>Что она показывает телом: тянется к руке, стоит под ладонью, шарахается, встаёт на дыбы.</summary>
+        public const int Sniffs = 2, Calms = 3, Spooks = 4, Rears = 5;
+        float _startle;
+        bool _rear;
 
         void Turn(SteedErrand errand, float next) { Errand = errand; _state = 0f; _next = next; _strolling = false; }
 
         /// <summary>Бежит прочь от того, что её напугало.</summary>
-        void Shy(Vec2 from, float time, float lost)
+        void Shy(Vec2 from, float time, float lost, bool rear = false)
         {
             if (Errand != SteedErrand.Flee) Trust = MathF.Max(0f, Trust - lost);
-            Turn(SteedErrand.Flee, time);
+            if (Errand != SteedErrand.Flee) { _rear = rear; _startle = Speed > 1.2f ? 0f : rear ? 1.1f : 0.35f; }
+            Turn(SteedErrand.Flee, time + _startle);
             _eat = 0f;
             _heading = (Position - from).Yaw + _rng.Range(-20f, 20f);
             _look = 0.5f;
@@ -436,7 +441,7 @@ namespace Kotd.Core
         {
             if (!Wild || Busy) return;
             var hand = who != null ? who.Position : _s.Hero.Position;
-            if (!fed && _rng.Chance(0.35f)) { Shy(hand, 1.6f, 0f); return; }
+            if (!fed && _rng.Chance(0.35f)) { Shy(hand, 1.6f, 0f, true); return; }
             Trust += fed ? 0.34f : 0.13f;
             if (Trust < 1f) { Turn(SteedErrand.Tame, fed ? 3.2f : 1.6f); _eat = fed ? 3f : 0f; return; }
             Trust = 1f;
@@ -464,6 +469,7 @@ namespace Kotd.Core
             switch (Errand)
             {
                 case SteedErrand.Flee:
+                    if (_startle > 0f) { _startle -= dt; Slow(map, dt); break; }
                     _look -= dt;
                     if (_look <= 0f)
                     {

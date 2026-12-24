@@ -32,7 +32,7 @@ namespace Kotd.Game
             _capsule.height = 1.7f;
             _capsule.center = new Vector3(0f, 0.9f, 0f);
             _body = new CharacterBody(content.Hero, Transform);
-            _look = new HeroLook(content.Hero, _body);
+            _look = new HeroLook(content, _body);
             _breath = content.Hero.Clip("Ride").length;
             g.SetActive(false);
         }
@@ -64,7 +64,7 @@ namespace Kotd.Game
             if ((_soles ??= new Soles(_body)).Tick(dt, _phase, Seated || s.Act != 0 && s.Speed < 0.5f ? 0f : s.Speed, out var foot)) Stepped?.Invoke(foot, s.Speed);
             _sit = Mathf.Repeat(_sit + dt / _breath, 1f);
             player.Move(HeroLook.RideStand, Seated ? _horse.Weight(SteedGait.Stand) : 0f, _sit);
-            player.Move(HeroLook.RideWalk, Seated ? _horse.Weight(SteedGait.Walk) : 0f, _horse.Phase(SteedGait.Walk));
+            player.Move(HeroLook.RideWalk, Seated ? _horse.Weight(SteedGait.Walk) + _horse.Weight(SteedGait.Trot) : 0f, _horse.Weight(SteedGait.Trot) > 0.5f ? _horse.Phase(SteedGait.Trot) : _horse.Phase(SteedGait.Walk));
             player.Move(HeroLook.RideGallop, Seated ? _horse.Weight(SteedGait.Gallop) : 0f, _horse.Phase(SteedGait.Gallop));
 
             if (s.Act == 0) { if (player.Action != 0) player.Stop(0.16f); }

@@ -74,7 +74,7 @@ namespace Kotd.Game
             _controller.minMoveDistance = 0f;
 
             _visual = new CharacterBody(entry, Transform);
-            _look = new HeroLook(entry, _visual);
+            _look = new HeroLook(content, _visual);
             _look.Trail(content.Mist);
             _hop = entry.Clip("Jump_Up");
             _leapLeft = entry.Clip("Leap_Left");

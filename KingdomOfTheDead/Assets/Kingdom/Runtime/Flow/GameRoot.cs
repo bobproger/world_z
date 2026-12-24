@@ -41,6 +41,10 @@ namespace Kotd.Game
         BuildingScreen _card;
         FolkScreen _folk;
         CampScreen _camp;
+        TradeScreen _trade;
+        VaultScreen _vault;
+        YardScreen _yard;
+        CartScreen _cargo;
         OnlineScreen _online;
         WaitScreen _wait;
         Stage _stage = Stage.Loading;
@@ -120,11 +124,15 @@ namespace Kotd.Game
             _card = new BuildingScreen(_ui)
             {
                 Moving = b => { Close(_card); Play.Build.Move(b); },
-                Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+                Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Def.Type == BuildingType.Treasury ? InteractionKind.Vault : b.Def.Type == BuildingType.CartYard ? InteractionKind.Yard : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
             };
+            _trade = new TradeScreen(_ui);
+            _vault = new VaultScreen(_ui);
+            _yard = new YardScreen(_ui);
+            _cargo = new CartScreen(_ui);
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -406,9 +414,18 @@ namespace Kotd.Game
                 case InteractionKind.Craft: _bag.OpenCraft(Play); Open(_bag); break;
                 case InteractionKind.Heart: _heart.Open(Play); Open(_heart); break;
                 case InteractionKind.Camp: OpenCamp(i.Building); break;
+                case InteractionKind.Trade: _trade.Open(Play, i.Venue); Open(_trade); break;
+                case InteractionKind.Vault: _vault.Open(Play); Open(_vault); break;
+                case InteractionKind.Yard: _yard.Open(Play, i.Building); Open(_yard); break;
+                case InteractionKind.Cargo: _cargo.Open(Play, i.Cart); Open(_cargo); break;
                 case InteractionKind.Villager: if (i.Person.Camp != null) OpenCamp(i.Person.Camp); else OpenFolk(i.Person); break;
             }
         }
+
+        /// <summary>Экраны, которые нажимает автопрогон.</summary>
+        internal TradeScreen Trade => _trade;
+        internal YardScreen Yard => _yard;
+        internal CartScreen Cargo => _cargo;
 
         /// <summary>Системная кнопка «Назад»: закрывает верхний экран, потом стройку, потом ставит паузу.</summary>
         internal void Back()
@@ -439,6 +456,9 @@ namespace Kotd.Game
             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
             if (Top == _card && Together) _card.Watch(real);
             if (Top == _camp && Together) _camp.Watch(real);
+            if (Top == _trade && Together) _trade.Watch(real);
+            if (Top == _vault && Together) _vault.Watch(real);
+            if (Top == _cargo && Together) _cargo.Watch(real);
             if (Top != null) { Play.Hero.CancelArmory(); Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
             // Кадр длиннее 1/20 с замедляет игру, а не бросает героя сквозь стену.
             float dt = Mathf.Min(Time.deltaTime, 0.05f);

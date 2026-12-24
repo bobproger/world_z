@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа в сохранениях и сообщениях: не менять.</summary>
-    public enum BeastKind { Deer = 1, Boar = 2, Hare = 3, Hen = 4 }
+    public enum BeastKind { Deer = 1, Boar = 2, Hare = 3, Hen = 4, Bear = 5 }
     public enum BeastState { Idle = 0, Graze = 1, Walk = 2, Flee = 3, Alert = 4, Charge = 5, Attack = 6, Dead = 7 }
 
     public sealed class BeastDef
@@ -30,11 +30,15 @@ namespace Kotd.Core
             new BeastDef { Kind = BeastKind.Deer, Name = "Олень", Health = 60f, Radius = 0.45f, Walk = 1.3f, Run = 8.2f, WalkStride = 1.30f, RunStride = 4.6f, Aim = 1.0f, Meat = 9, Cloth = 5, Notice = 9f, Damage = 9f, Reach = 1.25f, AttackTime = 0.95f, Contact = 0.45f },
             new BeastDef { Kind = BeastKind.Boar, Name = "Кабан", Health = 95f, Radius = 0.45f, Walk = 1.05f, Run = 6.4f, WalkStride = 0.84f, RunStride = 2.9f, Aim = 0.6f, Meat = 7, Cloth = 3, Notice = 6.5f, Damage = 17f, Reach = 1.15f, AttackTime = 0.9f, Contact = 0.4f, Turn = 170f },
             new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 2, Cloth = 1, Notice = 0f },
-            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 1, Cloth = 1, Notice = 2.4f, Turn = 420f }
+            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 1, Cloth = 1, Notice = 2.4f, Turn = 420f },
+            // Медведь живёт только в горах новых земель: к нему идут за шкурой с хорошим оружием.
+            new BeastDef { Kind = BeastKind.Bear, Name = "Медведь", Health = 210f, Radius = 0.6f, Walk = 0.95f, Run = 6.6f, WalkStride = 0.726f, RunStride = 2.4f, Aim = 0.8f, Meat = 14, Cloth = 8, Notice = 8f, Damage = 27f, Reach = 1.5f, AttackTime = 1f, Contact = 0.45f, Turn = 160f }
         };
 
         public static BeastDef Get(BeastKind kind) => All[(int)kind - 1];
         public bool Fights => Damage > 0f;
+        /// <summary>Кабан и медведь не убегают, а нападают сами.</summary>
+        public bool Fierce => Kind == BeastKind.Boar || Kind == BeastKind.Bear;
     }
 
     /// <summary>Один зверь. Пока рядом нет героев, он не живёт, а только помнит, где его дом и цел ли он.</summary>
@@ -124,6 +128,7 @@ namespace Kotd.Core
             foreach (var list in new[] { map.Camps, map.ExplorationSites, map.WaterAccess })
                 for (int i = 0; i < list.Count; i += list == map.WaterAccess ? 4 : 1)
                     if (East(list[i].Position)) Settle(list[i].Position, ref rng, list == map.Camps || rng.Chance(0.5f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, list == map.Camps || rng.Chance(0.35f) ? 1 : 0, 0);
+            foreach (var p in map.ExplorationSites) if (East(p.Position) && rng.Chance(0.6f)) Place(BeastKind.Bear, 1, p.Position, 60f, 130f, ref rng);
             foreach (var kv in _saved) if (Get(kv.Key) is Beast b) Apply(b, kv.Value.day, kv.Value.health);
             _saved.Clear();
         }
@@ -165,7 +170,7 @@ namespace Kotd.Core
             if (kind == BeastKind.Hen) return true;
             if (_map.InVillage(p)) return false;
             // Кабан посреди будущего поселения никому не нужен.
-            float far = kind == BeastKind.Boar ? 50f : kind == BeastKind.Deer ? 24f : 10f;
+            float far = kind == BeastKind.Bear ? 60f : kind == BeastKind.Boar ? 50f : kind == BeastKind.Deer ? 24f : 10f;
             foreach (var c in _map.Camps) if (Vec2.Distance(c.Position, p) < far) return false;
             return kind != BeastKind.Boar || Vec2.Distance(_map.Start.Position, p) > 45f;
         }
@@ -254,7 +259,7 @@ namespace Kotd.Core
         void Resettle(Beast b)
         {
             if (b.Def.Kind == BeastKind.Hen || _s.Heart == null) return;
-            float peace = b.Def.Kind == BeastKind.Boar ? HeartPeace * 1.8f : HeartPeace;
+            float peace = b.Def.Fierce ? HeartPeace * 1.8f : HeartPeace;
             if (Vec2.Distance(b.Home, _s.Heart.Position) > peace) return;
             for (int i = 0; i < 24; i++)
             {
@@ -315,13 +320,13 @@ namespace Kotd.Core
             // Мертвецов пугается любой, кроме кабана.
             float dead = 1e6f;
             var rotten = foe;
-            if (_s.Enemies.Count > 0 && def.Kind != BeastKind.Boar)
+            if (_s.Enemies.Count > 0 && !def.Fierce)
                 foreach (var e in _s.Enemies) { float q = e.Alive && e.Brain.State != ZombieState.Asleep ? Vec2.Distance(e.Position, b.Position) : 1e6f; if (q < dead) { dead = q; rotten = e.Position; } }
             if (dead < 5f) { Scare(b, rotten); return; }
 
             if (def.Notice > 0f && b.Rest <= 0f && d < def.Notice * Loudness(who))
             {
-                if (def.Kind == BeastKind.Boar)
+                if (def.Fierce)
                 {
                     // Верхом мимо кабана можно проехать, а пешего он к себе не подпускает.
                     if (d < def.Notice) { b.Turn(BeastState.Alert); Startled?.Invoke(b); return; }
@@ -385,7 +390,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Столько длится движение «щиплет траву» у каждого.</summary>
-        public static float GrazeTime(BeastKind kind) => kind == BeastKind.Deer ? 4.4f : kind == BeastKind.Boar ? 4f : kind == BeastKind.Hare ? 3.4f : 3f;
+        public static float GrazeTime(BeastKind kind) => kind == BeastKind.Deer ? 4.4f : kind == BeastKind.Boar ? 4f : kind == BeastKind.Bear ? 3.267f : kind == BeastKind.Hare ? 3.4f : 3f;
 
         void Strike(Beast b, Vec2 foe, float d, Companion who, float dt)
         {
@@ -397,7 +402,7 @@ namespace Kotd.Core
                 _s.Gore(b, who);
             }
             if (b.StateTime < b.Def.AttackTime) return;
-            if (b.Def.Kind == BeastKind.Boar && b.Health > b.Def.Health * 0.25f && d < b.Def.Notice * 1.4f) { b.Angry = true; b.Turn(BeastState.Alert); return; }
+            if (b.Def.Fierce && b.Health > b.Def.Health * 0.25f && d < b.Def.Notice * 1.4f) { b.Angry = true; b.Turn(BeastState.Alert); return; }
             Scare(b, foe);
         }
 
@@ -496,7 +501,7 @@ namespace Kotd.Core
             else
             {
                 r = new HitReport(true, dealt, false, true);
-                if (b.Def.Kind == BeastKind.Boar && b.Health > b.Def.Health * 0.25f) { b.Angry = true; if (b.State != BeastState.Attack) { b.Turn(BeastState.Alert); Startled?.Invoke(b); } }
+                if (b.Def.Fierce && b.Health > b.Def.Health * 0.25f) { b.Angry = true; if (b.State != BeastState.Attack) { b.Turn(BeastState.Alert); Startled?.Invoke(b); } }
                 else Scare(b, from);
             }
             Wounded?.Invoke(b, r, from);

@@ -169,6 +169,8 @@ namespace Kotd.Core
         readonly string _path;
         public JsonNode(object value, string path = "$") { _value = value; _path = path; }
         public bool Exists => _value != null;
+        /// <summary>Как прочитано: чтобы записать обратно, не разбирая.</summary>
+        internal object Raw => _value;
         public JsonNode this[string key] => new JsonNode(_value is Dictionary<string, object> m && m.TryGetValue(key, out var v) ? v : null, _path + "." + key);
 
         public IEnumerable<JsonNode> Items

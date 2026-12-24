@@ -23,6 +23,8 @@ namespace Kotd.Game
         /// <summary>Молоток, мотыга или ведро дошли до дела: кто, чем и куда.</summary>
         public event Action<VillagerActor, VillagerAct> Worked;
         public Action<VillagerActor, Vector3> Stepped;
+        /// <summary>Телеги: в них сидят те, кого везут.</summary>
+        public Wagons Wagons;
 
         public People(GameContent content, GameMap map, GameSession session, NavWorld nav, Transform parent)
         {
@@ -33,7 +35,7 @@ namespace Kotd.Game
 
         public VillagerActor Find(Villager v) => _active.TryGetValue(v, out var a) ? a : null;
 
-        bool Needed(Villager v, float range) => v.Stage != VillagerStage.Hidden || Vec2.Distance(v.Position, _session.Hero.Position) < range;
+        bool Needed(Villager v, float range) => v.Stage != VillagerStage.Gone && (v.Ours || Vec2.Distance(v.Position, _session.Hero.Position) < range);
 
         VillagerActor Spawn(Villager v) => _active[v] = new VillagerActor(_content.Villager, v, _map, _session, _root) { Stepped = (a, at) => Stepped?.Invoke(a, at) };
 
@@ -89,6 +91,7 @@ namespace Kotd.Game
             foreach (var a in _active.Values)
             {
                 if (check) a.Detail(Vector3.Distance(a.Transform.position, camera), profile);
+                if (a.Villager.Riding && Wagons?.Of(a.Villager.Cart) is WagonView w) a.Ride(w, a.Villager.Cart.Def);
                 a.Show();
             }
         }

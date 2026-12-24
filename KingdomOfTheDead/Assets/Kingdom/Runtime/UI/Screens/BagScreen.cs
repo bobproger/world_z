@@ -9,10 +9,10 @@ namespace Kotd.Game
     /// <summary>Сумка, хранилище и ремесло на одном экране.</summary>
     public sealed class BagScreen : Modal
     {
-        sealed class Cell { public Image Back, Icon; public Text Count; }
+        internal sealed class Cell { public Image Back, Icon; public Text Count; }
 
         /// <summary>Сетка ячеек одного инвентаря.</summary>
-        sealed class Grid
+        internal sealed class Grid
         {
             readonly UiKit _ui;
             readonly RectTransform _content;
@@ -156,7 +156,7 @@ namespace Kotd.Game
 
         void Tab(bool crafting) { _crafting = crafting; _note.text = ""; Refresh(); }
 
-        public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = _looked = -1; _note.text = ""; _hero.Watch(play.World.Content.Hero, play.Session); }
+        public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = _looked = -1; _note.text = ""; _hero.Watch(play.World.Content, play.Session); }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
         public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : play.Session.WorkshopHint(storage); }
 

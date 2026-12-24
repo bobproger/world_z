@@ -163,13 +163,13 @@ namespace Kotd.Game
             if (a.Thud)
             {
                 a.Thud = false;
-                if (heavy && far < 20f * 20f) Heard?.Invoke("Hoof_Walk", a.Transform.position, b.Def.Kind == BeastKind.Boar ? .4f : .32f);
+                if (heavy && far < 20f * 20f) Heard?.Invoke("Hoof_Walk", a.Transform.position, b.Def.Fierce ? .4f : .32f);
             }
             a.Voice -= dt;
             if (a.Voice > 0f || !b.Alive) return;
             a.Voice = UnityEngine.Random.Range(7f, 18f);
             if (far > 24f * 24f) return;
-            if (b.Def.Kind == BeastKind.Boar) Heard?.Invoke("Boar_Grunt", a.Chest, .7f);
+            if (b.Def.Fierce) Heard?.Invoke("Boar_Grunt", a.Chest, .7f);
             else if (b.Def.Kind == BeastKind.Hen) Heard?.Invoke("Hen_Cluck", a.Chest, .6f);
         }
 

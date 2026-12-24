@@ -55,14 +55,15 @@ namespace Kotd.EditorTools
             return list;
         }
 
-        /// <summary>Олень, кабан, заяц и курица в порядке BeastKind.</summary>
+        /// <summary>Олень, кабан, заяц, курица и медведь в порядке BeastKind.</summary>
         public CharacterEntry[] Beasts()
         {
             var list = new List<CharacterEntry>();
             foreach (var d in BeastDef.All)
             {
                 string file = Paths.Animals + d.Kind + ".fbx";
-                list.Add(Entry(d.Kind.ToString(), file, 1f, Clips(file), _ => _materials.Animals));
+                var material = d.Kind == BeastKind.Bear ? _materials.Bear : _materials.Animals;
+                list.Add(Entry(d.Kind.ToString(), file, 1f, Clips(file), _ => material));
             }
             return list.ToArray();
         }
@@ -75,8 +76,46 @@ namespace Kotd.EditorTools
 
         public CharacterEntry Horse()
         {
-            string file = Paths.Horse + "RidingHorse.fbx";
-            return Entry("Horse", file, SteedMotion.Size, Clips(file), _ => _materials.Horse);
+            // Тело новое, скелет прежний: шаг, галоп и прыжок берутся из первой модели, остальное сделано заново.
+            var clips = Clips(Paths.Horse + "RidingHorse_Clips.fbx");
+            clips.AddRange(Clips(Paths.Horse + "KD_Horse_Clips.fbx"));
+            var horse = Entry("Horse", Paths.Horse + "KD_Horse_LOD0.fbx", SteedMotion.Size, clips, _ => _materials.Horse);
+            horse.Far = Load(Paths.Horse + "KD_Horse_LOD1.fbx");
+            return horse;
+        }
+
+        public CharacterEntry Harness(CharacterEntry horse)
+        {
+            var e = Parts("Harness", Paths.Horse + "KD_Harness.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Carts);
+            e.Yaw = horse.Yaw;
+            return e;
+        }
+
+        public CharacterEntry DragonParts(CharacterEntry hero)
+        {
+            var e = Parts("DragonParts", Paths.Hero + "KD_DragonArmor_Parts.fbx", HeroScale, new List<AnimationClip>(), _ => _materials.Treasures);
+            e.Yaw = hero.Yaw;
+            return e;
+        }
+
+        /// <summary>Торговцы, стража и правители двух королевств: скелет и движения жителей, рост уже игровой.</summary>
+        public CharacterEntry[] Royals(CharacterEntry villager)
+        {
+            var list = new List<CharacterEntry>();
+            foreach (string name in new[] { "Trader_North", "Trader_Gold", "Guard_North", "Guard_Gold", "King_North", "Queen_Gold" })
+            {
+                var e = Entry(name, Paths.Royals + "KD_" + name + "_LOD0.fbx", 1f, new List<AnimationClip>(villager.Clips), _ => _materials.Royals);
+                e.Far = Load(Paths.Royals + "KD_" + name + "_LOD1.fbx");
+                list.Add(e);
+            }
+            return list.ToArray();
+        }
+
+        GameObject Load(string file)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            if (model == null) _report.Fail("Нет модели " + file);
+            return model;
         }
 
         /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
@@ -135,7 +174,7 @@ namespace Kotd.EditorTools
             {
                 if (t.name == "LeftUpperLeg" || t.name == "Left_UpperLeg") left = t;
                 if (t.name == "RightUpperLeg" || t.name == "Right_UpperLeg") right = t;
-                if (t.name == "Tail1" || t.name == "Tail_01") tail = t;
+                if (t.name == "Tail1" || t.name == "Tail_01" || t.name == "Tail") tail = t;
                 if (t.name == "Head" || t.name == "Skull") head = t;
             }
             yaw = 0f;

@@ -15,7 +15,8 @@ namespace Kotd.Game
         readonly ProgressBar _health;
         readonly Text _healthText, _level, _next, _price, _note, _upgradeText, _allText, _repairText, _demolishText;
         readonly Button _upgrade, _all, _repair, _move, _demolish, _use;
-        readonly Text _useText;
+        readonly Text _useText, _buyText;
+        readonly Button _buy;
         /// <summary>Переставить: экран закрывается, начинается расстановка.</summary>
         public System.Action<Building> Moving;
         /// <summary>Открыть сундук, верстак или то, что есть внутри.</summary>
@@ -37,6 +38,8 @@ namespace Kotd.Game
             _price = UiKit.Fit(UiKit.Top(ui.Label(Panel, "", 34, TextAnchor.MiddleLeft, UiKit.Ink, true), 50f, 330f, Inner, 60f), 24);
             _price.supportRichText = true;
 
+            _buy = UiKit.Top(ui.TextButton(Panel, "", Buy, "I_Coin", 28), 50f + Inner - 380f, 326f, 380f, 72f);
+            _buyText = UiKit.Fit(UiKit.TextOf(_buy), 18);
             _upgrade = UiKit.Top(ui.TextButton(Panel, "", () => Upgrade(false), "I_Plus"), 50f, 404f, Inner, 104f);
             _upgradeText = UiKit.TextOf(_upgrade);
             _all = UiKit.Top(ui.TextButton(Panel, "", () => Upgrade(true), "I_Build"), 50f, 518f, Inner, 92f);
@@ -76,6 +79,14 @@ namespace Kotd.Game
             _next.text = next == null ? (b.Def.MaxLevel > 1 ? "Лучше уже некуда: последний уровень." : "Эту постройку не улучшают.")
                 : $"Дальше: {next.Name}. {next.Gain}.\nПрочность {b.MaxHealth:0} → {next.Health:0}";
             _price.text = next == null ? "" : "Нужно: " + Price(next.Cost, s.UpgradeResources(owner));
+            // Чего не хватает, можно докупить за золото, если в поселении есть рынок.
+            bool market = s.Buildings.Exists(x => x.IsAlive && x.Def.Type == BuildingType.Market);
+            int buy = next != null && market && s.Owner == null ? s.Shortfall(b) : 0;
+            UiKit.Show(_buy, buy > 0);
+            _buy.interactable = s.Purse >= buy;
+            _buyText.text = $"Докупить: {buy} золотых";
+            var box = _price.rectTransform;
+            box.sizeDelta = new Vector2(buy > 0 ? Inner - 400f : Inner, box.sizeDelta.y);
             _upgrade.interactable = next != null && problem == null;
             _upgradeText.text = next == null ? "Максимальный уровень" : problem ?? $"Улучшить до уровня {b.Level + 1}";
             int twins = next == null ? 0 : s.Twins(b).Count;
@@ -91,7 +102,7 @@ namespace Kotd.Game
             var refund = GameSession.Refund(b);
             _demolishText.text = heart ? "Сердце не сносят" : _sure ? "Точно снести?" : refund.Parts.Length == 0 ? "Снести" : "Снести, вернётся " + refund;
             _demolishText.color = _sure ? UiKit.Red : UiKit.Ink;
-            string use = Hearth.Is(b) ? Hearth.Verb(s.HearthNext(b)) : b.Def.Type == BuildingType.FishTrap ? (b.Storage.Count(ItemId.Food) > 0 ? "Забрать рыбу" : null) : Garden.Is(b) ? (Garden.Ripe(b) ? "Собрать урожай" : null) : b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : b.Def.Type == BuildingType.Camp ? "Обучение и приказы" : null;
+            string use = Hearth.Is(b) ? Hearth.Verb(s.HearthNext(b)) : b.Def.Type == BuildingType.FishTrap ? (b.Storage.Count(ItemId.Food) > 0 ? "Забрать рыбу" : null) : Garden.Is(b) ? (Garden.Ripe(b) ? "Собрать урожай" : null) : b.Def.Type == BuildingType.CartYard ? "Собрать телегу" : b.Storage != null ? "Открыть" : b.Def.Type == BuildingType.Workbench ? "Работать" : b.Def.Type == BuildingType.Camp ? "Обучение и приказы" : null;
             UiKit.Show(_use, use != null);
             // Открыть сундук издалека нельзя: до вещей надо дойти.
             _use.interactable = use != null && (b.Def.Type == BuildingType.Camp || b.Footprint.Distance(s.Hero.Position) < 3f);
@@ -125,6 +136,14 @@ namespace Kotd.Game
             int done = all ? s.UpgradeTwins(_building, out problem) : s.Upgrade(_building, out problem) ? 1 : 0;
             if (done > 0) _play.Built(_building);
             _note.text = done == 0 ? problem : s.Owner != null ? "Запрос отправлен хозяину мира" : all ? $"Улучшено: {done}" + (problem != null ? ". " + problem : "") : "Готово";
+            Refresh();
+        }
+
+        void Buy()
+        {
+            _sure = false;
+            if (_play.Session.BuyMissing(_building, out string problem)) { _play.Coins(); _note.text = "Материалы привезли"; }
+            else _note.text = problem;
             Refresh();
         }
 

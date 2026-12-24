@@ -34,6 +34,7 @@ namespace Kotd.EditorTools
             _report.Progress("Дома и постройки", 0.6f);
             c.Houses = Houses();
             c.Buildings = Buildings();
+            c.Realms = RealmModels();
             _report.Progress("Герой и зомби", 0.7f);
             var characters = new CharacterBuilder(_report, _materials);
             c.Hero = characters.Hero();
@@ -41,6 +42,9 @@ namespace Kotd.EditorTools
             c.Villager = characters.Villager();
             c.Horse = characters.Horse();
             c.Tack = characters.Tack(c.Horse);
+            c.Harness = characters.Harness(c.Horse);
+            c.DragonParts = characters.DragonParts(c.Hero);
+            c.Royals = characters.Royals(c.Villager);
             c.HorseCoats = _materials.Coats;
             c.Beasts = characters.Beasts();
             c.Dragon = characters.Dragon();
@@ -51,6 +55,11 @@ namespace Kotd.EditorTools
             c.SettlementDetails = _materials.SettlementPalette;
             c.Masonry = _materials.Heritage;
             c.Banner = _materials.Banner;
+            c.FireGlow = _materials.FireGlow;
+            c.HeartFire = _materials.HeartFire;
+            c.Treasures = _materials.Treasures;
+            c.FireSword = AssetDatabase.LoadAssetAtPath<GameObject>(Paths.Realms + "KD_Sword_Fire.fbx");
+            if (c.FireSword == null) _report.Fail("Нет огненного меча");
             c.GhostBad = _materials.GhostBad;
             c.GhostPlan = _materials.GhostPlan;
             c.Sky = _materials.Sky;
@@ -148,6 +157,9 @@ namespace Kotd.EditorTools
                 string name = Path.GetFileName(folder);
                 if (name != "Textures") list.Add(Tree(name));
             }
+            foreach (string name in new[] { "Birch", "MountainPine" }) list.Add(Tree(name));
+            foreach (string name in new[] { "Cliff_01", "Cliff_02", "Cliff_03" })
+                list.Add(Simple(name, "Rock", _materials.Wild, Paths.Realms + name + "_LOD0.fbx", Paths.Realms + name + "_LOD1.fbx", Paths.Realms + name + "_LOD2.fbx"));
             foreach (string f in Assets.Files(Paths.Map + "Nature/FBX", ".fbx"))
             {
                 string name = Path.GetFileNameWithoutExtension(f);
@@ -180,9 +192,10 @@ namespace Kotd.EditorTools
         ModelEntry Tree(string name)
         {
             var files = new string[3];
-            for (int i = 0; i < 3; i++) files[i] = $"{Paths.Map}Trees/{name}/{name}_LOD{i}.fbx";
+            bool wild = !Directory.Exists(Paths.Map + "Trees/" + name);
+            for (int i = 0; i < 3; i++) files[i] = (wild ? Paths.Realms : $"{Paths.Map}Trees/{name}/") + $"{name}_LOD{i}.fbx";
             // Верх падает вокруг места реза: его начало координат в комплекте уже стоит на срезе.
-            var bark = name.Contains("Fir") || name.Contains("Pine") ? _materials.ForestFir : _materials.Forest;
+            var bark = name == "Birch" ? _materials.Birch : wild ? _materials.Pine : name.Contains("Fir") || name.Contains("Pine") ? _materials.ForestFir : _materials.Forest;
             var fell = Part(name, "Fell", bark, "_Fell", true, files);
             var stump = Part(name, "Stump", bark, "_Stump", false, files);
             var whole = new ModelPart { Role = "Whole", Material = bark, Lods = new Mesh[3] };
@@ -255,6 +268,8 @@ namespace Kotd.EditorTools
                         list.Add(Simple(name + "_2", "building", _materials.SettlementPalette, Paths.Structures + "KD_Wall_Tier5_Body.fbx"));
                         break;
                     case BuildingType.Palisade: list.Add(Own(name, "KD_Palisade")); break;
+                    case BuildingType.Market: case BuildingType.Treasury: break;
+                    case BuildingType.CartYard: list.Add(Simple(name, "building", _materials.Trade, Paths.Realms + "KD_CartYard_LOD0.fbx", Paths.Realms + "KD_CartYard_LOD1.fbx")); break;
                     case BuildingType.Ballista:
                         list.Add(Ballista(name)); break;
                     case BuildingType.Tower: list.Add(Simple(name, "building", _materials.SettlementPalette, Paths.Structures + "KD_Tower_Tier1_Body.fbx")); break;
@@ -276,6 +291,20 @@ namespace Kotd.EditorTools
             }
             for (int tier = 2; tier <= GameContent.Shapes(BuildingType.Palisade); tier++)
                 list.Add(Simple("Palisade_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Wall_Tier{tier}_Body.fbx"));
+            foreach (var (type, model) in new[] { (BuildingType.Market, "KD_Market_"), (BuildingType.Treasury, "KD_Treasury_") })
+                for (int tier = 1; tier <= GameContent.Shapes(type); tier++)
+                    list.Add(Simple(tier == 1 ? type.ToString() : type + "_" + tier, "building", _materials.Trade, Paths.Realms + model + tier + "_LOD0.fbx", Paths.Realms + model + tier + "_LOD1.fbx"));
+            for (int tier = 4; tier <= 5; tier++)
+            {
+                list.Add(Simple("Tower_" + tier, "building", _materials.Trade, Paths.Realms + $"KD_Tower_Tier{tier}_LOD0.fbx", Paths.Realms + $"KD_Tower_Tier{tier}_LOD1.fbx"));
+                string model = $"KD_Hut_Tier{tier}", near = Paths.Realms + model + "_LOD0.fbx", far = Paths.Realms + model + "_LOD1.fbx";
+                var body = Part(model, "Body", _materials.Trade, "Body", false, near, far);
+                var door = Part(model, "Door", _materials.Trade, "Door", true, near, far);
+                door.Shut = 0f; door.Open = -90f;
+                var steps = Part("KD_Porch", "Steps", _materials.Heritage, "_Body", false, Paths.Structures + "KD_Porch.fbx");
+                steps.Pivot = new Vector3(0f, 0.05f, -3.04f);
+                list.Add(Finish("Hut_" + tier, "building", body, door, steps));
+            }
             for (int tier = 2; tier <= 3; tier++)
             {
                 list.Add(Simple("Tower_" + tier, "building", _materials.SettlementPalette, Paths.Structures + $"KD_Tower_Tier{tier}_Body.fbx"));
@@ -287,6 +316,54 @@ namespace Kotd.EditorTools
                 var steps = Part("KD_Porch", "Steps", _materials.Heritage, "_Body", false, Paths.Structures + "KD_Porch.fbx");
                 steps.Pivot = new Vector3(0f, 0.05f, -3.04f);
                 list.Add(Finish("Hut_" + tier, "building", body, door, steps));
+            }
+            return list.ToArray();
+        }
+
+        // ---------------------------------------------------------------- королевства, телеги, вещи
+
+        ModelEntry[] RealmModels()
+        {
+            var list = new List<ModelEntry>();
+            string[] Levels(string model)
+            {
+                var files = new List<string>();
+                for (int i = 0; i < 3 && File.Exists(Paths.Realms + model + "_LOD" + i + ".fbx"); i++) files.Add(Paths.Realms + model + "_LOD" + i + ".fbx");
+                if (files.Count == 0) files.Add(Paths.Realms + model + ".fbx");
+                return files.ToArray();
+            }
+            // Каждый узел модели — своя часть на своём шарнире: колёса, створки, крылья мельницы.
+            void Whole(string model, Material material, params string[] moving)
+            {
+                var files = Levels(model);
+                var parts = new List<ModelPart>();
+                if (moving.Length == 0) { list.Add(Simple(model, "realm", material, files)); return; }
+                parts.Add(Part(model, "Body", material, "Body", false, files));
+                foreach (string node in moving) parts.Add(Part(model, node, material, node, true, Array.FindAll(files, f => Has(f, node))));
+                list.Add(Finish(model, "realm", parts.ToArray()));
+            }
+            Whole("KD_Cart_Small", _materials.Carts, "Shafts", "Wheel_L", "Wheel_R");
+            Whole("KD_Cart_Large", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
+            Whole("KD_Cart_People", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
+            foreach (string load in new[] { "Wood", "Stone", "Iron", "Food", "Goods" })
+                foreach (string part in new[] { "Half", "Full" })
+                    list.Add(Finish($"KD_Load_{load}_{part}", "realm", Part($"KD_Load_{load}_{part}", "Body", _materials.Carts, part, false, Paths.Realms + $"KD_Load_{load}.fbx")));
+            foreach (var (side, material) in new[] { ("North", _materials.North), ("Gold", _materials.Gold) })
+            {
+                string stem = "KD_" + side + "_";
+                foreach (string model in new[] { "House_A", "House_B", "Trade", "Stall", "Tower", "Wall" }) Whole(stem + model, material);
+                Whole(stem + "Gatehouse", material, "Gate_L", "Gate_R");
+                if (side == "Gold") { Whole(stem + "Keep", material, "Door_L", "Door_R"); Whole(stem + "Works", material, "Sails"); }
+                else { Whole(stem + "Keep", material); Whole(stem + "Works", material); }
+                Whole(stem + "Banner", material, "Cloth");
+                list.Add(Simple("KD_Spear_" + side, "realm", _materials.Royals, Paths.Realms + "KD_Spear_" + side + ".fbx"));
+            }
+            foreach (string model in new[] { "KD_Bridge_Stone", "KD_Bridge_Wood" }) Whole(model, _materials.Wild);
+            Whole("KD_Coins", _materials.Treasures);
+            foreach (var (model, glow, material) in new[] { ("KD_DragonHeart", "Glow", _materials.HeartFire), ("KD_Potion_Dragon", "Liquid", _materials.Treasures), ("KD_Potion_Guard", "Liquid", _materials.Treasures), ("KD_Potion_Life", "Liquid", _materials.Treasures) })
+            {
+                string file = Paths.Realms + model + ".fbx";
+                list.Add(Finish(model, "realm", Part(model, "Body", _materials.Treasures, "Body", false, file), Part(model, "Glow", material, glow, false, file)));
             }
             return list.ToArray();
         }

@@ -88,7 +88,7 @@ namespace Kotd.Game
             for (int group = 0; group < 3; group++)
                 foreach (var v in folk.People)
                 {
-                    if (v.Stage == VillagerStage.Hidden || Order(v, _camp) != group) continue;
+                    if (!v.Ours || Order(v, _camp) != group) continue;
                     if (n == _rows.Count) _rows.Add(Make(n));
                     Fill(_rows[n++], v, group, folk, taken >= room);
                 }

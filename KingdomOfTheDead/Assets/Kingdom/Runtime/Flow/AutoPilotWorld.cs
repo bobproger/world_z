@@ -60,14 +60,16 @@ namespace Kotd.Game
             yield return Until(() => Game.InGame, 120f);
             _always = () => { H.Health = 100f; H.Stamina = 100f; };
             S.Config.Refugees = false;
-            var camp = Map.Camps[0].Position;
+            // Рядом с Стальгардом каравану ехать недалеко.
+            var camp = Has("-kotdRealm") ? new Vec2(2250f, 60f) : Map.Camps[0].Position;
             void Fill() { foreach (var (item, count) in new[] { (ItemId.Wood, 90), (ItemId.Stone, 90), (ItemId.Iron, 40), (ItemId.Cloth, 20), (ItemId.Crystal, 6), (ItemId.Gold, 20) }) S.Bag.Add(item, Mathf.Max(0, count - S.Bag.Count(item))); }
             Fill();
             Stand(camp + new Vec2(3f, 0f));
             S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var placed);
             Check("Сердце стоит", S.Heart != null, placed.Message ?? "");
             var eye = Game.World.Camera;
-            if (Has("-kotdEast")) yield return EastTour();
+            if (Has("-kotdRealm")) yield return RealmStory();
+            else if (Has("-kotdEast")) yield return EastTour();
             else if (!Has("-kotdLooks"))
             {
                 foreach (var (season, weather, name) in new[]

@@ -260,7 +260,7 @@ namespace Kotd.Game
                 _sit = _seat != Seat.Ride ? 0f : _leaving ? Mathf.MoveTowards(_sit, _sit < 0.5f ? 0f : 1f, 2.5f * dt) : Mathf.Repeat(_sit + dt / _rideLength, 1f);
                 bool riding = _seat == Seat.Ride;
                 _player.Move(RideStand, riding ? _horse.Weight(SteedGait.Stand) : 1f, _sit);
-                _player.Move(RideWalk, riding ? _horse.Weight(SteedGait.Walk) : 0f, _horse.Phase(SteedGait.Walk));
+                _player.Move(RideWalk, riding ? _horse.Weight(SteedGait.Walk) + _horse.Weight(SteedGait.Trot) : 0f, _horse.Weight(SteedGait.Trot) > 0.5f ? _horse.Phase(SteedGait.Trot) : _horse.Phase(SteedGait.Walk));
                 _player.Move(RideGallop, riding ? _horse.Weight(SteedGait.Gallop) : 0f, _horse.Phase(SteedGait.Gallop));
             }
             _player.Tick(dt);

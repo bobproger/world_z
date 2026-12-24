@@ -16,10 +16,18 @@ namespace Kotd.Game
         readonly Renderer _skin;
         ItemId _blade, _armor;
         bool _iron;
+        readonly GameContent _content;
+        /// <summary>Лезвие огненного меча и драконьи наплечники: появляются вместе с этими вещами.</summary>
+        Renderer _fire;
+        List<Renderer> _scales;
+        Mesh _steel;
+        Material _plain;
         readonly Renderer _sword, _axe, _pickaxe, _stoneAxe, _stonePickaxe, _shieldHand, _shieldBack;
 
-        public HeroLook(CharacterEntry entry, CharacterBody body)
+        public HeroLook(GameContent content, CharacterBody body)
         {
+            var entry = content.Hero;
+            _content = content;
             _bow = body.Find("Hero_Bow"); _string = body.Find("Hero_BowString"); _relaxedString = body.Find("Hero_BowStringRelaxed"); _crossbow = body.Find("Hero_Crossbow");
             _arrow = body.Find("Hero_Arrow"); _bolt = body.Find("Hero_Bolt");
             _body = body;
@@ -146,13 +154,35 @@ namespace Kotd.Game
             bool iron = Gear.Shield(bag);
             if (blade == _blade && armor == _armor && iron == _iron) return;
             _blade = blade; _armor = armor; _iron = iron;
-            Texture2D Look(string name) => name == null ? null : Resources.Load<Texture2D>("KingdomLook/" + name) ?? (name == "Hero_Dragon" ? Resources.Load<Texture2D>("KingdomLook/Hero_Plate") : null);
-            _body.Dress(_skin, armor == ItemId.DragonArmor ? new Color(1.25f, .52f, .4f) : Color.white, Look(armor == ItemId.DragonArmor ? "Hero_Dragon" : armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate || armor == ItemId.DragonArmor ? "Hero_Plate_Metal" : null));
-            _body.Dress(_sword, blade == ItemId.FireSword ? new Color(3.2f, 1.15f, .3f) : blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
+            Texture2D Look(string name) => name == null ? null : Resources.Load<Texture2D>("KingdomLook/" + name);
+            _body.Dress(_skin, Color.white, Look(armor == ItemId.DragonArmor ? "Hero_Dragon" : armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate || armor == ItemId.DragonArmor ? "Hero_Plate_Metal" : null));
+            _body.Dress(_sword, blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
+            Forge(blade == ItemId.FireSword);
+            bool scales = armor == ItemId.DragonArmor;
+            if (scales && _scales == null) _scales = _body.Graft(_content.DragonParts.Model, _ => _content.Treasures);
+            if (_scales != null) foreach (var r in _scales) r.enabled = scales;
             var shield = Look(iron ? "Shield_Iron" : null);
             _body.Dress(_shieldHand, Color.white, shield);
             _body.Dress(_shieldBack, Color.white, shield);
         }
+
+        /// <summary>Огненный меч сделан в осях обычного, поэтому в руке меняется только сетка.</summary>
+        void Forge(bool fire)
+        {
+            if (_sword == null || !_sword.TryGetComponent<MeshFilter>(out var filter) || fire == (_fire != null && _fire.gameObject.activeSelf)) return;
+            if (_fire == null)
+            {
+                _steel = filter.sharedMesh;
+                _plain = _sword.sharedMaterial;
+                foreach (var part in _content.FireSword.GetComponentsInChildren<MeshFilter>(true))
+                    if (part.name.StartsWith("Glow")) _fire = _sword.transform.MeshChild("Пламя", part.sharedMesh, _content.FireGlow, Layers.Creatures);
+                    else _blazing = part.sharedMesh;
+            }
+            filter.sharedMesh = fire ? _blazing : _steel;
+            _sword.sharedMaterial = fire ? _content.Treasures : _plain;
+            _fire.gameObject.SetActive(fire);
+        }
+        Mesh _blazing;
 
         public void Hold(ItemId tool, bool aiming = false, bool handsEmpty = false)
         {
@@ -163,6 +193,7 @@ namespace Kotd.Game
             Set(_bow, tool == ItemId.Bow); Set(_string, tool == ItemId.Bow && (aiming || _relaxedString == null)); Set(_relaxedString, tool == ItemId.Bow && !aiming); Set(_crossbow, tool == ItemId.Crossbow);
             Set(_arrow, aiming && tool == ItemId.Bow); Set(_bolt, aiming && tool == ItemId.Crossbow);
             Set(_sword, !both && !handsEmpty);
+            Set(_fire, !both && !handsEmpty);
             Set(_axe, axe);
             Set(_pickaxe, pickaxe);
             Set(_stoneAxe, stoneAxe);

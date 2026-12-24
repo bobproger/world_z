@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kotd.Core;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace Kotd.Game
         /// <summary>Свои лошади светлые, дикие, которых уже видели, — бледные.</summary>
         readonly Image[] _steeds = new Image[Stud.Count];
         readonly Image[] _sides = new Image[4];
+        /// <summary>Свои телеги и караваны торговцев.</summary>
+        readonly List<Image> _carts = new List<Image>();
         readonly Text _where, _siteInfo;
         readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
         int _lastFogCount=-1;
@@ -64,6 +67,7 @@ namespace Kotd.Game
             _fogTexture = new Texture2D(ExplorationMap.Columns, ExplorationMap.Rows, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             _fog.texture = _fogTexture;
             Pin(map.VillageCenter, "Старый Брод", "I_Pin", UiKit.Amber, false);
+            foreach (var town in map.Towns) Pin(town.Center, Array.Find(RealmDef.All, d => d.Key == town.Key).Name, "I_Crown", town.Key == "Gold" ? new Color32(255, 206, 92, 255) : new Color32(168, 196, 232, 255), true);
             // Речной плёс рядом с деревней: подпись под меткой легла бы на её значок.
             foreach (var c in map.Camps) Pin(c.Position, c.Name, "I_Target", new Color(0.8f, 0.92f, 0.7f), Vec2.Distance(c.Position, map.VillageCenter) < 220f);
             foreach (var site in map.ExplorationSites)
@@ -161,6 +165,16 @@ namespace Kotd.Game
                 bool here = i < s.Friends.Count && s.Friends[i].Here;
                 UiKit.Show(_friends[i], here);
                 if (here) Place(_friends[i].rectTransform, s.Friends[i].Position, 44f);
+            }
+            int wagons = s.Carts.All.Count + s.Realms.Caravans.Count;
+            while (_carts.Count < wagons) { var mark = Ui.Picture(_marks, "I_Cart", Color.white); mark.transform.SetSiblingIndex(0); _carts.Add(mark); }
+            for (int i = 0; i < _carts.Count; i++)
+            {
+                bool own = i < s.Carts.All.Count, shown = i < wagons && (own ? s.Carts.All[i].Horse == null : s.Realms.Caravans[i - s.Carts.All.Count].Placed);
+                UiKit.Show(_carts[i], shown);
+                if (!shown) continue;
+                _carts[i].color = own ? new Color32(236, 214, 176, 255) : s.Realms.Caravans[i - s.Carts.All.Count].From.Index == 0 ? new Color32(168, 196, 232, 230) : new Color32(255, 206, 92, 230);
+                Place(_carts[i].rectTransform, own ? s.Carts.All[i].Position : s.Realms.Caravans[i - s.Carts.All.Count].Position, own ? 38f : 32f);
             }
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);

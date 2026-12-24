@@ -126,7 +126,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Снарядить караван к герою: часть склада и монеты на закупку.</summary>
-        internal Caravan Send(Realm r, bool gift, Rng rng, int market, float wait)
+        public Caravan Send(Realm r, bool gift, Rng rng, int market, float wait)
         {
             var c = New(r, null);
             c.Gift = gift;
@@ -397,7 +397,8 @@ namespace Kotd.Core
 
         /// <summary>Записи о королевствах из сохранения ждут карту: города строятся по ней.</summary>
         internal readonly List<Action> Packed = new List<Action>();
-        void Unpack() { foreach (var a in Packed) a(); Packed.Clear(); }
+        internal object Sealed;
+        void Unpack() { foreach (var a in Packed) a(); Packed.Clear(); Sealed = null; }
 
         internal int NextId => _next;
         internal void RestoreNext(int next) => _next = Math.Max(1, next);

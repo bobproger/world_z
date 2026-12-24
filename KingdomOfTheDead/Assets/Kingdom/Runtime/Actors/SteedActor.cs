@@ -43,12 +43,19 @@ namespace Kotd.Game
         /// <summary>Седло и уздечка: у дикой лошади их нет.</summary>
         readonly List<Renderer> _tack;
         bool _bare;
-        readonly AnimationClip _eat, _rest, _low, _jump;
+        readonly AnimationClip _eat, _rest, _low, _jump, _stop, _spook, _rear, _sniff, _calm, _shake;
+        /// <summary>Хомут и постромки: видны, пока лошадь в телеге.</summary>
+        readonly List<Renderer> _harness;
+        bool _towing;
         readonly float _breath;
-        readonly float[] _weight = { 1f, 0f, 0f }, _phase = new float[3];
+        /// <summary>Стоит, шаг, галоп, рысь — как в SteedGait; дальше тянет телегу шагом и переступает на месте влево и вправо.</summary>
+        const int Pull = 4, Left = 5, Right = 6, Moves = 7;
+        readonly float[] _weight = { 1f, 0f, 0f, 0f, 0f, 0f, 0f }, _phase = new float[Moves];
+        float _turning, _faced;
         readonly List<Obstacle> _near = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
 
+        bool _brake;
         SteedGait _gait;
         AnimationClip _act;
         float _speed, _vy, _air, _wet, _pitch, _lift, _scan, _slide, _swing, _leap = -1f, _ask, _fidget = 5f, _hoof;
@@ -72,7 +79,7 @@ namespace Kotd.Game
             if (coat <= 0 || content.HorseCoats == null || coat > content.HorseCoats.Length || content.HorseCoats[coat - 1] == null) return e;
             var skins = new Material[e.MeshMaterials.Length];
             for (int i = 0; i < skins.Length; i++) skins[i] = content.HorseCoats[coat - 1];
-            return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips, MeshNames = e.MeshNames, MeshMaterials = skins };
+            return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips, MeshNames = e.MeshNames, MeshMaterials = skins, Far = e.Far };
         }
 
         public SteedActor(GameContent content, GameMap map, GameSession session, Steed steed, Transform parent)
@@ -115,9 +122,13 @@ namespace Kotd.Game
             _rest = entry.Clip("Idle_2");
             _low = entry.Clip("Idle_Headlow");
             _jump = entry.Clip("Gallop_Jump");
+            _stop = entry.Clip("Stop"); _spook = entry.Clip("Spook"); _rear = entry.Clip("Rear"); _sniff = entry.Clip("Tame_Sniff"); _calm = entry.Clip("Tame_Calm"); _shake = entry.Clip("Shake");
+            _harness = _body.Graft(content.Harness.Model, _ => content.Harness.MeshMaterials[0]);
+            foreach (var r in _harness) r.enabled = false;
             var idle = entry.Clip("Idle");
             _breath = idle.length;
-            _player = new ClipPlayer(_body.Animator, new[] { idle, entry.Clip("Walk"), entry.Clip("Gallop") }, new[] { _eat, _rest, _low, _jump });
+            _player = new ClipPlayer(_body.Animator, new[] { idle, entry.Clip("Walk"), entry.Clip("Gallop"), entry.Clip("Trot"), entry.Clip("Pull_Walk"), entry.Clip("Turn_Left"), entry.Clip("Turn_Right") },
+                new[] { _eat, _rest, _low, _jump, _stop, _spook, _rear, _sniff, _calm, _shake });
             Place();
         }
 
@@ -158,7 +169,7 @@ namespace Kotd.Game
         /// <summary>Сколько воды вокруг ног, м.</summary>
         public float Wet => _wet;
         /// <summary>Вес и фаза хода: всадник качается вместе с конём.</summary>
-        public float Weight(SteedGait gait) => _weight[(int)gait];
+        public float Weight(SteedGait gait) => _weight[(int)gait] + (gait == SteedGait.Walk ? _weight[Pull] : gait == SteedGait.Stand ? _weight[Left] + _weight[Right] : 0f);
         public float Phase(SteedGait gait) => _phase[(int)gait];
 
         /// <summary>Место всадника: точка гнезда и поворот вместе со спиной.</summary>
@@ -249,7 +260,7 @@ namespace Kotd.Game
             if (!leap && _leap >= 0f) { _phase[(int)SteedGait.Gallop] = 0f; _player.Stop(0.1f); }
             _leap = leap ? s.Time : -1f;
             _air = leap ? 1f : 0f;
-            if (leap) _player.Time = s.Time; else Idle(dt, Mathf.Abs(_speed) < 0.1f, s.Part == 1);
+            if (leap) _player.Time = s.Time; else Idle(dt, Mathf.Abs(_speed) < 0.1f, s.Part == 1, s.Part);
             Lean(dt, 0f);
             Animate(dt);
         }
@@ -304,7 +315,13 @@ namespace Kotd.Game
             if (_leap >= 0f) Leap(dt);
             Step(dt, at, forward * (Steed.Speed * dt + push));
 
-            if (_leap < 0f) Idle(dt, tilt < 0.12f && Steed.Speed < 0.1f, false);
+            if (_leap < 0f)
+            {
+                if (tilt < 0.12f && Steed.Speed > 2f) _brake = true;
+                else if (tilt >= 0.12f) _brake = false;
+                if (_brake && Steed.Speed < 0.6f) { _brake = false; _act = _stop; _player.Play(_stop, 0.12f); }
+                Idle(dt, tilt < 0.12f && Steed.Speed < 0.7f, false);
+            }
             Lean(dt, 0f);
             Animate(dt);
         }
@@ -430,8 +447,11 @@ namespace Kotd.Game
         // ---------------------------------------------------------------- движения
 
         /// <summary>На месте конь щиплет траву, переминается, опускает голову. Все эти клипы начинаются и кончаются в позе покоя.</summary>
-        void Idle(float dt, bool still, bool eat)
+        void Idle(float dt, bool still, bool eat, int mood = 0)
         {
+            var show = mood == Steed.Sniffs ? _sniff : mood == Steed.Calms ? _calm : mood == Steed.Spooks ? _spook : mood == Steed.Rears ? _rear : null;
+            if (show != null && show != _mood) { _act = show; _player.Play(show, mood >= Steed.Spooks ? 0.08f : 0.25f); }
+            _mood = show;
             if (_act != null)
             {
                 if (still && _player.Time < _act.length - 0.35f) return;
@@ -441,8 +461,10 @@ namespace Kotd.Game
             if (!still) return;
             if (eat) { Act(_eat); return; }
             _fidget -= dt;
-            if (_fidget <= 0f) Act(Random.value < 0.5f ? _rest : _low);
+            if (_fidget <= 0f) { float r = Random.value; Act(r < 0.4f ? _rest : r < 0.8f ? _low : _shake); }
         }
+
+        AnimationClip _mood;
 
         void Act(AnimationClip clip) { _act = clip; _player.Play(clip, 0.3f); }
 
@@ -470,14 +492,22 @@ namespace Kotd.Game
         {
             float pace = Mathf.Abs(_speed);
             _gait = SteedMotion.GaitFor(pace, _gait);
-            for (int i = 0; i < 3; i++) _weight[i] = Mathf.MoveTowards(_weight[i], i == (int)_gait ? 1f : 0f, 4.5f * dt);
+            // Гружёную телегу шагом тянет в натяг, а на месте поворачивается, переступая.
+            float turn = Mathf.DeltaAngle(_faced, Steed.Yaw) / Mathf.Max(dt, 1e-4f);
+            _faced = Steed.Yaw;
+            _turning = Mathf.Lerp(_turning, turn, 1f - Mathf.Exp(-8f * dt));
+            int move = _gait == SteedGait.Walk && _towing && pace < 1.7f ? Pull : _gait == SteedGait.Stand && _act == null && Mathf.Abs(_turning) > 14f ? (_turning < 0f ? Left : Right) : (int)_gait;
+            for (int i = 0; i < Moves; i++) _weight[i] = Mathf.MoveTowards(_weight[i], i == move ? 1f : 0f, 4.5f * dt);
+            _phase[3] = Mathf.Repeat(_phase[3] + SteedMotion.Cycles(SteedGait.Trot, pace) * dt, 1f);
+            _phase[Pull] = Mathf.Repeat(_phase[Pull] + Mathf.Min(pace / (0.581f * SteedMotion.Size), 1.5f) * dt, 1f);
+            _phase[Left] = _phase[Right] = Mathf.Repeat(_phase[Left] + Mathf.Clamp(Mathf.Abs(_turning) / 40f, 0.7f, 2.2f) * dt, 1f);
             _phase[0] = Mathf.Repeat(_phase[0] + dt / _breath, 1f);
             _phase[1] = Mathf.Repeat(_phase[1] + SteedMotion.Cycles(SteedGait.Walk, pace) * Mathf.Sign(_speed) * dt, 1f);
             if (_leap < 0f) _phase[2] = Mathf.Repeat(_phase[2] + SteedMotion.Cycles(SteedGait.Gallop, Mathf.Max(pace, 2.4f)) * dt, 1f);
-            for (int i = 0; i < 3; i++) _player.Move(i, _weight[i], _phase[i]);
+            for (int i = 0; i < Moves; i++) _player.Move(i, _weight[i], _phase[i]);
             _player.Tick(dt);
             // Шагом четыре удара копыт на круг, на скаку три.
-            int beat = _gait == SteedGait.Walk ? (int)(_phase[1] * 4f) : _gait == SteedGait.Gallop ? 4 + (int)(_phase[2] * 3f) : -1;
+            int beat = _gait == SteedGait.Walk ? (int)(_phase[1] * 4f) : _gait == SteedGait.Trot ? 8 + (int)(_phase[3] * 2f) : _gait == SteedGait.Gallop ? 4 + (int)(_phase[2] * 3f) : -1;
             if (beat != _beat && beat >= 0 && !_flying && pace > 0.2f) Stepped?.Invoke(Transform.position, _gait == SteedGait.Gallop);
             _beat = beat;
             if (_gait != SteedGait.Gallop || _flying || _wet > 0.02f || pace < Steed.ChargeSpeed) return;
@@ -503,8 +533,11 @@ namespace Kotd.Game
                 _player.Run(on);
             }
             if (on && Steed.Wild != _bare) { _bare = Steed.Wild; foreach (var r in _tack) r.enabled = !_bare; _reins.Renderer.enabled = !_bare; }
+            bool tow = on && _s.Carts.Of(Steed) != null;
+            if (tow != _towing) { _towing = tow; foreach (var r in _harness) r.enabled = tow; }
             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
+            _body.Lod(on, distance > (profile == LodProfile.Low ? 9f : 16f));
         }
     }
 }

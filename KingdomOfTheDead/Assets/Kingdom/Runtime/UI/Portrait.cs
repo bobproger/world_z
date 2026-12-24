@@ -30,14 +30,15 @@ namespace Kotd.Game
             return p;
         }
 
-        public void Watch(CharacterEntry entry, GameSession session)
+        public void Watch(GameContent content, GameSession session)
         {
+            var entry = content.Hero;
             _session = session;
             if (_stage != null) return;
             _stage = new GameObject("Герой в сумке");
             _stage.transform.position = Place;
             _body = new CharacterBody(entry, _stage.transform);
-            _look = new HeroLook(entry, _body);
+            _look = new HeroLook(content, _body);
             _look.Player.Free();
             Light("Свет", new Vector3(1.5f, 2.3f, 2.2f), new Color(1f, .93f, .82f), 7f);
             Light("Отсвет", new Vector3(-1.9f, 1.4f, 1.1f), new Color(.62f, .74f, 1f), 4f);

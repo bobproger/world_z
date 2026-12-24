@@ -93,6 +93,7 @@ namespace Kotd.Game
             Meter.Lap("участки");
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
+            Village.Towns.Tick(dt, eye, Profile, Time.time, Effects);
             Meter.Lap("земля и деревня");
             Effects.Tick(dt);
             // Modest world-life effect, cosmetic and not synchronized. Off on weak-device profile.
@@ -135,6 +136,7 @@ namespace Kotd.Game
                 float d = Vec2.Distance(p.Position, focus);
                 if (d < bestDistance) { bestDistance = d; best = p.Position.ToWorld(p.Elevation + 0.3f); }
             }
+            if (Village.Towns.Lamp(focus, bestDistance) is Vector3 town) { best = town; bestDistance = Vec2.Distance(town.ToMap(), focus); }
             // Свой горящий костёр светит так же, как фонарь.
             foreach (var b in session.Buildings)
             {

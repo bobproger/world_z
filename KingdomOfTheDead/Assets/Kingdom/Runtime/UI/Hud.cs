@@ -533,7 +533,7 @@ namespace Kotd.Game
                 // Что делать, видно по картинке кнопки; имя нужно только людям и находкам.
                 bool named = i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
                 _prompt.Set(named ? i.Title : i.Verb);
-                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Camp ? "I_Block" :
+                string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Trade ? "I_Trade" : i.Kind == InteractionKind.Vault ? "I_Coin" : i.Kind == InteractionKind.Cargo || i.Kind == InteractionKind.Hitch || i.Kind == InteractionKind.Yard ? "I_Cart" : i.Kind == InteractionKind.Camp ? "I_Block" :
                     i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }

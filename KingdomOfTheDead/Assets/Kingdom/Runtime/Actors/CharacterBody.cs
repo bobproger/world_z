@@ -24,8 +24,12 @@ namespace Kotd.Game
             // Корень FBX может нести собственный поворот импорта, поэтому доворот умножается, а не заменяет его.
             Model.localRotation = Quaternion.Euler(0f, entry.Yaw, 0f) * entry.Model.transform.localRotation;
             Model.localScale = entry.Model.transform.localScale * entry.Scale;
-            Animator = Model.GetComponent<Animator>();
-            if (Animator == null) Animator = Model.gameObject.AddComponent<Animator>();
+            // У людей королевств между корнем файла и скелетом стоит узел с ростом: клипы жителей считают пути от него.
+            var host = Model.Find("GameSpace");
+            if (host == null) host = Model;
+            else if (Model.TryGetComponent<Animator>(out var idle)) idle.enabled = false;
+            Animator = host.GetComponent<Animator>();
+            if (Animator == null) Animator = host.gameObject.AddComponent<Animator>();
             Animator.applyRootMotion = false;
             Animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             foreach (var r in Model.GetComponentsInChildren<Renderer>(true))
@@ -37,6 +41,50 @@ namespace Kotd.Game
                 if (i >= 0) r.sharedMaterial = entry.MeshMaterials[i];
                 Renderers.Add(r);
             }
+            if (entry.Far == null) return;
+            var far = Graft(entry.Far, _ => entry.MeshMaterials[0]);
+            if (far.Count == 0 || Renderers.Count == 0) return;
+            _near = Renderers[0];
+            _far = far[0];
+            _far.enabled = false;
+        }
+
+        readonly Renderer _near, _far;
+
+        /// <summary>Ближнее тело или то же самое попроще: виден только один из двух.</summary>
+        public void Lod(bool shown, bool distant)
+        {
+            if (_far == null) return;
+            _near.enabled = shown && !distant;
+            _far.enabled = shown && distant;
+            _far.shadowCastingMode = _near.shadowCastingMode;
+        }
+
+        /// <summary>Сетки другого файла на том же скелете надеваются на кости этого тела.</summary>
+        public List<Renderer> Graft(GameObject model, System.Func<string, Material> material)
+        {
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in Model.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+            var list = new List<Renderer>();
+            foreach (var source in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var g = Model.Child(source.name);
+                g.layer = Layers.Creatures;
+                g.transform.localRotation = source.transform.localRotation;
+                var r = g.AddComponent<SkinnedMeshRenderer>();
+                var mine = new Transform[source.bones.Length];
+                for (int i = 0; i < mine.Length; i++) if (!bones.TryGetValue(source.bones[i].name, out mine[i])) mine[i] = Model;
+                r.sharedMesh = source.sharedMesh;
+                r.bones = mine;
+                r.rootBone = source.rootBone != null && bones.TryGetValue(source.rootBone.name, out var root) ? root : mine[0];
+                r.localBounds = source.localBounds;
+                r.sharedMaterial = material(source.name);
+                r.quality = SkinQuality.Bone2;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                list.Add(r);
+            }
+            return list;
         }
 
         public Renderer Find(string name) { foreach (var r in Renderers) if (r.name == name) return r; return null; }

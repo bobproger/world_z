@@ -385,7 +385,7 @@ namespace Kotd.Game
             string Digest()
             {
                 string t = $"планов {S.Folk.Plans.Count};";
-                foreach (var v in S.Folk.People) if (v.Stage != VillagerStage.Hidden) t += $" {v.Name} {v.Stage} {v.Job} {v.Carried.Count} {v.Carried.Item} {v.Health:0} ({v.Position.X:0.0}; {v.Position.Z:0.0});";
+                foreach (var v in S.Folk.People) if (v.Ours) t += $" {v.Name} {v.Stage} {v.Job} {v.Carried.Count} {v.Carried.Item} {v.Health:0} ({v.Position.X:0.0}; {v.Position.Z:0.0});";
                 return t;
             }
             string before = Digest();
@@ -479,7 +479,7 @@ namespace Kotd.Game
         {
             foreach (var v in S.Folk.People)
             {
-                if (v.Stage == VillagerStage.Hidden) continue;
+                if (!v.Ours) continue;
                 if (!_folk.TryGetValue(v, out var w)) { _folk[v] = w = new Watch { Last = v.Position, Mark = v.Position, Seen = _clock }; continue; }
                 // Между наблюдениями мог сниматься кадр: сравнивать нужно с прошедшим временем, а не с одним шагом.
                 float leap = Vec2.Distance(v.Position, w.Last) - Villager.RunPace * 1.6f * Mathf.Max(Frame, _clock - w.Seen);

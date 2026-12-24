@@ -17,6 +17,9 @@ namespace Kotd.Game
         public readonly Horses Horses;
         /// <summary>Конь героя.</summary>
         public SteedActor Steed => Horses.Mine;
+        public readonly Wagons Wagons;
+        /// <summary>Люди соседних городов.</summary>
+        public readonly Townsfolk Folk;
         public readonly Crowd Crowd;
         public readonly People People;
         /// <summary>Дикие звери рядом с героем.</summary>
@@ -81,6 +84,8 @@ namespace Kotd.Game
             Hero = new HeroActor(world.Content, map, session, Horses, world.Wounds, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             People = new People(world.Content, map, session, Nav, root);
+            People.Wagons = Wagons = new Wagons(world.Content, map, session, Horses, root) { Heard = (name, at, volume) => { if (Near(at, 26f)) _sound.Effect(name, at, volume); } };
+            Folk = new Townsfolk(world.Content, session, root);
             Settlement.Passing = b => { int side = People.Passing(b); return side != 0 ? side : Horses.Passing(b); };
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
@@ -218,7 +223,7 @@ namespace Kotd.Game
             Session.Wild.Startled += beast =>
             {
                 if (!Near(beast.Position.ToWorld(beast.Elevation), 26f)) return;
-                string cry = beast.Def.Kind == BeastKind.Boar ? (beast.State == BeastState.Charge ? "Boar_Charge" : "Boar_Grunt") : beast.Def.Kind == BeastKind.Hen ? "Hen_Alarm" : beast.Def.Kind == BeastKind.Hare ? "Hare_Thump" : null;
+                string cry = beast.Def.Fierce ? (beast.State == BeastState.Charge ? "Boar_Charge" : "Boar_Grunt") : beast.Def.Kind == BeastKind.Hen ? "Hen_Alarm" : beast.Def.Kind == BeastKind.Hare ? "Hare_Thump" : null;
                 if (cry != null) _sound.Effect(cry, beast.Position.ToWorld(beast.Elevation + beast.Def.Aim), .8f);
             };
             Session.Wild.Wounded += (beast, r, from) =>
@@ -227,7 +232,7 @@ namespace Kotd.Game
                 if (actor == null || !r.Landed) return;
                 actor.Flash();
                 _sound.Effect("Flesh_Hit", actor.Chest, .8f);
-                if (beast.Def.Kind == BeastKind.Boar) _sound.Effect(r.Killed ? "Boar_Death" : "Boar_Hurt", actor.Chest, .85f);
+                if (beast.Def.Fierce) _sound.Effect(r.Killed ? "Boar_Death" : "Boar_Hurt", actor.Chest, .85f);
                 if (beast.Def.Kind == BeastKind.Hen) _sound.Effect("Hen_Alarm", actor.Chest, .8f);
                 float small = Mathf.Clamp(beast.Def.Aim, 0.35f, 1f);
                 fx.Bleed(actor.Chest, (beast.Position - from).Normalized.ToWorld(0.2f), Effects.Blood, (r.Killed ? 0.8f : 0.45f) * small);
@@ -416,6 +421,7 @@ namespace Kotd.Game
             Meter.Lap("мертвецы");
             Flock.Tick(dt);
             People.Tick(dt);
+            Folk.Tick(dt, Session.Hero.Position, World.Profile);
             Meter.Lap("люди");
             World.Near.Tick(Session.Hero.Position, Session);
             Meter.Lap("преграды рядом");
@@ -468,7 +474,9 @@ namespace Kotd.Game
             Meter.Lap("камера");
             Settlement.Tick(dt, eye, World.Profile, Time.time);
             Meter.Lap("постройки");
+            Wagons.Show(dt, eye, World.Profile);
             People.Show(eye, World.Profile, dt);
+            Folk.Show(eye, World.Profile);
             Herd.Tick(dt, eye);
             Meter.Lap("вид людей");
             Flock.Blaze(dt);
@@ -504,7 +512,7 @@ namespace Kotd.Game
                 Hero.StartUse(i.Position, false, () => { if (Session.Stud.Treat(i.Horse)) _sound.Effect(i.Horse.Owned ? "Horse_Neigh" : "Horse_Snort", i.Position.ToWorld(i.Elevation + 1.3f), .7f); _look = 0f; });
                 return;
             }
-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
+            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Trade || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Yard || i.Kind == InteractionKind.Cargo) { if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Cargo) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
         }
@@ -631,6 +639,16 @@ namespace Kotd.Game
             return true;
         }
 
+        /// <summary>Сделка: монеты звякнули.</summary>
+        public bool Trade(Venue venue, ItemId item, bool buy, out string problem)
+        {
+            if (!(buy ? Session.Realms.Buy(venue, item, out problem) : Session.Realms.Sell(venue, item, out problem))) return false;
+            Coins();
+            return true;
+        }
+
+        public void Coins() => _sound.Effect("Coins", Hero.Chest, .6f);
+
         public void CallSteed()
         {
             if (Session.Stud.Call(out string problem)) _sound.Effect("Horse_Neigh", Steed.Transform.position, .9f);
@@ -714,6 +732,8 @@ namespace Kotd.Game
             Horses.Dispose();
             Crowd.Dispose();
             People.Dispose();
+            Wagons.Dispose();
+            Folk.Dispose();
             Herd.Dispose();
             Flock.Dispose();
             Nav.Dispose();

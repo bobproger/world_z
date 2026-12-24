@@ -10,7 +10,7 @@ namespace Kotd.EditorTools
     sealed class ImportRules : AssetPostprocessor
     {
         /// <summary>Поднять, если правила изменились: Unity сама переимпортирует затронутые файлы.</summary>
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         static bool Ours(string path) => path.StartsWith(Paths.Map) || path.StartsWith(Paths.Kingdom);
         static bool IsCharacter(string path) => path.StartsWith(Paths.Kingdom + "Characters/") && !path.StartsWith(Paths.Hero + "Equipment/");
@@ -72,7 +72,8 @@ namespace Kotd.EditorTools
 
         static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Fly" || clip == "Glide" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
             clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit" || clip == "Warm" || clip == "Talk" ||
-            clip == "Gallop" || clip == "Idle_2" || clip == "Idle_Headlow" || clip == "Ride" || clip == "Ride_Walk" || clip == "Ride_Gallop";
+            clip == "Gallop" || clip == "Idle_2" || clip == "Idle_Headlow" || clip == "Ride" || clip == "Ride_Walk" || clip == "Ride_Gallop" ||
+            clip == "Trot" || clip == "Pull_Walk" || clip == "Turn_Left" || clip == "Turn_Right";
 
         // ---------------------------------------------------------------- картинки
 

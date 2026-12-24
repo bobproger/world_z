@@ -61,6 +61,7 @@ namespace Kotd.Game
             {
                 // По этим моделям ходят внутри или вплотную: стены точные.
                 case BuildingType.Hut: case BuildingType.Storage: case BuildingType.Tower: case BuildingType.Gate: case BuildingType.Heart: case BuildingType.Stable:
+                case BuildingType.Market: case BuildingType.Treasury: case BuildingType.CartYard:
                     model.AddMeshCollider("Body");
                     model.AddBoxCollider("Door");
                     // Под крыльцом хижины лежит скат: по ступеням поднимаются плавно, а не прыжками.

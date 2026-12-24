@@ -273,8 +273,10 @@ namespace Kotd.Core
         }
 
         // Торговля появилась в 0.13: в старых сохранениях королевства начинают с обычного запаса.
-        static Map Trade(GameSession s)
+        static object Trade(GameSession s)
         {
+            // Прочитанная партия ещё не вошла в карту, и города не построены: записи возвращаются как были.
+            if (s.Realms.Packed.Count > 0) return s.Realms.Sealed;
             var realms = new List<object>();
             foreach (var r in s.Realms.All)
             {
@@ -313,6 +315,7 @@ namespace Kotd.Core
             foreach (var e in n["gifts"].Items) if (g < s.Realms.LastGift.Length) s.Realms.LastGift[g++] = e.Int;
             s.Realms.RestoreNext(n["next"].IntOr(1));
             // Города известны только вместе с картой: запасы встанут на место, когда партия войдёт в неё.
+            s.Realms.Sealed = n.Raw;
             s.Realms.Packed.Add(() =>
             {
                 foreach (var e in n["realms"].Items)

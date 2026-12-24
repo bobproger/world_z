@@ -17,6 +17,8 @@ namespace Kotd.EditorTools
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
         public readonly Material[] Coats;
+        /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
+        public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, ForestFir, UndergrowthGreen;
@@ -74,11 +76,24 @@ namespace Kotd.EditorTools
             Emission(dragon, new Color(1.25f, 1.2f, 1.45f));
             Dragon = Store(dragon);
             Animals = Painted("Animals", Paths.Animals + "Textures/Animals_Palette.png");
-            const string horse = Paths.Horse + "Textures/Horse_";
-            Horse = Metal("Horse", horse + "BaseColor.jpg", horse + "MetallicSmoothness.png", horse + "Normal.png", null);
             string[] coats = { "Bay", "Black", "Grey", "Palomino", "Pinto" };
             Coats = new Material[coats.Length];
-            for (int i = 0; i < coats.Length; i++) Coats[i] = Metal("Horse_" + coats[i], horse + coats[i] + "_BaseColor.jpg", horse + "MetallicSmoothness.png", horse + "Normal.png", null);
+            for (int i = 0; i < coats.Length; i++) Coats[i] = Painted("Horse_" + coats[i], Paths.Horse + "Textures/Horse_" + coats[i] + ".png");
+            Horse = Coats[0];
+            Bear = Painted("Bear", Paths.Animals + "Textures/Bear_BaseColor.png");
+            Royals = Painted("Royals", Paths.Royals + "Textures/People_Atlas.png");
+            Carts = World("Carts", Paths.RealmArt + "Carts_Atlas.png", from: 1.9f);
+            North = World("North", Paths.RealmArt + "North_Atlas.png", from: 2.6f);
+            Gold = World("Gold", Paths.RealmArt + "Gold_Atlas.png", from: 2.6f);
+            Trade = World("Trade", Paths.RealmArt + "Player_Atlas.png", from: 1.9f);
+            // Скалы и мосты ветер не качает; горная сосна осенью не желтеет, берёза — да.
+            Wild = World("Wild", Paths.RealmArt + "Nature_Atlas.png", from: 0.6f);
+            Pine = World("Pine", Paths.RealmArt + "Nature_Atlas.png", sway: 0.35f);
+            Birch = World("Birch", Paths.RealmArt + "Nature_Atlas.png", fall: 1f, leaf: 1f, sway: 0.7f);
+            Treasures = Painted("Treasures", Paths.RealmArt + "Items_Atlas.png");
+            // Лезвие огненного меча и сердце дракона светятся сами.
+            FireGlow = Shining("FireGlow", new Color(0.9f, 0.3f, 0.06f), new Color(2.6f, 0.95f, 0.2f));
+            HeartFire = Shining("HeartFire", new Color(0.6f, 0.05f, 0.04f), new Color(1.9f, 0.22f, 0.12f));
 
             Zombies = new Material[zombieKinds.Length];
             for (int i = 0; i < zombieKinds.Length; i++)
@@ -136,6 +151,15 @@ namespace Kotd.EditorTools
             var m = new Material(Find(Urp + shader)) { name = name, enableInstancing = true };
             if (texture != null) Texture(m, "_BaseMap", texture);
             return m;
+        }
+
+        Material Shining(string name, Color color, Color light)
+        {
+            var m = Create("Simple Lit", name, null);
+            Matte(m);
+            m.SetColor("_BaseColor", color);
+            Emission(m, light);
+            return Store(m);
         }
 
         /// <summary>Матовая ручная роспись: без бликов, поэтому дёшево для телефона.</summary>

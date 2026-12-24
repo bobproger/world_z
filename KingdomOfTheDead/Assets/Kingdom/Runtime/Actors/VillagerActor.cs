@@ -136,6 +136,7 @@ namespace Kotd.Game
             var v = Villager;
             _body.Tick(dt);
             var intent = default(VillagerIntent);
+            if (v.Riding) { Aboard(dt); return intent; }
             if (s.Owner != null && v.Stage != VillagerStage.Hidden) return Follow(dt);
             if (_walker.Climbing) { Cross(dt); v.Shown = new Snap { Position = v.Position, Elevation = v.Elevation, Yaw = v.Yaw, Time = _walker.ClimbTime, Flags = _walker.Climbing ? Snap.Climbing | (_walker.Climb.Vault ? Snap.Vaulting : 0) : 0 }; return intent; }
             if (v.Stage != VillagerStage.Hidden)
@@ -200,6 +201,28 @@ namespace Kotd.Game
             if (!_shown) return;
             Animate(dt, intent);
             Hold(intent);
+        }
+
+        /// <summary>В повозке: своих ног нет, место на скамье даёт сама телега.</summary>
+        void Aboard(float dt)
+        {
+            var v = Villager;
+            _walker.Follow(v.Position.ToWorld(v.Elevation));
+            _walker.Place();
+            _was = v.Position;
+            _speed = _rise = 0f;
+            Moving = Wants = false;
+            if (_shown) { Animate(dt, new VillagerIntent { Act = VillagerAct.Sit }); foreach (var g in _gear.Values) if (g.enabled) g.enabled = false; }
+        }
+
+        public void Ride(WagonView wagon, CartDef def)
+        {
+            if (def.Benches.Length == 0) return;
+            var b = def.Benches[Mathf.Clamp(Villager.Seat, 0, def.Benches.Length - 1)];
+            // Сидят лицом друг к другу.
+            Transform.SetPositionAndRotation(wagon.Point(b.X, b.Y, b.Z), wagon.Transform.rotation * Quaternion.Euler(0f, b.X < 0f ? -90f : 90f, 0f));
+            _body.Pivot.localPosition = Vector3.zero;
+            _body.Pivot.localRotation = Quaternion.identity;
         }
 
         float _lying;

@@ -53,7 +53,7 @@ namespace Kotd.Game
             int n = 0;
             foreach (var v in folk.People)
             {
-                if (v.Stage == VillagerStage.Hidden) continue;
+                if (!v.Ours) continue;
                 if (n == _rows.Count) _rows.Add(Make(n));
                 Fill(_rows[n++], v);
             }
