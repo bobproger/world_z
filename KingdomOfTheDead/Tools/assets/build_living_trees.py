@@ -42,6 +42,11 @@ def atlas():
             a[..., :3] = np.where(have > .5, rgb, fill)
         else:
             a[..., 3] = 255
+        if "Leaves" in name:
+            # Листва на солнце не светится, как фонарь: приглушаем зелень до живой, хвоя и без того тёмная.
+            keep, dim = (.78, .80) if name == "Birch_Leaves" else (.90, .93)
+            grey = a[..., :3] @ (.3, .59, .11)
+            a[..., :3] = (grey[..., None] + (a[..., :3] - grey[..., None]) * keep) * dim
         x, y = CELL[name]
         out.paste(Image.fromarray(a.clip(0, 255).astype("uint8")), (int(x * 2048), int((.5 - y) * 2048)))
     out.save(ART + "Forest_Atlas.png", optimize=True)

@@ -30,7 +30,7 @@ half3 KotdFoliage(half3 a, half fall, half leaf, half seed)
     half3 bare = lerp(half3(0.13h, 0.11h, 0.095h), half3(0.30h, 0.31h, 0.33h), lum * 0.6h);
     a = lerp(a, bare, green * fall * (half)_KotdSeason.x);
     // Весна: свежая зелень.
-    a *= lerp(half3(1,1,1), half3(1.12h, 1.28h, 0.82h), green * (half)_KotdSeason.z * 0.75h);
+    a *= lerp(half3(1,1,1), half3(1.06h, 1.14h, 0.86h), green * (half)_KotdSeason.z * 0.75h);
     return a;
 }
 

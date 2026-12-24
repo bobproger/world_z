@@ -44,6 +44,8 @@ namespace Kotd.Game
                     paths.Add((door, to));
                     yards.Add((new Obb(p.At, 8.6f, 7.6f, p.Yaw), 2.6f));
                 }
+                else if (TownYards.Name(p) is string item)
+                    foreach (var box in p.Solid) yards.Add((box, TownYards.IsTree(item) ? 1.9f : 1.2f));
                 else if (p.Id != null || p.Model == "Stall")
                     foreach (var box in p.Solid) yards.Add((box, 1.7f));
             }
@@ -61,7 +63,7 @@ namespace Kotd.Game
             float Earth(Vec2 at, float rough)
             {
                 float worn = 0f;
-                foreach (var y in yards) { float d = y.Box.Distance(at); if (d < 5f) worn = Mathf.Max(worn, 0.8f * (1f - Num.SmoothStep(0.3f, y.Wide, d + rough * 0.8f))); }
+                foreach (var y in yards) { if (Vec2.SqrDistance(y.Box.Center, at) > 81f) continue; float d = y.Box.Distance(at); if (d < 5f) worn = Mathf.Max(worn, 0.8f * (1f - Num.SmoothStep(0.3f, y.Wide, d + rough * 0.8f))); }
                 foreach (var way in paths) worn = Mathf.Max(worn, 0.85f * (1f - Num.SmoothStep(0.3f, 1.5f, Vec2.Distance(Closest(way.A, way.B, at), at) + rough * 0.5f)));
                 // У кромки мостовой трава вытоптана.
                 foreach (var lane in lanes) worn = Mathf.Max(worn, 0.55f * (1f - Num.SmoothStep(lane.Half, lane.Half + 2.4f, Vec2.Distance(Closest(lane.A, lane.B, at), at) + rough)));

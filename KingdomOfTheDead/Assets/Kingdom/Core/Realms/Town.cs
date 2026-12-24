@@ -91,6 +91,7 @@ namespace Kotd.Core
         static readonly Obb[] None = Array.Empty<Obb>();
 
         /// <summary>u — вправо, если войти в ворота, v — вглубь города.</summary>
+        public Vec2 Local(float u, float v) => P(u, v);
         Vec2 P(float u, float v) => Center + _right * u + _in * v;
 
         public Town(string key, Vec2 center, float elevation, Vec2 gate, bool secondGate)
@@ -142,6 +143,7 @@ namespace Kotd.Core
             for (int i = 0; i < 8; i++) People.Add(new Resident(People.Count, ResidentRole.Folk, streets[i % 4][0], front, streets[i % 4], i * 17.3f));
             for (int i = 0; i < 2; i++) People.Add(new Resident(People.Count, ResidentRole.Guard, streets[i + 1][0], front, streets[i + 1], 31f + i * 23f));
             CityLivingLayout.Append(this);
+            TownYards.Append(this);
         }
 
         static Obb Box(Vec2 at, float yaw, float right, float forward, float width, float depth) => new Obb(at + Vec2.FromYaw(yaw + 90f) * right + Vec2.FromYaw(yaw) * forward, width, depth, yaw);

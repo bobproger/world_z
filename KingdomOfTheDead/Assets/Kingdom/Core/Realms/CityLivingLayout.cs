@@ -131,6 +131,15 @@ namespace Kotd.Core
         static Placement[] For(Town t) => t.Key == "North" ? North : t.Key == "Gold" ? Gold : Array.Empty<Placement>();
 
         public static bool IsPiece(string model) => model != null && Modules.ContainsKey(model);
+        /// <summary>Преграды одной вещи, поставленной где угодно: yaw — куда смотрит её лицо.</summary>
+        public static Obb[] Boxes(string model, Vec2 at, float yaw)
+        {
+            var hulls = Modules[model].Hulls;
+            var boxes = new Obb[hulls.Length];
+            for (int i = 0; i < boxes.Length; i++)
+                boxes[i] = new Obb(at + Vec2.FromYaw(yaw - 90f) * hulls[i].X + Vec2.FromYaw(yaw + 180f) * hulls[i].Y, hulls[i].Width, hulls[i].Depth, yaw);
+            return boxes;
+        }
         public static float Height(string model, int box) => Modules[model].Hulls[box].Height;
 
         static Vec2 World(Town t, Placement p, float x, float y)

@@ -31,17 +31,24 @@ namespace Kotd.Game
         }
 
         sealed class Side { public Mesh[] Lods; public MeshFilter Filter; public MeshRenderer Renderer; public Vector3 Center; public int Lod = -1; }
+        /// <summary>Вещи одного двора с одной картинкой: одна сетка на каждую подробность.</summary>
+        sealed class Yard { public Mesh[] Lods; public MeshFilter Filter; public MeshRenderer Renderer; public Vector3 Center; public float Reach; public bool Trees; public int Lod = -2; }
         sealed class City
         {
             public Town Town;
             public GameObject Root;
             public readonly List<Piece> Pieces = new List<Piece>();
             public readonly List<Side> Walls = new List<Side>();
+            public readonly List<Yard> Yards = new List<Yard>();
             public readonly List<CityWellMotion> Wells = new List<CityWellMotion>();
             public Transform Sails;
             public readonly List<Transform> Cloths = new List<Transform>();
             public Vector3? Chimney, Forge;
-            public float Smoke;
+            public float Smoke, Hammer = 3f;
+            /// <summary>Трубы жилых домов.</summary>
+            public readonly List<Vector3> Stoves = new List<Vector3>();
+            public Barnyard Yard;
+            public List<BeastActor> Hens;
             // The fourth existing faction standard stands in the guard court, not in the gate passage.
             public Renderer WarnPennon, BattlePennon;
             public Vector3 PennonPoint;
@@ -54,6 +61,10 @@ namespace Kotd.Game
         public readonly List<Vector3> Lamps = new List<Vector3>();
         float _wait;
         Vec2? _interactingHero;
+        readonly GameContent _content;
+        readonly GameMap _map;
+        /// <summary>Звук города: молот в кузнице, куры во дворе.</summary>
+        public System.Action<string, Vector3, float> Heard;
 
         public static string Prefix(Town t) => t.Key == "Gold" ? "KD_Gold_" : "KD_North_";
 
@@ -64,8 +75,10 @@ namespace Kotd.Game
             {
                 var city = Raise(content, town, parent);
                 TownPaving.Lay(town, map, city.Root.transform, town.Key == "Gold" ? content.PavingGold : content.PavingNorth, content.TownEarth);
+                city.Yard = new Barnyard(town);
                 _cities.Add(city);
             }
+            _content = content; _map = map;
         }
 
         City Raise(GameContent content, Town town, Transform parent)
@@ -76,6 +89,7 @@ namespace Kotd.Game
             ModelEntry wall = content.Realm(prefix + "Wall"), tower = content.Realm(prefix + "Tower");
             var group = new List<(ModelEntry Model, TownPiece Piece)>();
             int stalls = 0, banners = 0;
+            var yards = new Dictionary<string, List<TownPiece>>();
             foreach (var p in town.Pieces)
             {
                 if (p.Model == "Wall" || p.Model == "Tower")
@@ -83,6 +97,13 @@ namespace Kotd.Game
                     group.Add((p.Model == "Wall" ? wall : tower, p));
                     foreach (var b in p.Solid) Box(root, b, town.Elevation, p.Model == "Wall" ? 6f : 11f);
                     if (p.Model == "Tower") { city.Walls.Add(Merge(group, town, root)); group.Clear(); }
+                    continue;
+                }
+                if (TownYards.Name(p) is string item)
+                {
+                    if (!yards.TryGetValue(p.Id, out var things)) yards[p.Id] = things = new List<TownPiece>();
+                    things.Add(p);
+                    foreach (var b in p.Solid) Box(root, b, town.Elevation, TownYards.Height(item) - 0.5f);
                     continue;
                 }
                 if (CityLivingLayout.IsPiece(p.Model))
@@ -103,6 +124,7 @@ namespace Kotd.Game
                 if (view.Renderer("Sails") is Renderer sails) city.Sails = sails.transform;
                 if (view.Renderer("Cloth") is Renderer cloth) city.Cloths.Add(cloth.transform);
                 if (p.Model == "Works" && town.Key != "Gold") { city.Chimney = t.TransformPoint(new Vector3(3.19f, 7.03f, 0.02f)); city.Forge = t.TransformPoint(new Vector3(3.19f, 1.42f, -1.14f)); }
+                if (Stove(prefix + p.Model) is Vector3 stove) city.Stoves.Add(t.TransformPoint(stove));
                 CastleHallLayer hall = null;
                 if (p.Model == "Keep" && content.HallLayers != null && content.HallLayers.Length == 4)
                 {
@@ -128,11 +150,101 @@ namespace Kotd.Game
                 }
                 if (p.Model == "Keep") Lamps.Add(p.At.ToWorld(town.Elevation + 2.6f));
             }
+            foreach (var things in yards.Values) RaiseYard(city, content, things);
             Lamps.Add(town.Square.ToWorld(town.Elevation + 2.8f));
             Lamps.Add(town.Gate.ToWorld(town.Elevation + 2.8f));
             Lamps.Add(town.Street[1].ToWorld(town.Elevation + 2.8f));
             city.Root.SetActive(false);
             return city;
+        }
+
+        /// <summary>Верх трубы в осях модели; у остальных домов трубы нет.</summary>
+        static Vector3? Stove(string model) => model switch
+        {
+            "KD_North_House_A" => new Vector3(-2.3f, 7.05f, 1.3f),
+            "KD_North_House_B" => new Vector3(2.35f, 7.05f, 1.35f),
+            "KD_Gold_House_A" => new Vector3(2f, 7.05f, 1.5f),
+            "KD_Gold_Trade" => new Vector3(2.5f, 7.05f, 2.15f),
+            _ => null
+        };
+
+        void Live(City c, float dt, Vector3 camera, Effects effects)
+        {
+            // Куры есть только рядом: вдали их всё равно не разглядеть.
+            bool near = Vector2.Distance(new Vector2(camera.x, camera.z), new Vector2(c.Town.Center.X, c.Town.Center.Z)) < Town.Radius + 12f;
+            if (!near) { if (c.Hens != null) { foreach (var h in c.Hens) h.Dispose(); foreach (var h in c.Hens) Object.Destroy(h.Transform.gameObject); c.Hens = null; } return; }
+            if (c.Hens == null)
+            {
+                c.Hens = new List<BeastActor>();
+                foreach (var hen in c.Yard.Hens) { var actor = new BeastActor(_content, BeastKind.Hen, c.Root.transform); actor.Take(hen); c.Hens.Add(actor); }
+            }
+            c.Yard.Tick(dt, _interactingHero ?? new Vec2(1e6f, 1e6f));
+            foreach (var h in c.Hens)
+            {
+                bool shown = (h.Transform.position - camera).sqrMagnitude < 45f * 45f;
+                if (h.Transform.gameObject.activeSelf != shown) { if (shown) h.Take(h.Beast); else h.Transform.gameObject.SetActive(false); }
+                if (!shown) continue;
+                h.Tick(dt, _map, camera);
+                h.Voice -= dt;
+                if (h.Voice > 0f) continue;
+                h.Voice = Random.Range(5f, 14f);
+                if ((h.Transform.position - camera).sqrMagnitude < 14f * 14f) Heard?.Invoke(h.Beast.State == BeastState.Flee ? "Hen_Alarm" : "Hen_Cluck", h.Chest, 0.45f);
+            }
+            if (c.Forge is Vector3 forge && (forge - camera).sqrMagnitude < 38f * 38f)
+            {
+                c.Hammer -= dt;
+                // Кузнец бьёт по три-четыре раза и переводит дух.
+                if (c.Hammer <= 0f) { Heard?.Invoke("Hammer", forge, 0.55f); c.Hammer = Random.value < 0.28f ? Random.Range(4f, 9f) : Random.Range(0.62f, 0.8f); }
+            }
+        }
+
+        static void RaiseYard(City city, GameContent content, List<TownPiece> things)
+        {
+            var middle = new Vec2(0f, 0f);
+            foreach (var p in things) middle += p.At * (1f / things.Count);
+            var center = middle.ToWorld(city.Town.Elevation);
+            var groups = new Dictionary<Material, List<(ModelPart Part, Matrix4x4 At, bool Tree)>>();
+            float reach = 0f;
+            foreach (var p in things)
+            {
+                string name = TownYards.Name(p);
+                ModelEntry model = null;
+                foreach (var m in CityLivingLayout.IsPiece(name) ? content.Realms : content.Models) if (m.Name == name) { model = m; break; }
+                if (model == null) throw new KeyNotFoundException("Нет вещи двора " + name);
+                reach = Mathf.Max(reach, Vec2.Distance(p.At, middle) + 1.5f);
+                var at = Matrix4x4.TRS(p.At.ToWorld(city.Town.Elevation) - center, Space3.Facade(p.Yaw), Vector3.one * TownYards.Scale(name));
+                foreach (var part in model.Parts)
+                {
+                    if (part.Role == "Whole" && model.Part("Fell") != null) continue;
+                    if (!groups.TryGetValue(part.Material, out var list)) groups[part.Material] = list = new List<(ModelPart, Matrix4x4, bool)>();
+                    list.Add((part, at * Matrix4x4.Translate(part.Pivot), TownYards.IsTree(name)));
+                }
+            }
+            foreach (var g in groups)
+            {
+                bool trees = g.Value[0].Tree;
+                // Мелочь двора вблизи берёт среднюю подробность: полная видна только в упор, а памяти просит втрое.
+                var yard = new Yard { Center = center, Reach = reach, Trees = trees, Lods = new Mesh[trees ? 3 : 2] };
+                for (int lod = 0; lod < yard.Lods.Length; lod++)
+                {
+                    var parts = new CombineInstance[g.Value.Count];
+                    int count = 0;
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        var mesh = g.Value[i].Part.Lod(trees ? lod : lod + 1);
+                        parts[i] = new CombineInstance { mesh = mesh, transform = g.Value[i].At };
+                        count += mesh.vertexCount;
+                    }
+                    var whole = yard.Lods[lod] = new Mesh { name = "Двор " + lod };
+                    if (count > 65000) whole.indexFormat = IndexFormat.UInt32;
+                    whole.CombineMeshes(parts, true, true);
+                    whole.UploadMeshData(true);
+                }
+                yard.Renderer = city.Root.transform.MeshChild(trees ? "Деревья двора" : "Двор", yard.Lods[yard.Lods.Length - 1], g.Key, Layers.Static);
+                yard.Renderer.transform.position = center;
+                yard.Filter = yard.Renderer.GetComponent<MeshFilter>();
+                city.Yards.Add(yard);
+            }
         }
 
         void RaiseLiving(City city, GameContent content, TownPiece p)
@@ -213,6 +325,9 @@ namespace Kotd.Game
                 if (c.Root == null || !c.Root.activeSelf) continue;
                 if (c.Sails != null) c.Sails.localRotation = Quaternion.Euler(0f, 0f, time * 14f % 360f);
                 for (int i = 0; i < c.Cloths.Count; i++) c.Cloths[i].localRotation = Quaternion.Euler(Mathf.Sin(time * 1.3f + i * 1.7f) * 3.5f, Mathf.Sin(time * 0.8f + i) * 5f, 0f);
+                Live(c, dt, camera, effects);
+                // Дымит одна труба за раз, по кругу: частиц немного, а курятся все.
+                if (c.Stoves.Count > 0 && Random.value < dt * 0.9f * c.Stoves.Count) { var stove = c.Stoves[Random.Range(0, c.Stoves.Count)]; if ((stove - camera).sqrMagnitude < 70f * 70f) effects.Smoke(stove); }
                 if (c.Chimney == null || (c.Chimney.Value - camera).sqrMagnitude > 90f * 90f) continue;
                 c.Smoke += dt * 2.2f;
                 if (c.Smoke < 1f) continue;
@@ -255,6 +370,18 @@ namespace Kotd.Game
                     if (p.Hall != null) p.Hall.SetKeepLod(level);
                     if (p.Room != null) p.Room.SetLod(level);
                     if (p.Stock != null) p.Stock.Set(session?.Realms.Get(c.Town.Key == "Gold" ? 1 : 0), level >= 0 && q < Mathf.Min(24f, profile.BuildingLod + 5f), session?.Owner != null);
+                }
+
+                foreach (var y in c.Yards)
+                {
+                    float q = Mathf.Max(0f, Vector3.Distance(y.Center, camera) - y.Reach);
+                    int lod = q > (y.Trees ? far : Mathf.Min(60f, profile.BuildingFar)) ? -1 : q < (y.Trees ? 16f : 13f) ? 0 : q < 38f || !y.Trees ? 1 : 2;
+                    var cast = q < Mathf.Min(profile.ShadowDistance, y.Trees ? 40f : 20f) ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    if (y.Renderer.shadowCastingMode != cast) y.Renderer.shadowCastingMode = cast;
+                    if (lod == y.Lod) continue;
+                    y.Lod = lod;
+                    y.Renderer.enabled = lod >= 0;
+                    if (lod >= 0) y.Filter.sharedMesh = y.Lods[lod];
                 }
 
                 if (c.WarnPennon != null) {

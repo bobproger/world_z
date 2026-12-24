@@ -9,6 +9,46 @@ namespace Kotd.Tests
     public sealed class CityLivingTests
     {
         [Test]
+        public void HensWanderTheirYardAndNeverWalkIntoAWall()
+        {
+            foreach (string key in new[] { "North", "Gold" })
+            {
+                var center = new Vec2(381f, 470f);
+                var t = new Town(key, center, 2f, center + Vec2.FromYaw(37f) * Town.Apothem, key == "Gold");
+                var yard = new Barnyard(t);
+                Assert.That(yard.Hens.Count, Is.GreaterThanOrEqualTo(8), key);
+                var start = yard.Hens.Select(h => h.Position).ToArray();
+                float moved = 0f, fled = 0f;
+                for (int i = 0; i < 2400; i++)
+                {
+                    // Последнюю минуту герой ходит за первой курицей по пятам.
+                    var hero = i > 1200 ? yard.Hens[0].Position + new Vec2(1.2f, 0f) : new Vec2(0f, 0f);
+                    yard.Tick(0.05f, hero);
+                    foreach (var h in yard.Hens) Assert.IsFalse(t.Solid(h.Position, 0.1f), $"{key}: курица в преграде");
+                    if (yard.Hens[0].State == BeastState.Flee) fled += 0.05f;
+                }
+                for (int i = 0; i < start.Length; i++) moved = MathF.Max(moved, Vec2.Distance(start[i], yard.Hens[i].Position));
+                Assert.That(moved, Is.GreaterThan(1f)); Assert.That(fled, Is.GreaterThan(2f));
+            }
+        }
+
+        [Test]
+        public void YardsFillBothTownsWithoutClosingAnything()
+        {
+            foreach (string key in new[] { "North", "Gold" })
+            {
+                var center = new Vec2(381f, 470f);
+                var t = new Town(key, center, 2f, center + Vec2.FromYaw(37f) * Town.Apothem, key == "Gold");
+                var again = new Town(key, center, 2f, center + Vec2.FromYaw(37f) * Town.Apothem, key == "Gold");
+                var yard = t.Pieces.Where(p => TownYards.Name(p) != null).ToArray();
+                CollectionAssert.AreEqual(yard.Select(p => p.Model + p.At.X + p.At.Z), again.Pieces.Where(p => TownYards.Name(p) != null).Select(p => p.Model + p.At.X + p.At.Z), "у обоих игроков двор один");
+                foreach (var g in yard.GroupBy(p => p.Id)) TestContext.WriteLine($"{key} {g.Key}: {string.Join(" ", g.GroupBy(p => TownYards.Name(p)).Select(x => x.Key.Replace("KD_CL_", "") + "×" + x.Count()))}");
+                Assert.That(yard.Length, Is.GreaterThan(90), key);
+                Assert.That(yard.Count(p => TownYards.IsTree(TownYards.Name(p))), Is.GreaterThan(10), key);
+            }
+        }
+
+        [Test]
         public void CityLivingStableAcrossGateAnglesAndRebuilds()
         {
             var ids = new HashSet<string>();
