@@ -9,7 +9,7 @@ namespace Kotd.Game
         public int Quality, FrameRate;
         public int SoundLevel;
         public float Sensitivity;
-        public bool FollowCamera, ShowFrames;
+        public bool FollowCamera, ShowFrames, Haptics;
 
         public GameSettings()
         {
@@ -18,9 +18,12 @@ namespace Kotd.Game
             Sensitivity = PlayerPrefs.GetFloat("kotd.look", 1f);
             FollowCamera = PlayerPrefs.GetInt("kotd.follow", 1) == 1;
             SoundLevel = Mathf.Clamp(PlayerPrefs.GetInt("kotd.sfx", 2), 0, 2);
+            Haptics = PlayerPrefs.GetInt("kotd.buzz", 1) == 1;
             ShowFrames = PlayerPrefs.GetInt("kotd.frames", 0) == 1;
         }
 
+        /// <summary>Следит, чтобы кадры шли ровно.</summary>
+        public readonly Pace Pace = new Pace();
         public LodProfile Profile => LodProfile.All[Mathf.Clamp(Quality, 0, 2)];
 
         /// <summary>Первый запуск: по памяти и числу ядер. Дальше решает игрок.</summary>
@@ -39,6 +42,7 @@ namespace Kotd.Game
             PlayerPrefs.SetInt("kotd.follow", FollowCamera ? 1 : 0);
             PlayerPrefs.SetInt("kotd.sfx", SoundLevel);
             PlayerPrefs.SetInt("kotd.frames", ShowFrames ? 1 : 0);
+            PlayerPrefs.SetInt("kotd.buzz", Haptics ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -49,8 +53,9 @@ namespace Kotd.Game
             if (QualitySettings.names.Length == content.Pipelines.Length) QualitySettings.SetQualityLevel(q, true);
             if (QualitySettings.renderPipeline != content.Pipelines[q]) QualitySettings.renderPipeline = content.Pipelines[q];
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = FrameRate;
+            Pace.Reset(Profile, FrameRate);
             world.SetProfile(LodProfile.All[q]);
+            Buzz.On = Haptics;
             GameSound.Master = SoundLevel == 0 ? 0f : SoundLevel == 1 ? .4f : .8f;
         }
     }

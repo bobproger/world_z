@@ -77,7 +77,8 @@ namespace Kotd.Game
             }
             Application.logMessageReceived += OnLog;
             StartCoroutine(Load());
-            if (AutoPilot.Requested) gameObject.AddComponent<AutoPilot>().Game = this;
+            _measured = AutoPilot.Requested;
+            if (_measured) gameObject.AddComponent<AutoPilot>().Game = this;
         }
 
         void OnDestroy()
@@ -133,6 +134,9 @@ namespace Kotd.Game
             _view = _world.Map.Start.Position;
             _world.Camera.Snap((_world.Map.StartLook - _view).Yaw);
             yield return _world.Fill(_view, _loading.Set);
+            _world.Camera.Tick(0.02f, _view.ToWorld(_world.Map.Elevation(_view)), Vector2.zero, 0f, false);
+            _world.Show(0.02f, null, _view, 1f, 0.3f);
+            yield return Rehearsal.Run(_world, _loading.Set);
             ShowMenu();
         }
 
@@ -417,6 +421,9 @@ namespace Kotd.Game
 
         // ---------------------------------------------------------------- кадр
 
+        /// <summary>Автопрогон меряет кадры сам: чёткость под него не подстраивается.</summary>
+        bool _measured;
+
         void Update()
         {
             if (_ui == null || Hud == null) return;
@@ -427,6 +434,7 @@ namespace Kotd.Game
             if (_online.Visible) _online.Set(_host != null ? Room.Id ?? "" : null, _host != null ? RoomState() : "", _guest != null ? RoomState() : "");
             if (_stage != Stage.Playing) return;
             Clock();
+            if (Top == null && !_measured) _settings.Pace.Tick(Time.unscaledDeltaTime, _settings.Profile);
             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
             if (Top == _card && Together) _card.Watch(real);
             if (Top == _camp && Together) _camp.Watch(real);
@@ -438,7 +446,9 @@ namespace Kotd.Game
             Play.Tick(dt, Controls);
             _host?.Send(real, Play.Hero.Pose());
             _guest?.Send(real, Play.Hero.Pose(), Play.Steed.Pose());
+            Meter.Start();
             Hud.Tick(dt);
+            Meter.Lap("надписи");
             Keep(dt);
             if (_ending <= 0f) return;
             _ending -= dt;

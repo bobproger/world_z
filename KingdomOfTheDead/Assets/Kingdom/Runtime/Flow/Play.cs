@@ -229,6 +229,7 @@ namespace Kotd.Game
                 if (beast.AimId == _loosed && _loosedFor > 0f) Marked(r.Killed);
                 if (Vec2.Distance(Session.Hero.Position, from) > 0.6f || Vec2.Distance(beast.Position, from) > 4f) return;
                 _stop = r.Killed ? 0.07f : 0.04f;
+                Buzz.Tap(r.Killed ? 28 : 14, r.Killed ? .7f : .4f);
                 World.Camera.Shake(r.Killed ? 0.34f : 0.22f);
             };
             void Struck(ZombieActor actor, HitReport r) => Taken(actor.Enemy.Position, r);
@@ -241,6 +242,7 @@ namespace Kotd.Game
                 if (r.Blocked) fx.Clang(Hero.Chest + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * 0.45f);
                 World.Camera.Shake(r.Blocked ? 0.3f : 0.55f);
                 HeroStruck?.Invoke(Mathf.Clamp01(r.Dealt / 30f), r.Blocked);
+                Buzz.Tap(r.Blocked ? 18 : 45, r.Blocked ? .5f : 1f);
             }
             Crowd.HeroStruck += Struck;
             Session.Shaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
@@ -346,6 +348,7 @@ namespace Kotd.Game
             World.Effects.Bleed(actor.Chest, (enemy.Position - Session.Hero.Position).Normalized.ToWorld(0.2f), Effects.Rotten, r.Killed ? 1f : 0.5f);
             // Удар на миг «вязнет» в теле.
             _stop = r.Killed ? 0.09f : 0.045f;
+            Buzz.Tap(r.Killed ? 30 : 15, r.Killed ? .75f : .45f);
             if (enemy.Def.Armor > 0.2f) World.Effects.Clang(actor.Chest);
             World.Camera.Shake(r.Killed ? 0.42f : 0.26f);
             EnemyHurt?.Invoke(actor);
@@ -386,10 +389,14 @@ namespace Kotd.Game
         public void Tick(float dt, Controls c)
         {
             if (dt <= 0f) return;
+            Meter.Start();
             Session.Tick(dt);
+            Meter.Lap("правила");
             _sound.WorldTick(dt);
+            Meter.Lap("звук");
             if (Session.Hero.Tool != _held) { _held = Session.Hero.Tool; _sound.Effect(_held == ItemId.None ? "Sword_Draw" : "Equip", Hero.Chest, .45f); }
             if (!Guest) Nav.Tick(dt);
+            Meter.Lap("дороги");
             Steed.Tick(dt, Nav);
             _snort -= dt;
             if (_snort <= 0f) HorseBreath();
@@ -397,10 +404,14 @@ namespace Kotd.Game
             if (Build.Active) Hero.CancelArmory();
             if (Build.Active) c.AttackCancelled = true;
             Hero.Tick(dt, c, World.Camera.Yaw, -World.Camera.Pitch);
+            Meter.Lap("герой");
             Crowd.Tick(dt);
+            Meter.Lap("мертвецы");
             Flock.Tick(dt);
             People.Tick(dt);
+            Meter.Lap("люди");
             World.Near.Tick(Session.Hero.Position, Session);
+            Meter.Lap("преграды рядом");
             if (!Session.Hero.Alive && Build.Active) Build.Close();
             Build.Tick(dt);
 
@@ -419,6 +430,7 @@ namespace Kotd.Game
                 // Тела ближайшей волны собираются по одному в сумерках, чтобы ночь началась без рывка.
                 if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { Crowd.Prepare(Session.Cycle.Day); Flock.Prepare(Skies.Count(Session.Cycle.Day, Session.Heart?.Level ?? 0)); }
             }
+            Meter.Lap("что рядом");
             if (c.Interact) Interact();
             if (c.Repair) Repair();
             if (c.Heal) Heal();
@@ -429,6 +441,7 @@ namespace Kotd.Game
         public void Show(float dt, Controls c, bool follow)
         {
             // Кости коня уже на местах этого кадра: сперва на них садится всадник, потом повод тянется к его руке.
+            Meter.Start();
             Hero.Settle(dt);
             foreach (var a in Friends) a.Settle(dt);
             Steed.Show(Hero.Palm, Hero.Rein);
@@ -445,9 +458,12 @@ namespace Kotd.Game
             camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Bowing && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
+            Meter.Lap("камера");
             Settlement.Tick(dt, eye, World.Profile, Time.time);
+            Meter.Lap("постройки");
             People.Show(eye, World.Profile, dt);
             Herd.Tick(dt, eye);
+            Meter.Lap("вид людей");
             Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);

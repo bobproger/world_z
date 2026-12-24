@@ -84,8 +84,10 @@ namespace Kotd.Game
         {
             var eye = Camera.Camera.transform.position;
             Stream.Update(eye.ToMap(), Profile.MaxRange + 24f, 1);
+            Meter.Lap("участки");
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);
             Village.Tick(dt, eye, Profile, session);
+            Meter.Lap("земля и деревня");
             Effects.Tick(dt);
             // Modest world-life effect, cosmetic and not synchronized. Off on weak-device profile.
             if(session!=null && Profile!=LodProfile.Low && daylight>.20f && (_windWait-=dt)<=0f)
@@ -102,11 +104,15 @@ namespace Kotd.Game
                 }
             }
             Wounds.Tick(dt, eye);
+            Meter.Lap("эффекты");
             Light.Apply(daylight, sun, Profile.Land, Time.time);
             if (_film != null) _film.Daylight(daylight);
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
+            Meter.Lap("свет");
             Field.Render(Camera.Camera, Stream, Profile, dt);
+            Meter.Lap("лес");
+            Meter.Frame();
         }
 
         public Vector3? Lamp => _lamp;

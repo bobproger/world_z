@@ -456,9 +456,10 @@ namespace Kotd.Tests
             Assert.IsFalse(cutter.Exposed);
             Run(g, 200f, () => g.S.Kills > 0);
             Assert.AreEqual(1, g.S.Kills, $"стражник не справился с первым мертвецом: {guard.Status}, здоровье {guard.Health:0}");
-            Run(g, 60f, () => g.S.Cycle.Phase == DayPhase.Day);
+            // Шестерых один стражник не выстоит: здесь важно утро, а не его раны.
+            Run(g, 200f, () => { guard.Health = guard.MaxHealth; return g.S.Cycle.Phase == DayPhase.Day; });
             Run(g, 20f);
-            Assert.IsNull(cutter.Inside, "утром выходит на работу");
+            Assert.IsNull(cutter.Inside, $"утром выходит на работу: {g.S.Cycle.Phase} {g.S.Cycle.PhaseTime:0}, врагов {g.S.Wave.Remaining}, стражник {guard.Health:0} {guard.Status}, {cutter.Status}");
             Assert.That(g.S.Heart.Health, Is.GreaterThan(g.S.Heart.Def.MaxHealth * 0.8f));
         }
 

@@ -34,6 +34,8 @@ namespace Kotd.Game
             if (Has("-kotdBow")) { yield return BowStory(camp); yield break; }
             if (Has("-kotdRaid")) { yield return RaidStory(camp); yield break; }
             if (Has("-kotdLair")) { yield return LairStory(camp); yield break; }
+            if (Has("-kotdScreens")) { yield return ScreensStory(camp); yield break; }
+            if (Has("-kotdPerf")) { yield return PerfStory(camp); yield break; }
             if (Has("-kotdDawn")) { yield return DawnStory(camp); yield break; }
             if (Has("-kotdLook")) { yield return LookStory(camp); yield break; }
             if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }

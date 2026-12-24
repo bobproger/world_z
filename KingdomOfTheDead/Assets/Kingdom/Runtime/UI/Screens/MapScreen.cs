@@ -16,6 +16,7 @@ namespace Kotd.Game
         readonly List<(MapPoint Site, RectTransform Pin)> _exploration = new List<(MapPoint, RectTransform)>();
         readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
         readonly Image _hero, _heart, _steed;
+        readonly Image[] _sides = new Image[4];
         readonly Text _where, _siteInfo;
         readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
         int _lastFogCount=-1;
@@ -36,10 +37,11 @@ namespace Kotd.Game
             _marks = UiKit.Rect(frame, "Метки");
             UiKit.Stretch(_marks);
             _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
+            for (int i = 0; i < _sides.Length; i++) _sides[i] = ui.Picture(_marks, "I_Arrow", new Color32(232, 74, 58, 255));
             _steed = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
             _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 83f, 878f, Width, 42f);
-            _siteInfo=UiKit.Top(ui.Label(Panel,"Коснись открытой метки, чтобы узнать о месте",24,TextAnchor.MiddleCenter,UiKit.Ink),83f,924f,Width,74f);
+            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),83f,924f,Width,74f);
             _siteInfo.horizontalOverflow=HorizontalWrapMode.Wrap;
         }
 
@@ -159,18 +161,30 @@ namespace Kotd.Game
             }
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
+            // Красные стрелы: с этих сторон мертвецы пойдут ближайшей ночью.
+            for (int i = 0; i < _sides.Length; i++)
+            {
+                bool shown = s.Heart != null && s.Cycle.Phase != DayPhase.Dawn && i < WaveTable.Fronts(s.Cycle.Day);
+                UiKit.Show(_sides[i], shown);
+                if (!shown) continue;
+                float yaw = WaveTable.SideYaw(s.Seed, s.Cycle.Day, i);
+                Place(_sides[i].rectTransform, s.Heart.Position, 44f);
+                var from = Vec2.FromYaw(yaw);
+                _sides[i].rectTransform.anchoredPosition = new Vector2(from.X, from.Z) * 74f;
+                _sides[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -(yaw + 180f));
+            }
             // Своего коня видно всегда, чужого — только там, где герой уже был. Под седлом его метка легла бы под героя.
             bool steed = !s.Steed.Ridden && (s.Steed.Owned || s.Explored.IsSeen(s.Steed.Position));
             UiKit.Show(_steed, steed);
             if (steed) { Place(_steed.rectTransform, s.Steed.Position, 48f); _steed.rectTransform.anchoredPosition = Aside(OnMap(s.Steed.Position), s); }
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
-                : "Кружки — удобные места для лагеря. Строить можно почти везде";
+                : "Кружки — удобные места для лагеря";
             
             if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count} · Чертежи {s.ResearchCount}/9";
             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
             _siteInfo.text=_selected.HasValue && s.Explored.IsSeen(_selected.Value.Position)
                 ? $"{_selected.Value.Name} ({Vec2.Distance(s.Hero.Position,_selected.Value.Position):0} м). {(s.Lairs.Get(_selected.Value.Id)?.Cleared == false ? "Там мертвецы. " : "Очищено. ")}{(s.HasResearch(ResearchDef.ForSite(_selected.Value.Id)) ? "Изучено: " : "Чертёж: ")+ResearchDef.ForSite(_selected.Value.Id)?.Unlock}"
-                : "Коснись открытой метки, чтобы узнать о месте";
+                : "";
         }
     }
 }

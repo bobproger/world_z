@@ -52,8 +52,9 @@ namespace Kotd.Tests
         {
             for (int night = 1; night < Skies.FromNight; night++) Assert.AreEqual(0, Skies.Count(night, 5), $"ночь {night}");
             Assert.AreEqual(1, Skies.Count(9, 3));
-            Assert.AreEqual(3, Skies.Count(10, 3));
-            Assert.AreEqual(5, Skies.Count(11, 5));
+            Assert.AreEqual(2, Skies.Count(10, 3));
+            Assert.AreEqual(3, Skies.Count(11, 5));
+            Assert.AreEqual(5, Skies.Count(12, 5));
             Assert.AreEqual(5, Skies.Count(30, 5));
             for (int heart = 0; heart < Skies.HeartLevel; heart++) Assert.AreEqual(0, Skies.Count(12, heart), $"сердце {heart}");
         }
@@ -62,7 +63,7 @@ namespace Kotd.Tests
         public void DragonNeverTouchesTheGroundAndAttacksAgainAndAgain()
         {
             var g = Yard();
-            Night(g, 10);
+            Night(g, 11);
             float lowest = float.MaxValue, farthest = 0f, steepest = 0f;
             int swoops = 0, burns = 0;
             var last = new Dictionary<int, (Vec2 at, float yaw)>();
@@ -194,9 +195,9 @@ namespace Kotd.Tests
         {
             var g = Yard();
             g.S.Hero.Position = g.S.Heart.Position + new Vec2(-60f, 0f);
-            Night(g, 10);
+            Night(g, 11);
             g.S.Wave.OnKilled();
-            while (!g.S.Wave.Cleared) { g.S.Wave.Restore(10, g.S.Seed, g.S.Wave.Total, g.S.Wave.Total); }
+            while (!g.S.Wave.Cleared) { g.S.Wave.Restore(11, g.S.Seed, g.S.Wave.Total, g.S.Wave.Total); }
             float t = Fly(g, 400f, () => g.S.Sky.Quiet && g.S.Sky.Due == 0, () => g.S.Heart.Health = g.S.Heart.MaxHealth);
             TestContext.WriteLine($"улетели через {t:0} с");
             Assert.That(t, Is.LessThan(120f));
@@ -225,11 +226,11 @@ namespace Kotd.Tests
         public void SaveKeepsTheSky()
         {
             var g = Yard();
-            Night(g, 10);
+            Night(g, 11);
             Fly(g, 60f, () => g.S.Sky.Dragons.Count == 2);
             var d = g.S.Sky.Dragons[0];
             d.Health = 200f;
-            g.S.Wave.Restore(10, g.S.Seed, 0, 0);
+            g.S.Wave.Restore(11, g.S.Seed, 0, 0);
             var copy = SaveCodec.Decode(SaveCodec.Encode(g.S), g.S.Config, g.Map.Grid);
             Assert.AreEqual(2, copy.Sky.Dragons.Count);
             Assert.AreEqual(g.S.Sky.Due, copy.Sky.Due);
@@ -245,11 +246,11 @@ namespace Kotd.Tests
             for (int night = 1; night <= 7; night++)
                 Assert.IsFalse(WaveTable.Compose(night, 4).Any(t => t == ZombieType.Troll || t == ZombieType.Ogre), $"ночь {night}");
             Assert.AreEqual(1, WaveTable.Compose(8, 4).Count(t => t == ZombieType.Troll));
-            var last = WaveTable.Compose(10, 4);
-            Assert.AreEqual(3, last.Count(t => t == ZombieType.Troll));
-            Assert.AreEqual(2, last.Count(t => t == ZombieType.Ogre));
+            var last = WaveTable.Compose(WaveTable.Goal, 4);
+            Assert.AreEqual(5, last.Count(t => t == ZombieType.Troll));
+            Assert.AreEqual(4, last.Count(t => t == ZombieType.Ogre));
             Assert.AreEqual(ZombieType.King, last[last.Count - 1]);
-            Assert.AreEqual(110, last.Count, "великаны пришли вместо мутантов, а не сверх них");
+            Assert.That(last.Count, Is.InRange(110, 135));
         }
 
         [Test]

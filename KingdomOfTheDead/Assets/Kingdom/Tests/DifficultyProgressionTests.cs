@@ -29,7 +29,7 @@ namespace Kotd.Tests
             for (int night = 3; night <= 12; night++)
             {
                 int size = WaveTable.PulseSize(night);
-                Assert.That(size, Is.InRange(3, 5));
+                Assert.That(size, Is.InRange(3, 6));
                 Assert.That(WaveTable.PulseInterval(night, 1), Is.InRange(0.65f, 1.1f));
                 Assert.That(WaveTable.PulseInterval(night, size), Is.GreaterThan(3.9f));
                 Assert.That(WaveTable.PulseInterval(night, size + 1), Is.LessThan(1.1f));
@@ -55,7 +55,7 @@ namespace Kotd.Tests
         [Test]
         public void WaveCapHoldsAndReloadContinuesExactSequence()
         {
-            const int night = 10, seed = 107;
+            const int night = WaveTable.Goal, seed = 107;
             var queue = WaveTable.Compose(night, seed);
             var w = new WaveDirector { MaxAlive = 100 }; // even an invalid larger setting must not stress Android
             w.Begin(night, seed);

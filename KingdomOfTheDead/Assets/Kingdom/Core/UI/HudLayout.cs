@@ -51,7 +51,7 @@ namespace Kotd.Core
             new HudSlot("Objective", HudCorner.TopLeft, 290, 193, 520, 60, HudMode.Both, false, false),
             new HudSlot("Cycle", HudCorner.Top, 0, 64, 380, 88, HudMode.Both, false, false),
             new HudSlot("HeartBar", HudCorner.Top, 0, 137, 320, 42, HudMode.Both, false, false),
-            new HudSlot("Toasts", HudCorner.Top, 0, 320, 690, 170, HudMode.Both, false, false),
+            new HudSlot("Toasts", HudCorner.Top, 0, 320, 690, 164, HudMode.Both, false, false),
             new HudSlot("Gains", HudCorner.BottomLeft, 177, 610, 306, 270, HudMode.Both, false, false),
             new HudSlot("Pause", HudCorner.TopRight, 90, 84, 120, 120, HudMode.Both),
             new HudSlot("Bag", HudCorner.TopRight, 226, 84, 120, 120, HudMode.Play),
@@ -95,7 +95,7 @@ namespace Kotd.Core
             float from = 440f + 14f, to = width - 666f - 14f;
             return to - from >= row
                 ? new HudRect(from + (to - from - row) * 0.5f + index * step, 24f, size, size)
-                : new HudRect(width - 690f + index * step, 632f, size, size);
+                : new HudRect(width - 800f + index * step, 491f, size, size);
         }
 
         /// <summary>Лента построек занимает всё место между джойстиком и правым краем, какой бы ширины ни был экран.</summary>

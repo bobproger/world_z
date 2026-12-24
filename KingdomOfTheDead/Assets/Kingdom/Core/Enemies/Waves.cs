@@ -13,17 +13,17 @@ namespace Kotd.Core
         static readonly (string Title, int[] Army)[] Nights =
         {
             ("Разведчики", new[] { 6, 0, 0, 0, 0, 0, 0, 0 }),
-            ("Толпа", new[] { 11, 1, 0, 0, 0, 0, 0, 0 }),
-            ("Бегуны", new[] { 10, 7, 0, 0, 0, 0, 0, 0 }),
-            ("Латники", new[] { 18, 8, 5, 0, 0, 0, 0, 0 }),
+            ("Толпа", new[] { 9, 1, 0, 0, 0, 0, 0, 0 }),
+            ("Бегуны", new[] { 9, 5, 0, 0, 0, 0, 0, 0 }),
+            ("Латники", new[] { 15, 7, 4, 0, 0, 0, 0, 0 }),
             ("Ночь бегунов", new[] { 14, 32, 6, 1, 0, 0, 0, 0 }),
             ("Мутанты у стен", new[] { 26, 12, 13, 3, 0, 0, 0, 0 }),
             ("Осада", new[] { 28, 15, 13, 5, 4, 0, 0, 0 }),
             ("Рыцари и тролль", new[] { 29, 16, 15, 5, 10, 0, 1, 0 }),
-            ("Дракон", new[] { 30, 20, 18, 6, 11, 0, 2, 1 }),
-            ("Король мёртвых", new[] { 32, 20, 20, 8, 13, 1, 3, 2 }),
-            ("Два короля", new[] { 30, 24, 24, 10, 17, 2, 4, 3 }),
-            ("Последняя ночь", new[] { 36, 26, 24, 12, 20, 5, 5, 4 })
+            ("Дракон", new[] { 32, 20, 18, 7, 12, 0, 2, 1 }),
+            ("Король мёртвых", new[] { 32, 20, 20, 9, 14, 1, 3, 2 }),
+            ("Два короля", new[] { 30, 23, 22, 10, 17, 2, 4, 3 }),
+            ("Последняя ночь", new[] { 32, 23, 22, 10, 17, 4, 5, 4 })
         };
 
         public const int Goal = 12;
@@ -31,8 +31,8 @@ namespace Kotd.Core
         public static float Toughness(int night) => 1f + ToughStep * Late(night);
         /// <summary>И бьют сильнее: по людям и по стенам.</summary>
         public static float Fury(int night) => 1f + FuryStep * Late(night);
-        static float Late(int night) { int n = Math.Max(0, Math.Min(night, Goal + 4) - 4); return n * n; }
-        internal static float ToughStep = 0.014f, FuryStep = 0.008f;
+        static float Late(int night) => MathF.Pow(Math.Max(0, Math.Min(night, Goal + 4) - 4), 1.5f);
+        internal static float ToughStep = 0.036f, FuryStep = 0.02f;
         /// <summary>Кто идёт этой ночью, коротко.</summary>
         public static string Title(int night) => Nights[Num.Clamp(night, 1, Goal) - 1].Title;
 
@@ -91,6 +91,9 @@ namespace Kotd.Core
             int group = Math.Max(0, index - 1) / PulseSize(night);
             return rng.Range(0f, 360f) + (group % fronts) * (360f / fronts);
         }
+
+        /// <summary>С какой стороны от сердца придут этой ночью: side от нуля до Fronts.</summary>
+        public static float SideYaw(int seed, int night, int side) => FrontYaw(seed, night, 1 + side * PulseSize(night));
     }
 
     /// <summary>Выпускает волну порциями и точно знает, когда упал последний зомби.</summary>

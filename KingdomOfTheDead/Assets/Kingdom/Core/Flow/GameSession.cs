@@ -12,7 +12,8 @@ namespace Kotd.Core
         public ZombieDef Def;
         public float Health;
         /// <summary>Сколько было вначале: в поздние ночи больше обычного.</summary>
-        public float MaxHealth;
+        public float MaxHealth { get => _most > 0f ? _most : Def.Health; set => _most = value; }
+        float _most;
         public Vec2 Position;
         public float Elevation, Yaw;
         public ZombieBrain Brain;
@@ -207,6 +208,17 @@ namespace Kotd.Core
         }
         readonly List<EntityId> _rotten = new List<EntityId>();
         float _stumpWait;
+
+        /// <summary>За столько до ночи её можно позвать самому, с.</summary>
+        public const float CallAhead = 30f;
+        public bool CanCallNight => Owner == null && Status != SessionStatus.Defeat && Heart != null && Cycle.Phase == DayPhase.Day && Cycle.TimeToNight > CallAhead * Config.Haste + 5f;
+        /// <summary>К бою готовы раньше заката: не ждать, а позвать ночь. Закат проходит как обычно, просто скорее.</summary>
+        public bool CallNight()
+        {
+            if (!CanCallNight) return false;
+            Cycle.SkipTo(CallAhead * Config.Haste);
+            return true;
+        }
 
         void OnPhase(DayPhase phase)
         {

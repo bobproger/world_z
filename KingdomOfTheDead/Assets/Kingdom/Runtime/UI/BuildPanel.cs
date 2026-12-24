@@ -8,7 +8,7 @@ namespace Kotd.Game
     /// <summary>Панель стройки: лента построек, поворот, подтверждение. Ресурсы тратятся только по галочке.</summary>
     public sealed class BuildPanel
     {
-        sealed class Card { public BuildingDef Def; public Image Back, Icon; public Text Cost; }
+        sealed class Card { public BuildingDef Def; public Image Back, Icon; public Text Locked; public Text[] Counts; }
 
         const float CardWidth = 188f;
         readonly UiKit _ui;
@@ -47,9 +47,20 @@ namespace Kotd.Game
                 icon.preserveAspect = true;
                 var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Type == BuildingType.Camp ? "Лагерь" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
-                var cost = UiKit.Top(ui.Label(b.transform, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 4f, 158f, 170f, 38f);
-                cost.horizontalOverflow = HorizontalWrapMode.Overflow;
-                _cards.Add(new Card { Def = def, Back = b.GetComponent<Image>(), Icon = icon, Cost = cost });
+                // Цена картинками: материал и сколько его нужно.
+                var parts = def.Cost.Parts;
+                var counts = new Text[parts.Length];
+                float slot = 170f / Mathf.Max(1, parts.Length), size = parts.Length > 3 ? 24f : 30f;
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    float wide = size + 30f, left = 4f + slot * i + Mathf.Max(0f, slot - wide) * 0.5f;
+                    var part = UiKit.Top(ui.Picture(b.transform, Icons.Of(parts[i].Item), Color.white), left, 160f + (30f - size) * 0.5f, size, size);
+                    part.preserveAspect = true;
+                    counts[i] = UiKit.Top(ui.Label(b.transform, parts[i].Count.ToString(), parts.Length > 3 ? 20 : 25, TextAnchor.MiddleLeft, UiKit.Ink, true), left + size + 1f, 157f, 34f, 36f);
+                    counts[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+                var shut = UiKit.Top(ui.Label(b.transform, "чертёж", 25, TextAnchor.MiddleCenter, UiKit.Amber, true, true), 4f, 66f, 170f, 38f);
+                _cards.Add(new Card { Def = def, Back = b.GetComponent<Image>(), Icon = icon, Locked = shut, Counts = counts });
             }
             content.sizeDelta = new Vector2(shown * CardWidth, 0f);
 
@@ -87,8 +98,8 @@ namespace Kotd.Game
             var def = _play.Build.Def;
             var moving = _play.Build.Moving;
             if (!_play.Build.Confirm(out string problem)) { _hud.Say(problem); return; }
-            if (moving != null) { _hud.Say(_play.Session.Owner != null ? "Запрос отправлен хозяину мира" : moving.Name + ": переставлено"); return; }
-            if (def.Type == BuildingType.Heart) { _play.Build.Close(); _hud.Say("Сердце бьётся. Береги его ночью"); }
+            if (moving != null) { if (_play.Session.Owner != null) _hud.Say("Запрос отправлен хозяину"); return; }
+            if (def.Type == BuildingType.Heart) { _play.Build.Close(); }
         }
 
         void Plan()
@@ -107,7 +118,7 @@ namespace Kotd.Game
             else
             {
                 _play.Built(b);
-                if (guest) _hud.Say("Запрос улучшения отправлен хозяину");
+                if (guest) _hud.Say("Запрос отправлен хозяину");
             }
         }
 
@@ -127,7 +138,7 @@ namespace Kotd.Game
             {
                 UiKit.Show(_upgrade, false);
                 UiKit.Set(_title, "Переставить: " + build.Moving.Name);
-                UiKit.Set(_reason, build.Result.Ok ? "Здесь можно. Нажми галочку" : build.Result.Message);
+                UiKit.Set(_reason, build.Result.Ok ? "Здесь можно" : build.Result.Message);
                 _reason.color = build.Result.Ok ? UiKit.Green : UiKit.Red;
                 _confirm.color = build.Result.Ok ? new Color(0.72f, 1f, 0.62f) : new Color(1f, 0.62f, 0.55f, 0.75f);
                 return;
@@ -137,13 +148,12 @@ namespace Kotd.Game
             foreach (var c in _cards)
             {
                 bool locked = c.Def.Locked != null || _play.Session.ResearchProblem(c.Def.Type)!=null;
-                bool affordable = pool.Has(c.Def.Cost);
                 c.Icon.color=locked?new Color(.4f,.4f,.4f,.7f):Color.white;
                 c.Back.color = c.Def == build.Def ? new Color(1f, 0.82f, 0.52f) : Color.white;
-                UiKit.Set(c.Cost, locked ? "чертёж" : Short(c.Def.Cost));
-                c.Cost.color = locked ? UiKit.Dim : affordable ? UiKit.Green : UiKit.Red;
+                UiKit.Show(c.Locked, locked);
+                for (int i = 0; i < c.Counts.Length; i++) c.Counts[i].color = pool.Count(c.Def.Cost.Parts[i].Item) >= c.Def.Cost.Parts[i].Count ? UiKit.Green : UiKit.Red;
             }
-            UiKit.Set(_title, $"{build.Def.Name}: {build.Def.Cost}");
+            UiKit.Set(_title, build.Def.Name);
             var pointed = build.Pointed;
             UiKit.Set(_reason, build.Result.Ok ? build.Def.Hint : build.Result.Error == PlacementError.NoResources ? "Не хватает: " + pool.Missing(build.Def.Cost) + (build.CanPlan ? ". Можно поручить строителю" : "")
                 : pointed != null ? $"{pointed.Def.Name}: {pointed.Health:0} из {pointed.MaxHealth:0}" : build.Result.Message);
@@ -165,14 +175,6 @@ namespace Kotd.Game
             else _reason.color = build.Result.Ok ? UiKit.Green : build.CanPlan ? UiKit.Amber : UiKit.Red;
             _plan.color = build.CanPlan ? new Color(1f, 0.86f, 0.55f) : new Color(1f, 0.62f, 0.55f, 0.75f);
             _confirm.color = build.Result.Ok ? new Color(0.72f, 1f, 0.62f) : new Color(1f, 0.62f, 0.55f, 0.75f);
-        }
-
-        /// <summary>Цена на карточке: первые буквы материалов, полная цена — в строке выше.</summary>
-        static string Short(Cost cost)
-        {
-            var parts = new List<string>();
-            foreach (var p in cost.Parts) parts.Add(Items.Name(p.Item).Substring(0, 1).ToLowerInvariant() + p.Count);
-            return string.Join(" ", parts);
         }
     }
 }

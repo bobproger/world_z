@@ -7,6 +7,29 @@ namespace Kotd.Tests
     public class CycleTests
     {
         [Test]
+        public void NightCanBeCalledEarlyOnce()
+        {
+            var s = Game.New();
+            Assert.IsFalse(s.CanCallNight, "без сердца звать некого");
+            Game.Heart(s, TestMap.Shared);
+            Assert.IsTrue(s.CallNight());
+            Assert.AreEqual(GameSession.CallAhead, s.Cycle.TimeToNight, 0.5f);
+            Assert.IsFalse(s.CallNight());
+        }
+
+        [Test]
+        public void SidesOfNightMatchTheWave()
+        {
+            for (int night = 1; night <= WaveTable.Goal; night++)
+                for (int i = 1; i <= WaveTable.Compose(night, 5).Count; i++)
+                {
+                    bool found = false;
+                    for (int side = 0; side < WaveTable.Fronts(night); side++) found |= System.Math.Abs(Angles.Delta(WaveTable.SideYaw(5, night, side), WaveTable.FrontYaw(5, night, i))) < 0.1f;
+                    Assert.IsTrue(found, $"ночь {night}, мертвец {i}");
+                }
+        }
+
+        [Test]
         public void DayLastsTwelveMinutesThenNightFalls()
         {
             var s = Game.New();
@@ -14,7 +37,7 @@ namespace Kotd.Tests
             while (s.Cycle.Phase == DayPhase.Day) { s.Tick(0.1f); t += 0.1f; }
             Assert.That(t, Is.EqualTo(GameConfig.DefaultDayLength).Within(1));
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase);
-            Assert.AreEqual(5, s.Wave.Total, "первая ночь — пятеро");
+            Assert.AreEqual(6, s.Wave.Total, "первая ночь — шестеро");
         }
 
         [Test]
@@ -26,7 +49,7 @@ namespace Kotd.Tests
             Assert.AreEqual(ZombieType.Ordinary, e.Def.Type);
             for (int i = 0; i < 40000; i++) s.Tick(0.1f);
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase, "час прошёл, враг жив — рассвета нет");
-            Assert.AreEqual(5, s.Enemies.Count);
+            Assert.AreEqual(6, s.Enemies.Count);
             foreach (var each in s.Enemies.ToArray()) s.StrikeEnemy(each, 999, s.Hero.Position);
             float pause = 0;
             while (s.Cycle.Phase != DayPhase.Dawn) { s.Tick(0.05f); pause += 0.05f; }
@@ -57,11 +80,11 @@ namespace Kotd.Tests
                 foreach (var z in wave) seen.Add(z);
                 CollectionAssert.AreEqual(wave, WaveTable.Compose(night, 5), "состав повторяем");
             }
-            Assert.AreEqual(ZombieDef.All.Length, seen.Count, "за десять ночей выходят все виды");
-            CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, 5), WaveTable.Compose(1, 99));
-            var last = WaveTable.Compose(10, 5);
+            Assert.AreEqual(ZombieDef.All.Length, seen.Count, "за двенадцать ночей выходят все виды");
+            CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, 6), WaveTable.Compose(1, 99));
+            var last = WaveTable.Compose(WaveTable.Goal, 5);
             Assert.AreEqual(ZombieType.King, last[last.Count - 1], "король выходит последним");
-            Assert.That(WaveTable.Compose(12, 5).Count, Is.GreaterThan(last.Count), "после победы ночи продолжают расти");
+            Assert.That(WaveTable.Compose(WaveTable.Goal + 2, 5).Count, Is.GreaterThan(last.Count), "после победы ночи продолжают расти");
         }
 
         [Test]
@@ -115,12 +138,12 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void VictoryComesOnceAfterTenthNight()
+        public void VictoryComesOnceAfterTheLastNight()
         {
             var s = Game.New(3, new GameConfig { DayLength = 5, DuskWarning = 1, DawnLength = 1, AftermathLength = 1 });
             int victories = 0;
-            s.StatusChanged += x => { if (x == SessionStatus.Victory) { victories++; Assert.AreEqual(10, s.Cycle.Day); } };
-            for (int i = 0; i < 400000 && s.Cycle.Day < 12; i++)
+            s.StatusChanged += x => { if (x == SessionStatus.Victory) { victories++; Assert.AreEqual(WaveTable.Goal, s.Cycle.Day); } };
+            for (int i = 0; i < 400000 && s.Cycle.Day < WaveTable.Goal + 2; i++)
             {
                 s.Tick(0.05f);
                 s.Hero.Health = 100;
@@ -128,7 +151,7 @@ namespace Kotd.Tests
                 if (s.Status == SessionStatus.Victory) s.ContinueAfterVictory();
             }
             Assert.AreEqual(1, victories);
-            Assert.AreEqual(12, s.Cycle.Day, "после победы игра продолжается");
+            Assert.AreEqual(WaveTable.Goal + 2, s.Cycle.Day, "после победы игра продолжается");
         }
 
         [Test]

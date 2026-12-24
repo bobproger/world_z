@@ -93,6 +93,7 @@ namespace Kotd.Game
             Choice("Чувствительность", new[] { "0,6", "0,8", "1", "1,3", "1,7" }, () => Index(settings.Sensitivity), v => settings.Sensitivity = Levels[v]);
             Choice("Камера вслед за бегом", new[] { "Нет", "Да" }, () => settings.FollowCamera ? 1 : 0, v => settings.FollowCamera = v == 1);
             Choice("Звуки и речь", new[] { "Выкл", "Тише", "Норм" }, () => settings.SoundLevel, v => settings.SoundLevel = v);
+            Choice("Вибрация", new[] { "Нет", "Да" }, () => settings.Haptics ? 1 : 0, v => { settings.Haptics = Buzz.On = v == 1; Buzz.Tap(30, .7f); });
             Choice("Счётчик кадров", new[] { "Нет", "Да" }, () => settings.ShowFrames ? 1 : 0, v => settings.ShowFrames = v == 1);
         }
 
@@ -101,17 +102,17 @@ namespace Kotd.Game
 
         void Choice(string name, string[] options, Func<int> get, Action<int> set)
         {
-            UiKit.Top(Ui.Label(Panel, name, 36, TextAnchor.MiddleLeft, UiKit.Ink), 50f, _row, 460f, 96f);
+            UiKit.Top(Ui.Label(Panel, name, 36, TextAnchor.MiddleLeft, UiKit.Ink), 50f, _row, 460f, 88f);
             float width = 640f / options.Length;
             var buttons = new Image[options.Length];
             for (int i = 0; i < options.Length; i++)
             {
                 int index = i;
-                var b = UiKit.Top(Ui.TextButton(Panel, options[i], () => { set(index); _settings.Save(); _apply(); Refresh(); }, null, options.Length > 3 ? 32 : 36), 520f + i * width, _row, width - 12f, 96f);
+                var b = UiKit.Top(Ui.TextButton(Panel, options[i], () => { set(index); _settings.Save(); _apply(); Refresh(); }, null, options.Length > 3 ? 32 : 36), 520f + i * width, _row, width - 12f, 88f);
                 buttons[i] = b.GetComponent<Image>();
             }
             _refresh.Add(() => { int now = get(); for (int i = 0; i < buttons.Length; i++) buttons[i].color = i == now ? new Color(1f, 0.8f, 0.5f) : new Color(0.62f, 0.6f, 0.58f); });
-            _row += 122f;
+            _row += 110f;
         }
 
         public override void Refresh() { foreach (var r in _refresh) r(); }

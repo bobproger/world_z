@@ -257,7 +257,7 @@ namespace Kotd.Tests
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _)); Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
             Assert.AreEqual(6, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
-            p.Run(Hearth.CookTime * 4f + 2f);
+            p.Run(Hearth.CookTime * 6f + 2f);
             Assert.AreEqual(12, Hearth.Ready(Fire(p.G)));
             int food = p.G.Bag.Count(ItemId.Food);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
@@ -513,10 +513,10 @@ namespace Kotd.Tests
                 p.G.Hero.Health = p.H.Hero.Health = 100f;
                 p.Run(0.5f);
             }
-            Assert.AreEqual(5, p.H.Kills, "всех убил гость");
+            Assert.AreEqual(6, p.H.Kills, "всех убил гость");
             p.Run(7f);
             Assert.AreEqual(p.H.Cycle.Phase, p.G.Cycle.Phase);
-            Assert.AreEqual(5, p.G.Kills);
+            Assert.AreEqual(6, p.G.Kills);
         }
 
         [Test] public void GuestComesBackWithTheSameBagAndHostSaveKeepsIt()

@@ -36,7 +36,7 @@ namespace Kotd.EditorTools
                     ("m_MainLightRenderingMode", 1), ("m_MainLightShadowsSupported", true), ("m_MainLightShadowmapResolution", p.ShadowMap),
                     // Шейдеры рельефа, дорог и фундаментов комплекта умеют дополнительный свет только по вершинам (значение 2).
                     ("m_AdditionalLightsRenderingMode", 2), ("m_AdditionalLightsPerObjectLimit", 2), ("m_AdditionalLightShadowsSupported", false),
-                    ("m_ShadowDistance", p.ShadowDistance), ("m_ShadowCascadeCount", 2), ("m_Cascade2Split", 0.3f),
+                    ("m_ShadowDistance", p.ShadowDistance), ("m_ShadowCascadeCount", i == 0 ? 1 : 2), ("m_Cascade2Split", 0.3f),
                     ("m_SoftShadowsSupported", true), ("m_SoftShadowQuality", 1),
                     ("m_ReflectionProbeBlending", false), ("m_ReflectionProbeBoxProjection", false), ("m_SupportsLightLayers", false), ("m_SupportsLightCookies", false),
                     ("m_UseSRPBatcher", true), ("m_SupportsDynamicBatching", false));
