@@ -1,0 +1,733 @@
+{
+  "project": "KINGDOM OF THE DEAD",
+  "version": 2,
+  "base_commit": "9d99ca42583a21ca6502d8cb0aa9976543772375",
+  "sections": {
+    "Carts": {
+      "assets": [
+        {
+          "name": "KD_Cart_Large",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_Large.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_Large_LOD0.fbx",
+              "triangles": 3708,
+              "dimensions_m": [
+                2,
+                3.8,
+                1.9
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_Large_LOD1.fbx",
+              "triangles": 1236,
+              "dimensions_m": [
+                2,
+                3.8,
+                1.9
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_BL",
+            "Wheel_BR",
+            "Wheel_FL",
+            "Wheel_FR"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            2,
+            5.7223,
+            1.9
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              -1.178,
+              0.69
+            ],
+            "Wheel_BL": [
+              -0.92,
+              1.159,
+              0.56
+            ],
+            "Wheel_BR": [
+              0.92,
+              1.159,
+              0.56
+            ],
+            "Wheel_FL": [
+              -0.92,
+              -1.178,
+              0.488
+            ],
+            "Wheel_FR": [
+              0.92,
+              -1.178,
+              0.488
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.13,
+              0.872
+            ],
+            "Hitch": [
+              0,
+              -3.005,
+              0
+            ],
+            "Seat_Driver": [
+              0,
+              -1.485,
+              1.323
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            2,
+            3.8,
+            1.9
+          ],
+          "triangles": {
+            "LOD0": 3708,
+            "LOD1": 1236
+          }
+        },
+        {
+          "name": "KD_Cart_People",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_People.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_People_LOD0.fbx",
+              "triangles": 4408,
+              "dimensions_m": [
+                2,
+                3.9,
+                2.7
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_People_LOD1.fbx",
+              "triangles": 1460,
+              "dimensions_m": [
+                2,
+                3.9,
+                2.7
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_1",
+            "Seat_2",
+            "Seat_3",
+            "Seat_4",
+            "Seat_5",
+            "Seat_6",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_BL",
+            "Wheel_BR",
+            "Wheel_FL",
+            "Wheel_FR"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            2,
+            5.8223,
+            2.7
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              -1.209,
+              0.69
+            ],
+            "Wheel_BL": [
+              -0.92,
+              1.1895,
+              0.56
+            ],
+            "Wheel_BR": [
+              0.92,
+              1.1895,
+              0.56
+            ],
+            "Wheel_FL": [
+              -0.92,
+              -1.209,
+              0.488
+            ],
+            "Wheel_FR": [
+              0.92,
+              -1.209,
+              0.488
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.13,
+              0.872
+            ],
+            "Hitch": [
+              0,
+              -3.055,
+              0
+            ],
+            "Seat_1": [
+              -0.623,
+              -0.62,
+              1.159
+            ],
+            "Seat_2": [
+              0.623,
+              -0.62,
+              1.159
+            ],
+            "Seat_3": [
+              -0.623,
+              0.24,
+              1.159
+            ],
+            "Seat_4": [
+              0.623,
+              0.24,
+              1.159
+            ],
+            "Seat_5": [
+              -0.623,
+              1.1,
+              1.159
+            ],
+            "Seat_6": [
+              0.623,
+              1.1,
+              1.159
+            ],
+            "Seat_Driver": [
+              0,
+              -1.535,
+              1.323
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            2,
+            3.9,
+            2.7
+          ],
+          "triangles": {
+            "LOD0": 4408,
+            "LOD1": 1460
+          }
+        },
+        {
+          "name": "KD_Cart_Small",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Cart_Small.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "LOD0": {
+              "path": "Models_New/Carts/KD_Cart_Small_LOD0.fbx",
+              "triangles": 2496,
+              "dimensions_m": [
+                1.7,
+                2.6,
+                1.5
+              ]
+            },
+            "LOD1": {
+              "path": "Models_New/Carts/KD_Cart_Small_LOD1.fbx",
+              "triangles": 804,
+              "dimensions_m": [
+                1.7,
+                2.6,
+                1.5
+              ]
+            }
+          },
+          "nodes": [
+            "Body",
+            "Cargo",
+            "Hitch",
+            "Seat_Driver",
+            "Shafts",
+            "Wheel_L",
+            "Wheel_R"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "body_dimensions_exclude_shafts": true,
+          "assembly_dimensions_m": [
+            1.7,
+            4.5723,
+            1.5
+          ],
+          "pivots_m": {
+            "Shafts": [
+              0,
+              0.12,
+              0.635
+            ],
+            "Wheel_L": [
+              -0.77,
+              0.12,
+              0.53
+            ],
+            "Wheel_R": [
+              0.77,
+              0.12,
+              0.53
+            ]
+          },
+          "attachment_points_m": {
+            "Cargo": [
+              0,
+              0.18,
+              0.786
+            ],
+            "Hitch": [
+              0,
+              -2.455,
+              0
+            ],
+            "Seat_Driver": [
+              0,
+              -0.965,
+              1.163
+            ]
+          },
+          "wheel_rotation_axis": "local X in Blender; axle centers verified on reimport",
+          "dimensions_m": [
+            1.7,
+            2.6,
+            1.5
+          ],
+          "triangles": {
+            "LOD0": 2496,
+            "LOD1": 804
+          }
+        },
+        {
+          "name": "KD_Harness",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Harness.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24; 51-bone HorseRig from KingdomOfTheDead/Assets/Kingdom/Characters/Horse/RidingHorse.fbx, positioned against KD_Horse_LOD0.",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Harness.fbx",
+              "triangles": 872,
+              "dimensions_m": [
+                0.7406,
+                1.5267,
+                0.8909
+              ]
+            }
+          },
+          "nodes": [
+            "HorseRig",
+            "Harness"
+          ],
+          "origin": "same ground origin as the source horse; harness mesh is above ground by design",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "rig_validation": {
+            "bone_names_and_order_match": true,
+            "parent_map_match": true,
+            "max_rest_matrix_error": 0.0000024437904357910156,
+            "max_weight_normalization_error": 3.725290298461914e-8,
+            "max_influences": 3,
+            "weighted_vertices": 460,
+            "vertices": 460,
+            "bone_count": 51,
+            "armature_modifier_matches": true,
+            "test_pose_max_vertex_shift_m": 0.062208396620329356,
+            "finite_deformation": true
+          },
+          "dimensions_m": [
+            0.7406,
+            1.5267,
+            0.8909
+          ],
+          "triangles": {
+            "base": 872
+          }
+        },
+        {
+          "name": "KD_Load_Food",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Food.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Food.fbx",
+              "triangles": 674,
+              "dimensions_m": [
+                1.3845,
+                2.7235,
+                0.62
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 476,
+            "Half": 198
+          },
+          "dimensions_m": [
+            1.3845,
+            2.7235,
+            0.62
+          ],
+          "triangles": {
+            "base": 674
+          }
+        },
+        {
+          "name": "KD_Load_Goods",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Goods.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Goods.fbx",
+              "triangles": 660,
+              "dimensions_m": [
+                1.5005,
+                2.152,
+                0.7665
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 480,
+            "Half": 180
+          },
+          "dimensions_m": [
+            1.5005,
+            2.152,
+            0.7665
+          ],
+          "triangles": {
+            "base": 660
+          }
+        },
+        {
+          "name": "KD_Load_Iron",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Iron.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Iron.fbx",
+              "triangles": 576,
+              "dimensions_m": [
+                1.5088,
+                2.7983,
+                0.47
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 384,
+            "Half": 192
+          },
+          "dimensions_m": [
+            1.5088,
+            2.7983,
+            0.47
+          ],
+          "triangles": {
+            "base": 576
+          }
+        },
+        {
+          "name": "KD_Load_Stone",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Stone.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Stone.fbx",
+              "triangles": 616,
+              "dimensions_m": [
+                1.521,
+                2.7079,
+                0.76
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 396,
+            "Half": 220
+          },
+          "dimensions_m": [
+            1.521,
+            2.7079,
+            0.76
+          ],
+          "triangles": {
+            "base": 616
+          }
+        },
+        {
+          "name": "KD_Load_Wood",
+          "directory": "Models_New/Carts",
+          "preview": "Models_New/Carts/KD_Load_Wood.png",
+          "texture": "Models_New/Carts/Carts_Atlas.png",
+          "texture_px": [
+            1024,
+            1024
+          ],
+          "source": "Original meshes and painted procedural atlas commissioned for KINGDOM OF THE DEAD, 2026-12-24",
+          "license": "CC0-1.0 for newly authored meshes and texture; pre-existing rig retains source terms",
+          "clips": [],
+          "lods": {
+            "base": {
+              "path": "Models_New/Carts/KD_Load_Wood.fbx",
+              "triangles": 692,
+              "dimensions_m": [
+                1.4691,
+                2.9524,
+                0.7239
+              ]
+            }
+          },
+          "nodes": [
+            "Full",
+            "Half"
+          ],
+          "origin": "Blender world origin, source forward -Y, up +Z; metres",
+          "checks": "Binary FBX reimported in a new Blender 4.3.2 scene; UVs, one material, linked texture, manifold edges, triangle limits and bounds checked; Unity not run.",
+          "show_one_variant": "Show Half or Full, never both. Mesh nodes share local origin at cargo deck level.",
+          "variant_triangles": {
+            "Full": 416,
+            "Half": 276
+          },
+          "dimensions_m": [
+            1.4691,
+            2.9524,
+            0.7239
+          ],
+          "triangles": {
+            "base": 692
+          }
+        }
+      ],
+      "notes": "Three cart bodies match requested dimensions excluding shafts; two LODs, exact node and wheel pivot checks, five Half/Full cargo props, harness weighted to unchanged 51-bone horse rig. All twelve FBX reimported, no Unity/APK test.",
+      "files": [
+        {
+          "file": "Models_New/Carts/Carts_Atlas.png",
+          "sha": "688abfa9eaef77cc61f8afa0ef5f4c968614224d",
+          "bytes": 1062435
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large.png",
+          "sha": "5fabb2672d9582b27e06ee5efadf21939f76ce54",
+          "bytes": 132322
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large_LOD0.fbx",
+          "sha": "2b23075780e9aee693e5da3b0da41e18e07a010a",
+          "bytes": 127804
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Large_LOD1.fbx",
+          "sha": "87137325bb61ace4a2fb17f1dfa6d89f17ffd3a2",
+          "bytes": 68716
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People.png",
+          "sha": "deb91358ac2304e88fd0a3e32c0974747b252336",
+          "bytes": 117826
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People_LOD0.fbx",
+          "sha": "d063802bb1d88e87e3a7893c236dc01570691ae3",
+          "bytes": 154636
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_People_LOD1.fbx",
+          "sha": "a9101735757db3baaf286f30b096f0c5affa009a",
+          "bytes": 78828
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small.png",
+          "sha": "097b74b78b3fadc451ae8df468d40afb9adbf80f",
+          "bytes": 133301
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small_LOD0.fbx",
+          "sha": "e758d31833417570ba144af58ef3273ce6286769",
+          "bytes": 91468
+        },
+        {
+          "file": "Models_New/Carts/KD_Cart_Small_LOD1.fbx",
+          "sha": "b1b4dee324610075384d541c3718be4381498f54",
+          "bytes": 50956
+        },
+        {
+          "file": "Models_New/Carts/KD_Harness.fbx",
+          "sha": "00844d9a0ae175b2675da9e80eb8ffdab2a75ad6",
+          "bytes": 145052
+        },
+        {
+          "file": "Models_New/Carts/KD_Harness.png",
+          "sha": "21b1eba1008371b2a8009b7a36964513e6ae77c2",
+          "bytes": 151146
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Food.fbx",
+          "sha": "62851a2146092614578233e6e4c8cd57048e7532",
+          "bytes": 45292
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Food.png",
+          "sha": "d60a43bea58d72fa4755064651143c0c5ada3ef2",
+          "bytes": 134194
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Goods.fbx",
+          "sha": "3e0663dc1a389e182026053b2cd9afd6813adc01",
+          "bytes": 38700
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Goods.png",
+          "sha": "aeab0da2d59efa40db7e05ebdb011fd1530c66c6",
+          "bytes": 136600
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Iron.fbx",
+          "sha": "e90b4aade44ef970c285122096de8a38d38567c4",
+          "bytes": 40428
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Iron.png",
+          "sha": "fe082e563dddc82b4c0fbe46cecbd10ec713ed05",
+          "bytes": 145296
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Stone.fbx",
+          "sha": "87f2dc4720c55f76038a1cb0b52f464a85b1a9b2",
+          "bytes": 42732
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Stone.png",
+          "sha": "9259c89003d9122f884d6101e0f75dc9f825864c",
+          "bytes": 149191
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Wood.fbx",
+          "sha": "ce4e78b882b55a739fcfd5d47f0550fcf479cef2",
+          "bytes": 42188
+        },
+        {
+          "file": "Models_New/Carts/KD_Load_Wood.png",
+          "sha": "20faf9045963ced6023994a5d6c79fd2bf5adc31",
+          "bytes": 131185
+        }
+      ]
+    }
+  },
+  "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
+}
