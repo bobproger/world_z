@@ -1,0 +1,128 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
+@@ -72,6 +72,23 @@
+             }
+             return "«Срочных закупок сейчас нет. На площади по-прежнему торгуют».";
+         }
++    }
++
++    /// <summary>Only already announced danger at the player's own settlement. No knowledge of future raids or new network data.</summary>
++    public enum HeartWatchState { NoHeart, NoWord, Warned, UnderAttack }
++    public static class HeartWatch
++    {
++        public static HeartWatchState Read(GameSession session)
++        {
++            if (session?.Heart == null || !session.Heart.IsAlive) return HeartWatchState.NoHeart;
++            if (session.Wave.Active) return session.Wave.Cleared ? HeartWatchState.NoWord : HeartWatchState.UnderAttack;
++            if (session.Cycle.Phase == DayPhase.Aftermath || session.Cycle.Phase == DayPhase.Dawn) return HeartWatchState.NoWord;
++            return session.Raids.Warned ? HeartWatchState.Warned : HeartWatchState.NoWord;
++        }
++        public static string Message(HeartWatchState state) => state == HeartWatchState.UnderAttack
++            ? "Дозор: у твоего Сердца идёт бой." : state == HeartWatchState.Warned
++            ? "Дозор: к твоему Сердцу идут мертвецы." : state == HeartWatchState.NoHeart
++            ? "Дозор: твой лагерь ещё не подаёт знаков." : "Дозор: от твоего Сердца пока нет вестей.";
+     }
+ 
+     /// <summary>Цены: сколько стоит вещь сама по себе и какими партиями её берут.</summary>
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -385,6 +385,11 @@
+                     Part(supply, "LeftAdd", material, "LeftAdd", false, sf),
+                     Part(supply, "RightLow", side == "North" ? _materials.Carts : material, "RightLow", false, sf),
+                     Part(supply, "RightAdd", side == "North" ? _materials.Carts : material, "RightAdd", false, sf)));
++                string pennons = stem + "WatchPennons";
++                var pf = Levels(pennons);
++                list.Add(Finish(pennons, "realm",
++                    Part(pennons, "Warning", material, "Warning", false, pf),
++                    Part(pennons, "Battle", material, "Battle", false, pf)));
+                 Whole(stem + "Gatehouse", material, "Gate_L", "Gate_R");
+                 if (side == "Gold") { Whole(stem + "Keep", material, "Door_L", "Door_R"); Whole(stem + "Works", material, "Sails"); }
+                 else { Whole(stem + "Keep", material); Whole(stem + "Works", material); }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -41,6 +41,9 @@
+             public readonly List<Transform> Cloths = new List<Transform>();
+             public Vector3? Chimney, Forge;
+             public float Smoke;
++            // The fourth existing faction standard stands in the guard court, not in the gate passage.
++            public Renderer WarnPennon, BattlePennon;
++            public Vector3 PennonPoint;
+         }
+ 
+         readonly List<City> _cities = new List<City>();
+@@ -65,7 +68,7 @@
+             string prefix = Prefix(town);
+             ModelEntry wall = content.Realm(prefix + "Wall"), tower = content.Realm(prefix + "Tower");
+             var group = new List<(ModelEntry Model, TownPiece Piece)>();
+-            int stalls = 0;
++            int stalls = 0, banners = 0;
+             foreach (var p in town.Pieces)
+             {
+                 if (p.Model == "Wall" || p.Model == "Tower")
+@@ -100,6 +103,13 @@
+                     hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial);
+                 }
+                 city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Stock = stock, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
++                if (p.Model == "Banner" && ++banners == 4) {
++                    var signals = new ModelView(content.Realm(prefix + "WatchPennons"), t, Layers.Static);
++                    city.WarnPennon = signals.Renderer("Warning"); city.BattlePennon = signals.Renderer("Battle");
++                    city.WarnPennon.enabled = city.BattlePennon.enabled = false;
++                    city.WarnPennon.shadowCastingMode = city.BattlePennon.shadowCastingMode = ShadowCastingMode.Off;
++                    city.PennonPoint = p.At.ToWorld(town.Elevation + 3.5f);
++                }
+                 if (p.Model == "Keep") Lamps.Add(p.At.ToWorld(town.Elevation + 2.6f));
+             }
+             Lamps.Add(town.Square.ToWorld(town.Elevation + 2.8f));
+@@ -199,6 +209,15 @@
+                     if (p.Hall != null) p.Hall.SetKeepLod(level);
+                     if (p.Stock != null) p.Stock.Set(session?.Realms.Get(c.Town.Key == "Gold" ? 1 : 0), level >= 0 && q < Mathf.Min(24f, profile.BuildingLod + 5f), session?.Owner != null);
+                 }
++
++                if (c.WarnPennon != null) {
++                    bool near = (c.PennonPoint - camera).sqrMagnitude < 55f * 55f;
++                    var news = near ? HeartWatch.Read(session) : HeartWatchState.NoWord;
++                    bool first = news == HeartWatchState.Warned || news == HeartWatchState.UnderAttack;
++                    bool second = news == HeartWatchState.UnderAttack;
++                    if (c.WarnPennon.enabled != first) c.WarnPennon.enabled = first;
++                    if (c.BattlePennon.enabled != second) c.BattlePennon.enabled = second;
++                }
+                 foreach (var s in c.Walls)
+                 {
+                     float q = Vector3.Distance(s.Center, camera);
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
+@@ -55,6 +55,7 @@
+                 "«Мельницу заметил ещё с дороги? Зерно у нас есть. Но кое-кто из моих людей хочет перебраться за стены. Чем могу помочь?»";
+             if (_realm.Def.Key == "Gold" && _topic == 0 && Here && _realm.Count(ItemId.Food) == 0)
+                 _words.text = "«Мельница сегодня молчит. Мы ждём караваны. С чем ты пришёл, путник?»";
++            if (_topic == 0 && Here) _words.text += "\n" + HeartWatch.Message(HeartWatch.Read(s));
+             _state.text = $"Отношения: {_realm.Mood}   •   Готовы к переезду: {(int)_realm.Settlers}\nМест у тебя: {Mathf.Max(0, s.Folk.Beds - s.Folk.Count)}   •   Дорога на одного: {Realms.HirePrice} золотых";
+         }
+     }
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
+@@ -162,6 +162,24 @@
+             }
+         }
+ 
++        [Test] public void CastleWatchNeverLeaksUnannouncedRaidsAndFallsAfterTheLastEnemy()
++        {
++            var fresh = Fresh(heart:false);
++            fresh.S.Raids.Summon(2); Assert.AreEqual(HeartWatchState.NoHeart, HeartWatch.Read(fresh.S));
++            var g = Fresh(); var s = g.S;
++            s.Raids.Summon(2); s.Cycle.Restore(DayPhase.Day, 1, 15);
++            Assert.IsTrue(s.Raids.Tonight,"Hidden to the player."); Assert.AreEqual(HeartWatchState.NoWord, HeartWatch.Read(s));
++            Raise(g, BuildingType.SignalPost, s.Heart.Position + new Vec2(12,0));
++            Assert.AreEqual(HeartWatchState.Warned, HeartWatch.Read(s));
++            var dusk = Fresh(); dusk.S.Raids.Summon(2); dusk.S.Cycle.Restore(DayPhase.Day,1,599);
++            Assert.AreEqual(HeartWatchState.Warned, HeartWatch.Read(dusk.S));
++            s.Cycle.Restore(DayPhase.Night,1,0); s.Wave.Begin(2,s.Seed);
++            Assert.AreEqual(HeartWatchState.UnderAttack, HeartWatch.Read(s));
++            s.Wave.Restore(s.Wave.Raid, s.Seed, s.Wave.Total, s.Wave.Total, s.Wave.Total);
++            Assert.IsTrue(s.Wave.Cleared); Assert.AreEqual(HeartWatchState.NoWord,HeartWatch.Read(s));
++            s.Cycle.Restore(DayPhase.Aftermath,1,0);s.Wave.End();Assert.AreEqual(HeartWatchState.NoWord,HeartWatch.Read(s));
++            Assert.AreNotEqual(HeartWatch.Message(HeartWatchState.NoWord),HeartWatch.Message(HeartWatchState.Warned));
++        }
+         // ---------------------------------------------------------------- цены
+ 
+         [Test]

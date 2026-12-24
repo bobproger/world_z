@@ -1,0 +1,21 @@
+{
+  "method": "Independent conservative advancement against Euclidean nearest triangle distance with 0.20m radius and 0.45mm approach tolerance; six pitches, 30 azimuths offset 2.5 degrees; simulated static mesh only, not Unity PhysX. Final eye to decorative geometry independently queried at endpoint. SphereClip tolerance 3 mm. Open doors; on foot.",
+  "data": {
+    "North": {
+      "samples": 5400,
+      "eye_endpoints_sphere_penetration_gt3mm_before": 76,
+      "eye_endpoints_sphere_penetration_gt3mm_after": 0,
+      "starting_overlaps_over_1mm": 0,
+      "smallest_clearance_from_corrected_eye_to_surface_m": 0.202947,
+      "exceptions": []
+    },
+    "Gold": {
+      "samples": 4860,
+      "eye_endpoints_sphere_penetration_gt3mm_before": 82,
+      "eye_endpoints_sphere_penetration_gt3mm_after": 0,
+      "starting_overlaps_over_1mm": 0,
+      "smallest_clearance_from_corrected_eye_to_surface_m": 0.201804,
+      "exceptions": []
+    }
+  }
+}
