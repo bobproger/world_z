@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Meadow",
+    "source": "leafy_grass",
+    "size": 1024,
+    "tiling_m": 2.4,
+    "base_seam_mae": [
+      10.263346672058105,
+      10.227213859558105
+    ],
+    "normal_seam_mae": [
+      7.628028392791748,
+      7.394960880279541
+    ],
+    "normal_lengths": [
+      0.9999998211860657,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      1.7054036855697632,
+      1.626953125
+    ],
+    "Normal_final_seam_mae": [
+      2.365234375,
+      2.40234375
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "name": "ForestFloor",
+    "source": "forest_ground_04",
+    "size": 1024,
+    "tiling_m": 2.0,
+    "base_seam_mae": [
+      10.588215827941895,
+      8.438801765441895
+    ],
+    "normal_seam_mae": [
+      4.965953350067139,
+      4.775445461273193
+    ],
+    "normal_lengths": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      1.53125,
+      1.5387369394302368
+    ],
+    "Normal_final_seam_mae": [
+      1.8935546875,
+      1.9192708730697632
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "name": "Riverbank",
+    "source": "river_small_rocks",
+    "size": 1024,
+    "tiling_m": 2.0,
+    "base_seam_mae": [
+      6.309244632720947,
+      7.779296875
+    ],
+    "normal_seam_mae": [
+      7.439686298370361,
+      9.062469482421875
+    ],
+    "normal_lengths": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      1.2340494394302368,
+      1.3606771230697632
+    ],
+    "Normal_final_seam_mae": [
+      2.2213542461395264,
+      2.4918620586395264
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "name": "Slate",
+    "source": "rock_ground_02",
+    "size": 1024,
+    "tiling_m": 3.0,
+    "base_seam_mae": [
+      14.194661140441895,
+      14.203125
+    ],
+    "normal_seam_mae": [
+      8.839266777038574,
+      9.986519813537598
+    ],
+    "normal_lengths": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      1.4947916269302368,
+      1.5338541269302368
+    ],
+    "Normal_final_seam_mae": [
+      2.9694011211395264,
+      3.0172526836395264
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "name": "DirtPath",
+    "source": "stony_dirt_path",
+    "size": 1024,
+    "tiling_m": 2.5,
+    "base_seam_mae": [
+      11.285807609558105,
+      11.792317390441895
+    ],
+    "normal_seam_mae": [
+      6.168476581573486,
+      6.252810001373291
+    ],
+    "normal_lengths": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      1.6513671875,
+      1.5462239980697632
+    ],
+    "Normal_final_seam_mae": [
+      2.072265625,
+      2.3203125
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "name": "BeachSand",
+    "source": "damp_beach_sand",
+    "size": 1024,
+    "tiling_m": 2.3,
+    "base_seam_mae": [
+      3.3756511211395264,
+      3.1764323711395264
+    ],
+    "normal_seam_mae": [
+      0.5888351202011108,
+      0.5710341334342957
+    ],
+    "normal_lengths": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "BaseColor_final_seam_mae": [
+      0.796875,
+      0.8294270634651184
+    ],
+    "Normal_final_seam_mae": [
+      0.4947916567325592,
+      0.4853515625
+    ],
+    "Mask_final_seam_mae": [
+      0.0,
+      0.0
+    ]
+  }
+]

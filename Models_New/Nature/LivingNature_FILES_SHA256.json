@@ -1,0 +1,147 @@
+[
+  {
+    "file": "Trees/Birch_LOD0.fbx",
+    "bytes": 262668,
+    "sha256": "07b82bf297bb606c64f210c6c4dbbdf9ec5a752be902118fd8c8660e4ab277e5"
+  },
+  {
+    "file": "Trees/Birch_LOD1.fbx",
+    "bytes": 73372,
+    "sha256": "9858d190a18a45b4df1860d011eb624c72d03d7db2e5eea5dc76586c05376e0f"
+  },
+  {
+    "file": "Trees/Birch_LOD2.fbx",
+    "bytes": 39388,
+    "sha256": "0ec73851f2a2691e325540a60172efe27311871eb851d9a1e940e2e25df06bbe"
+  },
+  {
+    "file": "Trees/Birch_Leaves.png",
+    "bytes": 1251531,
+    "sha256": "6701b037116b02de920d72de3390e3086334d3fdddc3bd08ce9a905029700c20"
+  },
+  {
+    "file": "Trees/Birch_Wood.jpg",
+    "bytes": 357239,
+    "sha256": "02d9b864d672965d14b40d2292e0379cff7207d76bbeaa0615d0f7ae0c2b836e"
+  },
+  {
+    "file": "Trees/MountainPine_LOD0.fbx",
+    "bytes": 335804,
+    "sha256": "7bd370bea8847b9699777fa5cd654a92bb5ab945603700149a89550f3ef045d5"
+  },
+  {
+    "file": "Trees/MountainPine_LOD1.fbx",
+    "bytes": 107548,
+    "sha256": "152d8d00eff31243755ca287fb902675b0d0efd8af1f032d65562c656d9dfa10"
+  },
+  {
+    "file": "Trees/MountainPine_LOD2.fbx",
+    "bytes": 48044,
+    "sha256": "d50d7d52328e48f1400c9eb252171f9964bf48cafda3e7334cab9a8d7be34ef8"
+  },
+  {
+    "file": "Trees/MountainPine_Wood.jpg",
+    "bytes": 434442,
+    "sha256": "96e08a6bd1298d38596e0157a257baa5c6e1740e97e5ccf9dc07830e39bc2457"
+  },
+  {
+    "file": "Trees/Pine_Needles.png",
+    "bytes": 1320048,
+    "sha256": "c5ec7c6cb759df31990896c323fb154b9c140d15db51476696e502fc087f762a"
+  },
+  {
+    "file": "UnityGround/BeachSand_BaseColor.png",
+    "bytes": 1229633,
+    "sha256": "f8028e21df0b64696bbc9a6c03cb262cc70ce07c56f770e159266162c6e4a872"
+  },
+  {
+    "file": "UnityGround/BeachSand_MetallicSmoothness.png",
+    "bytes": 135964,
+    "sha256": "e7654ac37b53b3b7dee0562bff0ad9a395c0034298231c384df45e8feba08384"
+  },
+  {
+    "file": "UnityGround/BeachSand_Normal.png",
+    "bytes": 783236,
+    "sha256": "a815ddfa97d3ccd0729db51d98390166508a3546660da2ccb7662d32a1a6410c"
+  },
+  {
+    "file": "UnityGround/DirtPath_BaseColor.png",
+    "bytes": 2362390,
+    "sha256": "d166828fbb623d3c37905db175a8bd7cb554182421494c0f418498b7fb795a71"
+  },
+  {
+    "file": "UnityGround/DirtPath_MetallicSmoothness.png",
+    "bytes": 313729,
+    "sha256": "73528517d9e530ce8b849f56f85f914030636d8f0a5fa7539681d260e5b5fc99"
+  },
+  {
+    "file": "UnityGround/DirtPath_Normal.png",
+    "bytes": 1862658,
+    "sha256": "cd2333ed0b7d656028429e0852ed39c4848c6da4e2a2a9d98791ae4d0f231a77"
+  },
+  {
+    "file": "UnityGround/ForestFloor_BaseColor.png",
+    "bytes": 2129152,
+    "sha256": "11d384843f3047d474497c9ad5d4a3b67a5da6f7e5e7b7dc2222d4a5d5ffdf93"
+  },
+  {
+    "file": "UnityGround/ForestFloor_MetallicSmoothness.png",
+    "bytes": 461225,
+    "sha256": "64e1322e74fc035dc4b826f448f6314661aff48f90818971dd062fd31ede7b01"
+  },
+  {
+    "file": "UnityGround/ForestFloor_Normal.png",
+    "bytes": 1713083,
+    "sha256": "83d8f7543cc8497ebf3887cfa53bc41225156c3e82b64607e05b184637d54e2a"
+  },
+  {
+    "file": "UnityGround/Meadow_BaseColor.png",
+    "bytes": 2301405,
+    "sha256": "fbe52b9305b51cae1d9bba4e1048f9a9ef34881f9e89f37aa2fcae8f2e646430"
+  },
+  {
+    "file": "UnityGround/Meadow_MetallicSmoothness.png",
+    "bytes": 347997,
+    "sha256": "edc265175d4aee676892972d6ddec24d02571c7d447b5ace1c1633c8291f27a5"
+  },
+  {
+    "file": "UnityGround/Meadow_Normal.png",
+    "bytes": 1951937,
+    "sha256": "468f0e72bf2b99b0b142151ba21e54dd2bd46485b8c28e3871f034c71409803b"
+  },
+  {
+    "file": "UnityGround/Riverbank_BaseColor.png",
+    "bytes": 1965474,
+    "sha256": "f71fb5185bfdc15c3b802a187afe82dced1084cfddfae6667e123e7cd357a8fb"
+  },
+  {
+    "file": "UnityGround/Riverbank_MetallicSmoothness.png",
+    "bytes": 491165,
+    "sha256": "ce5bf1c1900b6b1f15e91c6e062537a232b59bc98f0f91dfc8cf2c0dd098d606"
+  },
+  {
+    "file": "UnityGround/Riverbank_Normal.png",
+    "bytes": 1950235,
+    "sha256": "1ca0344fc505027cfb26f46d427a5687a38388491a0ab8d37d1f0f431a40927f"
+  },
+  {
+    "file": "UnityGround/Slate_BaseColor.png",
+    "bytes": 2260204,
+    "sha256": "15103c656ec4d42d04657ff760a67e74c1a11cb9b8cb61754d70c01c3abb73b1"
+  },
+  {
+    "file": "UnityGround/Slate_MetallicSmoothness.png",
+    "bytes": 675242,
+    "sha256": "1e100a120cc9d51cb31bddfc234ff35c47634cd7f437f81696f1fe9c7fba86de"
+  },
+  {
+    "file": "UnityGround/Slate_Normal.png",
+    "bytes": 2056023,
+    "sha256": "6f5ed37ed866f32e06a2827a441a2f88497a8aec326e066e7c9bff7fa31bd7c7"
+  },
+  {
+    "file": "UnityGround/Terrain_MacroVariation.png",
+    "bytes": 15725,
+    "sha256": "02175dab3acf85800f8670cbeca7e6cc7a8726a1d9c22681a7386d2438e51023"
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "name": "Birch_LOD0",
+    "triangles": 5543,
+    "dimensions_m": [
+      9.194,
+      9.733,
+      13.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 10,
+    "degen": 0,
+    "images": [
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Wood.jpg"
+    ],
+    "root_z": 0,
+    "materials": [
+      "Birch_Wood",
+      "Birch_Leaves_Cutout"
+    ]
+  },
+  {
+    "name": "Birch_LOD1",
+    "triangles": 1250,
+    "dimensions_m": [
+      8.965,
+      8.706,
+      13.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 8,
+    "degen": 0,
+    "images": [
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Wood.jpg"
+    ],
+    "root_z": 0,
+    "materials": [
+      "Birch_Wood",
+      "Birch_Leaves_Cutout"
+    ]
+  },
+  {
+    "name": "Birch_LOD2",
+    "triangles": 395,
+    "dimensions_m": [
+      7.878,
+      8.151,
+      13.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 6,
+    "degen": 0,
+    "images": [
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Leaves.png",
+      "Birch_Wood.jpg"
+    ],
+    "root_z": 0,
+    "materials": [
+      "Birch_Wood",
+      "Birch_Leaves_Cutout"
+    ]
+  },
+  {
+    "name": "MountainPine_LOD0",
+    "triangles": 7232,
+    "dimensions_m": [
+      9.629,
+      9.4,
+      18.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 10,
+    "degen": 0,
+    "images": [
+      "MountainPine_Wood.jpg",
+      "Pine_Needles.png",
+      "Pine_Needles.png",
+      "Pine_Needles.png"
+    ],
+    "root_z": 0,
+    "materials": [
+      "MountainPine_Wood",
+      "MountainPine_Leaves_Cutout"
+    ]
+  },
+  {
+    "name": "MountainPine_LOD1",
+    "triangles": 2000,
+    "dimensions_m": [
+      9.422,
+      9.058,
+      18.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 8,
+    "degen": 0,
+    "images": [
+      "MountainPine_Wood.jpg",
+      "Pine_Needles.png",
+      "Pine_Needles.png",
+      "Pine_Needles.png"
+    ],
+    "root_z": 0,
+    "materials": [
+      "MountainPine_Wood",
+      "MountainPine_Leaves_Cutout"
+    ]
+  },
+  {
+    "name": "MountainPine_LOD2",
+    "triangles": 615,
+    "dimensions_m": [
+      9.768,
+      8.529,
+      18.0
+    ],
+    "cut_m": 0.48,
+    "matching_cut_vertices": 6,
+    "degen": 0,
+    "images": [
+      "MountainPine_Wood.jpg",
+      "Pine_Needles.png",
+      "Pine_Needles.png",
+      "Pine_Needles.png"
+    ],
+    "root_z": 0,
+    "materials": [
+      "MountainPine_Wood",
+      "MountainPine_Leaves_Cutout"
+    ]
+  }
+]

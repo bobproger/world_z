@@ -1,6 +1,6 @@
 {
   "project": "KINGDOM OF THE DEAD",
-  "version": 3,
+  "version": 4,
   "base_commit": "9d99ca42583a21ca6502d8cb0aa9976543772375",
   "sections": {
     "Carts": {
@@ -4593,43 +4593,40 @@
         {
           "name": "Birch",
           "preview": "Nature/Birch.png",
-          "texture": "Nature/Nature_Atlas.png",
+          "texture": "Nature/Birch_Wood.jpg",
           "dimensions_m": [
-            7.6418,
-            7.3259,
+            9.194,
+            9.733,
             13
           ],
           "lods": [
             {
               "file": "Nature/Birch_LOD0.fbx",
               "lod": 0,
-              "triangles": 2181,
-              "triangle_limit": 2500,
+              "triangles": 5543,
               "dimensions_m": [
-                7.6418,
-                7.3259,
+                9.194,
+                9.733,
                 13
               ]
             },
             {
               "file": "Nature/Birch_LOD1.fbx",
               "lod": 1,
-              "triangles": 662,
-              "triangle_limit": 700,
+              "triangles": 1250,
               "dimensions_m": [
-                7.9399,
-                7.7929,
+                8.965,
+                8.706,
                 13
               ]
             },
             {
               "file": "Nature/Birch_LOD2.fbx",
               "lod": 2,
-              "triangles": 189,
-              "triangle_limit": 240,
+              "triangles": 395,
               "dimensions_m": [
-                7.9463,
-                7.2308,
+                7.878,
+                8.151,
                 13
               ]
             }
@@ -4639,8 +4636,8 @@
             "Birch_LOD0_Fell"
           ],
           "clips": [],
-          "source": "Original project artwork generated for this commission",
-          "license": "Original work; no third-party assets",
+          "source": "New geometrical branches and trunk, adapted CC0 Poly Haven leaves/bark; see LivingNature_README_RU.md.",
+          "license": "CC0 source and newly authored game geometry",
           "cut_height_m": 0.48,
           "detachable_parts": {
             "0": [
@@ -4655,48 +4652,50 @@
               "Birch_LOD2_Fell",
               "Birch_LOD2_Stump"
             ]
-          }
+          },
+          "textures": [
+            "Nature/Birch_Wood.jpg",
+            "Nature/Birch_Leaves.png"
+          ],
+          "checks": "All 3 LOD independently imported, two materials, matching cut vertices at 0.48m, no degenerate faces, Unity not run."
         },
         {
           "name": "MountainPine",
           "preview": "Nature/MountainPine.png",
-          "texture": "Nature/Nature_Atlas.png",
+          "texture": "Nature/MountainPine_Wood.jpg",
           "dimensions_m": [
-            7.5511,
-            7.838,
+            9.629,
+            9.4,
             18
           ],
           "lods": [
             {
               "file": "Nature/MountainPine_LOD0.fbx",
               "lod": 0,
-              "triangles": 2327,
-              "triangle_limit": 2500,
+              "triangles": 7232,
               "dimensions_m": [
-                7.5511,
-                7.838,
+                9.629,
+                9.4,
                 18
               ]
             },
             {
               "file": "Nature/MountainPine_LOD1.fbx",
               "lod": 1,
-              "triangles": 480,
-              "triangle_limit": 700,
+              "triangles": 2000,
               "dimensions_m": [
-                7.5601,
-                6.7795,
+                9.422,
+                9.058,
                 18
               ]
             },
             {
               "file": "Nature/MountainPine_LOD2.fbx",
               "lod": 2,
-              "triangles": 231,
-              "triangle_limit": 240,
+              "triangles": 615,
               "dimensions_m": [
-                8.1194,
-                7.1337,
+                9.768,
+                8.529,
                 18
               ]
             }
@@ -4706,8 +4705,8 @@
             "MountainPine_LOD0_Fell"
           ],
           "clips": [],
-          "source": "Original project artwork generated for this commission",
-          "license": "Original work; no third-party assets",
+          "source": "New geometrical branches and trunk, adapted CC0 Poly Haven leaves/bark; see LivingNature_README_RU.md.",
+          "license": "CC0 source and newly authored game geometry",
           "cut_height_m": 0.48,
           "detachable_parts": {
             "0": [
@@ -4722,7 +4721,12 @@
               "MountainPine_LOD2_Fell",
               "MountainPine_LOD2_Stump"
             ]
-          }
+          },
+          "textures": [
+            "Nature/MountainPine_Wood.jpg",
+            "Nature/Pine_Needles.png"
+          ],
+          "checks": "All 3 LOD independently imported, two materials, matching cut vertices at 0.48m, no degenerate faces, Unity not run."
         },
         {
           "name": "Cliff_01",
@@ -5045,9 +5049,33 @@
           "bones": 41,
           "normal_map": true,
           "qa": "Three FBX independently reimported with UVs, one material and normalized <=4 weights; no Unity runtime test."
+        },
+        {
+          "name": "VeyrholmGroundV3",
+          "directory": "Nature/UnityGround",
+          "source": "Poly Haven CC0 scans adapted to stylized tone and seamless edges",
+          "license": "CC0",
+          "preview": "Nature/LivingNature_Ground_Surfaces.jpg",
+          "scene_preview": "Nature/LivingNature_LivingForest_ActualModels.jpg",
+          "surfaces": [
+            "Meadow",
+            "ForestFloor",
+            "Slate",
+            "Riverbank",
+            "BeachSand",
+            "DirtPath"
+          ],
+          "maps": [
+            "BaseColor",
+            "Normal",
+            "MetallicSmoothness"
+          ],
+          "resolution": 1024,
+          "macro_variation": "Terrain_MacroVariation.png",
+          "unity_mapping": "Five BaseColor correspond to existing Kingdom/Ground shader, DirtPath optional and normal/metal maps unused by existing shader; see LivingNature_README_RU.md"
         }
       ],
-      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run. Bear revision: replaced rejected first bear with 6800/3400/1800 tris, donor CC0 and three PBR maps. Six clips.",
+      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run. Bear revision: replaced rejected first bear with 6800/3400/1800 tris, donor CC0 and three PBR maps. Six clips. V3 living trees and terrain: 6 FBX, 2 texture slots per tree, six ground material sets, exact 0.48m cut; 5 existing slots are mapped, no game code changed.",
       "files": [
         {
           "file": "Models_New/Nature/Bear_BaseColor.png",
@@ -5105,24 +5133,34 @@
           "bytes": 1242438
         },
         {
+          "file": "Models_New/Nature/Birch_Leaves.png",
+          "sha": "e30af6f73ae563f330a6ebde5cce479803746de6",
+          "bytes": 1251531
+        },
+        {
           "file": "Models_New/Nature/Birch_LOD0.fbx",
-          "sha": "a3e184eca3a127631e363dffce61870449e0a365",
-          "bytes": 120908
+          "sha": "48d5f628b28f77317abc96cb66e82f4eaa36f85c",
+          "bytes": 262668
         },
         {
           "file": "Models_New/Nature/Birch_LOD1.fbx",
-          "sha": "7721c535f8f03d51c3fe596e41abe64cd4f30a65",
-          "bytes": 51148
+          "sha": "54776b7fbaebbea4dd217c0fbcebc969a9111b4d",
+          "bytes": 73372
         },
         {
           "file": "Models_New/Nature/Birch_LOD2.fbx",
-          "sha": "e72683a2bc1bf4fe435904ce2223306b3b9d390e",
-          "bytes": 29772
+          "sha": "a8b9ca30d43942586eef4efbd818ec8495b5f50d",
+          "bytes": 39388
+        },
+        {
+          "file": "Models_New/Nature/Birch_Wood.jpg",
+          "sha": "f4ac38962f4ee5ddc1d5c62f458e00b66b1b2f34",
+          "bytes": 357239
         },
         {
           "file": "Models_New/Nature/Birch.png",
-          "sha": "e0a5c2cc0af5ae470d6818a9f8ccf7c217b2226d",
-          "bytes": 215078
+          "sha": "97d76f27adc81bf3e2a428a92a26692ed89d8c18",
+          "bytes": 752832
         },
         {
           "file": "Models_New/Nature/Cliff_01_LOD0.fbx",
@@ -5215,29 +5253,164 @@
           "bytes": 234419
         },
         {
+          "file": "Models_New/Nature/LivingNature_FILES_SHA256.json",
+          "sha": "2681ead17fbf105d7f7fe59ca2ac004894e1c2ab",
+          "bytes": 4612
+        },
+        {
+          "file": "Models_New/Nature/LivingNature_ground_qa.json",
+          "sha": "120d4773c4e0a32d5411686da33725733826cc16",
+          "bytes": 3423
+        },
+        {
+          "file": "Models_New/Nature/LivingNature_Ground_Surfaces.jpg",
+          "sha": "99a40f39be3427b83a19bf7bcc0d95c08f323219",
+          "bytes": 156509
+        },
+        {
+          "file": "Models_New/Nature/LivingNature_LivingForest_ActualModels.jpg",
+          "sha": "58bd838ca70cce69a7cb28c406b5406ad4077d5a",
+          "bytes": 263264
+        },
+        {
+          "file": "Models_New/Nature/LivingNature_README_RU.md",
+          "sha": "33069099d0ddf3fc4f1621b5b489aa94439291c5",
+          "bytes": 9103
+        },
+        {
+          "file": "Models_New/Nature/LivingNature_tree_qa.json",
+          "sha": "6c2644a57e57f61d849f6d912f1f2303bf57b566",
+          "bytes": 2514
+        },
+        {
           "file": "Models_New/Nature/MountainPine_LOD0.fbx",
-          "sha": "882f62f5d94d7e2bfc747dd67e34ae7bc4426b00",
-          "bytes": 125196
+          "sha": "396fa23b17572bec7f600e7499a14f3cf22022de",
+          "bytes": 335804
         },
         {
           "file": "Models_New/Nature/MountainPine_LOD1.fbx",
-          "sha": "cbc33bcd26cd2f6b2ac073f56fc30a0e69eb390e",
-          "bytes": 42300
+          "sha": "3d0fd09ffca23fe7a6c414590bdadaf9b4a530c3",
+          "bytes": 107548
         },
         {
           "file": "Models_New/Nature/MountainPine_LOD2.fbx",
-          "sha": "b824920cbbd991068bc2c3b9a1c6c4152c888e2f",
-          "bytes": 31676
+          "sha": "45aef2f1a74eb26e364e534a269499416ee4f566",
+          "bytes": 48044
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_Wood.jpg",
+          "sha": "72a8791d0c1ebf2823d369654d7605d9c23f79aa",
+          "bytes": 434442
         },
         {
           "file": "Models_New/Nature/MountainPine.png",
-          "sha": "1cb7bd8e7d4fc3b6dd05c80b2c103118bc32adcb",
-          "bytes": 201744
+          "sha": "71cbe91c7624e0a62157acab6104270c04bc8064",
+          "bytes": 723805
         },
         {
           "file": "Models_New/Nature/Nature_Atlas.png",
           "sha": "7099963de700b0f628443f58b23e4c3b5de6d3e6",
           "bytes": 544203
+        },
+        {
+          "file": "Models_New/Nature/Pine_Needles.png",
+          "sha": "420eed9a6f9569bc2702202e0b99abcf437cc099",
+          "bytes": 1320048
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/BeachSand_BaseColor.png",
+          "sha": "a27e5f04346349393e1e9185be21bd059790b2a2",
+          "bytes": 1229633
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/BeachSand_MetallicSmoothness.png",
+          "sha": "70c9e60a2490e451f36291db79323c11934df88a",
+          "bytes": 135964
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/BeachSand_Normal.png",
+          "sha": "f30ee8ce5ff361ef9b96da560345a0df5c26f762",
+          "bytes": 783236
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/DirtPath_BaseColor.png",
+          "sha": "45132552787f025778da24fb823f0bca2a694081",
+          "bytes": 2362390
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/DirtPath_MetallicSmoothness.png",
+          "sha": "cdcbda1d2913c61d5e3fa9ebc0b8339dc3cd3c76",
+          "bytes": 313729
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/DirtPath_Normal.png",
+          "sha": "7932e3a80484c70c116f49b90575b25e15f161cf",
+          "bytes": 1862658
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/ForestFloor_BaseColor.png",
+          "sha": "c8dab85d45ab819b0d3d447ad45ac682076c69a4",
+          "bytes": 2129152
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/ForestFloor_MetallicSmoothness.png",
+          "sha": "e19e493b8470fdaaee6f2e0533ea0c3509a01ddd",
+          "bytes": 461225
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/ForestFloor_Normal.png",
+          "sha": "b51cf36a6fa80061fdc6ee3470d25b077f3a2ebd",
+          "bytes": 1713083
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Meadow_BaseColor.png",
+          "sha": "b20c4fdba5958553534e95de0a6e1232a07f92eb",
+          "bytes": 2301405
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Meadow_MetallicSmoothness.png",
+          "sha": "2a8552b17b31d8bb590b0b120d8c51e9fc84da73",
+          "bytes": 347997
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Meadow_Normal.png",
+          "sha": "d0217ace4dff4f5ee479cb9fbc4d6e6beecff26f",
+          "bytes": 1951937
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Riverbank_BaseColor.png",
+          "sha": "b93f750c75acebd1ab2edabbb704bca01d0e8f49",
+          "bytes": 1965474
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Riverbank_MetallicSmoothness.png",
+          "sha": "86e915a48ba36d7e1860ac5d7b99da0cbf12073b",
+          "bytes": 491165
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Riverbank_Normal.png",
+          "sha": "58dd9e3149581b745bcd895c0a720a82c32dde8f",
+          "bytes": 1950235
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Slate_BaseColor.png",
+          "sha": "35ffd03e0dc427ba3bf040b29b0937437089a9d9",
+          "bytes": 2260204
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Slate_MetallicSmoothness.png",
+          "sha": "7077d9d76019d95a4bec801f610519b6a603810c",
+          "bytes": 675242
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Slate_Normal.png",
+          "sha": "5dc4c3189f80bf3e9a6a7b5cf0297699e9c284ea",
+          "bytes": 2056023
+        },
+        {
+          "file": "Models_New/Nature/UnityGround/Terrain_MacroVariation.png",
+          "sha": "3c921c0ae140c30d342a66b85f4140525d3f7ecb",
+          "bytes": 15725
         }
       ]
     }
@@ -5246,10 +5419,10 @@
   "verification": {
     "fbx_reimported": 134,
     "import_errors": 0,
-    "png_files_verified": 97,
+    "png_files_verified": 118,
     "actual_unity_test": false,
     "actual_android_test": false,
     "original_code_unchanged": true,
-    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted. Bear revision: all 3 revised FBX independently imported; 7 new/changed images decode."
+    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted. Bear revision: all 3 revised FBX independently imported; 7 new/changed images decode. 6 new trees independently reimported and all ground PNGs decoded; scene preview is a Blender test stand, not Unity."
   }
 }
