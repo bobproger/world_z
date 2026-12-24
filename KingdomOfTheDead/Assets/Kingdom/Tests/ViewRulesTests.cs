@@ -66,6 +66,7 @@ namespace Kotd.Tests
                     var rects = new List<(HudSlot slot, HudRect r)>();
                     foreach (var s in HudLayout.All)
                         if ((s.Mode & mode) != 0) rects.Add((s, s.Id == "Palette" ? HudLayout.Palette(w) : s.Resolve(w, height)));
+                    if (mode == HudMode.Play) for (int i = 0; i < HudLayout.Arms; i++) rects.Add((new HudSlot("Arm" + i, HudCorner.Bottom, 0, 0, 0, 0, HudMode.Play), HudLayout.Arm(w, i)));
                     if (mode == HudMode.Build) rects.Add((new HudSlot("PaletteInfo", HudCorner.Bottom, 0, 0, 0, 0, HudMode.Build, false, false), HudLayout.PaletteInfo(w)));
                     foreach (var (s, r) in rects)
                     {

@@ -351,6 +351,26 @@ namespace Kotd.Tests
         }
 
         [Test]
+        public void FiveArchersManFiveOfTenTowersAndOnlyThoseShoot()
+        {
+            var g = Yard();
+            var camp = Camp(g);
+            var towers = new List<Building>();
+            for (int i = 0; i < 10; i++) towers.Add(Put(g, BuildingType.Tower, g.S.Heart.Position + Vec2.FromYaw(i * 36f + 18f) * 13f));
+            var archers = new[] { 1, 2, 3, 4, 5 }.Select(id => Soldier(g, camp, id, Job.Archer)).ToArray();
+            g.S.Cycle.SkipTo(Settlement.HideBefore);
+            Run(g, 80f, () => archers.All(v => v.Perch != null && !v.Brain.OnLadder));
+            var manned = towers.Where(g.S.Folk.Manned).ToArray();
+            Assert.AreEqual(5, manned.Length, "каждый на своей башне: " + string.Join("; ", archers.Select(v => v.Status)));
+            var from = new List<Vec2>();
+            g.S.ArmoryLaunched += a => from.Add(a.From);
+            foreach (var t in towers) Dead(g, t.Position + (t.Position - g.S.Heart.Position).Normalized * 6f, ZombieType.Mutant);
+            Run(g, 12f);
+            Assert.Greater(from.Count, 5);
+            foreach (var p in from) Assert.IsTrue(manned.Any(t => Vec2.Distance(t.Position, p) < 1.6f), "стрела вылетела с пустой башни");
+        }
+
+        [Test]
         public void ArchersComeDownWhenItIsQuiet()
         {
             var g = Yard();

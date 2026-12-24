@@ -12,14 +12,23 @@ namespace Kotd.Core
         public static ItemId Ammunition(ItemId weapon) => weapon == ItemId.Crossbow ? ItemId.Bolt : ItemId.Arrow;
         public static bool IsAmmo(ItemId item) => item == ItemId.Arrow || item == ItemId.Bolt;
         public static bool Ranged(ItemId id) => id == ItemId.Bow || id == ItemId.Crossbow;
-        // Invented game tuning only, shared by local and host rules.
-        public static float Charge(ItemId id) => id == ItemId.Crossbow ? 17f / 30f : 20f / 30f;
+        /// <summary>За сколько секунд тетива натягивается полностью. Отпустить можно и раньше — выстрел будет слабее.</summary>
+        public static float Charge(ItemId id) => id == ItemId.Crossbow ? 0.95f : 0.75f;
+        /// <summary>Меньше этой доли натяжения стрела не вылетает.</summary>
+        public const float MinPull = 0.3f;
+        /// <summary>Сила выстрела по натяжению: растёт всё быстрее, как у настоящего лука.</summary>
+        public static float Power(float pull) { pull = Num.Clamp01(pull); return (pull * pull + 2f * pull) / 3f; }
         public static float ReleaseSeconds(ItemId id) => id == ItemId.Crossbow ? 23f / 30f : 19f / 30f;
         public static float Recovery(ItemId id) => id == ItemId.Crossbow ? .85f : .48f;
-        public static float Range(ItemId id) => id == ItemId.Crossbow ? 22f : 18f;
+        public static float Range(ItemId id) => id == ItemId.Crossbow ? 44f : 36f;
+        public static float Range(ItemId id, float pull) => Range(id) * (0.45f + 0.55f * Power(pull));
+        public const float HeadShot = 1.6f;
+        /// <summary>Сколько метров мимо тела прощает прицел: на телефоне палец закрывает цель. Дальше — больше, но в градусах это меньше.</summary>
+        public static float Assist(float distance) => 0.22f + 0.028f * distance;
         public static string Prefix(ItemId id) => id == ItemId.Crossbow ? "Crossbow_" : "Bow_";
-        internal static float Damage(ItemId id) => id == ItemId.Crossbow ? 45f : 31f;
-        internal static float Travel(float distance) => Num.Clamp(distance * .022f, .12f, .52f);
+        public static float Damage(ItemId id) => id == ItemId.Crossbow ? 64f : 36f;
+        /// <summary>Стрела летит 60 метров в секунду.</summary>
+        internal static float Travel(float distance) => Num.Clamp(distance / 60f, .06f, 1f);
     }
 
     public sealed class ArmoryState
@@ -28,8 +37,12 @@ namespace Kotd.Core
         public int Arrows { get; private set; }
         public int Bolts { get; private set; }
         float _started, _next;
+        /// <summary>Доля натяжения последнего выстрела, 0–1.</summary>
+        public float Pull { get; private set; } = 1f;
         public int Ammo(ItemId weapon) => weapon == ItemId.Crossbow ? Bolts : Arrows;
 
+        /// <summary>Дольше тетиву не держат, с.</summary>
+        public const float MaxHold = 60f;
         public void Cancel() { Charging = ItemId.None; _started = 0f; }
         public void Sync(int arrows, int bolts) { Arrows = Math.Max(0, arrows); Bolts = Math.Max(0, bolts); }
         public void Grant(ItemId item, int count)
@@ -47,16 +60,21 @@ namespace Kotd.Core
             {
                 if (Charging == weapon || now < _next) return ArmoryResult.Ignored;
                 Cancel();
-                if (Ammo(weapon) <= 0) return ArmoryResult.NoAmmo;
+                // У баллисты свой запас: она стоит на месте, и носить к ней болты незачем.
+                if (!siege && Ammo(weapon) <= 0) return ArmoryResult.NoAmmo;
                 Charging = weapon; _started = now;
                 return ArmoryResult.Started;
             }
             if (action != ArmoryAction.Release || Charging != weapon) return ArmoryResult.Ignored;
             float held = now - _started;
             Cancel();
-            if (held + 1e-5f < (siege ? SiegeRules.ChargeSeconds : ArmoryRules.Charge(weapon))) return ArmoryResult.TooSoon;
-            if (held > 15f || Ammo(weapon) <= 0 || now < _next) return ArmoryResult.Ignored;
-            if (weapon == ItemId.Bow) Arrows--; else Bolts--;
+            float pull = held / (siege ? SiegeRules.ChargeSeconds : ArmoryRules.Charge(weapon));
+            // Сеть доставляет «зажал» и «отпустил» неровно: у самой границы хозяин не придирается.
+            if (pull < ArmoryRules.MinPull * 0.6f) return ArmoryResult.TooSoon;
+            if (held > MaxHold || !siege && Ammo(weapon) <= 0 || now < _next) return ArmoryResult.Ignored;
+            Pull = Num.Clamp(pull + 1e-4f, ArmoryRules.MinPull, 1f);
+            if (siege) { }
+            else if (weapon == ItemId.Bow) Arrows--; else Bolts--;
             _next = now + (siege ? SiegeRules.RecoverSeconds : ArmoryRules.Recovery(weapon));
             return ArmoryResult.Fired;
         }
@@ -84,7 +102,12 @@ namespace Kotd.Core
         /// <summary>Unity binds the same solid-world check on the authority; a missing callback falls back to the planning grid.</summary>
         public Func<Vec2, float, Vec2, float, bool> ArmoryObstructed;
 
-        internal void OnArmoryLaunched(ArmoryShot shot) => ArmoryLaunched?.Invoke(shot);
+        internal void OnArmoryLaunched(ArmoryShot shot)
+        {
+            // Ложе баллисты смотрит туда, куда ушёл болт: у гостя другого знака нет.
+            if (shot.Siege) foreach (var b in Buildings) if (b.Def.Type == BuildingType.Ballista && Vec2.Distance(b.Position, shot.From) < 2.2f) b.Turret = (shot.To - shot.From).Yaw;
+            ArmoryLaunched?.Invoke(shot);
+        }
 
         public ArmoryResult UseArmory(ArmoryAction action, ItemId weapon, int enemy, float yaw, float pitch)
         {
@@ -96,7 +119,7 @@ namespace Kotd.Core
                 (siege ? weapon != ItemId.Crossbow : Hero.Tool != weapon || Bag.Count(weapon) == 0))) return ArmoryResult.Ignored;
             Armory.Sync(Bag.Count(ItemId.Arrow), Bag.Count(ItemId.Bolt));
             var result = ApplyArmory(Armory, action, weapon, enemy, Hero.Position, Hero.Elevation, Hero.Yaw, yaw, pitch, (float)PlayTime, station);
-            if (result == ArmoryResult.Fired) Bag.Remove(ArmoryRules.Ammunition(weapon), 1);
+            if (result == ArmoryResult.Fired && !siege) Bag.Remove(ArmoryRules.Ammunition(weapon), 1);
             return result;
         }
 
@@ -120,17 +143,26 @@ namespace Kotd.Core
             if (enemyId >= Dragon.AimBase) wyrm = Sky.Get(enemyId - Dragon.AimBase);
             else if (enemyId >= Beast.AimBase) { game = Wild.Get(enemyId - Beast.AimBase); if (game != null && !(game.Present && game.Alive)) game = null; }
             else foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
-            float reach = siege ? 31f : ArmoryRules.Range(weapon), fromHeight = height + 1.2f;
+            float power = ArmoryRules.Power(state.Pull), damage = (siege ? SiegeRules.Damage : ArmoryRules.Damage(weapon)) * power;
+            float reach = siege ? SiegeRules.Range : ArmoryRules.Range(weapon, state.Pull), fromHeight = height + 1.2f;
+            // Друг целится в то, что видит с задержкой сети: ему прощается лишний метр.
+            float ease = state == Armory ? 0.1f : 1.1f;
             Vec2 to = origin + Vec2.FromYaw(yaw) * reach;
-            float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -55f, 55f) * Angles.Deg2Rad) * reach;
-            if (wyrm != null && AimsAt(origin, height, yaw, pitch, weapon, wyrm, siege) && !ArmoryBlocked(origin, fromHeight, wyrm.Position, wyrm.Elevation))
+            float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -80f, 80f) * Angles.Deg2Rad) * reach;
+            if (wyrm != null && AimsAt(origin, height, yaw, pitch, reach, wyrm, ease) && !ArmoryBlocked(origin, fromHeight, wyrm.Position, wyrm.Elevation))
             {
-                Loose(origin, fromHeight, wyrm, siege ? 68f : ArmoryRules.Damage(weapon), Shooter(state), weapon, siege);
+                Loose(origin, fromHeight, wyrm, damage, Shooter(state), weapon, siege);
                 return result;
             }
-            if (target != null && AimsAt(origin, height, yaw, pitch, weapon, target, siege) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
-            { to = target.Position; toHeight = target.Elevation + .95f; }
-            else if (game != null && AimsAt(origin, height, yaw, pitch, weapon, game, siege) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim))
+            if (target != null && AimsAt(origin, height, yaw, pitch, reach, target, ease) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
+            {
+                bool head = InHead(origin, height, yaw, pitch, target);
+                if (head) damage *= ArmoryRules.HeadShot;
+                to = target.Position;
+                toHeight = head ? target.Elevation + target.Def.Height * 0.9f
+                    : Num.Clamp(Line(fromHeight, pitch, Vec2.Distance(origin, to)), target.Elevation + 0.4f, target.Elevation + target.Def.Height * 0.8f);
+            }
+            else if (game != null && AimsAt(origin, height, yaw, pitch, reach, game, ease) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim))
             { to = game.Position; toHeight = game.Elevation + game.Def.Aim; }
             else
             {
@@ -146,7 +178,9 @@ namespace Kotd.Core
                 }
             }
             var shot = new ArmoryShot(weapon, origin, fromHeight, to, toHeight, ArmoryRules.Travel(Vec2.Distance(origin, to)), siege);
-            if (target != null || game != null) _armoryShots.Add(new PendingArmory { By = Shooter(state), Target = target, Game = game, Shot = shot, Left = shot.Duration, Damage = siege ? 68f : ArmoryRules.Damage(weapon), Slack = game != null ? 1.1f : .6f });
+            if (target != null || game != null) _armoryShots.Add(new PendingArmory { By = Shooter(state), Target = target, Game = game, Shot = shot, Left = shot.Duration, Damage = damage,
+                // Пока стрела летит, цель успевает шагнуть: верный прицел за это не наказывают.
+                Slack = (game != null ? .9f : .6f) + shot.Duration * (game != null ? game.Def.Run : target.Def.RunPace) });
             OnArmoryLaunched(shot);
             return result;
         }
@@ -181,23 +215,35 @@ namespace Kotd.Core
 
         static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
 
-        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Enemy enemy, bool siege = false) =>
-            enemy != null && enemy.Alive && AimsAt(origin, height, yaw, pitch, weapon, enemy.Position, enemy.Elevation + .95f, enemy.Def.Radius, siege);
-        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Beast game, bool siege = false) =>
-            game != null && game.Alive && AimsAt(origin, height, yaw, pitch, weapon, game.Position, game.Elevation + game.Def.Aim, game.Def.Radius, siege);
+        /// <summary>На какой высоте линия прицела проходит на таком удалении.</summary>
+        static float Line(float from, float pitch, float distance) => from + MathF.Tan(Num.Clamp(pitch, -80f, 80f) * Angles.Deg2Rad) * distance;
+
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, float range, Enemy enemy, float ease = 0f) =>
+            enemy != null && enemy.Alive && Passes(origin, height, yaw, pitch, range, enemy.Position, enemy.Elevation + enemy.Def.Height * 0.5f, enemy.Def.Radius, enemy.Def.Height * 0.5f, ease);
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, float range, Beast game, float ease = 0f) =>
+            game != null && game.Alive && Passes(origin, height, yaw, pitch, range, game.Position, game.Elevation + game.Def.Aim, game.Def.Radius, game.Def.Aim * 0.5f, ease);
 
         /// <summary>По летящему целиться труднее, поэтому прицел прощает больше, а видно его издалека: стрела вверх достаёт дальше, чем по пешему.</summary>
-        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Dragon d, bool siege = false) =>
-            d != null && d.Alive && d.State != DragonState.Leave && AimsAt(origin, height, yaw, pitch, weapon, d.Position, d.Elevation, Dragon.Radius + 14f, siege, 9f);
+        public static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, float range, Dragon d, float ease = 0f) =>
+            d != null && d.Alive && d.State != DragonState.Leave && Passes(origin, height, yaw, pitch, range + 14f, d.Position, d.Elevation, Dragon.Radius, Dragon.Radius, ease + 2f);
 
-        static bool AimsAt(Vec2 origin, float height, float yaw, float pitch, ItemId weapon, Vec2 at, float middle, float radius, bool siege, float ease = 0f)
+        /// <summary>Линия прицела проходит через тело или рядом с ним.</summary>
+        static bool Passes(Vec2 origin, float height, float yaw, float pitch, float range, Vec2 at, float middle, float radius, float half, float ease)
         {
-            if (!ArmoryRules.Ranged(weapon)) return false;
             var offset = at - origin;
-            float d = offset.Length;
-            float y = MathF.Atan2(middle - (height + 1.2f), MathF.Max(.1f, d)) * Angles.Rad2Deg;
-            return d >= .35f && d <= (siege ? 31f : ArmoryRules.Range(weapon)) + radius
-                   && MathF.Abs(Angles.Delta(yaw, offset.Yaw)) <= 13f + ease * 0.5f && MathF.Abs(pitch - y) <= 16f + ease;
+            float d = offset.Length, slack = ArmoryRules.Assist(d) + ease;
+            if (d < .35f || d > range + radius) return false;
+            float turn = Angles.Delta(yaw, offset.Yaw);
+            if (MathF.Abs(turn) > 60f || MathF.Abs(MathF.Sin(turn * Angles.Deg2Rad)) * d > radius + slack) return false;
+            return MathF.Abs(Line(height + 1.2f, pitch, d) - middle) <= half + slack;
+        }
+
+        /// <summary>Прицел смотрит точно в голову.</summary>
+        public static bool InHead(Vec2 origin, float height, float yaw, float pitch, Enemy e)
+        {
+            var offset = e.Position - origin;
+            float d = offset.Length, side = MathF.Abs(MathF.Sin(Angles.Delta(yaw, offset.Yaw) * Angles.Deg2Rad)) * d;
+            return side <= e.Def.Radius * 0.8f + 0.004f * d && MathF.Abs(Line(height + 1.2f, pitch, d) - (e.Elevation + e.Def.Height * 0.92f)) <= e.Def.Height * 0.1f + 0.004f * d;
         }
 
         bool ArmoryBlocked(Vec2 a, float h1, Vec2 b, float h2)
@@ -238,7 +284,7 @@ namespace Kotd.Core
                     continue;
                 }
                 if (!e.Alive || Vec2.Distance(e.Position, s.To) > p.Slack + e.Def.Radius
-                    || MathF.Abs(e.Elevation + .95f - s.ToHeight) > .8f || ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) continue;
+                    || s.ToHeight < e.Elevation - .5f || s.ToHeight > e.Elevation + e.Def.Height + .6f || ArmoryBlocked(s.From, s.FromHeight, s.To, s.ToHeight)) continue;
                 OnWoundSeen(e, StrikeEnemy(e, p.Damage, s.From, p.By), s.From);
             }
         }

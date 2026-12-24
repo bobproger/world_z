@@ -246,7 +246,7 @@ namespace Kotd.Tests
             Assert.AreEqual(1, p.H.Piles.Count); Assert.AreEqual(1, p.G.Piles.Count);
             Assert.IsTrue(p.G.PickUp(p.G.Piles[0]));
             p.Run(1f);
-            Assert.AreEqual(0, p.H.Piles.Count); Assert.AreEqual(4, p.G.Bag.Count(ItemId.RawMeat)); Assert.AreEqual(0, p.H.Bag.Count(ItemId.RawMeat));
+            Assert.AreEqual(0, p.H.Piles.Count); Assert.AreEqual(BeastDef.Get(BeastKind.Deer).Meat, p.G.Bag.Count(ItemId.RawMeat)); Assert.AreEqual(0, p.H.Bag.Count(ItemId.RawMeat));
 
             var at = p.H.Heart.Position + new Vec2(7f, 0f);
             p.H.RestoreBuilding(new Building(950, BuildingDef.Get(BuildingType.Campfire), at, p.H.Heart.Elevation, 0f));
@@ -256,13 +256,13 @@ namespace Kotd.Tests
             p.G.Bag.Add(ItemId.Wood, 5);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _)); Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
-            Assert.AreEqual(4, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
+            Assert.AreEqual(6, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
             p.Run(Hearth.CookTime * 4f + 2f);
-            Assert.AreEqual(8, Hearth.Ready(Fire(p.G)));
+            Assert.AreEqual(12, Hearth.Ready(Fire(p.G)));
             int food = p.G.Bag.Count(ItemId.Food);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
-            Assert.AreEqual(food + 8, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(0, Hearth.Ready(Fire(p.H)));
+            Assert.AreEqual(food + 12, p.G.Bag.Count(ItemId.Food)); Assert.AreEqual(0, Hearth.Ready(Fire(p.H)));
 
             Beast boar = null;
             foreach (var b in p.H.Wild.Beasts) if (b.Def.Kind == BeastKind.Boar) { boar = b; break; }
@@ -305,13 +305,13 @@ namespace Kotd.Tests
             p.Guest.Armory(ArmoryAction.Release, ItemId.Crossbow, 0, 180, 0);
             p.Run(.8f);
             Assert.That(shots, Is.EqualTo(1));
-            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(3));
+            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(4), "у баллисты свой запас");
             Assert.That(p.H.StationFor(guest.Device), Is.SameAs(b));
             p.H.DamageBuilding(b, b.Health + 1f); p.Run(1f);
             Assert.Null(p.H.StationFor(guest.Device));
             Assert.Null(p.G.HeroStation);
             Assert.That(p.G.Hero.Elevation, Is.EqualTo(p.H.Anchor(b).Floor).Within(.02f));
-            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(3));
+            Assert.That(p.G.Ammo(ItemId.Crossbow), Is.EqualTo(4));
         }
 
         static Building Same(GameSession s, Building b) => s.Buildings.Find(x => x.Id == b.Id);

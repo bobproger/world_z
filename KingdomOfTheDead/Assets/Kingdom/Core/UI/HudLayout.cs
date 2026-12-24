@@ -85,6 +85,19 @@ namespace Kotd.Core
             throw new ArgumentException("Нет элемента экрана " + id);
         }
 
+        public const int Arms = 3;
+        /// <summary>
+        /// Оружие под рукой: меч, лук, арбалет. Стоит внизу посередине, между джойстиком и кнопками, а на узком экране — над кнопками справа.
+        /// </summary>
+        public static HudRect Arm(float width, int index)
+        {
+            const float size = 122f, step = 134f, row = step * Arms - (step - size);
+            float from = 440f + 14f, to = width - 666f - 14f;
+            return to - from >= row
+                ? new HudRect(from + (to - from - row) * 0.5f + index * step, 24f, size, size)
+                : new HudRect(width - 690f + index * step, 632f, size, size);
+        }
+
         /// <summary>Лента построек занимает всё место между джойстиком и правым краем, какой бы ширины ни был экран.</summary>
         public static HudRect Palette(float width) => new HudRect(480f, 20f, width - 480f - Margin, 204f);
         /// <summary>Строка с названием, ценой и причиной отказа над лентой построек.</summary>

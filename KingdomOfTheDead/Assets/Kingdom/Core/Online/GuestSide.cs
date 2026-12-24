@@ -444,13 +444,6 @@ namespace Kotd.Core
                     if (HostSide.Find(_map, key, at, rock, _trees, _rocks, out var record, out float size)) s.WorkSeenAt(record, rock, size, damage, from);
                     break;
                 }
-                case News.Shot:
-                {
-                    var tower = Site((int)r.UInt());
-                    int id = (int)r.UInt();
-                    if (tower != null && _bodies.TryGetValue(id, out var b)) s.OnTowerShot(tower, b.Enemy);
-                    break;
-                }
                 case News.Battered:
                 {
                     int id = (int)r.UInt();

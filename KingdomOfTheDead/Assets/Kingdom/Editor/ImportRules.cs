@@ -84,7 +84,7 @@ namespace Kotd.EditorTools
             bool ui = assetPath.StartsWith(Paths.Kingdom + "UI/"), sky = assetPath.StartsWith(Paths.Map + "Sky/"), normal = name.EndsWith("_Normal");
             // Палитра — это готовые краски по клеткам 16 пикселей: мельчать и сжиматься ей нельзя.
             bool palette = name.EndsWith("_Palette");
-            bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
+            bool data = normal || name.EndsWith("_MetallicSmoothness") || name.EndsWith("_Metal") || name.EndsWith("Sky_Clouds") || name.EndsWith("_Occlusion") || name.EndsWith("MacroTint") || name.EndsWith("Road_Detail") || name.EndsWith("_RGBA");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // Иначе картинка с метафайлом из одного GUID становится кубической картой.
             t.textureShape = TextureImporterShape.Texture2D;

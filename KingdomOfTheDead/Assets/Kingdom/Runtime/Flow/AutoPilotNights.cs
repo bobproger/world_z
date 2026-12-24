@@ -97,7 +97,7 @@ namespace Kotd.Game
                 if (S.Status == SessionStatus.Defeat) { Check($"Ночь {night} пережита", false, "сердце разрушено"); yield break; }
             }
             yield return WaitUntil(() => Game.Top is ResultScreen, 10f);
-            Check("Победа после десятой ночи", S.Status == SessionStatus.Victory && Game.Top is ResultScreen, S.Status.ToString());
+            Check("Победа после последней ночи", S.Status == SessionStatus.Victory && Game.Top is ResultScreen, S.Status.ToString());
             yield return Shot("victory");
         }
 
@@ -188,7 +188,7 @@ namespace Kotd.Game
             C.Block = false;
             Halt();
             if (!H.Alive || S.Heart == null) return;
-            // Повязки и еда к десятой ночи есть у каждого: их дают дома, ферма и верстак.
+            // Повязки и еда к последней ночи есть у каждого: их дают дома, ферма и верстак.
             if (H.Health < 45f && S.BestHeal() != ItemId.None) C.Heal = true;
             Enemy near = null;
             float best = float.MaxValue, guard = 15f;

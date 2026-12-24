@@ -269,6 +269,7 @@ namespace Kotd.Game
         public void Settle(float dt)
         {
             Bend(dt);
+            Brace(dt);
             if (_mode != Mode.Saddle || _seat == Seat.Approach) return;
             _horse.Seat(out var at, out var turn);
             if (_seat != Seat.Ride)

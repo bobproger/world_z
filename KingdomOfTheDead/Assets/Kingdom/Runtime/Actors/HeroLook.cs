@@ -12,12 +12,18 @@ namespace Kotd.Game
         readonly Dictionary<string, AnimationClip> _armory = new Dictionary<string, AnimationClip>();
         readonly int _climbAction, _descendAction;
         readonly Renderer _bow, _string, _relaxedString, _crossbow, _arrow, _bolt;
+        readonly CharacterBody _body;
+        readonly Renderer _skin;
+        ItemId _blade, _armor;
+        bool _iron;
         readonly Renderer _sword, _axe, _pickaxe, _stoneAxe, _stonePickaxe, _shieldHand, _shieldBack;
 
         public HeroLook(CharacterEntry entry, CharacterBody body)
         {
             _bow = body.Find("Hero_Bow"); _string = body.Find("Hero_BowString"); _relaxedString = body.Find("Hero_BowStringRelaxed"); _crossbow = body.Find("Hero_Crossbow");
             _arrow = body.Find("Hero_Arrow"); _bolt = body.Find("Hero_Bolt");
+            _body = body;
+            _skin = body.Find("Hero_Body");
             _sword = body.Find("Hero_Sword");
             _axe = body.Find("Hero_Axe");
             _pickaxe = body.Find("Hero_Pickaxe");
@@ -41,9 +47,40 @@ namespace Kotd.Game
                 var carry = ArmoryClip(item, "Charge");
                 if (carry != null) upper.Add(carry);
             }
+            // Новые клипы только в конец: номера прежних знают телефоны друзей.
+            foreach (var item in new[] { ItemId.Bow, ItemId.Crossbow })
+                foreach (string phase in new[] { "Aim", "Release" })
+                    if (ArmoryClip(item, phase) is AnimationClip more) upper.Add(more);
+            _spine = body.Bone("Spine");
+            _handLeft = body.Bone("Left_Hand");
+            _handRight = body.Bone("Right_Hand");
             Player = new ClipPlayer(body.Animator,
                 new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint"), entry.Clip("Ride"), entry.Clip("Ride_Walk"), entry.Clip("Ride_Gallop") }, actions.ToArray(),
                 upper.ToArray(), ClipPlayer.UpperBody(body.Animator.transform, body.Bone("Spine")));
+        }
+
+        readonly Transform _spine, _handLeft, _handRight;
+        float _brace, _swing, _tilt;
+
+        /// <summary>
+        /// После анимации корпус доворачивается так, чтобы линия от правой ладони к левой, то есть сама стрела, смотрела туда, куда целятся:
+        /// по сторонам и вверх-вниз. Ладони известны только теперь, поэтому поправка берётся с готовой позы. drawn — тетива уже у щеки.
+        /// </summary>
+        public void Brace(float dt, bool on, bool drawn, float yaw, float pitch, float rest)
+        {
+            _brace = Mathf.MoveTowards(_brace, on ? 1f : 0f, dt * (on ? 5f : 7f));
+            if (_brace <= 0f || _spine == null || _handLeft == null || _handRight == null) return;
+            if (drawn)
+            {
+                var arrow = _handLeft.position - _handRight.position;
+                float swing = Angles.Delta(Mathf.Atan2(arrow.x, arrow.z) * Mathf.Rad2Deg, yaw);
+                float rise = Mathf.Atan2(arrow.y, new Vector2(arrow.x, arrow.z).magnitude) * Mathf.Rad2Deg;
+                float k = 1f - Mathf.Exp(-16f * dt);
+                _swing = Mathf.Lerp(_swing, Mathf.Clamp(swing, -95f, 95f), k);
+                _tilt = Mathf.Lerp(_tilt, Mathf.Clamp(pitch - rise, -60f, 60f), k);
+            }
+            else if (_brace < 1f) { _swing = rest; _tilt = pitch * .6f; }
+            _spine.rotation = Quaternion.AngleAxis(-_tilt * _brace, Quaternion.Euler(0f, yaw, 0f) * Vector3.right) * Quaternion.AngleAxis(_swing * _brace, Vector3.up) * _spine.rotation;
         }
 
         TrailRenderer _trail;
@@ -96,6 +133,22 @@ namespace Kotd.Game
         public AnimationClip StationClip(bool up) => _armory.TryGetValue(up ? "Tower_Climb" : "Tower_Descend", out var clip) ? clip : null;
 
         public bool IsStationAction(int act) => act > 0 && (act == _climbAction || act == _descendAction);
+
+        /// <summary>Доспех, меч и щит из сумки видны на герое: сделал — и сразу в них.</summary>
+        public void Wear(Inventory bag)
+        {
+            var blade = Gear.Blade(bag, out _);
+            var armor = Gear.Armor(bag, out _);
+            bool iron = Gear.Shield(bag);
+            if (blade == _blade && armor == _armor && iron == _iron) return;
+            _blade = blade; _armor = armor; _iron = iron;
+            Texture2D Look(string name) => name == null ? null : Resources.Load<Texture2D>("KingdomLook/" + name);
+            _body.Dress(_skin, Color.white, Look(armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate ? "Hero_Plate_Metal" : null));
+            _body.Dress(_sword, blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
+            var shield = Look(iron ? "Shield_Iron" : null);
+            _body.Dress(_shieldHand, Color.white, shield);
+            _body.Dress(_shieldBack, Color.white, shield);
+        }
 
         public void Hold(ItemId tool, bool aiming = false, bool handsEmpty = false)
         {

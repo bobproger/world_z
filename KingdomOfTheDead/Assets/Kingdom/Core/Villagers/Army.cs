@@ -236,7 +236,8 @@ namespace Kotd.Core
             foreach (var b in _s.Buildings)
             {
                 if (!b.IsAlive || b.Def.Type != BuildingType.Tower || v.Brain.Refuses(b) || Vec2.Distance(b.Position, _s.Heart.Position) > SeatRange) continue;
-                float d = Vec2.Distance(b.Position, v.Position);
+                // Сначала пустые башни: пять лучников займут пять башен, а не две.
+                float d = Vec2.Distance(b.Position, v.Position) + (Claimed(b, v) ? 60f : 0f);
                 if (d >= best || !_s.Anchor(b).Valid) continue;
                 for (int i = 0; i < CampRules.Seats(b); i++)
                 {
@@ -246,6 +247,13 @@ namespace Kotd.Core
                 }
             }
             return tower != null;
+        }
+
+        /// <summary>На башне уже есть лучник или он туда бежит.</summary>
+        bool Claimed(Building tower, Villager except)
+        {
+            foreach (var o in People) if (o != except && (o.Perch == tower || o.Brain.Errand is ManTower m && m.Target == (object)tower)) return true;
+            return false;
         }
 
         internal bool SeatTaken(Building tower, int seat, Villager except)
@@ -263,12 +271,16 @@ namespace Kotd.Core
         internal Enemy Aim(Vec2 from, float floor, float range, Villager v)
         {
             Enemy best = null;
-            float nearest = range;
+            float first = float.MaxValue;
+            // С высокой башни лучник видит, кто опаснее: осадных бьёт раньше рядовых.
+            int level = v?.Perch != null && !v.Brain.OnLadder ? v.Perch.Level : 1;
             foreach (var e in _s.Enemies)
             {
                 if (!e.Alive || e.Brain.State == ZombieState.Asleep) continue;
-                float d = Vec2.Distance(e.Position, from);
-                if (d < nearest && _s.Sees(from, floor, e)) { nearest = d; best = e; }
+                float d = Vec2.SqrDistance(e.Position, from);
+                if (d >= range * range) continue;
+                float order = WaveTable.TowerPriority(d, e.Def.Type, level);
+                if (order < first && _s.Sees(from, floor, e)) { first = order; best = e; }
             }
             return best;
         }

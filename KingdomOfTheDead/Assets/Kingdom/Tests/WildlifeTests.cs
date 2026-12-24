@@ -63,11 +63,16 @@ namespace Kotd.Tests
             for (int i = 0; i < a.S.Wild.Beasts.Count; i++) { Assert.AreEqual(a.S.Wild.Beasts[i].Home, b.S.Wild.Beasts[i].Home); Assert.AreEqual(a.S.Wild.Beasts[i].Def.Kind, b.S.Wild.Beasts[i].Def.Kind); }
             string count = string.Join(", ", BeastDef.All.Select(d => $"{d.Name}: {a.S.Wild.Beasts.Count(x => x.Def == d)}"));
             TestContext.WriteLine(count);
-            foreach (var d in BeastDef.All) Assert.GreaterOrEqual(a.S.Wild.Beasts.Count(x => x.Def == d), 8, d.Name);
-            Assert.LessOrEqual(a.S.Wild.Beasts.Count, 220);
+            foreach (var d in BeastDef.All) Assert.GreaterOrEqual(a.S.Wild.Beasts.Count(x => x.Def == d), 3, d.Name);
+            Assert.LessOrEqual(a.S.Wild.Beasts.Count, 60);
+            // Поодиночке: двух зверей в одном месте не бывает.
+            float gap = float.MaxValue;
+            for (int i = 0; i < a.S.Wild.Beasts.Count; i++) for (int j = 0; j < i; j++) gap = Math.Min(gap, Vec2.Distance(a.S.Wild.Beasts[i].Home, a.S.Wild.Beasts[j].Home));
+            TestContext.WriteLine($"ближе всего друг к другу: {gap:0} м, у старта в 80 м: {a.S.Wild.Beasts.Count(x => Vec2.Distance(x.Home, a.Map.Camps[0].Position) < 80f)}");
+            Assert.GreaterOrEqual(gap, Wildlife.Apart - 0.01f);
             foreach (var x in a.S.Wild.Beasts) Assert.LessOrEqual(a.Map.WaterDepth(x.Home), 0f, "зверь живёт не в воде");
             // У старта и у каждого места для лагеря есть на кого охотиться.
-            foreach (var c in a.Map.Camps.Select(c => c.Position).Append(a.Map.Start.Position)) Assert.GreaterOrEqual(a.S.Wild.Beasts.Count(x => Vec2.Distance(x.Home, c) < 125f), 3);
+            foreach (var c in a.Map.Camps.Select(c => c.Position).Append(a.Map.Start.Position)) Assert.GreaterOrEqual(a.S.Wild.Beasts.Count(x => Vec2.Distance(x.Home, c) < 125f), 2);
             var settled = Fresh(); settled.S.Folk.Enter(settled.Map);
             Assert.AreEqual(a.S.Wild.Beasts.Count, settled.S.Wild.Beasts.Count, "второй вход на карту не удваивает зверей");
         }
@@ -81,7 +86,7 @@ namespace Kotd.Tests
             Assert.IsTrue(deer.Present);
             int awake = g.S.Wild.Beasts.Count(b => b.Present);
             TestContext.WriteLine("рядом живут: " + awake);
-            Assert.LessOrEqual(awake, 40);
+            Assert.LessOrEqual(awake, 8);
             foreach (var b in g.S.Wild.Beasts.Where(b => b.Present)) Assert.LessOrEqual(Vec2.Distance(b.Position, g.S.Hero.Position), Wildlife.Sleep + 6f);
             var far = g.S.Wild.Beasts.First(b => Vec2.Distance(b.Home, g.S.Hero.Position) > 200f);
             var was = far.Position;
@@ -265,7 +270,7 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void NewBeastComesInTwoDays()
+        public void NewBeastComesAfterTheHunt()
         {
             var g = Fresh();
             var hare = First(g, BeastKind.Hare);
@@ -273,12 +278,14 @@ namespace Kotd.Tests
             g.S.HeroStrike(hare, 50f, g.S.Hero.Position);
             var body = hare.Position;
             g.S.Hero.Position = body + new Vec2(150f, 0f);
-            Run(g, 60f, null, null, 0.1f);
-            Assert.IsFalse(hare.Alive);
-            g.S.Cycle.Restore(DayPhase.Day, 1 + Wildlife.Return, 1f);
-            Run(g, 1f);
-            Assert.IsTrue(hare.Alive, "через два дня на его месте другой");
-            Assert.AreEqual(hare.Home, hare.Position);
+            var home = hare.Home;
+            Run(g, Wildlife.Return * 0.8f, null, null, 0.1f);
+            Assert.IsFalse(hare.Alive, "сразу новый не появляется");
+            Run(g, Wildlife.Return * 0.5f, () => hare.Alive, null, 0.1f);
+            Assert.IsTrue(hare.Alive, "скоро в лесу другой");
+            Assert.Greater(Vec2.Distance(home, hare.Home), 25f, "но не на том же месте");
+            Assert.Greater(Vec2.Distance(g.S.Hero.Position, hare.Position), Wildlife.Sleep - 0.01f, "и не на глазах");
+            foreach (var b in g.S.Wild.Beasts) if (b != hare) Assert.GreaterOrEqual(Vec2.Distance(b.Home, hare.Home), Wildlife.Apart - 0.01f);
         }
 
         [Test]

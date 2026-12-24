@@ -70,7 +70,7 @@ namespace Kotd.Core
         public Skies(GameSession s) { _s = s; _rng = Rng.For(s.Seed, "skies"); }
 
         /// <summary>Сколько их прилетит: только к поселению с сильным сердцем и только в последние ночи.</summary>
-        public static int Count(int night, int heart) => heart < HeartLevel || night < FromNight ? 0 : night == FromNight ? 1 : night == FromNight + 1 ? 3 : 5;
+        public static int Count(int night, int heart) => heart < HeartLevel || night < FromNight ? 0 : night == FromNight ? 1 : night == FromNight + 1 ? 2 : night == FromNight + 2 ? 3 : 5;
 
         public int Alive { get { int n = 0; foreach (var d in Dragons) if (d.Alive && d.State != DragonState.Leave) n++; return n; } }
         public int Left => Due + Alive;

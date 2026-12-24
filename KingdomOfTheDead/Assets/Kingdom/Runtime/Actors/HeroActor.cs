@@ -175,8 +175,8 @@ namespace Kotd.Game
             switch (_mode)
             {
                 case Mode.Move: Walk(dt, c, input.magnitude, course, cameraYaw, cameraPitch); break;
-                case Mode.Aim: Aim(dt, c, cameraYaw, cameraPitch); break;
-                case Mode.RangedRelease: RangedRelease(dt, c); break;
+                case Mode.Aim: Aim(dt, c, input, cameraYaw, cameraPitch); break;
+                case Mode.RangedRelease: RangedRelease(dt, c, input, cameraYaw, cameraPitch); break;
                 case Mode.Attack: Attack(dt, c, input.magnitude, course); break;
                 case Mode.Work: Work(dt, c, input.magnitude, course); break;
                 case Mode.Jump: Jump(dt, input.magnitude, course); break;
@@ -514,13 +514,13 @@ namespace Kotd.Game
         {
             var h = _s.Hero;
             // Со щитом герой пятится лицом к врагу: шаги идут в обратную сторону.
-            bool facing = h.Blocking || _mode == Mode.Work;
-            Gaits(dt, facing && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f);
+            bool facing = h.Blocking || _mode == Mode.Work, bow = (_mode == Mode.Aim || _mode == Mode.RangedRelease) && !UsingBallista;
+            Gaits(dt, Backing || facing && _velocity.SqrLength > 0.01f && Vec2.Dot(_velocity.Normalized, Vec2.FromYaw(h.Yaw)) < -0.25f ? -1f : 1f);
             var carry = _mode == Mode.Move && Grounded && !h.Blocking && !UsingBallista && !StationTransition && ArmoryRules.Ranged(h.Tool)
                 ? _look.ArmoryClip(h.Tool, "Charge") : null;
             if (h.Blocking && _mode == Mode.Move) _player.PlayUpper(_guard, 0.12f, 0f);
             else if (carry != null) _player.PlayUpper(carry, .15f, 0f);
-            else _player.StopUpper(_mode == Mode.Aim || _mode == Mode.RangedRelease ? .06f : .16f);
+            else if (!bow) _player.StopUpper(.16f);
             if (_mode == Mode.Move && !StationTransition)
             {
                 // Шагнул с уступа: поза полёта до приземления.
@@ -528,7 +528,7 @@ namespace Kotd.Game
                 else if (_player.Playing) _player.Stop(0.18f);
             }
             Tools();
-            _visual.Pivot.localRotation = Quaternion.Euler(0f, h.Yaw, 0f);
+            _visual.Pivot.localRotation = Quaternion.Euler(0f, h.Yaw + Stance(dt), 0f);
             if ((_soles ??= new Soles(_visual)).Tick(dt, _phase, Footsteps ? _shownSpeed : 0f, out var foot)) Stepped?.Invoke(foot, _shownSpeed);
             _player.Tick(dt);
         }
@@ -545,7 +545,7 @@ namespace Kotd.Game
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
         }
 
-        void Tools() { _look.Hold(_s.Hero.Tool, Aiming, UsingBallista || StationTransition); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
+        void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, Aiming, UsingBallista || StationTransition); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()
@@ -556,7 +556,7 @@ namespace Kotd.Game
             var at = seat ? _visual.Pivot.position : Transform.position;
             return new Snap
             {
-                Position = at.ToMap(), Elevation = at.y, Yaw = ride ? _s.Steed.Yaw : h.Alive ? _visual.Pivot.eulerAngles.y : h.Yaw, Speed = _shownSpeed,
+                Position = at.ToMap(), Elevation = at.y, Yaw = ride ? _s.Steed.Yaw : Aiming ? h.Yaw : h.Alive ? _visual.Pivot.eulerAngles.y : h.Yaw, Speed = _shownSpeed,
                 Act = h.Alive ? _player.Action : 0, Time = _player.Time, Part = _player.Upper, Extra = _player.UpperTime,
                 Flags = (h.Alive ? Snap.Alive : 0) | (ride ? Snap.Riding : 0) | (h.Blocking ? Snap.Block : 0) | (_s.HeroStation?.Def.Type == BuildingType.Ballista ? Snap.Ballista : 0) | (Aiming ? Snap.Aim : 0) | (int)h.Tool << Snap.ToolShift
             };

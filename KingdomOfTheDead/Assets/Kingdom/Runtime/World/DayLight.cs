@@ -10,10 +10,18 @@ namespace Kotd.Game
     /// </summary>
     public sealed class DayLight
     {
-        static readonly Color Sun = Hex(0xFFE5B4), LowSun = Hex(0xFFB070), Moon = Hex(0x8BABFF);
-        static readonly Color DaySky = Hex(0x91B6C8), DayGround = Hex(0x4D5B48), NightSky = Hex(0x34496C), NightGround = Hex(0x202D3C);
-        static readonly Color DayFog = Hex(0x829C9C), DuskFog = Hex(0xA08A78), NightFog = Hex(0x23384B);
-        static readonly int Exposure = Shader.PropertyToID("_Exposure"), Tint = Shader.PropertyToID("_Tint"), Turn = Shader.PropertyToID("_Rotation");
+        static readonly Color Sun = Hex(0xFFE5B4), LowSun = Hex(0xFF9C58), Moon = Hex(0x8BABFF);
+        static readonly Color DaySky = Hex(0x91B6C8), DuskSky = Hex(0x8E7C96), NightSky = Hex(0x34496C);
+        static readonly Color DayGround = Hex(0x4D5B48), DuskGround = Hex(0x5A4A42), NightGround = Hex(0x202D3C);
+        static readonly Color DayFog = Hex(0x8FA9AB), DuskFog = Hex(0xB98F74), NightFog = Hex(0x23384B);
+        // Купол неба: зенит, горизонт, облака на свету и в тени.
+        static readonly Color DayZenith = Hex(0x4E86B8), DuskZenith = Hex(0x56608F), NightZenith = Hex(0x0C1730);
+        static readonly Color DayHorizon = Hex(0xB9D2D8), DuskHorizon = Hex(0xE8A878), NightHorizon = Hex(0x2A4160);
+        static readonly Color DayCloud = Hex(0xFFFBF2), DuskCloud = Hex(0xFFC39A), NightCloud = Hex(0x3C5272);
+        static readonly Color DayShade = Hex(0x9DB3C2), DuskShade = Hex(0x8A6F8C), NightShade = Hex(0x1A2740), Glow = Hex(0xFF7A3C);
+        static readonly int Zenith = Shader.PropertyToID("_Zenith"), Horizon = Shader.PropertyToID("_Horizon"), Haze = Shader.PropertyToID("_Haze"),
+            SunColor = Shader.PropertyToID("_SunColor"), GlowId = Shader.PropertyToID("_Glow"), CloudLight = Shader.PropertyToID("_CloudLight"),
+            CloudShade = Shader.PropertyToID("_CloudShade"), SunAt = Shader.PropertyToID("_SunAt"), MoonAt = Shader.PropertyToID("_MoonAt"), Power = Shader.PropertyToID("_Night");
 
         readonly Light _main, _heart, _lamp;
         readonly Material _sky;
@@ -21,7 +29,7 @@ namespace Kotd.Game
         readonly GroundGlow _heartGlow, _lampGlow;
         Vector3 _lampAt;
         float _lampPower, _lampTime;
-        float _night = -1f;
+        float _seen = -1f, _moonAge, _clock;
 
         public DayLight(Light main, Camera camera, GameContent content, GameMap map, Transform parent)
         {
@@ -55,42 +63,77 @@ namespace Kotd.Game
 
         static Color Hex(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
 
+        /// <summary>День, вечерняя или утренняя заря, ночь: смесь по тому, как низко солнце.</summary>
+        static Color Blend(Color day, Color dusk, Color night, float daylight, float warm) => Color.Lerp(Color.Lerp(night, day, daylight), dusk, warm);
+
+        static Vector3 Aim(float azimuth, float height)
+        {
+            float a = azimuth * Mathf.Deg2Rad, h = height * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(a) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(a) * Mathf.Cos(h));
+        }
+
         /// <summary>0 — ночь, 1 — день. progress — путь солнца от восхода до заката.</summary>
         public void Apply(float daylight, float progress, float landRange, float time)
         {
-            float high = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress));
+            // Солнце на небе: утром поднимается из-за востока, днём высоко на юге, вечером садится на западе.
+            float arc = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress)), height = 47f * arc + Mathf.Lerp(-8f, 3f, daylight);
+            float azimuth = 90f + 180f * progress;
+            // Заря: солнце у самого горизонта. Глубокой ночью её нет.
+            float low = (height - 3f) / 9f, warm = Mathf.Exp(-low * low) * Mathf.Clamp01(daylight * 3f + 0.06f);
+
+            // Луна восходит, когда стемнело, и всю ночь идёт по небу; к рассвету гаснет.
+            float step = Mathf.Clamp(time - _clock, 0f, 0.25f);
+            _clock = time;
+            _moonAge = daylight > 0.9f ? 0f : _moonAge + step;
+            float moonPath = _moonAge / (_moonAge + 200f), moonUp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.1f, daylight));
+            var moonAt = Aim(Mathf.Lerp(105f, 250f, moonPath), 19f + 21f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(moonPath * 1.1f + 0.06f)));
+
             // Пока света меньше пятой части, солнце уже погасло, а луна ещё не взошла: смена источника не видна.
             bool sun = daylight > 0.2f;
             float strength = sun ? Mathf.InverseLerp(0.2f, 1f, daylight) : 1f - Mathf.InverseLerp(0f, 0.2f, daylight);
             if (sun)
             {
-                _main.transform.rotation = Quaternion.Euler(Mathf.Lerp(16f, 47f, high), 270f + 180f * progress, 0f);
-                _main.color = Color.Lerp(LowSun, Sun, Mathf.Clamp01(high * 1.8f));
-                _main.intensity = 1.15f * strength;
+                _main.transform.rotation = Quaternion.LookRotation(-Aim(azimuth, Mathf.Max(19f, height)));
+                _main.color = Color.Lerp(Sun, LowSun, Mathf.Clamp01(warm * 1.15f));
+                _main.intensity = Mathf.Lerp(1.2f, 1.5f, warm) * strength;
                 _main.shadowStrength = 0.72f;
             }
             else
             {
-                _main.transform.rotation = Quaternion.Euler(52f, 205f, 0f);
+                // Свет луны круче, чем она стоит на небе: иначе вся поляна лежала бы в тени леса.
+                _main.transform.rotation = Quaternion.LookRotation(-Aim(Mathf.Lerp(105f, 250f, moonPath), 50f));
                 _main.color = Moon;
-                _main.intensity = 0.42f * strength;
+                _main.intensity = 0.45f * strength;
                 _main.shadowStrength = 0.55f;
             }
-            float dusk = sun ? (1f - high) * 0.55f * daylight : 0f;
-            var ambient = Color.Lerp(NightSky, DaySky, daylight);
-            var ground = Color.Lerp(NightGround, DayGround, daylight);
+            float tint = warm * 0.62f;
+            var ambient = Blend(DaySky, DuskSky, NightSky, daylight, tint);
+            var ground = Blend(DayGround, DuskGround, NightGround, daylight, tint);
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = Color.Lerp(ambient, ground, 0.45f);
             RenderSettings.ambientGroundColor = ground;
-            var fog = Color.Lerp(Color.Lerp(NightFog, DayFog, daylight), DuskFog, dusk);
+            var fog = Blend(DayFog, DuskFog, NightFog, daylight, tint);
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = Mathf.Lerp(35f, landRange * 0.28f, daylight);
             RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Min(180f, landRange), landRange * 1.01f, daylight);
             _camera.backgroundColor = fog;
-            _sky.SetFloat(Exposure, Mathf.Lerp(0.16f, 1f, daylight));
-            _sky.SetColor(Tint, Color.Lerp(Color.Lerp(new Color(0.36f, 0.44f, 0.62f), new Color(0.5f, 0.5f, 0.5f), daylight), new Color(0.62f, 0.5f, 0.42f), dusk));
-            _sky.SetFloat(Turn, time * 0.15f % 360f);
-            if (Mathf.Abs(_night - daylight) > 0.02f) { _night = daylight; DynamicGI.UpdateEnvironment(); }
+
+            _sky.SetColor(Zenith, Blend(DayZenith, DuskZenith, NightZenith, daylight, warm * 0.7f));
+            _sky.SetColor(Horizon, Blend(DayHorizon, DuskHorizon, NightHorizon, daylight, warm * 0.85f));
+            _sky.SetColor(Haze, fog);
+            _sky.SetColor(SunColor, Color.Lerp(Sun, LowSun, warm));
+            var glow = Glow;
+            glow.a = warm * 0.95f;
+            _sky.SetColor(GlowId, glow);
+            var cloud = Blend(DayCloud, DuskCloud, NightCloud, daylight, warm * 0.85f);
+            cloud.a = Mathf.Lerp(0.6f, 0.9f, daylight);
+            _sky.SetColor(CloudLight, cloud);
+            _sky.SetColor(CloudShade, Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f));
+            _sky.SetVector(SunAt, Aim(azimuth, height));
+            _sky.SetVector(MoonAt, moonAt);
+            _sky.SetVector(Power, new Vector4(Mathf.InverseLerp(0.4f, 0f, daylight), moonUp, Mathf.InverseLerp(-7f, -1f, height), time % 3600f));
+            // Отражения пересчитываются редко: это заметная работа для телефона.
+            if (Mathf.Abs(_seen - daylight) > 0.12f) { _seen = daylight; DynamicGI.UpdateEnvironment(); }
         }
 
         /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>

@@ -13,7 +13,6 @@ namespace Kotd.Core
         public const float FormerDayLength = 1200f;
         public float DuskWarning = 120f, AftermathLength = 5f, DawnLength = 20f;
         public float RespawnDelay = 8f, RespawnHealth = 0.5f;
-        public float TowerRange = 18f, TowerDamage = 13f, TowerInterval = 2.4f;
         /// <summary>Хижина лечит героя внутри и у порога, на таком расстоянии от стен.</summary>
         public float HutHealPerSecond = 4f, HutDistance = 2f;
         public int FarmFood = 3, BagSlots = 25;

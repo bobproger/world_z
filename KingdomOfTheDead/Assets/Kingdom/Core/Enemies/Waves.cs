@@ -3,30 +3,43 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    /// <summary>Состав десяти ночей. По просьбе владельца игры мертвецов впятеро больше, чем было в ТЗ: в первую ночь приходят пятеро.</summary>
+    /// <summary>
+    /// Двенадцать ночей. У каждой своё войско и своя забота: бегуны проверяют ворота, латники — меч, мутанты и огры — стены,
+    /// рыцари и короли — отряд, драконы — баллисты и крышу. Числа подобраны по ста партиям CampaignTests.
+    /// </summary>
     public static class WaveTable
     {
         // Обычный, бегун, латник, мутант, рыцарь, король, тролль, огр
-        static readonly int[][] Nights =
+        static readonly (string Title, int[] Army)[] Nights =
         {
-            new[] { 5, 0, 0, 0, 0, 0 },
-            new[] { 15, 0, 0, 0, 0, 0 },
-            new[] { 20, 5, 0, 0, 0, 0 },
-            new[] { 25, 10, 0, 0, 0, 0 },
-            new[] { 25, 10, 5, 0, 0, 0 },
-            new[] { 30, 15, 10, 0, 0, 0 },
-            new[] { 30, 15, 10, 5, 0, 0 },
-            new[] { 35, 20, 15, 4, 5, 0, 1, 0 },
-            new[] { 40, 20, 15, 7, 10, 0, 2, 1 },
-            new[] { 40, 25, 20, 5, 10, 5, 3, 2 }
+            ("Разведчики", new[] { 6, 0, 0, 0, 0, 0, 0, 0 }),
+            ("Толпа", new[] { 11, 1, 0, 0, 0, 0, 0, 0 }),
+            ("Бегуны", new[] { 10, 7, 0, 0, 0, 0, 0, 0 }),
+            ("Латники", new[] { 18, 8, 5, 0, 0, 0, 0, 0 }),
+            ("Ночь бегунов", new[] { 14, 32, 6, 1, 0, 0, 0, 0 }),
+            ("Мутанты у стен", new[] { 26, 12, 13, 3, 0, 0, 0, 0 }),
+            ("Осада", new[] { 28, 15, 13, 5, 4, 0, 0, 0 }),
+            ("Рыцари и тролль", new[] { 29, 16, 15, 5, 10, 0, 1, 0 }),
+            ("Дракон", new[] { 30, 20, 18, 6, 11, 0, 2, 1 }),
+            ("Король мёртвых", new[] { 32, 20, 20, 8, 13, 1, 3, 2 }),
+            ("Два короля", new[] { 30, 24, 24, 10, 17, 2, 4, 3 }),
+            ("Последняя ночь", new[] { 36, 26, 24, 12, 20, 5, 5, 4 })
         };
 
-        public const int Goal = 10;
+        public const int Goal = 12;
+        /// <summary>С пятой ночи мертвецы крепнут: во столько раз больше их здоровье. Иначе большой отряд лучников кладёт любую толпу на подходе.</summary>
+        public static float Toughness(int night) => 1f + ToughStep * Late(night);
+        /// <summary>И бьют сильнее: по людям и по стенам.</summary>
+        public static float Fury(int night) => 1f + FuryStep * Late(night);
+        static float Late(int night) { int n = Math.Max(0, Math.Min(night, Goal + 4) - 4); return n * n; }
+        internal static float ToughStep = 0.014f, FuryStep = 0.008f;
+        /// <summary>Кто идёт этой ночью, коротко.</summary>
+        public static string Title(int night) => Nights[Num.Clamp(night, 1, Goal) - 1].Title;
 
         /// <summary>Очередь выхода: слабые раньше, сильные ближе к концу, король последним. Порядок зависит только от seed.</summary>
         public static List<ZombieType> Compose(int night, int seed)
         {
-            var counts = Nights[Num.Clamp(night, 1, Goal) - 1];
+            var counts = Nights[Num.Clamp(night, 1, Goal) - 1].Army;
             int extra = Math.Max(0, night - Goal);
             var rng = Rng.For(seed, "wave", night);
             var order = new List<(float key, ZombieType type)>();
@@ -42,7 +55,7 @@ namespace Kotd.Core
         public static float SpawnInterval(int night) => Num.Clamp(2.6f - night * 0.17f, 0.8f, 2.6f);
 
         /// <summary>Первые ночи спокойнее. С третьей — группы, между которыми короткая передышка.</summary>
-        public static int PulseSize(int night) => night < 3 ? 1 : night < 6 ? 3 : night < 9 ? 4 : 5;
+        public static int PulseSize(int night) => night < 3 ? 1 : night < 6 ? 3 : night < 9 ? 4 : night < 11 ? 5 : 6;
 
         /// <summary>Следующая задержка после spawned-го зомби (счёт с единицы).
         /// Очередь видов и её seed не меняются, поэтому старые сохранения продолжают ту же волну.</summary>

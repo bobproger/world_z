@@ -65,7 +65,7 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void BallistaIsManualAndConsumesExactlyOneBolt()
+        public void BallistaFiresFromTheHandWithoutCarriedBolts()
         {
             var s = Game.New();
             var b = Create(s, BuildingType.Ballista);
@@ -83,11 +83,10 @@ namespace Kotd.Tests
             var launch = default(ArmoryShot); int fired = 0;
             s.ArmoryLaunched += a => { launch = a; fired++; };
             s.ArmoryObstructed = (_, _, _, _) => false;
-            Assert.That(s.UseArmory(ArmoryAction.Begin, ItemId.Crossbow, 0, 180, 0), Is.EqualTo(ArmoryResult.NoAmmo));
             s.Bag.Add(ItemId.Bolt, 2); s.Bag.Add(ItemId.Arrow, 3);
             Assert.That(s.UseArmory(ArmoryAction.Begin, ItemId.Crossbow, 0, 90, 0), Is.EqualTo(ArmoryResult.Ignored));
             Assert.That(s.UseArmory(ArmoryAction.Begin, ItemId.Crossbow, 0, 180, 0), Is.EqualTo(ArmoryResult.Started));
-            Time(s, .55f);
+            Time(s, .1f);
             Assert.That(s.UseArmory(ArmoryAction.Release, ItemId.Crossbow, 0, 180, 0), Is.EqualTo(ArmoryResult.TooSoon));
             Assert.That(s.UseArmory(ArmoryAction.Begin, ItemId.Crossbow, 0, 180, 0), Is.EqualTo(ArmoryResult.Started));
             Time(s, 1.05f);
@@ -96,12 +95,42 @@ namespace Kotd.Tests
             Assert.That(fired, Is.EqualTo(1));
             Assert.That(launch.Siege, Is.True);
             Assert.That(launch.FromHeight, Is.EqualTo(b.Elevation + 1.84f).Within(.001f));
-            Assert.That(s.Bag.Count(ItemId.Bolt), Is.EqualTo(1));
+            Assert.That(s.Bag.Count(ItemId.Bolt), Is.EqualTo(2), "у баллисты свой запас");
             Assert.That(s.Bag.Count(ItemId.Arrow), Is.EqualTo(3));
             Assert.Null(s.ToggleStation(null));
             Assert.That(s.Hero.Position, Is.EqualTo(anchor.Entry));
             Assert.That(s.Hero.Elevation, Is.EqualTo(anchor.Floor));
             Assert.That(s.UseArmory(ArmoryAction.Begin, ItemId.Crossbow, 0, 180, 0), Is.EqualTo(ArmoryResult.Ignored));
+        }
+
+        [Test]
+        public void EmptyBallistaTurnsAndFiresItselfOnlyForward()
+        {
+            var s = Game.New();
+            Game.Heart(s, TestMap.Shared);
+            Game.ToNight(s);
+            var b = Create(s, BuildingType.Ballista);
+            s.ArmoryObstructed = (_, _, _, _) => false;
+            var e = Game.SpawnFirst(s, ZombieType.Mutant);
+            s.Hero.Position = b.Position + new Vec2(60f, 0f);
+            int shots = 0;
+            s.ArmoryLaunched += a => { if (a.Siege) shots++; };
+            void Hold(Vec2 at, float sec) { for (int i = 0; i < sec * 30; i++) { foreach (var o in s.Enemies) o.Position = o == e ? at : b.Position + new Vec2(0f, 60f); e.Elevation = b.Elevation; s.Tick(1f / 30f); } }
+            // За спиной ложа она мертвеца не видит.
+            Hold(b.Position + Vec2.FromYaw(b.Yaw) * 9f, 9f);
+            Assert.AreEqual(0, shots);
+            var front = b.Position + Vec2.FromYaw(b.Yaw + 180f + 30f) * 15f;
+            float before = e.Health;
+            Hold(front, SiegeRules.OwnEvery * 2f + 1f);
+            Assert.That(shots, Is.InRange(2, 3));
+            Assert.Less(e.Health, before - SiegeRules.OwnDamage);
+            Assert.AreEqual(0f, Angles.Delta(b.Turret.Value, b.Yaw + 210f), 4f);
+            // Встал к ней сам — она слушается только его.
+            AtEntrance(s, b);
+            Assert.Null(s.ToggleStation(b));
+            shots = 0;
+            Hold(front, SiegeRules.OwnEvery * 2f);
+            Assert.AreEqual(0, shots);
         }
     }
 }

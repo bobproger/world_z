@@ -62,12 +62,17 @@ namespace Kotd.Game
             }
         }
 
-        sealed class Row { public Recipe Recipe; public Text Cost; public Button Make; }
+        sealed class Row { public Recipe Recipe; public Text Cost, Label; public Button Make; }
 
         readonly RectTransform _things, _store, _craft;
         readonly Grid _bag, _left, _right;
         readonly Image _icon;
-        readonly Text _name, _about, _note, _useText, _quiver;
+        readonly Text _name, _about, _note, _useText;
+        sealed class Worn { public Image Back, Icon; public Text Value; }
+        /// <summary>Что на герое: в руке, меч, щит, доспех.</summary>
+        readonly Worn[] _worn = new Worn[4];
+        readonly Portrait _hero;
+        int _looked = -1;
         readonly Button _use, _drop, _tabThings, _tabCraft;
         readonly List<Row> _rows = new List<Row>();
         /// <summary>Разделы ремесла: в том же порядке, что RecipeKind.</summary>
@@ -86,22 +91,35 @@ namespace Kotd.Game
             _tabCraft = UiKit.Top(ui.TextButton(Panel, "Ремесло", () => Tab(true)), 800f, 17f, 292f, 94f);
 
             _things = Area("Вещи");
-            _bag = new Grid(ui, _things, 40f, 0f, 740f, 600f, 5, i => { _selected = _selected == i ? -1 : i; Refresh(); });
-            _icon = UiKit.Top(ui.Picture(_things, "Item_Wood", Color.white), 920f, 0f, 180f, 180f);
+            _hero = Portrait.Create(_things);
+            UiKit.Top(_hero.GetComponent<RawImage>(), 40f, 0f, 294f, 490f);
+            for (int i = 0; i < _worn.Length; i++)
+            {
+                int index = i;
+                var b = UiKit.Top(ui.TextButton(_things, "", () => Look(index)), 344f, i * 123f, 118f, 118f);
+                b.name = "На герое " + i;
+                var back = b.GetComponent<Image>();
+                back.sprite = ui.Sprite("P_Slot");
+                var icon = UiKit.Center(ui.Picture(b.transform, "I_Attack", Color.white), 0f, 8f, 78f, 78f);
+                icon.preserveAspect = true;
+                var value = ui.Label(b.transform, "", 25, TextAnchor.LowerCenter, UiKit.Ink, true, true);
+                UiKit.Stretch(value.rectTransform, 0f, 4f, 4f);
+                _worn[i] = new Worn { Back = back, Icon = icon, Value = value };
+            }
+            _bag = new Grid(ui, _things, 490f, 0f, 760f, 490f, 5, i => { _selected = _selected == i ? -1 : i; _looked = -1; Refresh(); });
+            _icon = UiKit.Top(ui.Picture(_things, "Item_Wood", Color.white), 44f, 506f, 112f, 112f);
             _icon.preserveAspect = true;
-            _name = UiKit.Top(ui.Label(_things, "", 42, TextAnchor.MiddleCenter, UiKit.Ink, true), 810f, 186f, 430f, 56f);
-            _about = UiKit.Top(ui.Label(_things, "", 30, TextAnchor.UpperCenter, UiKit.Dim), 810f, 246f, 430f, 170f);
-            _use = UiKit.Top(ui.TextButton(_things, "", Use), 830f, 424f, 390f, 92f);
-            _useText = UiKit.TextOf(_use);
-            _drop = UiKit.Top(ui.TextButton(_things, "Выбросить", () => { _play.Session.DropSlot(_selected); Refresh(); }), 830f, 526f, 390f, 92f);
+            _name = UiKit.Top(ui.Label(_things, "", 36, TextAnchor.MiddleLeft, UiKit.Ink, true), 176f, 502f, 560f, 48f);
+            _about = UiKit.Top(ui.Label(_things, "", 28, TextAnchor.UpperLeft, UiKit.Dim), 176f, 550f, 560f, 72f);
+            _use = UiKit.Top(ui.TextButton(_things, "", Use), 750f, 514f, 245f, 96f);
+            _useText = UiKit.Fit(UiKit.TextOf(_use), 18);
+            _drop = UiKit.Top(ui.TextButton(_things, "Выбросить", () => { _play.Session.DropSlot(_selected); Refresh(); }), 1005f, 514f, 245f, 96f);
 
             _store = Area("Хранилище");
             UiKit.Top(ui.Label(_store, "Сумка", 32, TextAnchor.MiddleLeft, UiKit.Dim), 44f, -6f, 300f, 40f);
             UiKit.Top(ui.Label(_store, "Хранилище", 32, TextAnchor.MiddleLeft, UiKit.Dim), 664f, -6f, 300f, 40f);
             _left = new Grid(ui, _store, 40f, 40f, 590f, 580f, 5, i => Move(true, i));
             _right = new Grid(ui, _store, 660f, 40f, 590f, 580f, 5, i => Move(false, i));
-
-            _quiver = UiKit.Top(ui.Label(_things, "", 25, TextAnchor.MiddleLeft, UiKit.Dim), 44f, 596f, 740f, 32f);
 
             _craft = Area("Ремесло");
             for (int i = 0; i < Kinds.Length; i++)
@@ -121,6 +139,7 @@ namespace Kotd.Game
                     UiKit.Top(ui.Label(back.transform, About(recipe.Result.Item), 25, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 54f, 670f, 50f);
                     var row = new Row { Recipe = recipe, Cost = UiKit.Top(ui.Label(back.transform, "", 28, TextAnchor.MiddleLeft, UiKit.Dim), 176f, 104f, 670f, 40f) };
                     row.Make = UiKit.Top(ui.TextButton(back.transform, "Сделать", () => Make(row.Recipe), "I_Craft"), 860f, 29f, 320f, 96f);
+                    row.Label = UiKit.TextOf(row.Make);
                     _rows.Add(row);
                 }
                 list.sizeDelta = new Vector2(0f, n * 168f);
@@ -137,7 +156,7 @@ namespace Kotd.Game
 
         void Tab(bool crafting) { _crafting = crafting; _note.text = ""; Refresh(); }
 
-        public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = -1; _note.text = ""; }
+        public void OpenBag(Play play) { _play = play; _storage = null; _crafting = false; _selected = _looked = -1; _note.text = ""; _hero.Watch(play.World.Content.Hero, play.Session); }
         public void OpenCraft(Play play) { OpenBag(play); _crafting = true; }
         public void OpenStorage(Play play, Building storage) { OpenBag(play); _storage = storage; _note.text = storage.Def.Type == BuildingType.Mine ? "Вагонетка: забери руду. Шахтёр ускоряет добычу днём." : play.Session.WorkshopHint(storage); }
 
@@ -170,41 +189,101 @@ namespace Kotd.Game
                     string missing = can ? "" : "   не хватает: " + pool.Missing(r.Recipe.Cost);
                     UiKit.Set(r.Cost, r.Recipe.Cost + (sharedAmmo ? " · из общих запасов" : "") + missing);
                     r.Cost.color = can ? UiKit.Green : UiKit.Red;
-                    r.Make.interactable = can;
+                    // Второй такой же меч или доспех не нужен, и хуже надетого — тоже.
+                    bool owned = Needless(s, r.Recipe.Result.Item);
+                    if (owned) UiKit.Set(r.Cost, "");
+                    UiKit.Set(r.Label, owned ? "Есть" : "Сделать");
+                    r.Make.interactable = can && !owned;
                 }
                 return;
             }
             if (_selected >= s.Bag.SlotCount || _selected >= 0 && s.Bag[_selected].IsEmpty) _selected = -1;
             _bag.Fill(s.Bag, _selected);
-            UiKit.Set(_quiver, s.Owner is GuestSide ? $"Колчан: стрелы {s.Ammo(ItemId.Bow)} · болты {s.Ammo(ItemId.Crossbow)}" : "");
+            Dressed(s);
             bool any = _selected >= 0;
-            UiKit.Show(_icon, any);
+            UiKit.Show(_icon, any || _looked >= 0);
             UiKit.Show(_drop, any);
             var item = any ? s.Bag[_selected] : default;
             UiKit.Show(_use, any && Items.IsUsable(item.Item) && !Items.IsTool(item.Item));
             UiKit.Set(_name, any ? item.ToString() : "");
-            UiKit.Set(_about, any ? About(item.Item) + Worn(s, item.Item) : "Коснись ячейки, чтобы рассмотреть вещь");
-            if (!any) return;
+            UiKit.Set(_about, any ? About(item.Item) : "");
+            if (!any) { if (_looked >= 0) Tell(s, _looked); return; }
             _icon.sprite = Ui.Sprite(Icons.Of(item.Item));
             _useText.text = ArmoryRules.Ranged(item.Item) ? (s.Hero.Tool == item.Item ? "Убрать" : "Снарядить") : item.Item == ItemId.Water ? "Выпить" : item.Item == ItemId.Food ? "Съесть" : item.Item == ItemId.RepairKit ? "Починить" : Provision.Of(item.Item) is Provision p ? (p.Drink ? "Выпить" : "Съесть") : "Перевязать";
         }
 
-        /// <summary>Действует ли эта вещь сейчас: из мечей и доспехов герой берёт лучшее.</summary>
-        static string Worn(GameSession s, ItemId item)
+        /// <summary>Вещь из ремесла, которая уже есть или хуже той, что на герое.</summary>
+        static bool Needless(GameSession s, ItemId item)
         {
-            if (Gear.IsBlade(item)) return Gear.Blade(s.Bag, out _) == item ? "\nСейчас в деле." : "\nВ деле меч получше.";
-            if (Gear.IsArmor(item)) return Gear.Armor(s.Bag, out _) == item ? "\nНадето." : "\nНадет доспех получше.";
-            return "";
+            if (Items.IsTool(item) || item == ItemId.IronShield) return s.Bag.Count(item) > 0;
+            if (Gear.IsBlade(item)) return s.Bag.Count(item) > 0 || Gear.Blade(s.Bag, out _) == ItemId.KnightSword;
+            if (!Gear.IsArmor(item)) return false;
+            var worn = Gear.Armor(s.Bag, out _);
+            return worn == item || worn == ItemId.Plate || worn == ItemId.Mail && item == ItemId.Gambeson;
+        }
+
+        static ItemId InSlot(GameSession s, int slot)
+        {
+            switch (slot)
+            {
+                case 0: return ArmoryRules.Ranged(s.Hero.Tool) ? s.Hero.Tool : Gear.Blade(s.Bag, out _);
+                case 1: return Gear.Blade(s.Bag, out _);
+                case 2: return Gear.Shield(s.Bag) ? ItemId.IronShield : ItemId.None;
+                default: return Gear.Armor(s.Bag, out _);
+            }
+        }
+
+        void Dressed(GameSession s)
+        {
+            for (int i = 0; i < _worn.Length; i++)
+            {
+                var item = InSlot(s, i);
+                var w = _worn[i];
+                w.Icon.sprite = Ui.Sprite(item != ItemId.None ? Icons.Of(item) : i < 2 ? "I_Attack" : i == 2 ? "I_Block" : Icons.Of(ItemId.Gambeson));
+                w.Icon.color = item == ItemId.None && i == 3 ? new Color(1f, 1f, 1f, .22f) : Color.white;
+                Gear.Blade(s.Bag, out float might); Gear.Armor(s.Bag, out float share);
+                UiKit.Set(w.Value, i == 0 ? ArmoryRules.Ranged(item) ? s.Ammo(item).ToString() : "в руке" : i == 1 ? might > 1f ? $"+{(might - 1f) * 100f:0}%" : "меч" : i == 2 ? item != ItemId.None ? "×2" : "щит" : share > 0f ? $"−{share * 100f:0}%" : "броня");
+                w.Back.color = _looked == i ? new Color(1f, .78f, .45f) : i == 0 ? new Color(1f, .9f, .7f) : Color.white;
+            }
+        }
+
+        /// <summary>Коснулся ячейки на герое: в руке меняется оружие, остальное показывает, что даёт.</summary>
+        void Look(int slot)
+        {
+            var s = _play.Session;
+            if (slot == 0)
+            {
+                var order = new[] { ItemId.None, ItemId.Bow, ItemId.Crossbow };
+                int now = Mathf.Max(0, Array.IndexOf(order, s.Hero.Tool));
+                for (int i = 1; i <= order.Length; i++)
+                {
+                    var next = order[(now + i) % order.Length];
+                    if (next != ItemId.None && s.Bag.Count(next) == 0) continue;
+                    _play.Arm(next);
+                    break;
+                }
+            }
+            _looked = slot;
+            _selected = -1;
+            Refresh();
+        }
+
+        void Tell(GameSession s, int slot)
+        {
+            var item = InSlot(s, slot);
+            _icon.sprite = _worn[slot].Icon.sprite;
+            UiKit.Set(_name, item != ItemId.None ? Items.Name(item) : slot < 2 ? "Старый меч" : slot == 2 ? "Старый щит" : "Доспеха нет");
+            UiKit.Set(_about, slot == 0 ? s.Bag.Count(ItemId.Bow) + s.Bag.Count(ItemId.Crossbow) > 0 ? "Коснись ещё раз — возьмёт другое." : "Лук и арбалет делают у верстака." : item != ItemId.None ? About(item) : slot == 1 ? "Стальной бьёт на 30% сильнее." : slot == 2 ? "Окованный держит удар вдвое легче." : "С доспехом урона меньше на 12–38%.");
         }
 
         static string About(ItemId item)
         {
             switch (item)
             {
-                case ItemId.Bow: return "Удерживай кнопку атаки для прицеливания, отпусти для выстрела. Нужны стрелы.";
-                case ItemId.Crossbow: return "Удерживай кнопку атаки для прицеливания, отпусти для выстрела. Нужны болты.";
-                case ItemId.Arrow: return "Боеприпас для лука.";
-                case ItemId.Bolt: return "Боеприпас для арбалета.";
+                case ItemId.Bow: return "Зажми атаку, наведи крестик, отпусти. Стреляет чаще арбалета.";
+                case ItemId.Crossbow: return "Зажми атаку, наведи крестик, отпусти. Бьёт дальше и сильнее лука.";
+                case ItemId.Arrow: return "Для лука и лучников.";
+                case ItemId.Bolt: return "Для арбалета.";
                 case ItemId.Wood: return "Основа любой постройки. Рубится мечом и топором.";
                 case ItemId.Stone: return "Добывается из валунов, быстрее всего киркой.";
                 case ItemId.Iron: return "Для ворот, башен и инструментов. Есть в Старом Броде и в камнях, под киркой.";
@@ -218,12 +297,12 @@ namespace Kotd.Game
                 case ItemId.Pickaxe: return "Дробит камень втрое быстрее меча. В каждом третьем находит железо.";
                 case ItemId.StonePickaxe: return "Дробит камень вдвое быстрее меча. В каждом третьем находит железо.";
                 case ItemId.Bandage: return "Возвращает 45 здоровья.";
-                case ItemId.SteelSword: return "Бьёт на 30% сильнее. Действует, пока лежит в сумке.";
-                case ItemId.KnightSword: return "Бьёт на 65% сильнее. Действует, пока лежит в сумке.";
-                case ItemId.IronShield: return "Держит удар вдвое легче и почти ничего не пропускает.";
-                case ItemId.Gambeson: return "Урон по тебе меньше на 12%. Действует из сумки.";
-                case ItemId.Mail: return "Урон по тебе меньше на 25%. Действует из сумки.";
-                case ItemId.Plate: return "Урон по тебе меньше на 38%. Действует из сумки.";
+                case ItemId.SteelSword: return "Удар мечом сильнее на 30%. Берётся в руку сам.";
+                case ItemId.KnightSword: return "Удар мечом сильнее на 65%. Берётся в руку сам.";
+                case ItemId.IronShield: return "Блок отнимает вдвое меньше сил. Берётся в руку сам.";
+                case ItemId.Gambeson: return "Урон по тебе меньше на 12%. Надевается сама.";
+                case ItemId.Mail: return "Урон по тебе меньше на 25%. Надевается сама.";
+                case ItemId.Plate: return "Урон по тебе меньше на 38%. Надеваются сами.";
                 case ItemId.Stew: return "Возвращает 55 здоровья и все силы.";
                 case ItemId.Ration: return "Возвращает 35 здоровья и все силы. Хорош в дороге.";
                 case ItemId.HealPotion: return "Возвращает 85 здоровья.";
@@ -245,7 +324,7 @@ namespace Kotd.Game
 
         void Make(Recipe recipe)
         {
-            _note.text = _play.Craft(recipe, out string problem) ? $"Готово: {recipe.Result}" : problem;
+            _note.text = _play.Craft(recipe, out string problem) ? Gear.IsArmor(recipe.Result.Item) || Gear.IsBlade(recipe.Result.Item) || recipe.Result.Item == ItemId.IronShield ? $"{Items.Name(recipe.Result.Item)}: уже на тебе" : $"Готово: {recipe.Result}" : problem;
             Refresh();
         }
 

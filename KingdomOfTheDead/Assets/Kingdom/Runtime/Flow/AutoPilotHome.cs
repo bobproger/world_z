@@ -30,8 +30,11 @@ namespace Kotd.Game
             Game.Play.Notice += text => Note("  на экране: " + text);
             if (Has("-kotdTower")) { yield return Towers(camp); yield break; }
             if (Has("-kotdHunt")) { yield return HuntStory(camp); yield break; }
+            if (Has("-kotdBag")) { yield return BagStory(camp); yield break; }
+            if (Has("-kotdBow")) { yield return BowStory(camp); yield break; }
             if (Has("-kotdRaid")) { yield return RaidStory(camp); yield break; }
             if (Has("-kotdLair")) { yield return LairStory(camp); yield break; }
+            if (Has("-kotdDawn")) { yield return DawnStory(camp); yield break; }
             if (Has("-kotdLook")) { yield return LookStory(camp); yield break; }
             if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }
             if (Has("-kotdArmy")) { yield return ArmyStory(camp); yield break; }

@@ -132,7 +132,7 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void TowerShootsRepairCostsAndDemolishRefunds()
+        public void EmptyTowerIsSilentRepairCostsAndDemolishRefunds()
         {
             var map = TestMap.Shared;
             var s = Game.New();
@@ -145,10 +145,10 @@ namespace Kotd.Tests
             var e = Game.SpawnFirst(s);
             e.Position = tower.Position + new Vec2(0, 10);
             float hp = e.Health;
-            int shots = 0; s.TowerShot += (b, z) => shots++;
-            for (int i = 0; i < 100; i++) s.Tick(0.1f);
-            Assert.That(shots, Is.InRange(3, 5));
-            Assert.That(e.Health, Is.LessThan(hp));
+            int shots = 0; s.ArmoryLaunched += _ => shots++;
+            for (int i = 0; i < 300; i++) s.Tick(0.1f);
+            Assert.AreEqual(0, shots, "без лучника башня не стреляет");
+            Assert.AreEqual(hp, e.Health);
 
             s.DamageBuilding(tower, 300);
             int wood = s.Bag.Count(ItemId.Wood);

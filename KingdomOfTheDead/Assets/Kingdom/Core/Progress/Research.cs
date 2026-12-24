@@ -90,7 +90,7 @@ namespace Kotd.Core
             return false;
         }
 
-        bool HasOperatingNear(BuildingType type,Vec2 at,float radius)
+        internal bool HasOperatingNear(BuildingType type,Vec2 at,float radius)
         {
             float sq=radius*radius;
             foreach(var b in Buildings)if(b.IsAlive && b.Def.Type==type && Vec2.SqrDistance(at,b.Position)<=sq)return true;

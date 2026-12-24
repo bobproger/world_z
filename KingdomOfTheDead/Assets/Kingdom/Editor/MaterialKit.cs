@@ -107,8 +107,9 @@ namespace Kotd.EditorTools
             Set(mist, "_Cull", (float)CullMode.Off);
             Mist = Store(mist);
 
-            var sky = new Material(Find("Skybox/Panoramic")) { name = "Sky" };
-            Texture(sky, "_MainTex", map + "Sky/Veyrholm_StylizedSky.png");
+            var sky = new Material(Find("Kingdom/Sky")) { name = "Sky" };
+            Texture(sky, "_Clouds", Paths.Kingdom + "Textures/Sky_Clouds.png");
+            Texture(sky, "_Moon", Paths.Kingdom + "Textures/Sky_Moon.png");
             Sky = Store(sky);
         }
 

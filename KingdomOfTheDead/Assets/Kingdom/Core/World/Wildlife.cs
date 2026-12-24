@@ -25,10 +25,10 @@ namespace Kotd.Core
 
         public static readonly BeastDef[] All =
         {
-            new BeastDef { Kind = BeastKind.Deer, Name = "Олень", Health = 60f, Radius = 0.45f, Walk = 1.3f, Run = 8.2f, WalkStride = 1.30f, RunStride = 4.6f, Aim = 1.0f, Meat = 4, Notice = 9f, Damage = 9f, Reach = 1.25f, AttackTime = 0.95f, Contact = 0.45f },
-            new BeastDef { Kind = BeastKind.Boar, Name = "Кабан", Health = 95f, Radius = 0.45f, Walk = 1.05f, Run = 6.4f, WalkStride = 0.84f, RunStride = 2.9f, Aim = 0.6f, Meat = 4, Notice = 6.5f, Damage = 17f, Reach = 1.15f, AttackTime = 0.9f, Contact = 0.4f, Turn = 170f },
-            new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 1, Notice = 0f },
-            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 1, Notice = 2.4f, Turn = 420f }
+            new BeastDef { Kind = BeastKind.Deer, Name = "Олень", Health = 60f, Radius = 0.45f, Walk = 1.3f, Run = 8.2f, WalkStride = 1.30f, RunStride = 4.6f, Aim = 1.0f, Meat = 6, Notice = 9f, Damage = 9f, Reach = 1.25f, AttackTime = 0.95f, Contact = 0.45f },
+            new BeastDef { Kind = BeastKind.Boar, Name = "Кабан", Health = 95f, Radius = 0.45f, Walk = 1.05f, Run = 6.4f, WalkStride = 0.84f, RunStride = 2.9f, Aim = 0.6f, Meat = 6, Notice = 6.5f, Damage = 17f, Reach = 1.15f, AttackTime = 0.9f, Contact = 0.4f, Turn = 170f },
+            new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 2, Notice = 0f },
+            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 2, Notice = 2.4f, Turn = 420f }
         };
 
         public static BeastDef Get(BeastKind kind) => All[(int)kind - 1];
@@ -58,6 +58,8 @@ namespace Kotd.Core
 
         internal Rng Dice;
         internal Vec2 Goal, Gathered;
+        /// <summary>Сколько секунд до прихода нового зверя на смену убитому.</summary>
+        internal float Back;
         internal float Next, Rest, Scan, Heading, Struck, Left;
         internal bool Hit, Angry, Tossed;
         internal readonly List<Obstacle> Near = new List<Obstacle>();
@@ -75,8 +77,10 @@ namespace Kotd.Core
     {
         /// <summary>Ближе этого зверь оживает, дальше Sleep засыпает, м.</summary>
         public const float Wake = 72f, Sleep = 84f;
-        /// <summary>Через сколько дней на место убитого приходит другой.</summary>
-        public const int Return = 2;
+        /// <summary>Через сколько секунд после добычи в лес приходит другой зверь — не туда же и не на глазах. На следующий день он есть в любом случае.</summary>
+        public const float Return = 210f;
+        /// <summary>Ближе этого друг к другу звери не живут: в лесу встречаешь одного, а не стаю.</summary>
+        public const float Apart = 46f;
         const float BodyLife = 45f, HomeRange = 9f, HeartPeace = 26f;
 
         readonly GameSession _s;
@@ -101,13 +105,17 @@ namespace Kotd.Core
             _map = map;
             if (Beasts.Count > 0) return;
             var rng = Rng.For(_s.Seed, "beasts", 1);
-            // Вокруг мест, куда герой придёт наверняка, зверь есть всегда, дальше — как повезёт.
+            // Вокруг мест, куда герой придёт наверняка, есть по одному зверю, дальше — как повезёт.
             var camps = map.Camps;
-            Settle(map.Start.Position, ref rng, 2, 1, 3, 3);
-            foreach (var c in camps) Settle(c.Position, ref rng, 2, 1, 3, c.Position.Equals(camps[0].Position) ? 3 : rng.RangeInclusive(0, 2));
-            Settle(map.VillageCenter, ref rng, 0, 0, 2, 8);
-            foreach (var p in map.ExplorationSites) Settle(p.Position, ref rng, rng.RangeInclusive(0, 2), rng.RangeInclusive(0, 1), rng.RangeInclusive(0, 2), 0);
-            for (int i = 0; i < map.WaterAccess.Count; i += 4) Settle(map.WaterAccess[i].Position, ref rng, rng.RangeInclusive(0, 2), rng.Chance(0.4f) ? 1 : 0, rng.RangeInclusive(0, 2), 0);
+            Settle(map.Start.Position, ref rng, 0, 0, 1, 1);
+            foreach (var c in camps)
+            {
+                bool first = c.Position.Equals(camps[0].Position);
+                Settle(c.Position, ref rng, 1, first || rng.Chance(0.5f) ? 1 : 0, first ? 0 : 1, !first && rng.Chance(0.4f) ? 1 : 0);
+            }
+            Settle(map.VillageCenter, ref rng, 0, 0, 0, 2);
+            foreach (var p in map.ExplorationSites) Settle(p.Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.25f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
+            for (int i = 0; i < map.WaterAccess.Count; i += 6) Settle(map.WaterAccess[i].Position, ref rng, rng.Chance(0.4f) ? 1 : 0, rng.Chance(0.2f) ? 1 : 0, rng.Chance(0.3f) ? 1 : 0, 0);
             foreach (var kv in _saved) if (Get(kv.Key) is Beast b) Apply(b, kv.Value.day, kv.Value.health);
             _saved.Clear();
         }
@@ -117,26 +125,29 @@ namespace Kotd.Core
             Place(BeastKind.Deer, deer, centre, 38f, 95f, ref rng);
             Place(BeastKind.Boar, boars, centre, 58f, 120f, ref rng);
             Place(BeastKind.Hare, hares, centre, 18f, 70f, ref rng);
-            Place(BeastKind.Hen, hens, centre, 12f, 40f, ref rng);
+            Place(BeastKind.Hen, hens, centre, 12f, 60f, ref rng);
         }
 
         void Place(BeastKind kind, int count, Vec2 centre, float from, float to, ref Rng rng)
         {
-            Vec2? herd = null;
             for (int n = 0; n < count; n++)
-                for (int attempt = 0; attempt < 14; attempt++)
+                for (int attempt = 0; attempt < 30; attempt++)
                 {
-                    // Олени и куры держатся вместе, кабаны и зайцы — порознь.
-                    bool close = herd.HasValue && (kind == BeastKind.Deer || kind == BeastKind.Hen);
-                    var p = close ? herd.Value + Vec2.FromYaw(rng.Range(0f, 360f)) * rng.Range(2.5f, 7f) : centre + Vec2.FromYaw(rng.Range(0f, 360f)) * rng.Range(from, to);
+                    var p = centre + Vec2.FromYaw(rng.Range(0f, 360f)) * rng.Range(from, to);
                     ulong dice = rng.NextULong();
-                    if (!Dwelling(kind, p)) continue;
-                    herd ??= p;
+                    if (!Dwelling(kind, p) || !Alone(null, p)) continue;
                     var b = new Beast(Beasts.Count + 1, BeastDef.Get(kind), p, dice) { Elevation = _map.Grid.Elevation(p) };
                     b.Yaw = b.Heading = b.Dice.Range(0f, 360f);
                     Beasts.Add(b);
                     break;
                 }
+        }
+
+        /// <summary>Нет ли поблизости чужого дома.</summary>
+        bool Alone(Beast self, Vec2 p)
+        {
+            foreach (var b in Beasts) if (b != self && Vec2.SqrDistance(b.Home, p) < Apart * Apart) return false;
+            return true;
         }
 
         bool Dwelling(BeastKind kind, Vec2 p)
@@ -168,7 +179,7 @@ namespace Kotd.Core
             b.Health = Num.Clamp(health, 0f, b.Def.Health);
             b.DeathDay = day;
             // Мясо убитого лежит отдельной кучей, а тела после загрузки уже нет.
-            if (!b.Alive) { b.Turn(BeastState.Dead); b.Left = 0f; b.Present = false; }
+            if (!b.Alive) { b.Turn(BeastState.Dead); b.Left = 0f; b.Back = Return; b.Present = false; }
         }
 
         // ---------------------------------------------------------------- время
@@ -198,12 +209,28 @@ namespace Kotd.Core
                     else { Resettle(b); b.Elevation = _map.Elevation(b.Position); b.Next = b.Dice.Range(0.5f, 4f); b.Gathered = new Vec2(1e6f, 1e6f); }
                     continue;
                 }
-                if (b.Present || _s.Cycle.Day < b.DeathDay + Return || _s.Cycle.Phase != DayPhase.Day || Away(b.Home) < Sleep) continue;
+                b.Back -= 0.5f;
+                if (b.Present || b.Back > 0f && _s.Cycle.Day <= b.DeathDay || _s.Cycle.Phase != DayPhase.Day || !Elsewhere(b)) continue;
                 b.Health = b.Def.Health;
                 b.Position = b.Home;
                 b.Tossed = b.Angry = false;
                 b.Turn(BeastState.Idle);
             }
+        }
+
+        /// <summary>Новый зверь селится поодаль от того места, где убили прежнего, и приходит незаметно.</summary>
+        bool Elsewhere(Beast b)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                var p = b.Home + Vec2.FromYaw(b.Dice.Range(0f, 360f)) * b.Dice.Range(b.Def.Kind == BeastKind.Hen ? 0f : 30f, 95f);
+                if (Away(p) < Sleep || !Dwelling(b.Def.Kind, p) || !Alone(b, p)) continue;
+                if (_s.Heart != null && b.Def.Kind != BeastKind.Hen && Vec2.Distance(p, _s.Heart.Position) < HeartPeace) continue;
+                b.Home = p;
+                b.Elevation = _map.Elevation(p);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>До ближайшего героя. Павший тоже считается: он вот-вот вернётся, а зверю незачем исчезать на глазах.</summary>
@@ -450,6 +477,7 @@ namespace Kotd.Core
                 b.Health = 0f;
                 b.DeathDay = _s.Cycle.Day;
                 b.Left = BodyLife;
+                b.Back = Return;
                 b.Turn(BeastState.Dead);
                 _s.Drop(new ItemStack(ItemId.RawMeat, b.Def.Meat), b.Position, b.Elevation);
                 r = new HitReport(true, dealt, true, false);

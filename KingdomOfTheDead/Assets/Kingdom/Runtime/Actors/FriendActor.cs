@@ -85,8 +85,10 @@ namespace Kotd.Game
         }
 
         /// <summary>После анимации коня: всадник садится на седло.</summary>
-        public void Settle()
+        public void Settle(float dt)
         {
+            var s = Friend.Shown;
+            if (Friend.Here && Friend.Alive) _look.Brace(dt, s.Has(Snap.Aim) && !s.Has(Snap.Ballista), s.Extra > .2f, s.Yaw, 0f, 0f);
             if (!Friend.Here || !Seated) return;
             _horse.Seat(out var at, out var turn);
             _body.Pivot.SetPositionAndRotation(at, turn);

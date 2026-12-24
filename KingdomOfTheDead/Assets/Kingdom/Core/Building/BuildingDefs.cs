@@ -56,7 +56,7 @@ namespace Kotd.Core
                 Cost = Cost.Of(ItemId.Wood, 14), MaxDrop = 0.8f, IsWall = true, HasDoor = true, Upgrades = new[] { new BuildingTier("Окованные ворота", "Усиленные столбы", 800f, Cost.Of(ItemId.Wood, 10, ItemId.Stone, 10, ItemId.Iron, 4)), new BuildingTier("Крепостные ворота", "Больше защиты", 1700f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 26, ItemId.Iron, 8)) } },
             new BuildingDef { Type = BuildingType.Fence, Name = "Ограда", Hint = "Дешёвая преграда", Width = 2.2f, Depth = 0.25f, Height = 0.95f, MaxHealth = 80,
                 Cost = Cost.Of(ItemId.Wood, 3), MaxDrop = 0.8f, IsWall = true },
-            new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Можно подняться и стрелять с площадки", Width = 3.0f, Depth = 3.0f, Height = 7.15f, MaxHealth = 450,
+            new BuildingDef { Type = BuildingType.Tower, Name = "Сторожевая башня", Hint = "Стреляет, когда на ней лучник. Можно подняться и самому", Width = 3.0f, Depth = 3.0f, Height = 7.15f, MaxHealth = 450,
                 Cost = Cost.Of(ItemId.Wood, 24, ItemId.Stone, 8, ItemId.Iron, 2), MaxDrop = 1.4f, Upgrades = new[] { new BuildingTier("Каменная башня", "Дальность и урон увеличены", 800f, Cost.Of(ItemId.Wood, 12, ItemId.Stone, 24, ItemId.Iron, 4)), new BuildingTier("Крепостная башня", "Ещё выше урон и дальность", 1400f, Cost.Of(ItemId.Stone, 38, ItemId.Iron, 9)) } },
             new BuildingDef { Type = BuildingType.Foundation, Name = "Фундамент", Hint = "Ровная площадка для построек", Width = 4.0f, Depth = 4.0f, Height = 0.36f, MaxHealth = 400,
                 Cost = Cost.Of(ItemId.Wood, 8, ItemId.Stone, 8), MaxDrop = 1.3f, Blocks = false },
@@ -83,7 +83,7 @@ namespace Kotd.Core
             new BuildingDef { Type = BuildingType.HealingTent, Name = "Лазарет", Hint = "Ткань и вода превращаются в повязки",Width=3.6f,Depth=3.6f,Height=2.7f,MaxHealth=240,Cost=Cost.Of(ItemId.Wood,18,ItemId.Stone,6,ItemId.Cloth,4),StorageSlots=6,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.FishRack, Name = "Рыбный двор", Hint = "Еда днём; нужен доступ к пресной воде в 120 м",Width=3.8f,Depth=3f,Height=2.8f,MaxHealth=220,Cost=Cost.Of(ItemId.Wood,16,ItemId.Stone,6),StorageSlots=5,MaxDrop=1f },
             new BuildingDef { Type = BuildingType.ForgeWorkshop, Name = "Кузница", Hint = "Производит топоры и кирки",Width=4.4f,Depth=3.5f,Height=3.2f,MaxHealth=550,Cost=Cost.Of(ItemId.Wood,28,ItemId.Stone,24,ItemId.Iron,6),StorageSlots=6,MaxDrop=1f },
-            new BuildingDef { Type = BuildingType.Ballista, Name = "Баллиста", Hint = "Ручная оборона: удержи атаку, затем отпусти. Расходует болт.", Width = 2.95f, Depth = 2.34f, Height = 2.02f, MaxHealth = 320f, MaxDrop = .6f, Cost = Cost.Of(ItemId.Wood, 28, ItemId.Iron, 12, ItemId.Cloth, 4) },
+            new BuildingDef { Type = BuildingType.Ballista, Name = "Баллиста", Hint = "Стреляет сама. Встань к рычагу — бьёт вдвое сильнее", Width = 2.95f, Depth = 2.34f, Height = 2.02f, MaxHealth = 320f, MaxDrop = .6f, Cost = Cost.Of(ItemId.Wood, 28, ItemId.Iron, 12, ItemId.Cloth, 4) },
             new BuildingDef { Type = BuildingType.Camp, Name = "Военный лагерь", Hint = "Учит жителей: 5 мест для лучников и мечников", Width = 9f, Depth = 7.6f, Height = 3.4f, MaxHealth = 480f, MaxDrop = 1.3f, Blocks = false,
                 Cost = Cost.Of(ItemId.Wood, 30, ItemId.Stone, 8, ItemId.Cloth, 6), Upgrades = new[] {
                     new BuildingTier("Лагерь ополчения", "10 мест, учатся трое сразу", 760f, Cost.Of(ItemId.Wood, 34, ItemId.Stone, 20, ItemId.Cloth, 6)),
@@ -138,6 +138,8 @@ namespace Kotd.Core
         /// <summary>Костёр: сколько ещё горит нынешнее полено, с. 0 — не горит.</summary>
         public float Burn;
         public int WorkCycles, WardDay;
+        /// <summary>Баллиста: куда повёрнуто ложе, когда за ней никто не стоит.</summary>
+        public float? Turret;
         /// <summary>Огород: столько ещё считается, что над ним работает фермер, с.</summary>
         internal float Tended;
         public BuildingTier NextTier => Def.Next(Level);

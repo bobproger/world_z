@@ -174,7 +174,7 @@ namespace Kotd.Tests
                 float pitch = MathF.Atan2(dragon.Elevation - g.S.Hero.Elevation - 1.2f, to.Length) * Angles.Rad2Deg;
                 // Камера выше не поднимается.
                 pitch = MathF.Min(pitch, 32f);
-                if (!GameSession.AimsAt(g.S.Hero.Position, g.S.Hero.Elevation, to.Yaw, pitch, ItemId.Bow, dragon)) continue;
+                if (!GameSession.AimsAt(g.S.Hero.Position, g.S.Hero.Elevation, to.Yaw, pitch, ArmoryRules.Range(ItemId.Bow), dragon)) continue;
                 shots++;
                 g.S.Loose(g.S.Hero.Position, g.S.Hero.Elevation + 1.2f, dragon, ArmoryRules.Damage(ItemId.Bow), g.S.Hero, ItemId.Bow);
                 reload = 1.6f;
@@ -205,12 +205,16 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void TowerShootsAtTheDragon()
+        public void BallistaShootsAtTheDragon()
         {
             var g = Yard();
             Night(g, 9);
-            var at = g.S.Heart.Position + new Vec2(0f, 6f);
-            g.S.Buildings.Add(new Building(702, BuildingDef.Get(BuildingType.Tower), at, g.Map.Elevation(at), 0f));
+            // Баллисты смотрят в четыре стороны: каждая бьёт только вперёд.
+            for (int i = 0; i < 4; i++)
+            {
+                var at = g.S.Heart.Position + Vec2.FromYaw(i * 90f) * 7f;
+                g.S.Buildings.Add(new Building(702 + i, BuildingDef.Get(BuildingType.Ballista), at, g.Map.Elevation(at), i * 90f + 180f));
+            }
             int hits = 0;
             g.S.Sky.Wounded += (_, _, _) => hits++;
             for (float t = 0f; t < 150f && hits < 4; t += 0.1f) { g.Step(0.1f); g.S.Hero.Revive(100f); g.S.Heart.Health = g.S.Heart.MaxHealth; foreach (var b in g.S.Buildings) b.Health = b.MaxHealth; }

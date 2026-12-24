@@ -71,7 +71,6 @@ namespace Kotd.Core
         internal void OnPropChanged(string id) => PropChanged?.Invoke(id);
         internal void OnWoundSeen(Enemy e, HitReport r, Vec2 from) => WoundSeen?.Invoke(e, r, from);
         internal void OnBattered(Enemy e, Building b) => Battered?.Invoke(e, b);
-        internal void OnTowerShot(Building tower, Enemy e) => TowerShot?.Invoke(tower, e);
 
         // ---------------------------------------------------------------- герои
 

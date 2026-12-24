@@ -11,6 +11,8 @@ namespace Kotd.Core
         public int Id;
         public ZombieDef Def;
         public float Health;
+        /// <summary>Сколько было вначале: в поздние ночи больше обычного.</summary>
+        public float MaxHealth;
         public Vec2 Position;
         public float Elevation, Yaw;
         public ZombieBrain Brain;
@@ -104,7 +106,6 @@ namespace Kotd.Core
         public Vec2 StartPosition;
 
         int _nextBuilding = 1, _nextEnemy = 1, _nextPile = 1, _spawnRetry;
-        readonly Dictionary<int, float> _towerCooldown = new Dictionary<int, float>();
         readonly Dictionary<string, Building> _houseDoors = new Dictionary<string, Building>();
         readonly List<Obstacle> _scratch = new List<Obstacle>();
         readonly Pack _pack = new Pack();
@@ -120,8 +121,6 @@ namespace Kotd.Core
         public event Action HeroDied, HeroRespawned;
         /// <summary>Пень истлел: место свободно.</summary>
         public event Action<EntityId> StumpGone;
-        /// <summary>Башня выстрелила: для полёта стрелы.</summary>
-        public event Action<Building, Enemy> TowerShot;
 
         public GameSession(GameConfig config, int seed, PlanningGrid grid)
         {
@@ -179,7 +178,7 @@ namespace Kotd.Core
             TickArmory(dt);
             Reveal();
             SpawnTick(dt);
-            TowerTick(dt);
+            BallistaTick(dt);
             HutTick(dt);
             _pack.Tick(dt, this);
             Smoulder(dt);
@@ -216,7 +215,7 @@ namespace Kotd.Core
                 case DayPhase.Night:
                     Wave.Begin(Cycle.Day, Seed);
                     Sky.Begin(Cycle.Day);
-                    Tell($"Ночь {Cycle.Day}. Врагов: {Wave.Total + Sky.Left}");
+                    Tell($"Ночь {Cycle.Day}. {WaveTable.Title(Cycle.Day)}");
                     break;
                 case DayPhase.Aftermath:
                     Wave.End();
@@ -241,7 +240,7 @@ namespace Kotd.Core
             var center = Heart != null ? Heart.Position : Hero.Position;
             if (!SpawnPlanner.TryPick(Seed, Wave.Night, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p, Friends)) { _spawnRetry++; Wave.Postpone(); return; }
             _spawnRetry = 0;
-            AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health, _nextEnemy++);
+            AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health * WaveTable.Toughness(Cycle.Day), _nextEnemy++);
         }
 
         Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id, Lair lair = null)
@@ -249,7 +248,7 @@ namespace Kotd.Core
             var def = ZombieDef.Get(type);
             var e = new Enemy
             {
-                Id = id, Def = def, Health = health, Position = position, Elevation = elevation, Yaw = yaw,
+                Id = id, Def = def, Health = health, MaxHealth = MathF.Max(health, def.Health * (lair == null ? WaveTable.Toughness(Cycle.Day) : 1f)), Position = position, Elevation = elevation, Yaw = yaw,
                 Brain = new ZombieBrain(def, Rng.For(Seed, "brain", id).NextULong()), Lair = lair, Bed = position
             };
             if (lair != null) e.Brain.Lie();
@@ -348,18 +347,21 @@ namespace Kotd.Core
             {
                 var prey = enemy.Brain.Prey;
                 if (prey == null || !prey.Exposed || !CanStrike(enemy.Position, enemy.Yaw, prey.Position, Villager.Radius, attack.Reach + 0.15f, 55f)) return default;
-                float wound = Folk.Wound(prey, attack.Damage);
+                float wound = Folk.Wound(prey, attack.Damage * Fury(enemy));
                 return new HitReport(true, wound, prey.Wounded, true);
             }
             var building = enemy.Brain.TargetBuilding;
             if (building == null || !building.IsAlive || building.Footprint.Distance(enemy.Position) > attack.Reach + 0.35f) return default;
-            float hit = DamageBuilding(building, attack.Damage * enemy.Def.BuildingDamage);
+            float hit = DamageBuilding(building, attack.Damage * enemy.Def.BuildingDamage * Fury(enemy));
             Battered?.Invoke(enemy, building);
             return new HitReport(true, hit, !building.IsAlive, false);
         }
 
         /// <summary>Удар по герою этого телефона: достал ли, закрылся ли щитом.</summary>
-        HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack) => Suffer(enemy.Position, enemy.Yaw, attack.Damage, attack.Reach + slack);
+        HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack) => Suffer(enemy.Position, enemy.Yaw, attack.Damage * Fury(enemy), attack.Reach + slack);
+
+        /// <summary>В поздние ночи бьют сильнее; обитатели лежбищ — всегда одинаково.</summary>
+        float Fury(Enemy enemy) => enemy.Lair == null ? WaveTable.Fury(Cycle.Day) : 1f;
 
         HitReport Suffer(Vec2 from, float yaw, float damage, float reach)
         {
@@ -450,46 +452,6 @@ namespace Kotd.Core
                 return _houseDoors[h.Id] = new Building(0, def, h.Door, h.Elevation, h.Outward.Yaw) { HouseId = h.Id, Health = known ? def.MaxHealth * 0.5f : def.MaxHealth };
             }
             return null;
-        }
-
-        void TowerTick(float dt)
-        {
-            if (Wave.Alive <= 0 && Sky.Alive == 0) return;
-            foreach (var b in Buildings)
-            {
-                if (b.Def.Type != BuildingType.Tower || !b.IsAlive) continue;
-                _towerCooldown.TryGetValue(b.Id, out float wait);
-                wait -= dt;
-                if (wait <= 0f)
-                {
-                    Enemy target = null;
-                    float range = Config.TowerRange + (b.Level - 1) * 3f + (HasOperatingNear(BuildingType.SignalPost,b.Position,24f)?3f:0f);
-                    float rangeSquared = range * range, best = float.MaxValue;
-                    foreach (var e in Enemies)
-                    {
-                        if (!e.Alive) continue;
-                        float d = Vec2.SqrDistance(e.Position, b.Position);
-                        if (d >= rangeSquared) continue;
-                        float priority = WaveTable.TowerPriority(d, e.Def.Type, b.Level);
-                        if (priority < best) { best = priority; target = e; }
-                    }
-                    // Дракон над башней важнее: пешие до неё ещё дойдут.
-                    var wyrm = Sky.InRange(b.Position, range * (target != null ? 0.75f : 1f));
-                    if (wyrm != null)
-                    {
-                        Loose(b.Position, b.Elevation + b.Def.Height, wyrm, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b);
-                        wait = WaveTable.TowerInterval(Config.TowerInterval, b.Level);
-                    }
-                    else if (target != null)
-                    {
-                        TowerShot?.Invoke(b, target);
-                        StrikeEnemy(target, Config.TowerDamage * (1f + 0.35f * (b.Level - 1)), b.Position, b);
-                        wait = WaveTable.TowerInterval(Config.TowerInterval, b.Level);
-                    }
-                    else wait = 0f;
-                }
-                _towerCooldown[b.Id] = wait;
-            }
         }
 
         void HutTick(float dt)
@@ -649,7 +611,6 @@ namespace Kotd.Core
 
         void Built(Building b)
         {
-            Tell(b.Def.Name + ": построено");
             if (b.Def.Type == BuildingType.Stable) Steed.OnStableBuilt();
         }
 
@@ -666,7 +627,7 @@ namespace Kotd.Core
         {
             b.Health = 0f;
             Buildings.Remove(b);
-            _towerCooldown.Remove(b.Id);
+            _loading.Remove(b.Id);
             Rehouse();
             BuildingsVersion++;
             ClearBrokenStation(b);

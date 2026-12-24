@@ -156,6 +156,9 @@ namespace Kotd.Game
             _layers.SetInputWeight(1, Mathf.Min(1f, upper));
         }
 
+        /// <summary>Анимация идёт и на паузе: для героя в сумке.</summary>
+        public void Free() => _graph.SetTimeUpdateMode(DirectorUpdateMode.UnscaledGameTime);
+
         /// <summary>Выключенное тело из запаса не считает анимацию.</summary>
         public void Run(bool on) { if (on) _graph.Play(); else _graph.Stop(); }
 

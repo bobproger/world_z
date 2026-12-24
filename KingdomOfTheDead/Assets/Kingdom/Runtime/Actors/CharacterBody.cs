@@ -9,7 +9,9 @@ namespace Kotd.Game
         public readonly Transform Pivot, Model;
         public readonly Animator Animator;
         public readonly List<Renderer> Renderers = new List<Renderer>();
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap"), MetalMap = Shader.PropertyToID("_MetallicGlossMap");
+        sealed class Paint { public MaterialPropertyBlock Block; public Color Tint; }
+        readonly Dictionary<Renderer, Paint> _paint = new Dictionary<Renderer, Paint>();
         MaterialPropertyBlock _block;
         float _flash;
 
@@ -45,6 +47,18 @@ namespace Kotd.Game
             return null;
         }
 
+        /// <summary>Надетая вещь: та же сетка с другой раскраской. Без картинки и с белым цветом — как была.</summary>
+        public void Dress(Renderer r, Color tint, Texture map = null, Texture metal = null)
+        {
+            if (r == null) return;
+            if (map == null && tint == Color.white) { _paint.Remove(r); r.SetPropertyBlock(null); return; }
+            var p = _paint[r] = new Paint { Block = new MaterialPropertyBlock(), Tint = tint };
+            if (map != null) p.Block.SetTexture(BaseMap, map);
+            if (metal != null) p.Block.SetTexture(MetalMap, metal);
+            p.Block.SetColor(BaseColor, tint);
+            r.SetPropertyBlock(p.Block);
+        }
+
         /// <summary>Короткая вспышка при попадании.</summary>
         public void Flash() { _flash = 1f; }
 
@@ -55,7 +69,9 @@ namespace Kotd.Game
             _block ??= new MaterialPropertyBlock();
             foreach (var r in Renderers)
             {
-                if (_flash > 0f) { _block.SetColor(BaseColor, Color.Lerp(Color.white, new Color(2.2f, 1.1f, 0.9f), _flash)); r.SetPropertyBlock(_block); }
+                var hot = Color.Lerp(Color.white, new Color(2.2f, 1.1f, 0.9f), _flash);
+                if (_paint.TryGetValue(r, out var p)) { p.Block.SetColor(BaseColor, p.Tint * hot); r.SetPropertyBlock(p.Block); }
+                else if (_flash > 0f) { _block.SetColor(BaseColor, hot); r.SetPropertyBlock(_block); }
                 else r.SetPropertyBlock(null);
             }
         }

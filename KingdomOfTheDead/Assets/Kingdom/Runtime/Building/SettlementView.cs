@@ -211,7 +211,7 @@ namespace Kotd.Game
                 {
                     var b = v.Building;
                     float centre = b.Yaw + 180f;
-                    float command = centre;
+                    float command = b.Turret ?? centre;
                     if (_session.HeroStation == b) command = _session.Hero.Yaw;
                     else foreach (var f in _session.Friends)
                     {

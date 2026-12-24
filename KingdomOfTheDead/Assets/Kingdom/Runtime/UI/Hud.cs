@@ -24,7 +24,14 @@ namespace Kotd.Game
         readonly RectTransform _overlay;
         readonly Stick _stick;
         readonly ProgressBar _health, _stamina, _heart, _work;
-        readonly Text _reticle, _ammo, _healthText, _day, _dayHint, _heartText, _healCount, _frames, _workText;
+        readonly RectTransform _reticle, _mark;
+        readonly Image[] _hairs = new Image[4], _ticks = new Image[4];
+        sealed class Arm { public RectTransform Root; public Image Back, Icon, Line; public Text Count; public ItemId Item; }
+        Image _attackIcon;
+        readonly Arm[] _arms = new Arm[HudLayout.Arms];
+        float _markLife, _spread = 1f, _goal;
+        string _aimed = "";
+        readonly Text _day, _dayHint, _heartText, _healCount, _frames;
         readonly Caption _objective, _prompt;
         readonly Image _dayIcon, _interactIcon, _healIcon, _arrow, _hurt, _black, _staminaFill;
         public readonly BuildPanel Build;
@@ -49,13 +56,17 @@ namespace Kotd.Game
             _black = ui.Picture(_overlay, "P_White", new Color(0f, 0f, 0f, 0f));
             UiKit.Stretch(_black.rectTransform, -20f, -20f, -20f, -20f);
 
-            _reticle = UiKit.Center(ui.Label(_overlay, "+", 41, TextAnchor.MiddleCenter, UiKit.Ink, true, true), 0f, 0f, 90f, 60f);
-            _ammo = UiKit.Center(ui.Label(_overlay, "", 29, TextAnchor.MiddleCenter, UiKit.Ink, true, true), 0f, -55f, 300f, 50f);
+            // Крестик из четырёх тонких чёрточек: сходятся, пока натягивается тетива.
+            _reticle = UiKit.Center(UiKit.Rect(_overlay, "Крестик"), 0f, 0f, 4f, 4f);
+            _mark = UiKit.Center(UiKit.Rect(_overlay, "Попал"), 0f, 0f, 4f, 4f);
+            for (int i = 0; i < 4; i++)
+            {
+                _hairs[i] = Hair(_reticle, i % 2 == 0 ? new Vector2(17f, 3f) : new Vector2(3f, 17f), 0f);
+                _ticks[i] = Hair(_mark, new Vector2(16f, 4f), 45f + 90f * i);
+            }
             UiKit.Show(_reticle, false);
-            UiKit.Show(_ammo, false);
+            UiKit.Show(_mark, false);
             _work = ui.Bar(_overlay, UiKit.Amber);
-            _workText = ui.Label(_work.Back.transform, "", 28, TextAnchor.LowerCenter, UiKit.Ink, true, true);
-            UiKit.Center(_workText, 0f, 30f, 220f, 36f);
             UiKit.Show(_work.Back, false);
 
             Root = UiKit.Rect(ui.Safe, "Игровой экран");
@@ -74,8 +85,6 @@ namespace Kotd.Game
             heartIcon.preserveAspect = true;
             _health = ui.Bar(vitals, UiKit.Red);
             UiKit.Top(_health.Back, 58f, 8f, 376f, 40f);
-            _healthText = ui.Label(_health.Back.transform, "", 28, TextAnchor.MiddleCenter, UiKit.Ink, true, true);
-            UiKit.Stretch(_healthText.rectTransform);
             var bolt = UiKit.Top(ui.Picture(vitals, "I_Stamina", UiKit.Amber), 6f, 60f, 36f, 36f);
             bolt.preserveAspect = true;
             _stamina = ui.Bar(vitals, UiKit.Amber);
@@ -106,6 +115,7 @@ namespace Kotd.Game
             Button("Steed", "I_Horse", () => _controls.CallSteed = true, 0.62f);
 
             var attack = Button("Attack", "I_Attack", () => _controls.Attack = true, 0.52f);
+            _attackIcon = attack.transform.GetChild(0).GetComponent<Image>();
             attack.Holding = on => _controls.AttackHeld = on;
             attack.Released = () => _controls.AttackReleased = true;
             attack.Cancelled = () => _controls.AttackCancelled = true;
@@ -124,6 +134,23 @@ namespace Kotd.Game
             Button("Manage", "I_Settings", () => _play.Manage(), 0.54f);
             _prompt = new Caption(ui, Slot("Prompt"), 31, HudLayout.Get("Prompt").W, 48f, true, true) { Tall = true };
 
+            for (int i = 0; i < _arms.Length; i++)
+            {
+                int index = i;
+                var r = UiKit.Rect(Root, "Оружие " + (i + 1));
+                var plate = r.gameObject.AddComponent<Image>();
+                plate.sprite = ui.Sprite("P_Slot");
+                plate.type = Image.Type.Sliced;
+                var icon = UiKit.Center(ui.Picture(r, "I_Attack", Color.white), 0f, 2f, 88f, 88f);
+                icon.preserveAspect = true;
+                var count = ui.Label(r, "", 32, TextAnchor.LowerRight, UiKit.Ink, true, true);
+                UiKit.Stretch(count.rectTransform, 0f, 5f, 11f);
+                r.gameObject.AddComponent<ActionButton>().Pressed = () => _play?.Arm(_arms[index].Item);
+                var line = UiKit.Center(ui.Picture(r, "P_White", UiKit.Amber), 0f, -56f, 96f, 7f);
+                _arms[i] = new Arm { Root = r, Back = plate, Icon = icon, Count = count, Line = line };
+                UiKit.Show(r, false);
+            }
+
             Slot("Toasts");
             Slot("Gains");
             _frames = ui.Label(Root, "", 24, TextAnchor.UpperRight, UiKit.Ink, false, true);
@@ -134,6 +161,17 @@ namespace Kotd.Game
         }
 
         // ---------------------------------------------------------------- сборка
+
+        Image Hair(RectTransform parent, Vector2 size, float turn)
+        {
+            var i = UiKit.Center(_ui.Picture(parent, "P_White", Color.white), 0f, 0f, size.x, size.y);
+            i.rectTransform.localRotation = Quaternion.Euler(0f, 0f, turn);
+            // Тонкая тень вокруг: белое на снегу и небе иначе не видно.
+            var o = i.gameObject.AddComponent<Shadow>();
+            o.effectColor = new Color(0f, 0f, 0f, .6f);
+            o.effectDistance = new Vector2(1.5f, -1.5f);
+            return i;
+        }
 
         RectTransform Slot(string id) { var r = UiKit.Rect(Root, id); _slots[id] = r; return r; }
 
@@ -186,6 +224,7 @@ namespace Kotd.Game
             float w = Root.rect.width, h = Root.rect.height;
             if (w < 10f) return;
             foreach (var kv in _slots) UiKit.Put(kv.Value, HudLayout.Get(kv.Key).Resolve(w, h));
+            for (int i = 0; i < _arms.Length; i++) UiKit.Put(_arms[i].Root, HudLayout.Arm(w, i));
             var stick = HudLayout.Get("Stick").Resolve(w, h);
             _stick.Home = new Vector2(stick.CenterX, stick.CenterY);
             _stick.Rest();
@@ -225,7 +264,8 @@ namespace Kotd.Game
             play.Session.Message += Say;
             play.Session.ItemGained += Gained;
             play.Notice += Say;
-            play.Notice += text => { if (text == "Нет сил") _tired = 1f; };
+            play.Weary += () => _tired = 1f;
+            play.ArrowLanded += (killed, head) => { _markLife = killed ? .34f : .2f; foreach (var t in _ticks) t.color = killed ? UiKit.Red : head ? UiKit.Amber : Color.white; };
             play.HeroStruck += (power, blocked) => { if (!blocked) _hurtPower = Mathf.Max(_hurtPower, 0.35f + power * 0.6f); };
             play.EnemyHurt += actor => ShowBar(actor, null);
             play.DragonHurt += dragon => ShowBar(null, dragon);
@@ -241,7 +281,7 @@ namespace Kotd.Game
             _lastNoticeTime = Time.unscaledTime;
             Toast free = null;
             foreach (var t in _toasts) if (t.Life <= 0f) free = t;
-            if (free == null && _toasts.Count < 3)
+            if (free == null && _toasts.Count < 2)
             {
                 free = new Toast { Line = new Caption(_ui, _slots["Toasts"], 36, HudLayout.Get("Toasts").W, 50f, true, true) };
                 _toasts.Add(free);
@@ -250,7 +290,7 @@ namespace Kotd.Game
             _toasts.Remove(free);
             _toasts.Insert(0, free);
             free.Line.Set(text);
-            free.Life = 3.2f;
+            free.Life = 2.4f;
             UiKit.Show(free.Line.Root, true);
         }
 
@@ -275,7 +315,7 @@ namespace Kotd.Game
             g.Count += s.Count;
             g.Life = 2.6f;
             g.Icon.sprite = _ui.Sprite(Icons.Of(s.Item));
-            g.Text.text = $"+{g.Count}  {Items.Name(s.Item)}";
+            g.Text.text = "+" + g.Count;
             UiKit.Show(g.Root, true);
         }
 
@@ -297,14 +337,13 @@ namespace Kotd.Game
 
         static readonly Color WoodBar = new Color32(214, 160, 92, 255), RockBar = new Color32(176, 188, 194, 255);
 
-        /// <summary>Над местом удара — сколько ещё осталось: полоска и число таких же ударов.</summary>
+        /// <summary>Над местом удара — сколько ещё осталось.</summary>
         void ShowWork(Vector3 at, bool rock, HarvestResult r)
         {
             _workAt = at;
             _workLife = r.Finished ? 0.35f : 2.6f;
             _work.Fill.color = rock ? RockBar : WoodBar;
             _work.Set(1f - r.After);
-            UiKit.Set(_workText, r.Finished ? "" : "ещё " + r.HitsLeft);
         }
 
         // ---------------------------------------------------------------- кадр
@@ -316,20 +355,11 @@ namespace Kotd.Game
             var h = s.Hero;
             bool building = _play.Build.Active, riding = s.Steed.Ridden;
             bool station = s.HeroStation != null;
-            bool ballista = s.HeroStation?.Def.Type == BuildingType.Ballista;
-            var rangedTool = ballista ? ItemId.Crossbow : h.Tool;
-            bool equipped = !building && h.Alive && !riding && ArmoryRules.Ranged(rangedTool);
-            bool aiming = equipped && _play.Hero.Aiming;
-            UiKit.Show(_reticle, aiming);
-            UiKit.Show(_ammo, equipped);
-            if (equipped)
-            {
-                int left = s.Ammo(rangedTool);
-                bool ready = _play.Hero.AimCharge >= 1f;
-                UiKit.Set(_ammo, Items.Name(ArmoryRules.Ammunition(rangedTool)) + ": " + left +
-                    (aiming ? (ready ? " · Готово" : " · Прицеливание") : left == 0 ? " · Сделай в сумке" : ""));
-                _reticle.color = ready ? UiKit.Amber : UiKit.Ink;
-            }
+            Reticle(dt, !building && h.Alive && !riding);
+            // На кнопке то, чем она ударит.
+            var weapon = _ui.Sprite(_play.Hero.Ranged == ItemId.Bow ? "Item_Bow" : _play.Hero.Ranged == ItemId.Crossbow ? "Item_Crossbow" : "I_Attack");
+            if (_attackIcon.sprite != weapon) _attackIcon.sprite = weapon;
+            Belt(s, !building && h.Alive && !riding && !_play.Hero.AtBallista);
             _health.Set(h.Health / HeroState.MaxHealth);
             _stamina.Set(h.Stamina / HeroState.MaxStamina);
             _tired = Mathf.Max(0f, _tired - dt * 1.8f);
@@ -375,6 +405,54 @@ namespace Kotd.Game
             Frames();
         }
 
+        /// <summary>Крестик виден, пока в руках лук: бледный, а на прицеле яркий и сходится по мере натяжения.</summary>
+        void Reticle(float dt, bool free)
+        {
+            var hero = _play.Hero;
+            bool on = free && hero.Ranged != ItemId.None && !hero.StationTransition;
+            UiKit.Show(_reticle, on);
+            _markLife -= dt;
+            UiKit.Show(_mark, _markLife > 0f);
+            if (_markLife > 0f)
+                for (int i = 0; i < 4; i++) _ticks[i].rectTransform.anchoredPosition = Quaternion.Euler(0f, 0f, 45f + 90f * i) * Vector3.right * (17f + _markLife * 26f);
+            if (!on) return;
+            float want = hero.Aiming ? 1f - hero.AimCharge : 1f;
+            _spread = Mathf.MoveTowards(_spread, want, dt * (hero.Aiming ? 9f : 4f));
+            float gap = Mathf.Lerp(12f, 25f, _spread);
+            var color = !hero.Aiming ? new Color(1f, 1f, 1f, .55f) : hero.OnHead ? (Color)UiKit.Amber : hero.OnMark ? new Color(1f, .42f, .32f) : Color.white;
+            for (int i = 0; i < 4; i++)
+            {
+                _hairs[i].rectTransform.anchoredPosition = new Vector2(i == 0 ? gap : i == 2 ? -gap : 0f, i == 1 ? gap : i == 3 ? -gap : 0f);
+                _hairs[i].color = color;
+            }
+        }
+
+        /// <summary>Оружие под рукой: одно касание — и оно в руках. Пока есть только меч, выбирать нечего и ячеек нет.</summary>
+        void Belt(GameSession s, bool on)
+        {
+            bool bow = s.Bag.Count(ItemId.Bow) > 0, crossbow = s.Bag.Count(ItemId.Crossbow) > 0;
+            on &= bow || crossbow;
+            for (int i = 0; i < _arms.Length; i++)
+            {
+                var a = _arms[i];
+                bool shown = on && (i == 0 || (i == 1 ? bow : crossbow));
+                UiKit.Show(a.Root, shown);
+                if (!shown) continue;
+                a.Item = i == 0 ? ItemId.None : i == 1 ? ItemId.Bow : ItemId.Crossbow;
+                var blade = i == 0 ? Gear.Blade(s.Bag, out _) : a.Item;
+                var sprite = _ui.Sprite(blade == ItemId.None ? "I_Attack" : Icons.Of(blade));
+                if (a.Icon.sprite != sprite) a.Icon.sprite = sprite;
+                bool held = i == 0 ? !ArmoryRules.Ranged(s.Hero.Tool) : s.Hero.Tool == a.Item;
+                UiKit.Show(a.Line, held);
+                a.Back.color = held ? new Color(1f, .86f, .62f) : new Color(1f, 1f, 1f, .72f);
+                a.Icon.color = new Color(1f, 1f, 1f, held ? 1f : .72f);
+                if (i == 0) continue;
+                int left = s.Ammo(a.Item);
+                UiKit.Set(a.Count, left.ToString());
+                a.Count.color = left > 0 ? UiKit.Ink : UiKit.Red;
+            }
+        }
+
         /// <summary>Прозрачная картинка во весь экран всё равно стоила бы слабому телефону целого слоя, поэтому она выключается.</summary>
         static void Fade(Image image, float alpha)
         {
@@ -387,26 +465,30 @@ namespace Kotd.Game
         void Texts(GameSession s, HeroState h)
         {
             var c = s.Cycle;
-            UiKit.Set(_healthText, Mathf.CeilToInt(h.Health).ToString());
             bool night = c.IsNight;
             var icon = _ui.Sprite(night ? "I_Moon" : "I_Sun");
             if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : (Color32)UiKit.Amber; }
             UiKit.Set(_day, (night ? "Ночь " : "День ") + c.Day);
-            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, s.Sky.Left > 0 ? $"врагов: {s.Wave.Remaining}, в небе: {s.Sky.Left}" : $"врагов: {s.Wave.Remaining} из {s.Wave.Total}");
+            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, $"врагов {s.Wave.Remaining + s.Sky.Left}");
             else if (c.Phase == DayPhase.Day)
             {
                 int left = Mathf.CeilToInt(c.TimeToNight);
-                UiKit.Set(_dayHint, $"до ночи {left / 60}:{left % 60:00}");
+                UiKit.Set(_dayHint, $"{left / 60}:{left % 60:00}");
             }
-            else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "тишина");
+            else UiKit.Set(_dayHint, c.Phase == DayPhase.Dawn ? "рассвет" : "");
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
-            _objective.Set(s.Objective);
+            // Цель показывается, когда сменилась, и гаснет: дальше игрок знает сам. Пока нет сердца, она нужна всё время.
+            string goal = h.Alive && c.Phase != DayPhase.Day ? "" : s.Objective;
+            string kind = System.Text.RegularExpressions.Regex.Replace(goal, "[0-9]+", "");
+            if (kind != _aimed) { _aimed = kind; _goal = 9f; }
+            else _goal -= 0.15f;
+            _objective.Set(_goal > 0f || s.Heart == null || !h.Alive ? goal : "");
 
             if (s.Heart != null)
             {
                 _heart.Set(s.Heart.Health / s.Heart.MaxHealth);
                 float d = Vec2.Distance(s.Heart.Position, h.Position);
-                UiKit.Set(_heartText, d > 30f ? $"Сердце — {d:0} м" : "Сердце");
+                UiKit.Set(_heartText, d > 30f ? $"{d:0} м" : "");
                 UiKit.Show(_arrow, d > 30f);
                 _arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -Angles.Delta(_play.World.Camera.Yaw, (s.Heart.Position - h.Position).Yaw));
             }
@@ -414,13 +496,15 @@ namespace Kotd.Game
             var i = _play.Current;
             if (i.Exists)
             {
-                _prompt.Set($"{i.Verb}: {i.Title}");
+                // Что делать, видно по картинке кнопки; имя нужно только людям и находкам.
+                bool named = i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
+                _prompt.Set(named ? i.Title : i.Verb);
                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Camp ? "I_Block" :
                     i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
                 _interactIcon.sprite = _ui.Sprite(sprite);
             }
-            else if (_play.Damaged != null) _prompt.Set("Ремонт: " + _play.Damaged.RepairCost);
-            else if (_play.Own != null) _prompt.Set(_play.Own.Name + (_play.Own.Def.MaxLevel > 1 ? $", ур. {_play.Own.Level} из {_play.Own.Def.MaxLevel}" : ""));
+            else if (_play.Damaged != null) _prompt.Set(_play.Damaged.RepairCost.ToString());
+            else if (_play.Own != null) _prompt.Set(_play.Own.Name);
 
             var heal = s.BestHeal();
             if (heal != ItemId.None) { _healIcon.sprite = _ui.Sprite(Icons.Of(heal)); UiKit.Set(_healCount, s.Bag.Count(heal).ToString()); }
@@ -444,7 +528,7 @@ namespace Kotd.Game
                 if (g.Life <= 0f) continue;
                 g.Life -= dt;
                 if (g.Life <= 0f) { UiKit.Show(g.Root, false); continue; }
-                UiKit.Top(g.Root, 0f, line++ * 58f, 300f, 52f);
+                UiKit.Top(g.Root, 0f, line++ * 58f, 150f, 52f);
             }
         }
 
@@ -468,7 +552,7 @@ namespace Kotd.Game
                 if (!on) continue;
                 float k = 1f / _ui.Scale;
                 UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
-                b.Bar.Set(wyrm != null ? wyrm.Health / Dragon.MaxHealth : b.Actor.Enemy.Health / b.Actor.Enemy.Def.Health);
+                b.Bar.Set(wyrm != null ? wyrm.Health / Dragon.MaxHealth : b.Actor.Enemy.Health / b.Actor.Enemy.MaxHealth);
             }
         }
 

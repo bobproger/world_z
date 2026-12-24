@@ -14,7 +14,9 @@ namespace Kotd.Core
 
     public static class SiegeRules
     {
-        public const float Reach = 1.2f, ClimbSeconds = 2.9f, DescendSeconds = 2.3f, ChargeSeconds = .9f, RecoverSeconds = 1.4f, AimArc = 58f;
+        public const float Reach = 1.2f, ClimbSeconds = 2.9f, DescendSeconds = 2.3f, ChargeSeconds = .9f, RecoverSeconds = 1.1f, AimArc = 58f;
+        /// <summary>Выстрел с рук сильнее и точнее, чем у взведённой, которая бьёт сама.</summary>
+        public const float Damage = 95f, Range = 48f, OwnDamage = 44f, OwnRange = 27f, OwnEvery = 3.6f;
         public static bool Station(Building b) => b != null && (b.Def.Type == BuildingType.Tower || b.Def.Type == BuildingType.Ballista);
         public static bool Station(BuildingType type) => type == BuildingType.Tower || type == BuildingType.Ballista;
         /// <summary>Где стоят перед лестницей башни или ложем баллисты.</summary>
@@ -59,6 +61,63 @@ namespace Kotd.Core
             return new StationAnchor(entry, ground, tower ? b.Position : b.Position + face * 1.064f,
                 b.Elevation + (tower ? (b.Level == 2 ? 3.75f : 3.76f) : .191f), free);
         }
+
+        // ---------------------------------------------------------------- баллиста без стрелка
+
+        /// <summary>Сколько баллисте ещё взводиться, с.</summary>
+        readonly Dictionary<int, float> _loading = new Dictionary<int, float>();
+
+        /// <summary>За баллистой сейчас стоит герой или друг: он и стреляет.</summary>
+        public bool Operated(Building b) { if (HeroStation == b) return true; foreach (var s in _stations.Values) if (s == b) return true; return false; }
+
+        /// <summary>
+        /// Баллиста бьёт и сама: взводится, поворачивается к ближайшему мертвецу перед собой и стреляет. Реже и слабее, чем с рук.
+        /// Башня без лучника не стреляет: её стрелы — это стрелы людей на площадке.
+        /// </summary>
+        void BallistaTick(float dt)
+        {
+            if (Enemies.Count == 0 && Sky.Alive == 0) return;
+            foreach (var b in Buildings)
+            {
+                if (b.Def.Type != BuildingType.Ballista || !b.IsAlive || Operated(b)) continue;
+                _loading.TryGetValue(b.Id, out float wait);
+                wait -= dt;
+                var wyrm = Sky.InRange(b.Position, SiegeRules.OwnRange);
+                if (wyrm != null && MathF.Abs(Angles.Delta(b.Yaw + 180f, (wyrm.Position - b.Position).Yaw)) > SiegeRules.AimArc) wyrm = null;
+                Enemy target = null;
+                if (wyrm == null)
+                {
+                    float best = SiegeRules.OwnRange;
+                    foreach (var e in Enemies)
+                    {
+                        if (!e.Alive || e.Brain.State == ZombieState.Asleep) continue;
+                        float d = Vec2.Distance(e.Position, b.Position);
+                        if (d >= best || d < 2.2f || MathF.Abs(Angles.Delta(b.Yaw + 180f, (e.Position - b.Position).Yaw)) > SiegeRules.AimArc) continue;
+                        if (wait <= 0f && !Clear(b, e)) continue;
+                        best = d;
+                        target = e;
+                    }
+                }
+                if (wyrm != null || target != null) b.Turret = ((wyrm != null ? wyrm.Position : target.Position) - b.Position).Yaw;
+                if (wait <= 0f && (wyrm != null || target != null))
+                {
+                    // Сначала ложе доворачивается, потом летит болт.
+                    wait = SiegeRules.OwnEvery;
+                    var from = Muzzle(b, b.Turret.Value, out float height);
+                    if (wyrm != null) Loose(from, height, wyrm, SiegeRules.OwnDamage, b, ItemId.Crossbow, true);
+                    else
+                    {
+                        var shot = new ArmoryShot(ItemId.Crossbow, from, height, target.Position, target.Elevation + target.Def.Height * 0.55f, ArmoryRules.Travel(Vec2.Distance(from, target.Position)), true);
+                        _armoryShots.Add(new PendingArmory { By = b, Target = target, Shot = shot, Left = shot.Duration, Damage = SiegeRules.OwnDamage, Slack = .8f + shot.Duration * target.Def.RunPace });
+                        OnArmoryLaunched(shot);
+                    }
+                }
+                _loading[b.Id] = MathF.Max(wait, 0f);
+            }
+        }
+
+        static Vec2 Muzzle(Building b, float yaw, out float height) { height = b.Elevation + .64f + 1.2f; return b.Position + Vec2.FromYaw(yaw) * 1.75f; }
+        bool Clear(Building b, Enemy e) { var from = Muzzle(b, (e.Position - b.Position).Yaw, out float h); return !ArmoryBlocked(from, h, e.Position, e.Elevation + .95f); }
 
         internal string EnterStation(string key, Building b, Vec2 feet, float floor, bool alive, bool riding, float now)
         {

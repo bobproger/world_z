@@ -191,7 +191,7 @@ namespace Kotd.Core
             foreach (var n in root["enemies"].Items)
             {
                 var type = (ZombieType)Num.Clamp(n["type"].Int, 1, ZombieDef.All.Length);
-                s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health), n["id"].Int);
+                s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health * WaveTable.Toughness(s.Cycle.Day)), n["id"].Int);
                 alive++;
             }
             if (root["lairs"].Exists) foreach (var n in root["lairs"].Items)

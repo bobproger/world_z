@@ -106,7 +106,7 @@ namespace Kotd.Game
             bool animate=_lids.Count>0;
             bool rebuild=profileChanged || animate || _natureRevision!=stream.Nature.Revision || _propRevision!=stream.Props.Revision
                 || _age>=profile.RefreshSeconds || Vector3.SqrMagnitude(p-_lastPos)>profile.RefreshTranslation*profile.RefreshTranslation
-                || Quaternion.Angle(q,_lastRotation)>profile.RefreshAngle || Mathf.Abs(camera.fieldOfView-_lastFov)>.05f
+                || Quaternion.Angle(q,_lastRotation)>profile.RefreshAngle || camera.fieldOfView>_lastFov+.05f || camera.fieldOfView<_lastFov-16f
                 || Mathf.Abs(camera.aspect-_lastAspect)>.002f || Mathf.Abs(_lastDetail-_governor.Scale)>.04f;
             if(rebuild)
             {

@@ -8,7 +8,7 @@ namespace Kotd.Core
     {
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
-    enum News { Worked = 1, Shot = 2, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
+    enum News { Worked = 1, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
     enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28 }
 
     public static class Online
@@ -78,7 +78,7 @@ namespace Kotd.Core
         {
             if (_s != null)
             {
-                _s.Worked -= OnWorked; _s.TowerShot -= OnShot; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.GoreAtFriend -= OnGore; _s.Told -= OnTold; _s.ArmoryLaunched -= OnArmory;
+                _s.Worked -= OnWorked; _s.Battered -= OnBattered; _s.BlowAtFriend -= OnBlow; _s.GoreAtFriend -= OnGore; _s.Told -= OnTold; _s.ArmoryLaunched -= OnArmory;
                 _s.Friends.Clear();
             }
             _s = s;
@@ -86,7 +86,7 @@ namespace Kotd.Core
             _sections.Reset();
             _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear(); _nextFull = 0f;
             if (s == null) return;
-            s.Worked += OnWorked; s.TowerShot += OnShot; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.GoreAtFriend += OnGore; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
+            s.Worked += OnWorked; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.GoreAtFriend += OnGore; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
             foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); g.Station = null; g.Quiver = Quiver(g.Who.Device); s.Friends.Add(g.Who); Welcome(g); }
         }
 
@@ -253,7 +253,6 @@ namespace Kotd.Core
 
         Guest _author;
         void OnWorked(VhmpRecord r, bool rock, float damage, Vec2 from) => Post(News.Worked, w => { w.UInt(r.Id.Key); w.Place(r.Position); w.Bool(rock); w.Cm(damage); w.Place(from); }, _author);
-        void OnShot(Building tower, Enemy e) => Post(News.Shot, w => { w.UInt((uint)tower.Id); w.UInt((uint)e.Id); });
         void OnBattered(Enemy e, Building b) => Post(News.Battered, w => { w.UInt((uint)e.Id); w.UInt((uint)b.Id); });
         void OnArmory(ArmoryShot shot) => Post(News.Armory, w => {
             w.Byte((int)shot.Weapon); w.Place(shot.From); w.Cm(shot.FromHeight); w.Place(shot.To); w.Cm(shot.ToHeight); w.Cm(shot.Duration); w.Bool(shot.Siege);

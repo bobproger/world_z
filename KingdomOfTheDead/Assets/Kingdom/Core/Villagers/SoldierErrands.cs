@@ -191,7 +191,7 @@ namespace Kotd.Core
             _v.Elevation = a.Deck;
             intent.FaceYaw = (seat - b.Position).Yaw;
             Status = "Стоит на башне";
-            float range = TowerRange + 2f * b.Level;
+            float range = TowerRange + 2f * b.Level + (s.HasOperatingNear(BuildingType.SignalPost, b.Position, 24f) ? 3f : 0f);
             bool busy = _beat > 0f;
             if (!busy && (_calm <= 0f || _mark2 != null || _wyrm != null))
             {
@@ -210,18 +210,19 @@ namespace Kotd.Core
             }
             _still = 0f;
             Status = "Стреляет с башни";
+            float pace = WaveTable.TowerInterval(Volley.Pace, b.Level);
             _beat += dt;
             intent.FaceYaw = ((_wyrm != null ? _wyrm.Position : _mark2.Position) - seat).Yaw;
             intent.Act = VillagerAct.Shoot;
-            intent.Beat = MathF.Min(1f, _beat / Volley.Pace);
-            intent.BeatTime = Volley.Pace;
-            if (!_struck && _beat >= Volley.Pace * 0.5f)
+            intent.Beat = MathF.Min(1f, _beat / pace);
+            intent.BeatTime = pace;
+            if (!_struck && _beat >= pace * 0.5f)
             {
                 _struck = intent.Contact = true;
                 if (_wyrm != null) { if (_wyrm.Alive) s.Loose(seat, a.Deck + Volley.Shoulder, _wyrm, Volley.Damage + 3f * (b.Level - 1), _v); }
                 else if (_mark2.Alive) s.Loose(seat, a.Deck, _mark2, Volley.Damage + 3f * (b.Level - 1), _v);
             }
-            if (_beat < Volley.Pace) return intent;
+            if (_beat < pace) return intent;
             _beat = 0f;
             _struck = false;
             return intent;

@@ -8,7 +8,9 @@ namespace Kotd.Game
     public sealed class Effects
     {
         sealed class Falling { public Transform Body; public Mesh Mesh; public Vector3 Axis, Hinge, Lip, Side; public float Time, Speed, Angle, Rest, Length; public bool Landed; public string Species; }
-        sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration; public bool Active, MeshShown; }
+        sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration, Arc, Stay; public bool Active, MeshShown; public Quaternion Turn; }
+        /// <summary>Стрела никого не нашла и воткнулась.</summary>
+        public System.Action<Vector3> Stuck;
 
         readonly Transform _root;
         readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _flame, _breath;
@@ -429,7 +431,9 @@ namespace Kotd.Game
         public void Arrow(Vector3 from, Vector3 to, float duration = .22f, ItemId weapon = ItemId.None, bool siege = false)
         {
             Bolt bolt = null;
-            foreach (var b in _bolts) if (!b.Active) { bolt = b; break; }
+            foreach (var b in _bolts) if (!b.Active && b.Stay <= 0f) { bolt = b; break; }
+            // Воткнувшихся стрел немного: новая забирает самую старую.
+            if (bolt == null && _bolts.Count >= 40) foreach (var b in _bolts) if (!b.Active && (bolt == null || b.Stay < bolt.Stay)) bolt = b;
             if (bolt == null)
             {
                 var line = _root.Child("Стрела").AddComponent<LineRenderer>();
@@ -447,10 +451,15 @@ namespace Kotd.Game
             bolt.To = to;
             bolt.Time = 0f; bolt.Duration = Mathf.Max(.02f, duration); bolt.Line.SetPosition(0, from); bolt.Line.SetPosition(1, from);
             bolt.Active = true;
+            bolt.Stay = 0f;
+            // Летит чуть дугой: издалека видно, что это стрела, а не луч.
+            bolt.Arc = Mathf.Min(1.1f, (to - from).magnitude * .022f);
             var part = weapon == ItemId.Bow ? _arrowModel : weapon == ItemId.Crossbow ? _boltModel : null;
             bolt.MeshShown = part?.Lods != null && part.Lods.Length > 0 && part.Lod(0) != null && (to - from).sqrMagnitude > .001f;
             bolt.Model.gameObject.SetActive(bolt.MeshShown);
-            bolt.Line.enabled = !bolt.MeshShown;
+            bolt.Line.enabled = true;
+            bolt.Line.startColor = bolt.MeshShown ? new Color(1f, .96f, .86f, 0f) : new Color(0.86f, 0.78f, 0.62f);
+            bolt.Line.endColor = bolt.MeshShown ? new Color(1f, .96f, .86f, .5f) : new Color(0.86f, 0.78f, 0.62f);
             if (bolt.MeshShown)
             {
                 bolt.Model.sharedMesh = part.Lod(0);
@@ -458,7 +467,8 @@ namespace Kotd.Game
                 bolt.Model.GetComponent<MeshRenderer>().sharedMaterial = part.Material;
                 var size = bolt.Model.sharedMesh.bounds.size;
                 var axis = size.x > size.y && size.x > size.z ? Vector3.right : size.y > size.z ? Vector3.up : Vector3.forward;
-                bolt.Model.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from) * Quaternion.FromToRotation(axis, Vector3.forward));
+                bolt.Turn = Quaternion.FromToRotation(axis, Vector3.forward);
+                bolt.Model.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from) * bolt.Turn);
             }
         }
 
@@ -497,14 +507,30 @@ namespace Kotd.Game
             }
             foreach (var b in _bolts)
             {
+                if (b.Stay > 0f && (b.Stay -= dt) <= 0f) b.Model.gameObject.SetActive(false);
                 if (!b.Active) continue;
                 b.Time += dt / b.Duration;
-                if (b.Time >= 1f) { b.Active = b.Line.enabled = false; b.Model.gameObject.SetActive(false); continue; }
-                if (b.MeshShown) { b.Model.transform.position = Vector3.Lerp(b.From, b.To, b.Time); continue; }
-                b.Line.SetPosition(0, Vector3.Lerp(b.From, b.To, Mathf.Max(0f, b.Time - 0.12f)));
-                b.Line.SetPosition(1, Vector3.Lerp(b.From, b.To, b.Time));
+                if (b.Time >= 1f)
+                {
+                    b.Active = b.Line.enabled = false;
+                    // В стене, доске или земле стрела остаётся торчать.
+                    if (b.MeshShown && Physics.CheckSphere(b.To, .3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) { b.Stay = 9f; b.Model.transform.position = b.To; Stuck?.Invoke(b.To); }
+                    else b.Model.gameObject.SetActive(false);
+                    continue;
+                }
+                var head = Along(b, b.Time);
+                float streak = Mathf.Max(0f, b.Time - (b.MeshShown ? 2.4f / Mathf.Max(2.4f, (b.To - b.From).magnitude) : .12f));
+                if (b.MeshShown)
+                {
+                    var next = Along(b, b.Time + .02f) - head;
+                    b.Model.transform.SetPositionAndRotation(head, Quaternion.LookRotation(next.sqrMagnitude > 1e-6f ? next : b.To - b.From) * b.Turn);
+                }
+                b.Line.SetPosition(0, Along(b, streak));
+                b.Line.SetPosition(1, head);
             }
         }
+
+        static Vector3 Along(Bolt b, float t) => Vector3.LerpUnclamped(b.From, b.To, t) + Vector3.up * (b.Arc * 4f * t * (1f - t));
 
         /// <summary>Сетка упавшего дерева вырезана для него одного и сама не исчезает.</summary>
         static void Remove(Falling f)
@@ -517,7 +543,7 @@ namespace Kotd.Game
         {
             foreach (var f in _falling) Remove(f);
             _falling.Clear();
-            foreach (var b in _bolts) b.Line.enabled = false;
+            foreach (var b in _bolts) { b.Line.enabled = b.Active = false; b.Stay = 0f; b.Model.gameObject.SetActive(false); }
             _debris.Clear();
             _sparks.Clear();
             _leaves.Clear();

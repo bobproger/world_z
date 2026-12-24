@@ -87,8 +87,8 @@ namespace Kotd.Game
             _shownSpeed = 0f;
             yaw = SiegeRules.Aim(at, yaw);
             if (at.Def.Type == BuildingType.Ballista) _s.Hero.Yaw = yaw;
-            if (_mode == Mode.Aim) Aim(dt, c, yaw, pitch);
-            else if (_mode == Mode.RangedRelease) RangedRelease(dt, c);
+            if (_mode == Mode.Aim) Aim(dt, c, default, yaw, pitch);
+            else if (_mode == Mode.RangedRelease) RangedRelease(dt, c, default, yaw, pitch);
             else if (_mode == Mode.Move && ArmoryRules.Ranged(CurrentRanged) && c.Attack && c.AttackHeld && !c.AttackCancelled && !c.Block)
                 StartAim(yaw, pitch);
             else if (_mode == Mode.Flinch) Flinch(dt, c);

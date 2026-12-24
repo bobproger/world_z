@@ -64,7 +64,7 @@ namespace Kotd.Core
             if (e.Def.Mending <= 0f || Owner != null) return;
             e.Unhurt += dt;
             if (e.Burning > 0f || e.Unhurt < MendAfter) return;
-            e.Health = MathF.Min(e.Def.Health, e.Health + e.Def.Mending * dt);
+            e.Health = MathF.Min(e.MaxHealth, e.Health + e.Def.Mending * dt);
         }
 
         /// <summary>
@@ -74,7 +74,7 @@ namespace Kotd.Core
         void Quake(Enemy e, ZombieAttack attack)
         {
             var at = e.Position + Vec2.FromYaw(e.Yaw) * (attack.Reach * 0.8f);
-            float reach = e.Def.Quake, damage = attack.Damage * 0.5f;
+            float reach = e.Def.Quake, damage = attack.Damage * Fury(e) * 0.5f;
             foreach (var v in Folk.People)
                 if (v != e.Brain.Prey && v.Exposed && Vec2.Distance(v.Position, at) < reach) Folk.Wound(v, damage);
             if (e.Brain.Target != TargetKind.Hero && Hero.Alive && HeroStation == null && Vec2.Distance(HeroSpot(at), at) < reach)

@@ -146,7 +146,7 @@ namespace Kotd.Game
                 World.Near.Dirty = true;
                 Nav.MarkDirty();
             };
-            Hero.Tired += () => Notice?.Invoke("Нет сил");
+            Hero.Tired += () => Weary?.Invoke();
             Crowd.BuildingStruck += (actor, building) => Splinters(actor.Enemy, building);
             Session.Battered += (enemy, building) => { if (Guest) Splinters(enemy, building); };
             Session.WorkSeen += (record, rock, r, from) => OnStruck(record, rock, r, from, false);
@@ -158,6 +158,8 @@ namespace Kotd.Game
                 actor.Flash();
                 fx.Hit(actor.Chest, (enemy.Position - from).Normalized.ToWorld(0.2f));
                 EnemyHurt?.Invoke(actor);
+                _sound.Effect("Arrow_Hit", actor.Chest, .7f);
+                if (enemy.Id == _loosed && _loosedFor > 0f) Marked(!enemy.Alive || r.Killed);
             };
             Session.PropChanged += id =>
             {
@@ -179,6 +181,7 @@ namespace Kotd.Game
                 _sound.Effect("Flesh_Hit", actor.Body, 1f);
                 if (r.Killed || r.Staggered) { actor.Flinch(); _sound.Effect("Dragon_Hurt", actor.Body, 1f); }
                 DragonHurt?.Invoke(actor);
+                if (d.AimId == _loosed && _loosedFor > 0f) Marked(r.Killed);
             };
             Session.Sky.Crashed += d =>
             {
@@ -223,6 +226,7 @@ namespace Kotd.Game
                 float small = Mathf.Clamp(beast.Def.Aim, 0.35f, 1f);
                 fx.Bleed(actor.Chest, (beast.Position - from).Normalized.ToWorld(0.2f), Effects.Blood, (r.Killed ? 0.8f : 0.45f) * small);
                 if (r.Killed) { fx.Pool(actor.Transform.position + Vector3.up * 0.3f, Effects.Blood, 0.7f * small); _sound.Effect("Body_Fall", actor.Transform.position, .45f * small); }
+                if (beast.AimId == _loosed && _loosedFor > 0f) Marked(r.Killed);
                 if (Vec2.Distance(Session.Hero.Position, from) > 0.6f || Vec2.Distance(beast.Position, from) > 4f) return;
                 _stop = r.Killed ? 0.07f : 0.04f;
                 World.Camera.Shake(r.Killed ? 0.34f : 0.22f);
@@ -242,21 +246,22 @@ namespace Kotd.Game
             Session.Shaken += (enemy, r) => { var actor = Crowd.Find(enemy); if (actor != null) Struck(actor, r); };
             Session.StationAccessBlocked = (a, h, b, j) => Physics.Linecast(a.ToWorld(h + .9f), b.ToWorld(j + .9f), Layers.BarrierMask, QueryTriggerInteraction.Ignore);
             Session.ArmoryObstructed = (a, h, b, j) => Physics.Linecast(a.ToWorld(h), b.ToWorld(j), Layers.SolidMask, QueryTriggerInteraction.Ignore);
-            Session.ArmoryLaunched += shot => fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
+            Session.ArmoryLaunched += shot =>
+            {
+                var at = shot.From.ToWorld(shot.FromHeight);
+                bool own = Vec2.Distance(shot.From, Session.Hero.Position) < 2.6f;
+                // Своя стрела видна от лука, а не из груди.
+                if (own && !shot.Siege) at += Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * .55f + Vector3.up * .12f;
+                fx.Arrow(at, shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
+                _sound.Effect("Arrow_Shot", at, own ? .85f : .5f, shot.Siege ? .72f : shot.Weapon == ItemId.Crossbow ? .86f : 1f);
+            };
+            fx.Stuck = at => _sound.Effect("Arrow_Stuck", at, .4f, 1.25f);
+            Hero.Eye = () => World.Camera.Sight;
+            Hero.Loosed += (id, head) => { _loosed = id; _loosedHead = head; _loosedFor = 1.4f; World.Camera.Shake(.12f); };
             Session.ArrowPractised += shot =>
             {
                 fx.Arrow(shot.From.ToWorld(shot.FromHeight), shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon);
                 _sound.Effect("Arrow_Shot", shot.From.ToWorld(shot.FromHeight), .28f);
-            };
-            Session.TowerShot += (tower, enemy) =>
-            {
-                var actor = Crowd.Find(enemy);
-                if (actor == null) return;
-                fx.Arrow(tower.Position.ToWorld(tower.Elevation + 5.05f), actor.Chest);
-                _sound.Effect("Arrow_Shot", tower.Position.ToWorld(tower.Elevation + 5.05f), .6f);
-                fx.Hit(actor.Chest, (enemy.Position - tower.Position).Normalized.ToWorld(-0.1f));
-                actor.Flash();
-                EnemyHurt?.Invoke(actor);
             };
             var folk = Session.Folk;
             folk.TreeStruck += (v, tree, r) => OnStruck(tree, false, r, v.Position, false);
@@ -304,6 +309,15 @@ namespace Kotd.Game
         }
 
         void Near() => World.Near.Dirty = true;
+
+        int _loosed;
+        bool _loosedHead;
+        float _loosedFor;
+        /// <summary>Своя стрела попала: добит ли враг, в голову ли.</summary>
+        public event Action<bool, bool> ArrowLanded;
+        /// <summary>Силы кончились: полоска мигает, слов не нужно.</summary>
+        public event Action Weary;
+        void Marked(bool killed) { _loosedFor = 0f; ArrowLanded?.Invoke(killed, _loosedHead); if (_loosedHead) _sound.Effect("Sword_Hit", Hero.Chest, .35f, 1.3f); }
 
         void Splinters(Enemy enemy, Building building)
         {
@@ -416,13 +430,19 @@ namespace Kotd.Game
         {
             // Кости коня уже на местах этого кадра: сперва на них садится всадник, потом повод тянется к его руке.
             Hero.Settle(dt);
-            foreach (var a in Friends) a.Settle();
+            foreach (var a in Friends) a.Settle(dt);
             Steed.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
             var look = c.Look;
             if (Session.HeroStation?.Def.Type == BuildingType.Ballista) look.x = Angles.Delta(camera.Yaw, SiegeRules.Aim(Session.HeroStation, camera.Yaw + look.x));
-            camera.Aiming = Hero.Aiming;
-            camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Aiming && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
+            camera.Aiming = Hero.Bowing;
+            camera.Draw = Hero.AimCharge;
+            camera.Roomy = Session.HeroStation != null;
+            camera.Above = Hero.AtBallista;
+            _loosedFor -= dt;
+            // Прицел ведут точнее, чем просто смотрят.
+            if (Hero.Bowing) look *= .7f;
+            camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Bowing && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
             Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
             Settlement.Tick(dt, eye, World.Profile, Time.time);
@@ -558,16 +578,25 @@ namespace Kotd.Game
             else if (Provision.Of(item) is Provision p)
             {
                 _sound.Effect(p.Drink ? "Drink" : "Eat", Hero.Chest, .6f);
-                if (p.Vigor > 0f) Notice?.Invoke("Бодрость: силы уходят втрое медленнее");
-                if (p.Wrath > 0f) Notice?.Invoke("Ярость: удары сильнее в полтора раза");
-                if (p.Stone > 0f) Notice?.Invoke("Каменная кожа: урон меньше на 40%");
             }
             return true;
+        }
+
+        /// <summary>Взять в руки оружие с пояса. None — меч и щит.</summary>
+        public void Arm(ItemId item)
+        {
+            var h = Session.Hero;
+            if (!h.Alive || h.Tool == item || item == ItemId.None && !ArmoryRules.Ranged(h.Tool)) return;
+            if (item != ItemId.None && Session.Bag.Count(item) == 0) return;
+            Hero.CancelArmory();
+            h.Tool = item;
         }
 
         public bool Craft(Recipe recipe, out string problem)
         {
             if (!Session.Craft(recipe, out problem)) return false;
+            // Сделал лук — он сразу в руках.
+            if (ArmoryRules.Ranged(recipe.Result.Item)) Arm(recipe.Result.Item);
             _sound.Effect(recipe.Result.Item == ItemId.Bandage ? "Heal" : "Craft", Hero.Chest, .6f);
             return true;
         }
