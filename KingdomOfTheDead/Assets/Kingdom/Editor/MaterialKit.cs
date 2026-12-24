@@ -67,8 +67,9 @@ namespace Kotd.EditorTools
             // Живая земля вместо красок комплекта; где какая лежит, по-прежнему решают вершины карты.
             foreach (string ground in new[] { "Meadow", "ForestFloor", "Slate", "Riverbank", "BeachSand" }) Texture(Terrain, "_" + ground, Paths.Kingdom + "Ground/" + ground + "_BaseColor.png");
             EditorUtility.SetDirty(Terrain);
-            Ocean = Provided(map + "Water/VH_Water_Ocean_v2.mat");
-            Stream = Provided(map + "Water/VH_Water_Stream_v3.mat");
+            Ocean = Reshaded("Ocean", map + "Water/VH_Water_Ocean_v2.mat", "Kingdom/Water");
+            Stream = Reshaded("Stream", map + "Water/VH_Water_Stream_v3.mat", "Kingdom/Water");
+            Set(Ocean, "_Surf", 0.75f); Set(Stream, "_Surf", 0.45f);
             Roads = Reshaded("Paths", map + "Settlement/VH_Paths_FINAL.mat", "Kingdom/Paths");
             Foundations = Provided(map + "Settlement/VH_Foundations_FINAL.mat");
 

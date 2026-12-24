@@ -1,6 +1,6 @@
 # Передача проекта: продолжай с этого места
 
-KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP). Версия 0.13.1 (versionCode 17).
+KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP). Версия 0.13.2 (versionCode 18).
 Рабочая ветка: `claude/peaceful-noether-cunn1x` (в `main` этого кода нет).
 Владелец пишет по-русски, коротко, играет на Android. Отвечать кратко, отдавать готовый APK.
 
@@ -108,6 +108,16 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 - ВАЖНО для FBX из новой Blender: у движения надо выбрать `action_slot`, иначе клип пустой. Сборка падает, если в клипе ни одна кость не двигается (`CharacterBuilder.Still`).
 - Проверки в игре: `-kotdWorld` и к нему `-kotdLooks` (уровни, вещи дракона), `-kotdEast` (новые земли и мосты), `-kotdWild` (дикая лошадь), `-kotdRealm -kotdCarts`, `-kotdRealm -kotdTowns`.
 
+## Живая карта (0.13.2)
+- Люди V4 и конь V6 от GPT: импорт `ApprovedActorBuilder`, дальности видов — `CharacterBody` (3,5–10 м и 14–26 м). Простые жители и солдаты собраны из тех же шести тел: краски `Tools/assets/build_folk.py`, сборка `Editor/FolkBuilder.cs`. Старые `Villagers.fbx` остаются запасными.
+- Правки GPT поставлены очередями, список и решения — в issue №1.
+- Фактура построек: `Tools/assets/build_surface_grain.py` → `Surface_Grain.png` (R дерево, G камень, B штукатурка), раскладка по клеткам атласа и направление волокна — `Editor/SurfaceGrain.cs`, тени в углах запекает `RealmAmbientBake`, показ — `KingdomPainted.shader`. Новому атласу нужна строка в таблице `SurfaceGrain`.
+- Зомби: поверх старой росписи запечены гниль, ржавчина, кровь и рельеф — `Tools/assets/build_zombie_rot.py`, файлы `Zombie_*_Rot.jpg` и `_Rot_Normal.png`; исходные картинки не тронуты.
+- Земля: города — `TownPaving`, поселение игрока — `Core/World/Trodden.cs` (правила) и `SettlementGround` (сетка). Плита лагеря и огорода уходит под эту землю.
+- Мелкая жизнь: `Core/World/Flutter.cs`, `Runtime/World/SmallLife.cs`; дым из труб — `Effects.Plume`. Всё это только вид, по сети не идёт.
+- Свечение материалов: `MaterialKit.Emission` ставит флаг `BakedEmissive`, иначе URP снимает `_EMISSION` и сердце гаснет. Сборка это проверяет (`ProjectCheck.Glows`).
+- Проверки в игре: `-kotdWorld -kotdLife`, `-kotdWorld -kotdRealm -kotdTowns`, `-kotdHome -kotdArmy`; `-kotdNights` снимает крупно каждый вид зомби (`face_*`).
+
 ## Что проверено
 - Тест `WeakNetworkKeepsTheFriendMovingAndTalking`: 7 КБ/с, полсекунды туда и обратно, обрывы по секунде. Друг не телепортируется, голос пропадает только в обрывах, трафик около 2,3 и 1,5 КБ/с.
 - Две настоящие настольные сборки играют вместе через локальную копию сервера, в том числе после обрыва.
@@ -133,4 +143,4 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 - Старые сохранения обязаны открываться: новые поля читать через `…Or`, образцы в `Tests/Saves`.
 - Говорить честно, что проверено, а что нет. Авторов моделей и анимаций держать в `CreditsScreen`.
 
-**Следующий шаг по моделям:** GPT сдал шесть людей V4 (`f54c079`, `Models_New/People`, владелец одобрил вид) — ещё не подключены. Запас APK до лимита GitHub всего около 0,5 МБ, перед подключением нужно освободить место.
+**Следующий шаг по моделям:** в issue №1 у GPT попрошены зомби V4 (начиная с Ordinary) и мнение о шатре лагеря. APK 0.13.2 больше 100 МБ, в репозиторий GitHub не помещается: отдаётся владельцу в чате.

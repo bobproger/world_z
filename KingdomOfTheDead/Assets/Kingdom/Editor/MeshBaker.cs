@@ -112,6 +112,7 @@ namespace Kotd.EditorTools
             var baked = new Mesh { name = name, indexFormat = positions.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             baked.SetVertices(positions);
             baked.SetNormals(normals);
+            var cloth = !keepAll && atlas == "Veyrholm_BuiltHeritage" && name.StartsWith("KD_Camp_") ? Cloth(uv, triangles) : null;
             baked.SetUVs(0, uv);
             if (keepAll)
             {
@@ -139,7 +140,7 @@ namespace Kotd.EditorTools
             if (grained)
             {
                 SurfaceGrain.Lay(atlas, positions, uv, triangles, out var mark, out var place);
-                for (int i = 0; i < mark.Length; i++) shade[i].y = mark[i];
+                for (int i = 0; i < mark.Length; i++) shade[i].y = cloth != null && cloth[i] ? 0f : mark[i];
                 baked.SetUVs(2, place);
             }
             if (shaded || grained) baked.SetUVs(1, shade);
@@ -150,6 +151,19 @@ namespace Kotd.EditorTools
             if (!keepAll) MeshUtility.SetMeshCompression(baked, ModelImporterMeshCompression.Low);
             if (!_written.Add(name)) _report.Fail("Две сетки с одним именем: " + name);
             return Assets.Save(baked, Paths.Meshes + name + ".asset");
+        }
+
+        /// <summary>Знамёна и полосы шатра покрашены клеткой красной черепицы: берём одну плитку, чтобы на ткани не было кладки.</summary>
+        static bool[] Cloth(List<Vector2> uv, List<int> triangles)
+        {
+            var cloth = new bool[uv.Count];
+            for (int i = 0; i < triangles.Count; i += 3)
+            {
+                var c = (uv[triangles[i]] + uv[triangles[i + 1]] + uv[triangles[i + 2]]) / 3f;
+                if (c.x < 0.25f && c.y > 0.5f && c.y < 0.75f) cloth[triangles[i]] = cloth[triangles[i + 1]] = cloth[triangles[i + 2]] = true;
+            }
+            for (int i = 0; i < uv.Count; i++) if (cloth[i]) uv[i] = new Vector2(0.0975f + (uv[i].x - 0.125f) * 0.14f, 0.71f + (uv[i].y - 0.625f) * 0.16f);
+            return cloth;
         }
 
         static void Append<T>(List<T> to, T[] from, int count, Func<T, T> convert)

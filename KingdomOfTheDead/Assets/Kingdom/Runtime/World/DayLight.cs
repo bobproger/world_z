@@ -22,7 +22,8 @@ namespace Kotd.Game
         static readonly int Zenith = Shader.PropertyToID("_Zenith"), Horizon = Shader.PropertyToID("_Horizon"), Haze = Shader.PropertyToID("_Haze"),
             SunColor = Shader.PropertyToID("_SunColor"), GlowId = Shader.PropertyToID("_Glow"), CloudLight = Shader.PropertyToID("_CloudLight"),
             CloudShade = Shader.PropertyToID("_CloudShade"), SunAt = Shader.PropertyToID("_SunAt"), MoonAt = Shader.PropertyToID("_MoonAt"), Power = Shader.PropertyToID("_Night"), Overcast = Shader.PropertyToID("_Overcast"),
-            SeasonId = Shader.PropertyToID("_KotdSeason"), WindId = Shader.PropertyToID("_KotdWind");
+            SeasonId = Shader.PropertyToID("_KotdSeason"), WindId = Shader.PropertyToID("_KotdWind"),
+            SkyHigh = Shader.PropertyToID("_KotdSkyHigh"), SkyLow = Shader.PropertyToID("_KotdSkyLow"), SkyGlow = Shader.PropertyToID("_KotdSkyGlow"), SkyCloud = Shader.PropertyToID("_KotdSkyCloud"), SkySun = Shader.PropertyToID("_KotdSkySun");
         static readonly Color GreyZenith = Hex(0x6E7F8C), GreyHorizon = Hex(0xA9B4B8), GreyCloud = Hex(0xC4CBCE), GreyShade = Hex(0x77858F), SnowHaze = Hex(0xC2CCD4);
         float _gust, _wet;
 
@@ -39,6 +40,7 @@ namespace Kotd.Game
             _main = main;
             _camera = camera;
             _sky = new Material(content.Sky);
+            Shader.SetGlobalTexture("_KotdClouds", _sky.GetTexture("_Clouds"));
             RenderSettings.skybox = _sky;
             RenderSettings.sun = main;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -136,8 +138,10 @@ namespace Kotd.Game
             RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, Mathf.Lerp(150f, 95f, air.Fog), veil * 0.92f);
             _camera.backgroundColor = fog;
 
-            _sky.SetColor(Zenith, Color.Lerp(Blend(DayZenith, DuskZenith, NightZenith, daylight, warm * 0.7f), GreyZenith, 0.75f * grey));
-            _sky.SetColor(Horizon, Color.Lerp(Blend(DayHorizon, DuskHorizon, NightHorizon, daylight, warm * 0.85f), GreyHorizon, 0.7f * grey));
+            var high = Color.Lerp(Blend(DayZenith, DuskZenith, NightZenith, daylight, warm * 0.7f), GreyZenith, 0.75f * grey);
+            _sky.SetColor(Zenith, high);
+            var edge = Color.Lerp(Blend(DayHorizon, DuskHorizon, NightHorizon, daylight, warm * 0.85f), GreyHorizon, 0.7f * grey);
+            _sky.SetColor(Horizon, edge);
             _sky.SetColor(Haze, fog);
             _sky.SetColor(SunColor, Color.Lerp(Sun, LowSun, warm));
             var glow = Glow;
@@ -148,7 +152,14 @@ namespace Kotd.Game
             cloud.a = Mathf.Lerp(0.6f, 0.9f, daylight);
             _sky.SetFloat(Overcast, air.Clouds);
             _sky.SetColor(CloudLight, cloud);
-            _sky.SetColor(CloudShade, Color.Lerp(Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f), GreyShade, 0.8f * grey));
+            var shade = Color.Lerp(Blend(DayShade, DuskShade, NightShade, daylight, warm * 0.8f), GreyShade, 0.8f * grey);
+            _sky.SetColor(CloudShade, shade);
+            // То же небо видит вода (Kingdom/Water).
+            var side = Aim(azimuth, 0f);
+            Shader.SetGlobalVector(SkyHigh, high.linear); Shader.SetGlobalVector(SkyLow, edge.linear); Shader.SetGlobalVector(SkyGlow, glow.linear);
+            var overhead = Color.Lerp(shade, cloud, 0.6f); overhead.a = cloud.a;
+            Shader.SetGlobalVector(SkyCloud, overhead.linear);
+            Shader.SetGlobalVector(SkySun, new Vector4(side.x, side.z, time, air.Clouds));
             _sky.SetVector(SunAt, Aim(azimuth, height));
             _sky.SetVector(MoonAt, moonAt);
             // Облака и дымка скрывают рисунок ночного неба, но не гасят свет на игровой земле.
