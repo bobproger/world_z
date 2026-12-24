@@ -22,15 +22,16 @@ namespace Kotd.Game
             Game.Voice.Spoken = p => sent++;
             string last = null;
             Game.Voice.Notice = m => Note("Игроку: " + m);
-            for (float t = 0f; t < 24f; t += Time.unscaledDeltaTime)
+            Game.Voice.Always = true;
+            for (float t = 0f; t < 45f; t += Time.unscaledDeltaTime)
             {
-                Game.Voice.Tick(Time.unscaledDeltaTime, true);
                 string now = $"{Game.Voice.Source ?? "нет"}, {Game.Voice.State}";
                 if (now != last) Note($"{t:0} с: микрофон {last = now}, пик {Game.Voice.Loudest:0.0000}");
                 yield return null;
             }
             Check("Микрофон включился", Game.Voice.Source != null, Game.Voice.Source ?? "нет");
             Note("Посылок речи с микрофона: " + sent);
+            Game.Voice.Always = false;
 
             // Речь через настоящий сервер и обратно к динамику.
             using (var guest = RoomLink.Join(Game.Server, "Гость", Game.Room.Id, "mic-test"))

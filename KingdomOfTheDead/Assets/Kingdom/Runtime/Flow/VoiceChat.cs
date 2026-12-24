@@ -29,7 +29,9 @@ namespace Kotd.Game
         readonly Dictionary<int, MicState> _states = new Dictionary<int, MicState>();
         float _quietFor, _tell, _loudest;
         int _kind, _fails, _tries;
-        bool _dead, _warned;
+        bool _dead, _warned, _heard;
+        /// <summary>Для проверки: слушать микрофон и без друга.</summary>
+        public bool Always;
 
         /// <summary>Готовый отрезок речи: отправить другу.</summary>
         public Action<byte[]> Spoken;
@@ -122,9 +124,9 @@ namespace Kotd.Game
             foreach (var q in _mix) played = Mathf.Max(played, q.Level);
             foreach (float x in _frame) top = Mathf.Max(top, Mathf.Abs(x));
             _loudest = Mathf.Max(_loudest, top);
-            // Ни одного звука за три секунды у живого микрофона не бывает: его занял звонок или закрыл телефон.
+            // Полная тишина подолгу: микрофон занял звонок, закрыл телефон или этот вход не работает.
             _quietFor = top > 0.0001f ? 0f : _quietFor + VoiceEncoder.Frame / (float)VoiceEncoder.Rate;
-            if (_quietFor == 0f) { _dead = false; _tries = 0; }
+            if (_quietFor == 0f) { _dead = false; _heard = true; _tries = 0; }
             int before = _packets.Count;
             _encoder.Encode(_frame, played, _packets);
             bool more = _packets.Count > before;
@@ -139,6 +141,7 @@ namespace Kotd.Game
         /// <summary>live — друг в игре: только тогда микрофон включён.</summary>
         public void Tick(float dt, bool live, bool weak = false)
         {
+            live |= Always;
             _talk -= dt;
             _encoder.Weak = weak;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -156,7 +159,8 @@ namespace Kotd.Game
             if (_native != null)
             {
                 if (!_native.Call<bool>("alive")) { Hush(); _retry = 0.3f; if (++_fails % 3 == 0) _kind++; return; }
-                if (_quietFor > 3f)
+                // Иные телефоны отдают в тишине ровный ноль, поэтому уже звучавшему микрофону верят дольше.
+                if (_quietFor > (_heard ? 20f : 6f))
                 {
                     // Этот вход микрофона молчит: пробуется следующий, а после круга игроку говорят, в чём дело.
                     _quietFor = 0f; _kind++; _retry = 0.2f;
