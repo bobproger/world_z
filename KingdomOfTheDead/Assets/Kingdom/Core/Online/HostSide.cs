@@ -8,8 +8,8 @@ namespace Kotd.Core
     {
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
-    enum News { Worked = 1, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28, Treat = 29 }
+    enum News { Worked = 1, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12, Goods = 13 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28, Treat = 29, Hitch = 30, MakeCart = 31, ScrapCart = 32, Board = 33, Alight = 34, Trade = 35, Hire = 36 }
 
     public static class Online
     {
@@ -207,7 +207,7 @@ namespace Kotd.Core
             sent = 0; _actorRows.Clear();
             foreach (var v in _s.Folk.People)
             {
-                if (v.Stage == VillagerStage.Hidden || !ShouldSend(_folkSent, v.Def.Id, v.Shown, full, out var old, out bool absolute)) continue;
+                if (!v.Ours || !ShouldSend(_folkSent, v.Def.Id, v.Shown, full, out var old, out bool absolute)) continue;
                 sent++;
                 _actorRows.UInt((uint)v.Def.Id); PoseDelta.Write(_actorRows, old, v.Shown, absolute);
             }
@@ -234,12 +234,22 @@ namespace Kotd.Core
                 sent++;
                 _actorRows.UInt((uint)h.Index); PoseDelta.Write(_actorRows, old, pose, absolute);
             }
+            // Кони караванов идут той же строкой, их номера начинаются после своих.
+            foreach (var c in _s.Realms.Caravans)
+            {
+                var pose = new Snap { Position = c.Position, Elevation = c.Elevation, Yaw = c.Yaw, Speed = c.Speed };
+                if (!ShouldSend(_horseSent, CaravanRow + c.Id, pose, full, out var old, out bool absolute)) continue;
+                sent++;
+                _actorRows.UInt((uint)(CaravanRow + c.Id)); PoseDelta.Write(_actorRows, old, pose, absolute);
+            }
             _w.UInt((uint)saddled); _w.Append(_saddles);
             _w.UInt((uint)sent); _w.Append(_actorRows);
             _w.UInt((uint)_s.Sky.Dragons.Count);
             foreach (var d in _s.Sky.Dragons) { _w.UInt((uint)d.Id); Skies.Pose(d).Write(_w); }
             _link.Send(_w.ToArray());
         }
+
+        internal const int CaravanRow = 32;
 
         bool ShouldSend(Dictionary<int, (Snap pose, float at)> last, int id, Snap snap, bool full, out Snap old, out bool absolute)
         {
@@ -312,6 +322,8 @@ namespace Kotd.Core
 
         static void Tell(Guest g, string text) { if (text == null) return; g.News.Byte((int)News.Say); g.News.Text(text); }
         static void Give(Guest g, ItemStack s) { if (s.IsEmpty) return; g.News.Byte((int)News.Give); g.News.Stack(s); }
+        /// <summary>Купленное: гость складывает его в сумку и свою телегу, а не на склад дома.</summary>
+        static void Goods(Guest g, ItemStack s) { if (s.IsEmpty) return; g.News.Byte((int)News.Goods); g.News.Stack(s); }
         static void Owe(Guest g, ItemId item, int count) { g.News.Byte((int)News.Owe); g.News.Stack(new ItemStack(item, count)); }
 
         // ---------------------------------------------------------------- гости
@@ -643,20 +655,75 @@ namespace Kotd.Core
                 }
                 case Deed.CallSteed: { int i = r.Byte(); if (i < _s.Stud.All.Count) Tell(g, _s.Stud.All[i].CallTo(g.Who, out problem) ? null : problem); break; }
                 case Deed.Treat: { int i = r.Byte(); bool fed = r.Bool(); if (i < _s.Stud.All.Count && g.Who.Alive && Vec2.Distance(g.Who.Position, _s.Stud.All[i].Position) < 6f) _s.Stud.All[i].Soothe(g.Who, fed); break; }
+                case Deed.Hitch:
+                {
+                    int horse = r.Byte();
+                    var cart = _s.Carts.Get((int)r.UInt());
+                    var at = r.Place();
+                    float yaw = r.Angle();
+                    if (horse >= _s.Stud.All.Count || _s.Stud.All[horse].Rider != g.Who) break;
+                    var h = _s.Stud.All[horse];
+                    if (cart == null)
+                    {
+                        // Распряг: телега остаётся там, где её видел гость.
+                        var own = _s.Carts.Of(h);
+                        _s.Carts.Unhitch(h);
+                        if (own != null && Vec2.Distance(own.Position, at) < 12f) { own.Position = at; own.Yaw = yaw; own.Elevation = _s.Grid.Elevation(at); }
+                    }
+                    else _s.Carts.Hitch(h, cart);
+                    break;
+                }
+                case Deed.MakeCart:
+                {
+                    int kind = r.Byte();
+                    var yard = FindBuilding((int)r.UInt());
+                    if (CartDef.Exists(kind) && !_s.Carts.MakeFor(CartDef.Get((CartKind)kind), yard, _s.UpgradeResources(false), out problem)) Tell(g, problem);
+                    break;
+                }
+                case Deed.ScrapCart: { var cart = _s.Carts.Get((int)r.UInt()); if (cart != null && !_s.Carts.Scrap(cart, out problem)) Tell(g, problem); break; }
+                case Deed.Board: { var v = _s.Folk.Get((int)r.UInt()); var cart = _s.Carts.Get((int)r.UInt()); if (v != null && cart != null && !_s.Carts.Board(v, cart, out problem)) Tell(g, problem); break; }
+                case Deed.Alight: { var cart = _s.Carts.Get((int)r.UInt()); if (cart != null && !_s.Carts.Alight(cart, out problem)) Tell(g, problem); break; }
+                case Deed.Trade:
+                {
+                    var caravan = _s.Realms.Find((int)r.UInt());
+                    var venue = new Venue(_s.Realms.Get(r.Byte()), caravan);
+                    var item = (ItemId)(int)r.UInt();
+                    bool buy = r.Bool();
+                    int price = Num.Clamp(r.Int(), 0, 5000);
+                    if (!Items.IsKnown(item)) break;
+                    var goods = new ItemStack(item, Kotd.Core.Trade.Lot(item));
+                    bool done = _s.Realms.TradeFor(venue, item, buy, price);
+                    if (!done) Tell(g, "Сделка не вышла: товар уже забрали");
+                    if (buy) { if (done) Goods(g, goods); else Goods(g, new ItemStack(ItemId.Gold, price)); }
+                    else if (!done) Goods(g, goods);
+                    else { int left = _s.Bank(price, "Продано: " + Items.Name(item).ToLowerInvariant()); if (left > 0) Goods(g, new ItemStack(ItemId.Gold, left)); }
+                    break;
+                }
+                case Deed.Hire:
+                {
+                    var realm = _s.Realms.Get(r.Byte());
+                    if (realm != null && _s.Realms.HireFor(realm)) { _s.Audit("Переселенец"); break; }
+                    Goods(g, new ItemStack(ItemId.Gold, Realms.HirePrice));
+                    Tell(g, "Сейчас никто не поехал");
+                    break;
+                }
                 case Deed.Stock:
                 {
-                    var b = FindBuilding((int)r.UInt());
+                    int id = (int)r.UInt();
+                    var b = FindBuilding(id);
+                    var cart = b == null ? _s.Carts.Get(id) : null;
+                    var store = b?.Storage ?? cart?.Cargo;
                     var item = (ItemId)(int)r.UInt();
                     int delta = r.Int();
                     if (!Items.IsKnown(item)) break;
                     if (delta > 0)
                     {
-                        int left = b?.Storage != null ? b.Storage.Add(item, delta) : delta;
+                        int left = cart != null ? cart.Load(item, delta) : store != null ? store.Add(item, delta) : delta;
                         if (left > 0) Give(g, new ItemStack(item, left));
                         break;
                     }
-                    int have = b?.Storage != null ? Math.Min(-delta, b.Storage.Count(item)) : 0;
-                    if (have > 0) b.Storage.Remove(item, have);
+                    int have = store != null ? Math.Min(-delta, store.Count(item)) : 0;
+                    if (have > 0) store.Remove(item, have);
                     if (have < -delta) Owe(g, item, -delta - have);
                     break;
                 }

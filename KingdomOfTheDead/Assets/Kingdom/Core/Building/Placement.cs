@@ -90,6 +90,7 @@ namespace Kotd.Core
             }
 
             for (int i = 0; i < 4; i++) if (!PlanningGrid.InBounds(foot.Corner(i))) return new PlacementResult(PlacementError.OutOfMap, ground);
+            if (world is MapData realm && realm.TownAt(position, 14f) != null) return new PlacementResult(PlacementError.OldVillage, ground, "Это чужой город");
             for (int i = 0; i < 4; i++) if (world.InVillage(foot.Corner(i))) return new PlacementResult(PlacementError.OldVillage, ground);
 
             if (world is MapData map && map.OverlapsExploration(foot)) return new PlacementResult(PlacementError.OldVillage, ground);

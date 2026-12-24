@@ -63,7 +63,7 @@ namespace Kotd.Core
 
         readonly Dictionary<int, Track> _beasts = new Dictionary<int, Track>();
         readonly Dictionary<int, Snap> _beastWire = new Dictionary<int, Snap>();
-        readonly Dictionary<int, Track> _dragons = new Dictionary<int, Track>();
+        readonly Dictionary<int, Track> _dragons = new Dictionary<int, Track>(), _wagons = new Dictionary<int, Track>();
 
         // ---------------------------------------------------------------- кадр
 
@@ -99,6 +99,16 @@ namespace Kotd.Core
                 steed.Elevation = steed.Shown.Elevation;
                 steed.Yaw = steed.Shown.Yaw;
                 steed.Speed = steed.Shown.Speed;
+            }
+            foreach (var c in Session.Realms.Caravans)
+            {
+                if (!_wagons.TryGetValue(c.Id, out var track) || !track.Any) continue;
+                c.Shown = track.At(t);
+                if (!c.Placed) c.Settle(c.Shown.Position, c.Shown.Yaw);
+                c.Position = c.Shown.Position;
+                c.Elevation = c.Shown.Elevation;
+                c.Yaw = c.Shown.Yaw;
+                c.Speed = c.Shown.Speed;
             }
             while (_news.Count > 0 && _news.Peek().t <= t)
                 try { var n = _news.Dequeue(); if (n.world) { _sections.Read(Session, n.body, false); Remember(); } else while (!n.body.End) Hear((News)n.body.Byte(), n.body); }
@@ -209,16 +219,16 @@ namespace Kotd.Core
         void Stock()
         {
             if (Session == null) return;
-            foreach (var b in Session.Buildings)
+            foreach (var (id, store) in Stores())
             {
-                if (b.Storage == null || !_stock.TryGetValue(b.Id, out var known)) continue;
+                if (!_stock.TryGetValue(id, out var known)) continue;
                 for (int i = 0; i < Items.All.Length; i++)
                 {
-                    int now = b.Storage.Count(Items.All[i]), delta = now - known[i];
+                    int now = store.Count(Items.All[i]), delta = now - known[i];
                     if (delta == 0) continue;
                     known[i] = now;
                     _deeds.Byte((int)Deed.Stock);
-                    _deeds.UInt((uint)b.Id);
+                    _deeds.UInt((uint)id);
                     _deeds.UInt((uint)Items.All[i]);
                     _deeds.Int(delta);
                 }
@@ -228,13 +238,19 @@ namespace Kotd.Core
         void Remember()
         {
             _stock.Clear();
-            foreach (var b in Session.Buildings)
+            foreach (var (id, store) in Stores())
             {
-                if (b.Storage == null) continue;
                 var known = new int[Items.All.Length];
-                for (int i = 0; i < known.Length; i++) known[i] = b.Storage.Count(Items.All[i]);
-                _stock[b.Id] = known;
+                for (int i = 0; i < known.Length; i++) known[i] = store.Count(Items.All[i]);
+                _stock[id] = known;
             }
+        }
+
+        /// <summary>Сундуки, амбары и кузова телег: номера у них общие.</summary>
+        IEnumerable<(int Id, Inventory Store)> Stores()
+        {
+            foreach (var b in Session.Buildings) if (b.Storage != null) yield return (b.Id, b.Storage);
+            foreach (var c in Session.Carts.All) yield return (c.Id, c.Cargo);
         }
 
         // ---------------------------------------------------------------- сообщения
@@ -293,6 +309,7 @@ namespace Kotd.Core
             _beasts.Clear(); _beastWire.Clear();
             foreach (var h in _horses) h.Clear();
             _horseWire.Clear();
+            _wagons.Clear();
             _coming = null;
             if (Session != null && epoch == _epoch) { foreach (var b in _bodies.Values) b.Track.Clear(); foreach (var f in Session.Friends) f.Track.Clear(); return; }
             _epoch = epoch;
@@ -416,14 +433,16 @@ namespace Kotd.Core
                 if (i >= Session.Stud.All.Count || rider == _link.Number || Session.Stud.All[i].Ridden) continue;
                 foreach (var x in Session.Friends) if (x.Number == rider) Session.Stud.All[i].Rider = x;
             }
-            for (int n = r.Count(16); n > 0; n--)
+            for (int n = r.Count(32); n > 0; n--)
             {
                 int i = (int)r.UInt();
                 bool have = _horseWire.TryGetValue(i, out var last);
                 var snap = PoseDelta.Read(r, last, t, have, out bool valid);
-                if (!valid || i >= _horses.Length) continue;
+                if (!valid) continue;
                 _horseWire[i] = snap;
-                _horses[i].Push(snap);
+                if (i < _horses.Length) { _horses[i].Push(snap); continue; }
+                if (!_wagons.TryGetValue(i - HostSide.CaravanRow, out var track)) _wagons[i - HostSide.CaravanRow] = track = new Track();
+                track.Push(snap);
             }
 
             _heard.Clear();
@@ -474,6 +493,7 @@ namespace Kotd.Core
                 case News.Gore: s.TakeGore(s.Wild.Get((int)r.UInt()), 0.45f); break;
                 case News.Say: s.Say(r.Text()); break;
                 case News.Give: { var item = r.Stack(); if (!item.IsEmpty) s.Gain(item); break; }
+                case News.Goods: { var item = r.Stack(); if (!item.IsEmpty) s.Receive(item); break; }
                 case News.Owe: { var item = r.Stack(); int n = Math.Min(item.Count, s.Bag.Count(item.Item)); if (n > 0) s.Bag.Remove(item.Item, n); break; }
                 case News.Armory:
                     s.OnArmoryLaunched(new ArmoryShot((ItemId)r.Byte(),r.Place(),r.Cm(),r.Place(),r.Cm(),r.Cm(),r.Bool())); break;
@@ -534,6 +554,13 @@ namespace Kotd.Core
         public void Mounted(Steed h, bool on) { Do(Deed.Mounted); _deeds.Byte(on ? h.Index + 1 : 0); }
         public void Treated(Steed h, bool fed) { Stock(); Do(Deed.Treat); _deeds.Byte(h.Index); _deeds.Bool(fed); }
         public void Study(string id) { Do(Deed.Study);_deeds.Text(id); }
+        public void Hitched(Steed h, Cart c, bool on) { Do(Deed.Hitch); _deeds.Byte(h.Index); _deeds.UInt((uint)(on ? c.Id : 0)); _deeds.Place(c.Position); _deeds.Angle(c.Yaw); }
+        public void MakeCart(CartKind kind, Building yard) { Stock(); Do(Deed.MakeCart); _deeds.Byte((int)kind); _deeds.UInt((uint)yard.Id); }
+        public void ScrapCart(Cart c) { Stock(); Do(Deed.ScrapCart); _deeds.UInt((uint)c.Id); }
+        public void Board(Villager v, Cart c) { Do(Deed.Board); _deeds.UInt((uint)v.Def.Id); _deeds.UInt((uint)c.Id); }
+        public void Alight(Cart c) { Do(Deed.Alight); _deeds.UInt((uint)c.Id); }
+        public void Trade(Venue v, ItemId item, bool buy, int price) { Stock(); Do(Deed.Trade); _deeds.UInt((uint)(v.Caravan?.Id ?? 0)); _deeds.Byte(v.Realm.Index); _deeds.UInt((uint)item); _deeds.Bool(buy); _deeds.Int(price); }
+        public void Hire(Realm r) { Stock(); Do(Deed.Hire); _deeds.Byte(r.Index); }
         public void CallSteed(Steed h) { Do(Deed.CallSteed); _deeds.Byte(h.Index); }
     }
 }

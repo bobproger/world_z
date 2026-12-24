@@ -49,7 +49,7 @@ namespace Kotd.Core
                 case BuildingType.Palisade: case BuildingType.StoneWall: case BuildingType.Gate: case BuildingType.Tower: case BuildingType.Hut:
                 case BuildingType.Chest: case BuildingType.Storage: case BuildingType.Farm: case BuildingType.Mine: case BuildingType.Camp:
                 case BuildingType.Ballista: case BuildingType.SignalPost: case BuildingType.LumberCamp: case BuildingType.HealingTent:
-                case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.Stable:
+                case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.Stable: case BuildingType.Market: case BuildingType.Treasury:
                     return true;
                 default: return false;
             }
@@ -70,7 +70,7 @@ namespace Kotd.Core
             {
                 int step = level - known - 1;
                 float strong = MathF.Round(health * MathF.Pow(Stronger, step) / 10f) * 10f;
-                int room = def.Type == BuildingType.Chest ? 30 + 2 * step : def.Type == BuildingType.Storage ? 100 + 8 * step : def.Type == BuildingType.Mine ? 8 + step : slots;
+                int room = def.Type == BuildingType.Chest ? 30 + 2 * step : def.Type == BuildingType.Storage ? 100 + 8 * step : def.Type == BuildingType.Mine ? 8 + step : def.Type == BuildingType.Market ? 16 + 4 * step : def.Type == BuildingType.Treasury ? 5 + 3 * step : slots;
                 tiers.Add(new BuildingTier(name, Gain(def, level, strong, room), strong, cost.Scaled(MathF.Pow(Dearer, step), true), room));
             }
             def.Upgrades = tiers.ToArray();
@@ -87,6 +87,8 @@ namespace Kotd.Core
                 case BuildingType.Chest: case BuildingType.Storage: return $"{slots} ячеек, " + strong;
                 case BuildingType.Farm: return $"Урожай x{Crop(level):0.#}, " + strong;
                 case BuildingType.Mine: return MineIron(level) > MineIron(level - 1) ? $"Железа за раз: {MineIron(level)}" : MineStone(level) > MineStone(level - 1) ? $"Камня за раз: {MineStone(level)}" : "Добыча быстрее, вагонетка больше";
+                case BuildingType.Market: return $"{slots} ячеек, торговцы богаче, " + strong;
+                case BuildingType.Treasury: return $"До {slots * 100} золота, " + strong;
                 case BuildingType.Camp: return "Учатся быстрее, " + strong;
                 case BuildingType.LumberCamp: return $"+{LumberBonus(level)} дерева за срубленное, " + strong;
                 case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: return "Работает быстрее, " + strong;

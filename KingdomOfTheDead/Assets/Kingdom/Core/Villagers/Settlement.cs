@@ -55,7 +55,7 @@ namespace Kotd.Core
 
         public Settlement(GameSession s) { _s = s; foreach (var d in VillagerDef.All) People.Add(new Villager(d)); }
 
-        public void Enter(MapData map) { Map = map; _springs = null; _surveyedAny = false; _s.Wild.Enter(map); _s.Stud.Enter(map); _s.Lairs.Enter(map); }
+        public void Enter(MapData map) { Map = map; _springs = null; _surveyedAny = false; _s.Wild.Enter(map); _s.Stud.Enter(map); _s.Lairs.Enter(map); _s.Realms.Enter(map); }
 
         // ---------------------------------------------------------------- люди
 
@@ -82,8 +82,8 @@ namespace Kotd.Core
         }
 
         /// <summary>Пришли или уже идут.</summary>
-        public int Count { get { int n = 0; foreach (var v in People) if (v.Stage != VillagerStage.Hidden) n++; return n; } }
-        public int HiddenCount => People.Count - Count;
+        public int Count { get { int n = 0; foreach (var v in People) if (v.Ours) n++; return n; } }
+        public int HiddenCount { get { int n = 0; foreach (var v in People) if (v.Stage == VillagerStage.Hidden) n++; return n; } }
 
         /// <summary>Ближайший житель, которого может достать мертвец.</summary>
         public Villager Nearest(Vec2 p)
@@ -130,7 +130,7 @@ namespace Kotd.Core
         public void Assign(Villager v, Job job)
         {
             // Бойцом становятся только в лагере, и это навсегда. Ученик сначала отменяет обучение.
-            if (v.Stage == VillagerStage.Hidden || v.Job == job || v.Soldier || v.Training || CampRules.Teaches(job)) return;
+            if (!v.Ours || v.Job == job || v.Soldier || v.Training || CampRules.Teaches(job)) return;
             _s.Owner?.Assign(v, job);
             float share = v.Health / v.MaxHealth;
             v.Job = job;
@@ -169,7 +169,7 @@ namespace Kotd.Core
             int food = 0, water = 0;
             foreach (var v in People)
             {
-                if (v.Stage == VillagerStage.Hidden) continue;
+                if (!v.Ours || v.Riding) continue;
                 if (v.Wounded) v.Health = v.MaxHealth * 0.5f;
                 v.Brain.Reconsider();
                 if (!v.Settled) continue;

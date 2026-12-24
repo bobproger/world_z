@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kotd.Core
 {
-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch }
+    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard }
 
     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
     public readonly struct Interaction
@@ -19,10 +19,13 @@ namespace Kotd.Core
         public readonly Villager Person;
         public readonly Plan Plan;
         public readonly Steed Horse;
-        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null, Villager person = null, Plan plan = null, Steed horse = null)
-        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; Person = person; Plan = plan; Horse = horse; }
+        public readonly Cart Cart;
+        /// <summary>С кем торговать: город или приезжий торговец.</summary>
+        public readonly Venue Venue;
+        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null, Villager person = null, Plan plan = null, Steed horse = null, Cart cart = null, Venue venue = default)
+        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; Person = person; Plan = plan; Horse = horse; Cart = cart; Venue = venue; }
         public bool Exists => Kind != InteractionKind.None;
-        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House && Person == o.Person && Plan == o.Plan && Horse == o.Horse;
+        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House && Person == o.Person && Plan == o.Plan && Horse == o.Horse && Cart == o.Cart && Venue.Realm == o.Venue.Realm && Venue.Caravan == o.Venue.Caravan;
     }
 
     /// <summary>Выбирает ближайший осмысленный предмет перед героем и выполняет действие над состоянием партии.</summary>
@@ -81,7 +84,12 @@ namespace Kotd.Core
                     float d = b.Footprint.Distance(hero);
                     if (d < 3.4f) Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", b.Footprint.Closest(hero), b.Elevation, building: b), d, 3.4f, 0f, false);
                 }
-                return best;
+                // Запрячь или оставить телегу — когда конь встал.
+                if (best.Exists || s.Steed.Speed > 0.8f) return best;
+                var towed = s.Carts.Of(s.Steed);
+                if (towed != null) return new Interaction(InteractionKind.Hitch, towed.Def.Name, "Распрячь", hero, s.Hero.Elevation, cart: towed);
+                var free = s.Carts.Free(s.Steed);
+                return free != null ? new Interaction(InteractionKind.Hitch, free.Def.Name, "Запрячь", free.Position, free.Elevation, cart: free) : best;
             }
 
             for (int dz = -1; dz <= 1; dz++)
@@ -108,6 +116,29 @@ namespace Kotd.Core
                 if (d > Steed.MountReach + 0.3f || h.Rider != null) continue;
                 if (!h.Wild) Consider(new Interaction(InteractionKind.Steed, h.Name, "Сесть верхом", h.Position, h.Elevation, horse: h), d, Steed.MountReach, d <= 1.35f ? -1.35f : -0.1f, lift: 0.8f);
                 else if (!h.Busy) Consider(new Interaction(InteractionKind.Steed, h.Name + (h.Trust > 0f ? $", доверие {h.Trust * 100f:0}%" : ""), s.Bag.Count(ItemId.Food) > 0 ? "Угостить" : "Погладить", h.Position, h.Elevation, horse: h), d, Steed.MountReach + 0.3f, -0.3f, lift: 0.8f);
+            }
+
+            foreach (var c in s.Carts.All)
+            {
+                float d = c.Footprint.Distance(hero);
+                if (d < Carts.HandReach) Consider(new Interaction(InteractionKind.Cargo, c.Def.Name, "Открыть", c.Footprint.Closest(hero), c.Elevation, cart: c), d, Carts.HandReach, 0f, false);
+            }
+
+            foreach (var c in s.Realms.Caravans)
+            {
+                float d = Vec2.Distance(c.Trader, hero);
+                if (c.Trading && d < 3f) Consider(new Interaction(InteractionKind.Trade, "Торговец " + c.From.Def.From, "Торговать", c.Trader, c.Elevation, venue: new Venue(null, c)), d, 3f, -0.3f, false);
+            }
+            var realm = s.Realms.At(hero);
+            if (realm != null)
+            {
+                foreach (var spot in realm.Town.Counters)
+                {
+                    float d = Vec2.Distance(spot, hero);
+                    if (d < 2.4f) Consider(new Interaction(InteractionKind.Trade, realm.Name, "Торговать", spot, realm.Town.Elevation, venue: new Venue(realm)), d, 2.4f, -0.2f, false);
+                }
+                float far = Vec2.Distance(realm.Town.Throne, hero);
+                if (far < 3f) Consider(new Interaction(InteractionKind.Trade, realm.Def.Ruler, "Поговорить", realm.Town.Throne, realm.Town.Elevation, venue: new Venue(realm)), far, 3f, -0.2f, false);
             }
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, Meat(p) ? "Добыча" : "Вещи", Meat(p) ? "Взять мясо" : "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
@@ -149,8 +180,12 @@ namespace Kotd.Core
                         if (b.Def.Type == BuildingType.Hut) { at = b.Door; d = Vec2.Distance(at, hero); }
                         Consider(new Interaction(InteractionKind.Door, b.Name, b.DoorOpen ? "Закрыть" : "Открыть", at, b.Elevation, building: b), d, 1.8f, 0.05f, false); break;
                     case BuildingType.HealingTent: case BuildingType.FishRack: case BuildingType.ForgeWorkshop: case BuildingType.WardStone:
-                    case BuildingType.Chest: case BuildingType.Shelf: case BuildingType.Storage: case BuildingType.Mine:
-                        Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                    case BuildingType.Chest: case BuildingType.Shelf: case BuildingType.Storage: case BuildingType.Mine: case BuildingType.Market:
+                        Consider(new Interaction(InteractionKind.Storage, b.Name, b.Def.Type == BuildingType.Mine ? "Забрать руду" : b.Def.Type == BuildingType.Market ? "Выставить товар" : "Открыть", at, b.Elevation, building: b), d, 1.6f, 0f, false); break;
+                    case BuildingType.Treasury:
+                        Consider(new Interaction(InteractionKind.Vault, b.Name, "Открыть казну", at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
+                    case BuildingType.CartYard:
+                        Consider(new Interaction(InteractionKind.Yard, b.Name, "Собрать телегу", at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
                     case BuildingType.Campfire:
                         Consider(new Interaction(InteractionKind.Hearth, Hearth.State(b), Hearth.Verb(s.HearthNext(b)), at, b.Elevation, building: b), d, 1.7f, 0f, false); break;
                     case BuildingType.FishTrap:
@@ -239,6 +274,10 @@ namespace Kotd.Core
                 case InteractionKind.Lamp: s.Toggle(i.Prop.Id); return true;
                 case InteractionKind.Survivor: if (!s.Folk.Call(i.Person, out string problem)) s.Say(problem); return true;
                 case InteractionKind.Plan: s.Cancel(i.Plan); return true;
+                case InteractionKind.Hitch:
+                    if (s.Carts.Of(s.Steed) != null) s.Carts.Unhitch(s.Steed);
+                    else if (!s.Carts.Hitch(s.Steed, i.Cart)) s.Say("Подъедь к телеге ближе");
+                    return true;
                 case InteractionKind.Door:
                     if (i.Building != null) s.ToggleDoor(i.Building);
                     else s.Toggle(i.House.Id);

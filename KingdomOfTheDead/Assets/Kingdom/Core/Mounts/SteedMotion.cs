@@ -28,15 +28,18 @@ namespace Kotd.Core
         /// <summary>Поворот, °/с: на галопе дуга шире, чем на шагу.</summary>
         public static float TurnAt(float speed) => speed < Canter ? Num.Lerp(150f, 98f, speed / Canter) : Num.Lerp(98f, 72f, (speed - Canter) / (Gallop - Canter));
 
-        /// <summary>Один шаг езды: джойстик задаёт скорость и курс, конь к ним стремится.</summary>
-        public static void Ride(ref float speed, ref float yaw, float tilt, bool sprint, float course, float dt)
+        /// <summary>С телегой круче не повернуть, °/с: ей нужно место.</summary>
+        public static float TurnTowing(float speed) => Num.Clamp(30f + speed * 16f, 30f, 88f);
+
+        /// <summary>Один шаг езды: джойстик задаёт скорость и курс, конь к ним стремится. tows — он тянет телегу.</summary>
+        public static void Ride(ref float speed, ref float yaw, float tilt, bool sprint, float course, float dt, bool tows = false)
         {
             float want = SpeedFor(tilt, sprint);
             if (want > 0f)
             {
                 float off = MathF.Abs(Angles.Delta(yaw, course));
                 if (off > 50f) want = MathF.Min(want, Num.Lerp(want, Wheel, (off - 50f) / 45f));
-                yaw = Angles.MoveTowards(yaw, course, TurnAt(speed) * dt);
+                yaw = Angles.MoveTowards(yaw, course, (tows ? TurnTowing(speed) : TurnAt(speed)) * dt);
             }
             speed = Toward(speed, want, dt);
         }

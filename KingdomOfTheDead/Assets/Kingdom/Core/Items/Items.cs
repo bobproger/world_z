@@ -70,6 +70,25 @@ namespace Kotd.Core
             }
         }
 
+        /// <summary>Вес одной штуки, кг: важен только для телег.</summary>
+        public static float Weight(ItemId id)
+        {
+            switch (id)
+            {
+                case ItemId.Gold: return 0.02f;
+                case ItemId.Arrow: case ItemId.Bolt: return 0.1f;
+                case ItemId.Cloth: case ItemId.Bandage: return 0.4f;
+                case ItemId.Food: case ItemId.Water: case ItemId.RawMeat: return 1f;
+                case ItemId.Wood: return 2f;
+                case ItemId.Stone: case ItemId.Iron: return 3f;
+                case ItemId.Axe: case ItemId.Pickaxe: case ItemId.SteelSword: case ItemId.Bow: case ItemId.Gambeson: return 3f;
+                case ItemId.Crossbow: case ItemId.IronShield: case ItemId.KnightSword: case ItemId.FireSword: return 5f;
+                case ItemId.Mail: return 12f;
+                case ItemId.Plate: case ItemId.DragonArmor: return 20f;
+                default: return 0.6f;
+            }
+        }
+
         public static int MaxStack(ItemId id)
         {
             switch (id)

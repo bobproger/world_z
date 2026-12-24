@@ -137,6 +137,8 @@ namespace Kotd.Core
             Sky = new Skies(this);
             Lairs = new Lairs(this);
             Raids = new RaidCalendar(this);
+            Carts = new Carts(this);
+            Realms = new Realms(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -197,6 +199,9 @@ namespace Kotd.Core
             GardenTick(dt);
             Stud.Tick(dt);
             Steed.Charge(dt);
+            Carts.Tick(dt);
+            Realms.Tick(dt);
+            AuditTick(dt);
             RespawnTick(dt);
             StumpTick(dt);
         }
@@ -252,6 +257,7 @@ namespace Kotd.Core
                     if (Climate.Of(Cycle.Day) != Climate.Of(Cycle.Day - 1)) Tell(Climate.Name(Climate.Of(Cycle.Day)));
                     Folk.Morning();
                     Lairs.Morning(Cycle.Day);
+                    Realms.Morning(Cycle.Day);
                     break;
             }
         }
@@ -495,9 +501,12 @@ namespace Kotd.Core
         public ResourcePool Resources()
         {
             var list = new List<Inventory> { Bag };
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) list.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && Spent(b)) list.Add(b.Storage);
             return new ResourcePool(list, Loose, TakeLoose, Config.Endless);
         }
+
+        /// <summary>Идёт ли содержимое на стройку и ремесло. Золото из казны — тоже.</summary>
+        static bool Spent(Building b) => b.Def.Type == BuildingType.Treasury || !ResearchDef.ReservedStorage(b.Def.Type);
 
         /// <summary>Кучи у самого сердца — общий запас, хотя сундука ещё нет: жители складывают туда дрова и воду.</summary>
         public const float YardRadius = 6f;
@@ -667,7 +676,7 @@ namespace Kotd.Core
         {
             var stores = new List<Inventory>();
             if (includeBag) stores.Add(Bag);
-            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) stores.Add(b.Storage);
+            foreach (var b in Buildings) if (b.IsAlive && b.Storage != null && Spent(b)) stores.Add(b.Storage);
             return new ResourcePool(stores, Loose, TakeLoose, Config.Endless);
         }
 

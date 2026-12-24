@@ -45,7 +45,7 @@ namespace Kotd.Core
                     {
                         ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Foothold.X, ["z"] = v.Foothold.Z, ["y"] = v.Landing != null ? s.Grid.Elevation(v.Foothold) : v.Elevation, ["yaw"] = v.Yaw,
                         ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["rested"] = v.Rested, ["hut"] = v.Inside?.Id ?? 0,
-                        ["camp"] = v.Camp?.Id ?? 0, ["trade"] = (int)v.Trade, ["drill"] = v.Drill, ["perch"] = v.Perch?.Id ?? 0, ["seat"] = v.Seat
+                        ["camp"] = v.Camp?.Id ?? 0, ["trade"] = (int)v.Trade, ["drill"] = v.Drill, ["perch"] = v.Perch?.Id ?? 0, ["seat"] = v.Seat, ["cart"] = v.Cart?.Id ?? 0
                     });
             var plans = new List<object>();
             foreach (var p in s.Folk.Plans)
@@ -53,6 +53,12 @@ namespace Kotd.Core
                 {
                     ["id"] = p.Site.Id, ["type"] = (int)p.Site.Def.Type, ["x"] = p.Site.Position.X, ["z"] = p.Site.Position.Z, ["y"] = p.Site.Elevation, ["yaw"] = p.Site.Yaw,
                     ["paid"] = p.Paid, ["done"] = p.Progress
+                });
+            var carts = new List<object>();
+            foreach (var c in s.Carts.All)
+                carts.Add(new Map
+                {
+                    ["id"] = c.Id, ["kind"] = (int)c.Def.Kind, ["x"] = c.Position.X, ["z"] = c.Position.Z, ["y"] = c.Elevation, ["yaw"] = c.Yaw, ["horse"] = c.Horse != null ? c.Horse.Index : -1, ["items"] = Slots(c.Cargo)
                 });
             var guests = new Map();
             foreach (var kv in s.Guests) guests[kv.Key] = kv.Value;
@@ -94,7 +100,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s), ["lairs"] = lairs, ["horses"] = horses, ["mine"] = s.Steed.Index
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s), ["lairs"] = lairs, ["horses"] = horses, ["mine"] = s.Steed.Index, ["carts"] = carts, ["trade"] = Trade(s)
             });
         }
 
@@ -115,11 +121,20 @@ namespace Kotd.Core
                 if (b.Storage != null && n["items"].Exists) b.Storage.Restore(ReadStacks(n["items"]));
                 s.RestoreBuilding(b);
             }
+            if (root["carts"].Exists) foreach (var n in root["carts"].Items)
+            {
+                if (!CartDef.Exists(n["kind"].Int)) continue;
+                var c = new Cart(n["id"].Int, CartDef.Get((CartKind)n["kind"].Int), new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float);
+                c.Cargo.Restore(ReadStacks(n["items"]));
+                int horse = n["horse"].IntOr(-1);
+                if (horse >= 0 && horse < s.Stud.All.Count) c.MirrorHorse(s.Stud.All[horse]);
+                s.Carts.Admit(c);
+            }
             // Жители появились позже первой версии: в старых сохранениях этих списков нет, и все выжившие ещё прячутся.
             if (root["folk"].Exists) foreach (var n in root["folk"].Items)
             {
                 var v = s.Folk.Admit(n["id"].Int) ?? throw new FormatException("Неизвестный житель " + n["id"].Int);
-                v.Stage = (VillagerStage)Num.Clamp(n["stage"].Int, 1, 2);
+                v.Stage = (VillagerStage)Num.Clamp(n["stage"].Int, 1, 4);
                 v.Job = (Job)Num.Clamp(n["job"].Int, 0, Jobs.Last);
                 v.Position = new Vec2(n["x"].Float, n["z"].Float);
                 v.Elevation = n["y"].Float;
@@ -131,6 +146,12 @@ namespace Kotd.Core
                 int hut = n["hut"].Int;
                 foreach (var b in s.Buildings) if (hut > 0 && b.Id == hut) v.Inside = b;
                 if (v.Stage == VillagerStage.Travelling && v.Hideout != null) v.Brain.Resume(v.Hideout);
+                if (v.Riding)
+                {
+                    v.Cart = s.Carts.Get(n["cart"].IntOr(0));
+                    if (v.Cart == null || v.Cart.Def.Seats == 0) { v.Cart = null; v.Stage = VillagerStage.Travelling; }
+                    else v.Seat = Num.Clamp(n["seat"].IntOr(0), 0, v.Cart.Def.Seats - 1);
+                }
                 int camp = n["camp"].IntOr(0), perch = n["perch"].IntOr(0);
                 var trade = (Job)Num.Clamp(n["trade"].IntOr(0), 0, Jobs.Last);
                 foreach (var b in s.Buildings)
@@ -247,7 +268,78 @@ namespace Kotd.Core
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
             s.RestoreCore((SessionStatus)Num.Clamp(root["status"].Int, 0, 2), root["kills"].Int, root["time"].Double, root["nextBuilding"].Int, root["nextEnemy"].Int, root["nextPile"].Int);
             s.RestoreResearch(root["research"].IntOr(0));
+            if (root["trade"].Exists) ReadTrade(s, root["trade"]);
             return s;
+        }
+
+        // Торговля появилась в 0.13: в старых сохранениях королевства начинают с обычного запаса.
+        static Map Trade(GameSession s)
+        {
+            var realms = new List<object>();
+            foreach (var r in s.Realms.All)
+            {
+                var stock = new List<object>();
+                foreach (var kv in r.Stock) stock.Add(new List<object> { (int)kv.Key, kv.Value });
+                realms.Add(new Map { ["i"] = r.Index, ["coins"] = r.Coins, ["standing"] = r.Standing, ["settlers"] = r.Settlers, ["stock"] = stock });
+            }
+            var caravans = new List<object>();
+            foreach (var c in s.Realms.Caravans)
+            {
+                var goods = new List<object>();
+                foreach (var kv in c.Goods) goods.Add(new[] { (int)kv.Key, kv.Value });
+                caravans.Add(new Map
+                {
+                    ["id"] = c.Id, ["from"] = c.From.Index, ["to"] = c.To?.Index ?? -1, ["stage"] = (int)c.Stage, ["x"] = c.Position.X, ["z"] = c.Position.Z, ["yaw"] = c.Yaw, ["coins"] = c.Coins, ["wait"] = c.Wait, ["gift"] = c.Gift,
+                    ["earned"] = c.Earned, ["goods"] = goods
+                });
+            }
+            var book = new List<object>();
+            foreach (var e in s.Book.Entries) book.Add(new Map { ["day"] = e.Day, ["n"] = e.Amount, ["why"] = e.Reason });
+            var gifts = new List<object>();
+            foreach (int g in s.Realms.LastGift) gifts.Add(g);
+            return new Map
+            {
+                ["realms"] = realms, ["caravans"] = caravans, ["book"] = book, ["news"] = new List<string>(s.Realms.News), ["visit"] = s.Realms.LastVisit, ["barter"] = s.Realms.LastBarter, ["gifts"] = gifts, ["next"] = s.Realms.NextId
+            };
+        }
+
+        static void ReadTrade(GameSession s, JsonNode n)
+        {
+            foreach (var e in n["book"].Items) s.Book.Entries.Add(new Ledger.Entry(e["day"].Int, e["n"].Int, e["why"].Str));
+            foreach (var e in n["news"].Items) s.Realms.News.Add(e.Str);
+            s.Realms.LastVisit = n["visit"].IntOr(0);
+            s.Realms.LastBarter = n["barter"].IntOr(0);
+            int g = 0;
+            foreach (var e in n["gifts"].Items) if (g < s.Realms.LastGift.Length) s.Realms.LastGift[g++] = e.Int;
+            s.Realms.RestoreNext(n["next"].IntOr(1));
+            // Города известны только вместе с картой: запасы встанут на место, когда партия войдёт в неё.
+            s.Realms.Packed.Add(() =>
+            {
+                foreach (var e in n["realms"].Items)
+                {
+                    var r = s.Realms.Get(e["i"].Int);
+                    if (r == null) continue;
+                    r.Coins = MathF.Max(0f, e["coins"].Float);
+                    r.Standing = Num.Clamp(e["standing"].Float, 0f, 100f);
+                    r.Settlers = Num.Clamp(e["settlers"].Float, 0f, 9f);
+                    foreach (var pair in e["stock"].Items)
+                    {
+                        var two = new List<float>(2);
+                        foreach (var v in pair.Items) two.Add(v.Float);
+                        if (two.Count == 2 && Items.IsKnown((ItemId)(int)two[0])) r.Restore((ItemId)(int)two[0], two[1]);
+                    }
+                }
+                foreach (var e in n["caravans"].Items)
+                {
+                    var from = s.Realms.Get(e["from"].Int);
+                    if (from == null) continue;
+                    var c = new Caravan(e["id"].Int, from, s.Realms.Get(e["to"].Int)) { Stage = (CaravanStage)Num.Clamp(e["stage"].Int, 0, 2), Coins = Math.Max(0, e["coins"].Int), Wait = e["wait"].Float, Gift = e["gift"].Bool, Earned = e["earned"].IntOr(0) };
+                    foreach (var stack in ReadStacks(e["goods"])) if (!stack.IsEmpty) c.Put(stack.Item, stack.Count);
+                    c.Settle(new Vec2(e["x"].Float, e["z"].Float), e["yaw"].Float);
+                    c.Elevation = s.Grid.Elevation(c.Position);
+                    s.Realms.Restore(c);
+                }
+            });
         }
 
         static Map Sky(GameSession s)

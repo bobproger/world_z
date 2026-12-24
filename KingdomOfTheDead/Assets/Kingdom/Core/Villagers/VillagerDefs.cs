@@ -5,8 +5,8 @@ namespace Kotd.Core
     /// <summary>Числа в сохранениях: не менять.</summary>
     public enum Job { None = 0, Woodcutter = 1, Builder = 2, Farmer = 3, WaterCarrier = 4, Guard = 5, Miner = 6, Archer = 7, Swordsman = 8 }
 
-    /// <summary>Где житель в своей истории: прячется в доме, идёт в поселение, живёт в нём. Числа в сохранениях: не менять.</summary>
-    public enum VillagerStage { Hidden = 0, Travelling = 1, Settled = 2 }
+    /// <summary>Где житель в своей истории: прячется в доме, идёт в поселение, живёт в нём, едет в повозке, переселился в другое королевство. Числа в сохранениях: не менять.</summary>
+    public enum VillagerStage { Hidden = 0, Travelling = 1, Settled = 2, Riding = 3, Gone = 4 }
 
     public static class Jobs
     {

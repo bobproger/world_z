@@ -27,7 +27,7 @@ namespace Kotd.Core
         public static ResearchDef ForProp(string id) { foreach(var x in All) if(x.PropId==id)return x;return null; }
         public static ResearchDef ForSite(string id) { foreach(var x in All) if(x.SiteId==id)return x;return null; }
         public static ResearchDef ForBuilding(BuildingType type,int level) { foreach(var x in All) if(x.Building==type && x.Level==level)return x;return null; }
-        public static bool ReservedStorage(BuildingType t) => t==BuildingType.HealingTent || t==BuildingType.ForgeWorkshop || t==BuildingType.WardStone || t==BuildingType.Campfire;
+        public static bool ReservedStorage(BuildingType t) => t==BuildingType.HealingTent || t==BuildingType.ForgeWorkshop || t==BuildingType.WardStone || t==BuildingType.Campfire || t==BuildingType.Market || t==BuildingType.Treasury;
     }
 
     public sealed partial class GameSession

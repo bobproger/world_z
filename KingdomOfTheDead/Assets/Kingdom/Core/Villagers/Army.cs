@@ -319,6 +319,9 @@ namespace Kotd.Core
             return Admit(id);
         }
 
+        /// <summary>Переселенец из другого королевства: новый человек, который ещё нигде не живёт.</summary>
+        internal Villager Newcomer() => Stranger();
+
         /// <summary>Сухое место в стороне от поселения, где герой не увидит, как человек появился.</summary>
         bool Wayside(float distance, int turn, out Vec2 at)
         {

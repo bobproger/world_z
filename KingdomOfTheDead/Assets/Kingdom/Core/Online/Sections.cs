@@ -261,12 +261,14 @@ namespace Kotd.Core
                 w.Byte((int)v.Trade);
                 w.Byte((int)(v.Drill * 100f));
                 w.UInt((uint)(v.Perch?.Id ?? 0));
+                w.UInt((uint)(v.Cart?.Id ?? 0));
+                w.Byte(v.Seat);
                 w.Text(v.Status);
             }
             protected override void Take(GameSession s, int id, WireReader r)
             {
                 var v = s.Folk.Admit(id) ?? throw new FormatException("Неизвестный житель " + id);
-                v.Stage = (VillagerStage)Num.Clamp(r.Byte(), 1, 2);
+                v.Stage = (VillagerStage)Num.Clamp(r.Byte(), 1, 4);
                 v.Job = (Job)Num.Clamp(r.Byte(), 0, Jobs.Last);
                 float was = v.Health;
                 v.Health = Num.Clamp(r.Int(), 0f, v.MaxHealth);
@@ -280,10 +282,117 @@ namespace Kotd.Core
                 v.Drill = Num.Clamp01(r.Byte() * 0.01f);
                 int perch = (int)r.UInt();
                 v.Perch = perch > 0 ? Find(s, perch) : null;
+                v.Cart = s.Carts.Get((int)r.UInt());
+                v.Seat = r.Byte();
                 v.Brain.Mirror(r.Text());
                 if (v.Health < was - 1.5f) s.Folk.MirrorHurt(v);
             }
             protected override void Drop(GameSession s, int id) { }
+        }
+
+        /// <summary>Телеги. Едущую каждый телефон ведёт сам за её конём, поэтому место пересылается только у стоящей.</summary>
+        sealed class CartSection : ById<Cart>
+        {
+            protected override IEnumerable<Cart> All(GameSession s) => s.Carts.All;
+            protected override int Key(Cart c) => c.Id;
+            protected override void Put(WireWriter w, Cart c)
+            {
+                w.Byte((int)c.Def.Kind);
+                w.Byte(c.Horse != null ? c.Horse.Index + 1 : 0);
+                if (c.Horse == null) { w.Place(c.Position); w.Cm(c.Elevation); w.Angle(c.Yaw); }
+                w.Stacks(c.Cargo.Snapshot());
+            }
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                int kind = r.Byte(), horse = r.Byte();
+                if (!CartDef.Exists(kind)) throw new FormatException("Неизвестная телега " + kind);
+                var h = horse > 0 && horse <= s.Stud.All.Count ? s.Stud.All[horse - 1] : null;
+                var c = s.Carts.Get(id);
+                bool fresh = c == null;
+                if (fresh) c = new Cart(id, CartDef.Get((CartKind)kind), h != null ? h.Position - Vec2.FromYaw(h.Yaw) * 3f : default, h?.Elevation ?? 0f, h?.Yaw ?? 0f);
+                c.MirrorHorse(h);
+                if (h == null) { c.Position = r.Place(); c.Elevation = r.Cm(); c.Yaw = r.Angle(); }
+                c.Cargo.Restore(r.Stacks());
+                if (fresh) s.Carts.Admit(c);
+            }
+            protected override void Drop(GameSession s, int id) { var c = s.Carts.Get(id); if (c != null) s.Carts.Forget(c); }
+        }
+
+        /// <summary>Соседние королевства: казна, отношение и склад.</summary>
+        sealed class RealmSection : ById<Realm>
+        {
+            protected override IEnumerable<Realm> All(GameSession s) => s.Realms.All;
+            protected override int Key(Realm r) => r.Index;
+            protected override void Put(WireWriter w, Realm r)
+            {
+                w.UInt((uint)r.Coins);
+                w.Byte((int)r.Standing);
+                w.Byte((int)r.Settlers);
+                int n = 0;
+                foreach (var kv in r.Stock) n++;
+                w.UInt((uint)n);
+                foreach (var kv in r.Stock) { w.UInt((uint)kv.Key); w.UInt((uint)kv.Value); }
+            }
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var realm = s.Realms.Get(id) ?? throw new FormatException("Неизвестное королевство " + id);
+                realm.Coins = r.UInt();
+                realm.Standing = r.Byte();
+                realm.Settlers = r.Byte();
+                for (int n = r.Count(200); n > 0; n--) { var item = (ItemId)(int)r.UInt(); int count = (int)r.UInt(); if (Items.IsKnown(item)) realm.Restore(item, count); }
+            }
+            protected override void Drop(GameSession s, int id) { }
+        }
+
+        /// <summary>Караваны: что везут и чем заняты. Где они едут, приходит вместе с лошадьми.</summary>
+        sealed class CaravanSection : ById<Caravan>
+        {
+            protected override IEnumerable<Caravan> All(GameSession s) => s.Realms.Caravans;
+            protected override int Key(Caravan c) => c.Id;
+            protected override void Put(WireWriter w, Caravan c)
+            {
+                w.Byte(c.From.Index);
+                w.Byte(c.To != null ? c.To.Index + 1 : 0);
+                w.Byte((int)c.Stage);
+                w.UInt((uint)c.Coins);
+                w.UInt((uint)c.Goods.Count);
+                foreach (var kv in c.Goods) { w.UInt((uint)kv.Key); w.UInt((uint)kv.Value); }
+            }
+            protected override void Take(GameSession s, int id, WireReader r)
+            {
+                var from = s.Realms.Get(r.Byte()) ?? throw new FormatException("Неизвестное королевство");
+                int to = r.Byte();
+                var stage = (CaravanStage)Num.Clamp(r.Byte(), 0, 2);
+                var c = s.Realms.Find(id);
+                if (c == null) s.Realms.Restore(c = new Caravan(id, from, to > 0 ? s.Realms.Get(to - 1) : null));
+                c.Coins = (int)r.UInt();
+                c.Goods.Clear();
+                for (int n = r.Count(200); n > 0; n--) { var item = (ItemId)(int)r.UInt(); int count = (int)r.UInt(); if (Items.IsKnown(item)) c.Put(item, count); }
+                s.Realms.MirrorStage(c, stage);
+            }
+            protected override void Drop(GameSession s, int id) { var c = s.Realms.Find(id); if (c != null) s.Realms.Lose(c); }
+        }
+
+        /// <summary>Книга казны и новости торговли: одна запись.</summary>
+        sealed class BookSection : ById<GameSession>
+        {
+            protected override IEnumerable<GameSession> All(GameSession s) { yield return s; }
+            protected override int Key(GameSession s) => 1;
+            protected override void Put(WireWriter w, GameSession s)
+            {
+                w.UInt((uint)s.Book.Entries.Count);
+                foreach (var e in s.Book.Entries) { w.UInt((uint)e.Day); w.Int(e.Amount); w.Text(e.Reason); }
+                w.UInt((uint)s.Realms.News.Count);
+                foreach (var line in s.Realms.News) w.Text(line);
+            }
+            protected override void Take(GameSession s, int key, WireReader r)
+            {
+                s.Book.Entries.Clear();
+                for (int n = r.Count(50); n > 0; n--) s.Book.Entries.Add(new Ledger.Entry((int)r.UInt(), r.Int(), r.Text()));
+                s.Realms.News.Clear();
+                for (int n = r.Count(50); n > 0; n--) s.Realms.News.Add(r.Text());
+            }
+            protected override void Drop(GameSession s, int key) { }
         }
 
         /// <summary>День, волна, конь: одна запись на весь мир.</summary>
@@ -329,7 +438,7 @@ namespace Kotd.Core
             protected override void Drop(GameSession s, int key) { }
         }
 
-        readonly Section[] _all = { new BuildingSection(), new PlanSection(), new PileSection(), new HarvestSection(), new LootSection(), new OpenSection(), new FolkSection(), new WorldSection() };
+        readonly Section[] _all = { new BuildingSection(), new PlanSection(), new PileSection(), new HarvestSection(), new LootSection(), new OpenSection(), new CartSection(), new FolkSection(), new RealmSection(), new CaravanSection(), new BookSection(), new WorldSection() };
 
         public void Reset() { foreach (var x in _all) x.Reset(); }
         /// <summary>Дописывает изменения с прошлого раза. false — всё по-прежнему.</summary>

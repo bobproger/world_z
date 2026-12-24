@@ -79,6 +79,8 @@ namespace Kotd.Core
         /// <summary>Башня, на которой стоит или на которую лезет, и его место на площадке.</summary>
         public Building Perch;
         public int Seat;
+        /// <summary>Повозка, в которой он едет. Место на скамье — Seat.</summary>
+        public Cart Cart;
         /// <summary>Правила переставили его сами: тело обязано встать на новое место.</summary>
         public bool Moved;
 
@@ -92,8 +94,11 @@ namespace Kotd.Core
         public float Taken => Job == Job.Swordsman ? 0.45f : Job == Job.Guard ? 0.55f : Job == Job.Archer ? 0.85f : 1f;
         public bool Wounded => Health <= 0f;
         public bool Settled => Stage == VillagerStage.Settled;
+        /// <summary>С героем: идёт к нему, живёт у него или едет в его повозке.</summary>
+        public bool Ours => Stage != VillagerStage.Hidden && Stage != VillagerStage.Gone;
+        public bool Riding => Stage == VillagerStage.Riding;
         /// <summary>Может ли его достать мертвец.</summary>
-        public bool Exposed => Stage != VillagerStage.Hidden && !Wounded && Inside == null && Perch == null;
+        public bool Exposed => (Stage == VillagerStage.Travelling || Settled) && !Wounded && Inside == null && Perch == null;
         /// <summary>Одной строкой: чем занят. Показывается в списке жителей.</summary>
         public string Status => Brain.Status;
         /// <summary>Свободен: ничем полезным не занят и не идёт.</summary>

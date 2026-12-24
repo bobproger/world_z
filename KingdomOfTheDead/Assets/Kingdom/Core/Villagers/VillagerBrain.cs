@@ -152,6 +152,8 @@ namespace Kotd.Core
         {
             var intent = default(VillagerIntent);
             if (_v.Stage == VillagerStage.Hidden) { Status = "Прячется"; return intent; }
+            if (_v.Stage == VillagerStage.Riding) { Status = "Едет в повозке"; intent.Act = VillagerAct.Sit; return intent; }
+            if (_v.Stage == VillagerStage.Gone) { Status = "Живёт в другом королевстве"; return intent; }
             if (_v.Wounded)
             {
                 Status = "Ранен, встанет утром";

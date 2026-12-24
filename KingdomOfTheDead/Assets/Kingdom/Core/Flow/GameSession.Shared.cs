@@ -33,6 +33,13 @@ namespace Kotd.Core
         void Mounted(Steed h, bool on);
         void CallSteed(Steed h);
         void Treated(Steed h, bool fed);
+        void Hitched(Steed h, Cart c, bool on);
+        void MakeCart(CartKind kind, Building yard);
+        void ScrapCart(Cart c);
+        void Board(Villager v, Cart c);
+        void Alight(Cart c);
+        void Trade(Venue v, ItemId item, bool buy, int price);
+        void Hire(Realm r);
         void Study(string id);
     }
 
@@ -141,6 +148,8 @@ namespace Kotd.Core
             Smoulder(dt);
             Sky.Tick(dt);
             Steed.Charge(dt);
+            Carts.Tick(dt);
+            foreach (var c in Realms.Caravans) c.Pull();
             RespawnTick(dt);
         }
 

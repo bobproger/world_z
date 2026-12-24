@@ -278,7 +278,7 @@ namespace Kotd.Game
                 float bend = _slide != 0f ? _slide : SteedMotion.Avoid(here, Steed.Yaw, Steed.Speed, _near);
                 // Обходит только то, что лежит на пути: если всадник сам отворачивает, поправка не нужна.
                 if (bend != 0f && Mathf.Abs(Angles.Delta(Steed.Yaw, course)) < 60f) course = Steed.Yaw + bend;
-                SteedMotion.Ride(ref Steed.Speed, ref Steed.Yaw, tilt, sprint, course, dt);
+                SteedMotion.Ride(ref Steed.Speed, ref Steed.Yaw, tilt, sprint, course, dt, _s.Carts.Of(Steed) != null);
             }
 
             var forward = Vec2.FromYaw(Steed.Yaw);
@@ -373,6 +373,7 @@ namespace Kotd.Game
         void Ask()
         {
             if (_leap >= 0f || _ask > 0f) return;
+            if (_s.Carts.Of(Steed) != null) { Refused?.Invoke("С телегой конь не прыгает"); return; }
             if (Steed.Speed < SteedMotion.JumpMinSpeed) { Refused?.Invoke("Для прыжка коню нужен разбег"); return; }
             _ask = 1.1f;
         }

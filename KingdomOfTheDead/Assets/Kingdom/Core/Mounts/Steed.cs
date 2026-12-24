@@ -219,6 +219,8 @@ namespace Kotd.Core
             if (Ridden || Rider != null) return intent;
             _refused -= dt;
             _wait -= dt;
+            // В оглоблях стоит, где поставили: иначе уволок бы телегу за травой.
+            if (Errand != SteedErrand.Come && _s.Carts.Of(this) != null) { if (Errand != SteedErrand.Graze) Graze(); return Stand(dt, intent); }
             var stable = Stable;
             if (stable == null && (Errand == SteedErrand.Home || Errand == SteedErrand.Stall)) Graze();
             // Вывести коня из стойла можно только прямо: конюшня для навигации сплошная.
@@ -245,6 +247,7 @@ namespace Kotd.Core
         /// <summary>Разгон и торможение считаются здесь, поэтому в игре и в проверках конь бежит одинаково.</summary>
         SteedIntent Go(float dt, SteedIntent intent, Vec2 to, float pace, float slack, bool straight = false)
         {
+            pace = MathF.Min(pace, _s.Carts.Pace(this));
             float left = MathF.Max(0f, Vec2.Distance(Position, to) - slack * 0.5f);
             Speed = SteedMotion.Toward(Speed, MathF.Min(pace, MathF.Max(0.6f, MathF.Sqrt(2f * SteedMotion.Braking * 0.45f * left))), dt);
             intent.Move = true;
@@ -361,10 +364,10 @@ namespace Kotd.Core
         /// </summary>
         public float Held()
         {
-            if (Speed >= ChargeSpeed) return SteedMotion.Gallop;
+            float limit = MathF.Min(SteedMotion.Gallop, _s.Carts.Pace(this));
+            if (Speed >= ChargeSpeed) return limit;
             var forward = Vec2.FromYaw(Yaw);
             var right = Vec2.FromYaw(Yaw + 90f);
-            float limit = SteedMotion.Gallop;
             foreach (var e in _s.Enemies)
             {
                 if (!e.Alive || _struck.ContainsKey(e.Id) || MathF.Abs(e.Elevation - Elevation) > 1.6f) continue;

@@ -356,6 +356,25 @@ namespace Kotd.Core
         public override string Doing => _text;
     }
 
+    /// <summary>Дойти до повозки и сесть. Повозка могла отъехать: идёт к тому месту, где она сейчас.</summary>
+    public sealed class BoardCart : Errand
+    {
+        readonly Cart _cart;
+        public BoardCart(GameSession s, Villager v, Cart cart) : base(s, v) { _cart = cart; }
+
+        public override object Target => _cart;
+        public override bool Valid => S.Carts.All.Contains(_cart) && S.Carts.FreeBench(_cart) >= 0 && Vec2.Distance(_cart.Position, V.Position) < 120f;
+        public override Vec2 Spot => _cart.Position - Vec2.FromYaw(_cart.Yaw) * (_cart.Def.Length * 0.5f + 0.7f);
+        public override float Close => 0.4f;
+        public override float Near => 1.2f;
+        public override Vec2 Face => _cart.Position;
+        public override float Beat => 0.5f;
+        public override bool Run => true;
+        public override string Going => "Идёт к повозке";
+        public override string Doing => "Садится в повозку";
+        public override bool Strike() { S.Carts.Sit(V, _cart); return true; }
+    }
+
     /// <summary>Ночью мирный житель прячется: в хижину, где есть место, иначе стоит у сердца.</summary>
     public sealed class TakeShelter : Errand
     {

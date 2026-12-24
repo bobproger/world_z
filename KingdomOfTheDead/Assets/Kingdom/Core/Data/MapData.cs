@@ -177,11 +177,26 @@ namespace Kotd.Core
                     line.Clear();
                 }
             }
+            Lanes = new RoadMap(Roads.Values);
             if (kingdoms == null) return;
             var k = new Csv(kingdoms);
             for (int i = 0; i < k.Rows.Count; i++)
                 Kingdoms.Add(new MapPoint(k.Str(i, "id"), k.Str(i, "id"), new Vec2(k.Float(i, "east"), k.Float(i, "north")), k.Float(i, "elevation")));
+            // Раскладка города считается по середине и воротам: север впускает с юга, Златополье — с запада и востока.
+            foreach (var p in Kingdoms)
+            {
+                bool gold = p.Id.IndexOf("Gold", StringComparison.OrdinalIgnoreCase) >= 0;
+                var gate = p.Position + (gold ? new Vec2(-Town.Apothem, 0f) : new Vec2(0f, -Town.Apothem));
+                Towns.Add(new Town(gold ? "Gold" : "North", p.Position, p.Elevation, gate, gold));
+            }
         }
+
+        /// <summary>Города соседних королевств.</summary>
+        public readonly List<Town> Towns = new List<Town>();
+        /// <summary>Дороги острова одной сетью.</summary>
+        public RoadMap Lanes { get; private set; } = new RoadMap(Array.Empty<Vec2[]>());
+        /// <summary>Чей город стоит на этом месте. null — ничей.</summary>
+        public Town TownAt(Vec2 p, float margin = 0f) { foreach (var t in Towns) if (t.Contains(p, margin)) return t; return null; }
 
         void LoadStream(Csv csv)
         {
@@ -291,7 +306,7 @@ namespace Kotd.Core
             if (Vec2.SqrDistance(p, VillageCenter) < VillageRadius * VillageRadius) return true;
             foreach (var house in _explorationBuildings)
                 if (house.Footprint.Grow(0.8f).Contains(p)) return true;
-            return false;
+            return TownAt(p, 8f) != null;
         }
 
         public bool OverlapsExploration(in Obb footprint)

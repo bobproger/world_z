@@ -168,6 +168,128 @@ namespace Kotd.Tests
             Assert.AreEqual(1, p.H.Piles.Count); Assert.AreEqual(1, p.G.Piles.Count);
         }
 
+        // ---------------------------------------------------------------- телеги и торговля
+
+        static Building Raise(GameSession s, int id, BuildingType type, Vec2 at, float y)
+        {
+            var b = new Building(id, BuildingDef.Get(type), at, y, 0f);
+            s.RestoreBuilding(b);
+            return b;
+        }
+
+        [Test] public void GuestMakesACartLoadsItAndDrivesItForBoth()
+        {
+            var p = new Pair(); p.Enter();
+            var home = p.H.Heart.Position;
+            Raise(p.H, 961, BuildingType.CartYard, home + new Vec2(16f, 0f), p.H.Heart.Elevation);
+            var barn = Raise(p.H, 962, BuildingType.Storage, home + new Vec2(-16f, 0f), p.H.Heart.Elevation);
+            foreach (var part in CartDef.All[0].Cost.Parts) barn.Storage.Add(part.Item, part.Count);
+            p.Run(1f);
+            var yard = p.G.Buildings.Find(b => b.Id == 961);
+            Assert.IsTrue(p.G.Carts.Make(CartDef.All[0], yard, out string why), why);
+            p.Run(1f);
+            Assert.AreEqual(1, p.H.Carts.All.Count);
+            Assert.AreEqual(0, barn.Storage.Count(ItemId.Wood), "заплачено со склада");
+            var mine = p.G.Carts.All[0]; var his = p.H.Carts.All[0];
+            Assert.AreEqual(his.Id, mine.Id);
+
+            p.G.Bag.Add(ItemId.Stone, 30);
+            p.G.Bag.Remove(ItemId.Stone, 30); Assert.AreEqual(0, mine.Load(ItemId.Stone, 30));
+            p.Run(1f);
+            Assert.AreEqual(30, his.Cargo.Count(ItemId.Stone)); Assert.AreEqual(30, mine.Cargo.Count(ItemId.Stone));
+
+            var horse = p.H.Stud.All[0];
+            horse.Restore(his.Position + new Vec2(3.5f, 0f), his.Elevation, 0f, true, false, SteedErrand.Graze);
+            p.Run(1.5f);
+            var h = p.G.Stud.All[0];
+            p.G.Hero.Position = h.Position; p.G.Hero.Elevation = h.Elevation;
+            Assert.IsTrue(h.Mount());
+            p.Run(0.6f);
+            Assert.IsTrue(p.G.Carts.Hitch(h, p.G.Carts.Free(h)));
+            p.Run(0.6f);
+            Assert.AreSame(horse, his.Horse, "у хозяина телега тоже запряжена");
+            for (int i = 0; i < 90; i++)
+            {
+                SteedMotion.Ride(ref h.Speed, ref h.Yaw, 1f, false, 40f, 1f / 30f, true);
+                var to = h.Position + Vec2.FromYaw(h.Yaw) * (h.Speed / 30f);
+                h.Carry(to, p.There.Grid.Elevation(to));
+                p.Run(1f / 30f);
+                Assert.AreEqual(mine.Def.Reach, Vec2.Distance(his.Position, horse.Position), 0.35f);
+            }
+            h.Speed = 0f;
+            p.Run(1f);
+            Assert.Less(Vec2.Distance(mine.Position, his.Position), 0.6f, "оба видят её на одном месте");
+            p.G.Carts.Unhitch(h);
+            p.Run(1f);
+            Assert.IsNull(his.Horse); Assert.IsNull(mine.Horse);
+            Assert.Less(Vec2.Distance(mine.Position, his.Position), 0.1f);
+            Assert.AreEqual(30, his.Cargo.Count(ItemId.Stone));
+        }
+
+        [Test] public void GuestTradesOnceAndTheTreasuryIsShared()
+        {
+            var p = new Pair(); p.Enter();
+            var vault = Raise(p.H, 963, BuildingType.Treasury, p.H.Heart.Position + new Vec2(-16f, 0f), p.H.Heart.Elevation);
+            vault.Storage.Add(ItemId.Gold, 100);
+            p.Run(1.5f);
+            Assert.AreEqual(100, p.G.Vault);
+            var north = p.G.Realms.Get(0); var there = p.H.Realms.Get(0);
+            Assert.AreEqual(there.Count(ItemId.Iron), north.Count(ItemId.Iron));
+            p.G.Hero.Position = north.Town.Counters[1]; p.G.Hero.Elevation = north.Town.Elevation;
+            p.Run(1f);
+            var venue = p.G.Realms.Here(p.G.Hero.Position);
+            Assert.IsTrue(venue.Exists);
+            int price = venue.Ask(ItemId.Iron), stock = there.Count(ItemId.Iron);
+            Assert.IsTrue(p.G.Realms.Buy(venue, ItemId.Iron, out string why), why);
+            p.Run(1.5f);
+            Assert.AreEqual(10, p.G.Bag.Count(ItemId.Iron));
+            Assert.AreEqual(0, p.H.Bag.Count(ItemId.Iron), "купленное получает тот, кто купил");
+            Assert.AreEqual(stock - 10, there.Count(ItemId.Iron)); Assert.AreEqual(stock - 10, north.Count(ItemId.Iron));
+            Assert.AreEqual(100 - price, p.H.Vault); Assert.AreEqual(100 - price, p.G.Vault);
+            Assert.AreEqual(p.H.Vault - 100, p.H.Book.Entries.Find(e => e.Reason.StartsWith("Куплено")).Amount);
+
+            p.G.Bag.Add(ItemId.Food, 20);
+            int bid = venue.Bid(ItemId.Food);
+            Assert.IsTrue(p.G.Realms.Sell(venue, ItemId.Food, out why), why);
+            p.Run(1.5f);
+            Assert.AreEqual(100 - price + bid, p.H.Vault); Assert.AreEqual(p.H.Vault, p.G.Vault);
+            Assert.AreEqual(10, p.G.Bag.Count(ItemId.Food));
+
+            // Последнюю партию хозяин отдал раньше, чем дошла покупка гостя: золото вернулось.
+            there.Put(ItemId.Iron, -there.Count(ItemId.Iron));
+            int purse = p.G.Purse, iron = p.G.Bag.Count(ItemId.Iron);
+            Assert.IsTrue(p.G.Realms.Buy(venue, ItemId.Iron, out why), why);
+            p.Run(1.5f);
+            Assert.AreEqual(purse, p.G.Purse); Assert.AreEqual(iron, p.G.Bag.Count(ItemId.Iron));
+        }
+
+        [Test] public void CaravanAndRidersAreTheSameForTheGuest()
+        {
+            var p = new Pair(); p.Enter();
+            var c = p.H.Realms.Send(p.H.Realms.Get(1), false, Rng.For(2, "t", 2), 1, 0f);
+            c.Settle(p.H.Heart.Position + new Vec2(60f, 0f), 270f);
+            p.Run(4f);
+            Assert.AreEqual(1, p.G.Realms.Caravans.Count);
+            var seen = p.G.Realms.Caravans[0];
+            Assert.IsTrue(seen.Placed);
+            Assert.Less(Vec2.Distance(seen.Position, c.Position), 1.5f); Assert.Less(Vec2.Distance(seen.Wagon, c.Wagon), 1.5f);
+            CollectionAssert.AreEquivalent(c.Goods, seen.Goods);
+
+            Raise(p.H, 964, BuildingType.Hut, p.H.Heart.Position + new Vec2(0f, 16f), p.H.Heart.Elevation);
+            var wagon = new Cart(970, CartDef.Get(CartKind.People), p.H.Realms.Get(0).Town.Square, p.H.Realms.Get(0).Town.Elevation, 0f);
+            p.H.Carts.Admit(wagon);
+            p.G.Bag.Add(ItemId.Gold, 40);
+            p.Run(1f);
+            Assert.IsTrue(p.G.Realms.Hire(p.G.Realms.Get(0), out string why), why);
+            p.Run(1f);
+            Assert.AreEqual(1, p.H.Carts.Aboard(wagon));
+            Assert.AreEqual(1, p.G.Carts.Aboard(p.G.Carts.Get(970)), "гость видит человека в повозке");
+            Assert.AreEqual(10, p.G.Bag.Count(ItemId.Gold));
+            p.H.Realms.Lose(c);
+            p.Run(1f);
+            Assert.AreEqual(0, p.G.Realms.Caravans.Count);
+        }
+
         [Test] public void GuestReapsTheRipeGardenOnce()
         {
             var p = new Pair(); p.Enter();
