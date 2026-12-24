@@ -1,0 +1,826 @@
+{
+  "KD_Guard_Gold_LOD0.fbx": {
+    "triangles": 16801,
+    "vertices_after_import": 9031,
+    "dimensions_m": [
+      0.9338,
+      0.3943,
+      1.7875
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.284083843231201e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Guard_Gold_Groom.png",
+      "Guard_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2952,
+        "maximum_extent_m": 1.7745
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0218,
+        "maximum_extent_m": 1.7542
+      }
+    }
+  },
+  "KD_Guard_Gold_LOD1.fbx": {
+    "triangles": 5154,
+    "vertices_after_import": 3006,
+    "dimensions_m": [
+      0.9349,
+      0.3938,
+      1.7881
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 3.91155481338501e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Guard_Gold_Groom.png",
+      "Guard_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2907,
+        "maximum_extent_m": 1.754
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0284,
+        "maximum_extent_m": 1.7432
+      }
+    }
+  },
+  "KD_Guard_Gold_LOD2.fbx": {
+    "triangles": 1439,
+    "vertices_after_import": 998,
+    "dimensions_m": [
+      0.9373,
+      0.3945,
+      1.7857
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.0978193283081055e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 2,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Guard_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2727,
+        "maximum_extent_m": 1.588
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0213,
+        "maximum_extent_m": 1.5734
+      }
+    }
+  },
+  "KD_Guard_North_LOD0.fbx": {
+    "triangles": 16804,
+    "vertices_after_import": 9087,
+    "dimensions_m": [
+      0.9336,
+      0.3935,
+      1.8162
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.470348358154297e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Guard_North_Groom.png",
+      "Guard_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2891,
+        "maximum_extent_m": 1.8208
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0234,
+        "maximum_extent_m": 1.8034
+      }
+    }
+  },
+  "KD_Guard_North_LOD1.fbx": {
+    "triangles": 5146,
+    "vertices_after_import": 3048,
+    "dimensions_m": [
+      0.9342,
+      0.3938,
+      1.8167
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.0046870708465576e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Guard_North_Groom.png",
+      "Guard_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2891,
+        "maximum_extent_m": 1.7971
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0213,
+        "maximum_extent_m": 1.7848
+      }
+    }
+  },
+  "KD_Guard_North_LOD2.fbx": {
+    "triangles": 1430,
+    "vertices_after_import": 1029,
+    "dimensions_m": [
+      0.9383,
+      0.3945,
+      1.8219
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.330649971961975e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 2,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Guard_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2862,
+        "maximum_extent_m": 1.7013
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0199,
+        "maximum_extent_m": 1.6906
+      }
+    }
+  },
+  "KD_King_North_LOD0.fbx": {
+    "triangles": 19101,
+    "vertices_after_import": 10944,
+    "dimensions_m": [
+      0.9338,
+      0.4395,
+      1.7681
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.284083843231201e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "King_North_Groom.png",
+      "King_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2881,
+        "maximum_extent_m": 1.7546
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0231,
+        "maximum_extent_m": 1.7466
+      }
+    }
+  },
+  "KD_King_North_LOD1.fbx": {
+    "triangles": 5747,
+    "vertices_after_import": 3941,
+    "dimensions_m": [
+      0.9346,
+      0.4363,
+      1.7675
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.284083843231201e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "King_North_Groom.png",
+      "King_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.286,
+        "maximum_extent_m": 1.7077
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0258,
+        "maximum_extent_m": 1.6973
+      }
+    }
+  },
+  "KD_King_North_LOD2.fbx": {
+    "triangles": 1439,
+    "vertices_after_import": 1609,
+    "dimensions_m": [
+      0.9373,
+      0.4334,
+      1.7654
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.1443854570388794e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "King_North_Groom.png",
+      "King_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2866,
+        "maximum_extent_m": 1.6378
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0203,
+        "maximum_extent_m": 1.6236
+      }
+    }
+  },
+  "KD_Queen_Gold_LOD0.fbx": {
+    "triangles": 19101,
+    "vertices_after_import": 13103,
+    "dimensions_m": [
+      0.9329,
+      0.461,
+      1.7694
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.470348358154297e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Queen_Gold_Groom.png",
+      "Queen_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2893,
+        "maximum_extent_m": 1.7569
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0215,
+        "maximum_extent_m": 1.747
+      }
+    }
+  },
+  "KD_Queen_Gold_LOD1.fbx": {
+    "triangles": 5864,
+    "vertices_after_import": 6124,
+    "dimensions_m": [
+      0.9326,
+      0.459,
+      1.7689
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.0978193283081055e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Queen_Gold_Groom.png",
+      "Queen_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2904,
+        "maximum_extent_m": 1.7396
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0204,
+        "maximum_extent_m": 1.7287
+      }
+    }
+  },
+  "KD_Queen_Gold_LOD2.fbx": {
+    "triangles": 1565,
+    "vertices_after_import": 3757,
+    "dimensions_m": [
+      0.9353,
+      0.4667,
+      1.7689
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.2869942262768745e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Queen_Gold_Groom.png",
+      "Queen_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2945,
+        "maximum_extent_m": 1.6916
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0167,
+        "maximum_extent_m": 1.6841
+      }
+    }
+  },
+  "KD_Trader_Gold_LOD0.fbx": {
+    "triangles": 16668,
+    "vertices_after_import": 9893,
+    "dimensions_m": [
+      0.9337,
+      0.444,
+      1.7675
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.377216100692749e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Trader_Gold_Groom.png",
+      "Trader_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2868,
+        "maximum_extent_m": 1.7565
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0231,
+        "maximum_extent_m": 1.7452
+      }
+    }
+  },
+  "KD_Trader_Gold_LOD1.fbx": {
+    "triangles": 5174,
+    "vertices_after_import": 3955,
+    "dimensions_m": [
+      0.9356,
+      0.4394,
+      1.7673
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.1211023926734924e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Trader_Gold_Groom.png",
+      "Trader_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2959,
+        "maximum_extent_m": 1.7529
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0215,
+        "maximum_extent_m": 1.745
+      }
+    }
+  },
+  "KD_Trader_Gold_LOD2.fbx": {
+    "triangles": 1461,
+    "vertices_after_import": 1944,
+    "dimensions_m": [
+      0.9371,
+      0.4605,
+      1.7664
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.470348358154297e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 2,
+    "textures": [
+      "Court_Gold_Color.jpg",
+      "Trader_Gold_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2753,
+        "maximum_extent_m": 1.7675
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0215,
+        "maximum_extent_m": 1.7462
+      }
+    }
+  },
+  "KD_Trader_North_LOD0.fbx": {
+    "triangles": 16802,
+    "vertices_after_import": 10671,
+    "dimensions_m": [
+      0.9337,
+      0.4398,
+      1.7703
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 5.21540641784668e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Trader_North_Groom.png",
+      "Trader_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2869,
+        "maximum_extent_m": 1.743
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0219,
+        "maximum_extent_m": 1.7265
+      }
+    }
+  },
+  "KD_Trader_North_LOD1.fbx": {
+    "triangles": 5054,
+    "vertices_after_import": 4474,
+    "dimensions_m": [
+      0.9343,
+      0.4364,
+      1.7696
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.0978193283081055e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 3,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Trader_North_Groom.png",
+      "Trader_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2914,
+        "maximum_extent_m": 1.7053
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0184,
+        "maximum_extent_m": 1.6904
+      }
+    }
+  },
+  "KD_Trader_North_LOD2.fbx": {
+    "triangles": 1337,
+    "vertices_after_import": 2433,
+    "dimensions_m": [
+      0.9371,
+      0.4428,
+      1.7688
+    ],
+    "bones": 67,
+    "max_bind_matrix_error": 1.3232231140136719e-05,
+    "max_weights": 4,
+    "max_weight_sum_error": 4.470348358154297e-08,
+    "skinned_mesh_count": 1,
+    "material_count": 2,
+    "textures": [
+      "Court_North_Color.jpg",
+      "Trader_North_SkinEyes.jpg"
+    ],
+    "sampled_actions": {
+      "Armature|Armature|Talk": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.2867,
+        "maximum_extent_m": 1.7583
+      },
+      "Armature|Armature|Carry": {
+        "frames": [
+          1,
+          7,
+          16,
+          31,
+          47,
+          59
+        ],
+        "maximum_vertex_motion_m": 0.0149,
+        "maximum_extent_m": 1.7368
+      }
+    }
+  }
+}

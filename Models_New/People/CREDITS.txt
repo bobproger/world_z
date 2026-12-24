@@ -1,0 +1,8 @@
+HUMAN FACE AND HAND GEOMETRY, FACIAL PROPORTIONS, SKIN, HAIR, IRIS AND BROW SOURCE ASSETS — CC0.
+Source: MakeHuman community's MakeHuman system/core mesh, morphs and default asset pack. Different combinations and fittings per character, decimated and skinned to the project's rig.
+Official licensing: https://static.makehumancommunity.org/about/license.html
+Core mesh/morph source: https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+Core system pack: https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+Public domain dedication: https://creativecommons.org/publicdomain/zero/1.0/
+Original core contributors credited in the assets include Data Collection AB, Joel Palmius, Jonas Hauquier and MakeHuman community contributors. No trademark endorsement is implied.
+Apparel, regalia, armor, garment UVs, heraldic fittings, pouches, cloth and metal texture atlases: newly authored for this game. Body/face customization: newly authored for this version; not scans of real individuals. Rig: unchanged user/project Villagers.fbx. Animations sampled in QA: original project Villagers_Work.fbx; not included in this archive.

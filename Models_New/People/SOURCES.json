@@ -1,0 +1,56 @@
+{
+  "project_rig": {
+    "file": "Villagers.fbx",
+    "sha256": "bf742760a30d6964c850bedfd89a44a6b62bd37ccac739f90286e3c6770cec13"
+  },
+  "project_clips_validation": {
+    "file": "Villagers_Work.fbx",
+    "sha256": "f1d5dfe683c51bcf35f5a4969c86209f7539923e7f3f7605ee64580847ff2eea"
+  },
+  "cc0_sources": {
+    "core_mesh": {
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    "core_pack": {
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107"
+    }
+  },
+  "character_presets": {
+    "King_North": [
+      "old caucasian male",
+      "short02",
+      "eyebrow003",
+      "grey"
+    ],
+    "Queen_Gold": [
+      "young caucasian female",
+      "braid01",
+      "eyebrow002",
+      "green"
+    ],
+    "Guard_North": [
+      "young caucasian male",
+      "eyebrow004",
+      "bluegreen"
+    ],
+    "Guard_Gold": [
+      "young african male",
+      "eyebrow003",
+      "brownlight"
+    ],
+    "Trader_North": [
+      "middleage caucasian male",
+      "short03",
+      "eyebrow004",
+      "blue"
+    ],
+    "Trader_Gold": [
+      "middleage asian male",
+      "short02",
+      "eyebrow003",
+      "brown"
+    ]
+  }
+}

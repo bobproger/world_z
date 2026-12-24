@@ -1,6 +1,6 @@
 {
   "project": "KINGDOM OF THE DEAD",
-  "version": 4,
+  "version": 5,
   "base_commit": "9d99ca42583a21ca6502d8cb0aa9976543772375",
   "sections": {
     "Carts": {
@@ -4190,159 +4190,329 @@
       "assets": [
         {
           "name": "KD_Guard_Gold",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_Gold_Color.jpg",
           "preview": "KD_Guard_Gold.png",
           "lods": [
             {
               "file": "KD_Guard_Gold_LOD0.fbx",
-              "triangles": 3482,
+              "triangles": 16801,
               "dimensions_m": [
-                0.9796,
-                0.358,
-                1.7803
+                0.9338,
+                0.39433,
+                1.78753
               ],
               "nodes": [
                 "Armature",
                 "KD_Guard_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Guard_Gold_Groom",
+                "Guard_Gold_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_Guard_Gold_LOD1.fbx",
-              "triangles": 1142,
+              "triangles": 5154,
               "dimensions_m": [
-                0.977,
-                0.3486,
-                1.784
+                0.93487,
+                0.39381,
+                1.78815
               ],
               "nodes": [
                 "Armature",
                 "KD_Guard_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Guard_Gold_Groom",
+                "Guard_Gold_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_Guard_Gold_LOD2.fbx",
+              "triangles": 1439,
+              "dimensions_m": [
+                0.93735,
+                0.39449,
+                1.78567
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_Gold",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Guard_Gold_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_Gold_Color.jpg",
+            "Court_Gold_MetalSmooth.png",
+            "Guard_Gold_SkinEyes.jpg",
+            "Guard_Gold_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_Guard_Gold_Face.png",
+            "KD_Guard_Gold_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         },
         {
           "name": "KD_Guard_North",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_North_Color.jpg",
           "preview": "KD_Guard_North.png",
           "lods": [
             {
               "file": "KD_Guard_North_LOD0.fbx",
-              "triangles": 3482,
+              "triangles": 16804,
               "dimensions_m": [
-                0.9796,
-                0.3384,
-                1.8
+                0.93358,
+                0.39348,
+                1.81623
               ],
               "nodes": [
                 "Armature",
                 "KD_Guard_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Guard_North_Groom",
+                "Guard_North_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_Guard_North_LOD1.fbx",
-              "triangles": 1142,
+              "triangles": 5146,
               "dimensions_m": [
-                0.977,
-                0.3354,
-                1.8026
+                0.93417,
+                0.39381,
+                1.81672
               ],
               "nodes": [
                 "Armature",
                 "KD_Guard_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Guard_North_Groom",
+                "Guard_North_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_Guard_North_LOD2.fbx",
+              "triangles": 1430,
+              "dimensions_m": [
+                0.9383,
+                0.39449,
+                1.82193
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_North",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Guard_North_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_North_Color.jpg",
+            "Court_North_MetalSmooth.png",
+            "Guard_North_SkinEyes.jpg",
+            "Guard_North_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_Guard_North_Face.png",
+            "KD_Guard_North_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         },
         {
           "name": "KD_King_North",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_North_Color.jpg",
           "preview": "KD_King_North.png",
           "lods": [
             {
               "file": "KD_King_North_LOD0.fbx",
-              "triangles": 3482,
+              "triangles": 19101,
               "dimensions_m": [
-                0.9796,
-                0.4559,
-                1.809
+                0.93383,
+                0.43951,
+                1.76814
               ],
               "nodes": [
                 "Armature",
                 "KD_King_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "King_North_Groom",
+                "King_North_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_King_North_LOD1.fbx",
-              "triangles": 1120,
+              "triangles": 5747,
               "dimensions_m": [
-                0.977,
-                0.4451,
-                1.7661
+                0.93461,
+                0.43627,
+                1.76747
               ],
               "nodes": [
                 "Armature",
                 "KD_King_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "King_North_Groom",
+                "King_North_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_King_North_LOD2.fbx",
+              "triangles": 1439,
+              "dimensions_m": [
+                0.93732,
+                0.43339,
+                1.76535
+              ],
+              "nodes": [
+                "Armature",
+                "KD_King_North",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "King_North_Groom",
+                "King_North_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_North_Color.jpg",
+            "Court_North_MetalSmooth.png",
+            "King_North_SkinEyes.jpg",
+            "King_North_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_King_North_Face.png",
+            "KD_King_North_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         },
         {
           "name": "KD_Queen_Gold",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_Gold_Color.jpg",
           "preview": "KD_Queen_Gold.png",
           "lods": [
             {
               "file": "KD_Queen_Gold_LOD0.fbx",
-              "triangles": 3482,
+              "triangles": 19101,
               "dimensions_m": [
-                0.9796,
-                0.4558,
-                1.807
+                0.93294,
+                0.46099,
+                1.76943
               ],
               "nodes": [
                 "Armature",
                 "KD_Queen_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Queen_Gold_Groom",
+                "Queen_Gold_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_Queen_Gold_LOD1.fbx",
-              "triangles": 1122,
+              "triangles": 5864,
               "dimensions_m": [
-                0.977,
-                0.445,
-                1.7661
+                0.9326,
+                0.45896,
+                1.76892
               ],
               "nodes": [
                 "Armature",
                 "KD_Queen_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Queen_Gold_Groom",
+                "Queen_Gold_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_Queen_Gold_LOD2.fbx",
+              "triangles": 1565,
+              "dimensions_m": [
+                0.9353,
+                0.46666,
+                1.76892
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Queen_Gold",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Queen_Gold_Groom",
+                "Queen_Gold_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_Gold_Color.jpg",
+            "Court_Gold_MetalSmooth.png",
+            "Queen_Gold_SkinEyes.jpg",
+            "Queen_Gold_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_Queen_Gold_Face.png",
+            "KD_Queen_Gold_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         },
         {
           "name": "KD_Spear_Gold",
@@ -4392,144 +4562,338 @@
         },
         {
           "name": "KD_Trader_Gold",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_Gold_Color.jpg",
           "preview": "KD_Trader_Gold.png",
           "lods": [
             {
               "file": "KD_Trader_Gold_LOD0.fbx",
-              "triangles": 3344,
+              "triangles": 16668,
               "dimensions_m": [
-                0.9796,
-                0.3386,
-                1.7838
+                0.93368,
+                0.44399,
+                1.76748
               ],
               "nodes": [
                 "Armature",
                 "KD_Trader_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Trader_Gold_Groom",
+                "Trader_Gold_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_Trader_Gold_LOD1.fbx",
-              "triangles": 1136,
+              "triangles": 5174,
               "dimensions_m": [
-                0.977,
-                0.3353,
-                1.7838
+                0.93563,
+                0.43944,
+                1.76728
               ],
               "nodes": [
                 "Armature",
                 "KD_Trader_Gold",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Trader_Gold_Groom",
+                "Trader_Gold_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_Trader_Gold_LOD2.fbx",
+              "triangles": 1461,
+              "dimensions_m": [
+                0.93715,
+                0.46045,
+                1.76636
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_Gold",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_Gold_Outfit",
+                "Trader_Gold_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_Gold_Color.jpg",
+            "Court_Gold_MetalSmooth.png",
+            "Trader_Gold_SkinEyes.jpg",
+            "Trader_Gold_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_Trader_Gold_Face.png",
+            "KD_Trader_Gold_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         },
         {
           "name": "KD_Trader_North",
-          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
-          "license": "Project asset; no external source meshes or textures",
-          "texture": "People_Atlas.png",
+          "source": "MakeHuman CC0 anatomy, skin/eyes, hair; original project-authored detailed medieval clothes/armor/headwear and original skeleton.",
+          "license": "CC0 source plus newly authored project costume meshes",
+          "texture": "Court_North_Color.jpg",
           "preview": "KD_Trader_North.png",
           "lods": [
             {
               "file": "KD_Trader_North_LOD0.fbx",
-              "triangles": 3482,
+              "triangles": 16802,
               "dimensions_m": [
-                0.9796,
-                0.3383,
-                1.8216
+                0.9337,
+                0.43978,
+                1.77026
               ],
               "nodes": [
                 "Armature",
                 "KD_Trader_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Trader_North_Groom",
+                "Trader_North_SkinEyes"
+              ],
+              "bones": 67
             },
             {
               "file": "KD_Trader_North_LOD1.fbx",
-              "triangles": 1140,
+              "triangles": 5054,
               "dimensions_m": [
-                0.977,
-                0.3376,
-                1.8225
+                0.93433,
+                0.43641,
+                1.76959
               ],
               "nodes": [
                 "Armature",
                 "KD_Trader_North",
                 "GameSpace"
-              ]
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Trader_North_Groom",
+                "Trader_North_SkinEyes"
+              ],
+              "bones": 67
+            },
+            {
+              "file": "KD_Trader_North_LOD2.fbx",
+              "triangles": 1337,
+              "dimensions_m": [
+                0.93705,
+                0.44283,
+                1.76885
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_North",
+                "GameSpace"
+              ],
+              "materials": [
+                "Court_North_Outfit",
+                "Trader_North_SkinEyes"
+              ],
+              "bones": 67
             }
           ],
           "clips": [],
-          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y",
+          "textures": [
+            "Court_North_Color.jpg",
+            "Court_North_MetalSmooth.png",
+            "Trader_North_SkinEyes.jpg",
+            "Trader_North_Groom.png"
+          ],
+          "extra_previews": [
+            "KD_Trader_North_Face.png",
+            "KD_Trader_North_Profile.png"
+          ],
+          "checks": "All three FBX independently reimported; 67 bones, single skinned mesh, max 4 influences, normalized weights; source Talk/Carry tested in Blender; not Unity."
         }
       ],
-      "notes": "Six original people, two LODs each, plus two separate visual fantasy game equipment props. 14 binary FBX, exact 67-bone names/order/rest hierarchy, clip transfer verified using existing Talk/Carry; 8 previews and shared atlas. Blender only.",
+      "notes": "V4 revised six NPCs with distinct anatomy, historically inspired headwear, 3 LODs and 2–3 materials; original two decorative spear assets preserved. 18 revised FBX independently reimported. Original 67-bone rig and GameSpace preserved; source Talk/Carry tested. Mobile default LOD1, LOD2 for majority of distant NPCs, highest detail only near one or two NPCs. Unity/Android not tested. User approved V4 headwear.",
       "files": [
         {
-          "file": "Models_New/People/KD_Guard_Gold.png",
-          "sha": "2727557e4e0a9b95ecc8b6beb062db243c702c45",
-          "bytes": 394122
+          "file": "Models_New/People/Court_Gold_Color.jpg",
+          "sha": "dc57b395e8db9a3a967d46dcd7b0c3fdad535e11",
+          "bytes": 971463
+        },
+        {
+          "file": "Models_New/People/Court_Gold_MetalSmooth.png",
+          "sha": "09e5dfe4ac842db23278899dcbcb5ae5667e9a44",
+          "bytes": 980263
+        },
+        {
+          "file": "Models_New/People/Court_North_Color.jpg",
+          "sha": "fc9cc886c1bfb005b70c37e2048b56440a512b95",
+          "bytes": 995487
+        },
+        {
+          "file": "Models_New/People/Court_North_MetalSmooth.png",
+          "sha": "93508d44229a5dabfe36d81ba63c52465a57e426",
+          "bytes": 978588
+        },
+        {
+          "file": "Models_New/People/CREDITS.txt",
+          "sha": "d8dc5c6eade369e6a1d0dfbeb07ec4efc2b5d216",
+          "bytes": 1195
+        },
+        {
+          "file": "Models_New/People/Guard_Gold_Groom.png",
+          "sha": "dee75a632a48ae892a3f31fd0893862d5c5cb982",
+          "bytes": 26382
+        },
+        {
+          "file": "Models_New/People/Guard_Gold_SkinEyes.jpg",
+          "sha": "b72336f93517c88f26d4eb708793a9539439a169",
+          "bytes": 868256
+        },
+        {
+          "file": "Models_New/People/Guard_North_Groom.png",
+          "sha": "7ac64b56549477f75bef0c771c86d43bb995c6d7",
+          "bytes": 26080
+        },
+        {
+          "file": "Models_New/People/Guard_North_SkinEyes.jpg",
+          "sha": "b94fd3e331134b0b3300380ae41b622d4cf770c5",
+          "bytes": 1141013
+        },
+        {
+          "file": "Models_New/People/Historical_References.md",
+          "sha": "6bb8d7abe1fc1a39d0354d3bb72c342169bf533d",
+          "bytes": 1357
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_Face.png",
+          "sha": "1cc9132ef1b68f76ea51ff885d094205fe5a9475",
+          "bytes": 572181
         },
         {
           "file": "Models_New/People/KD_Guard_Gold_LOD0.fbx",
-          "sha": "8b80ace4e5afaf98d46ee1906a65e48c8b06c3fb",
-          "bytes": 268108
+          "sha": "8a0dcc69b597585c761c3b0c75ac43cb1ae40364",
+          "bytes": 781948
         },
         {
           "file": "Models_New/People/KD_Guard_Gold_LOD1.fbx",
-          "sha": "9080dd1c4f15d1b74e86b96ca356205d3d4d5de4",
-          "bytes": 199276
+          "sha": "07fab104c9d56f5dcbb04d0a5d3fa708a9b83116",
+          "bytes": 377196
         },
         {
-          "file": "Models_New/People/KD_Guard_North.png",
-          "sha": "e8cf09f3b9f52d39cec0172cb167c1a98d50014e",
-          "bytes": 392139
+          "file": "Models_New/People/KD_Guard_Gold_LOD2.fbx",
+          "sha": "2e18bcd5c2a9f51723fb5c8d251aee77acda89a9",
+          "bytes": 227964
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_Profile.png",
+          "sha": "f6f981d300f768d3a921a6e49ec6ad98f5fcc754",
+          "bytes": 402248
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold.png",
+          "sha": "0bde3c1a68cace3875598dcbecb73a654aaf8aa7",
+          "bytes": 665323
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_Face.png",
+          "sha": "2cedd3770c559b1cf593a5111a6680d40479337a",
+          "bytes": 586822
         },
         {
           "file": "Models_New/People/KD_Guard_North_LOD0.fbx",
-          "sha": "34bb786bfc2424f54dc93e7b89fbc2890732ab32",
-          "bytes": 267196
+          "sha": "ad5998980e9dc0051a13c3ed06df40fb1dfe7008",
+          "bytes": 782316
         },
         {
           "file": "Models_New/People/KD_Guard_North_LOD1.fbx",
-          "sha": "dd1b6a2c88ba1b5242c722acf903845cf22a60bb",
-          "bytes": 199100
+          "sha": "83a9874f729d4a15092565487eb30b0977e1a9b1",
+          "bytes": 378380
         },
         {
-          "file": "Models_New/People/KD_King_North.png",
-          "sha": "38ebb9accee503f937ebcbb779c969b85db22ab6",
-          "bytes": 398615
+          "file": "Models_New/People/KD_Guard_North_LOD2.fbx",
+          "sha": "72a19536aca487ccd484c514ebfe84bccf3c15a4",
+          "bytes": 228524
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_Profile.png",
+          "sha": "1d39686c92d55ca5a49eaf48e7142e42a9e1689c",
+          "bytes": 423735
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North.png",
+          "sha": "be08581a0f97bc6af39fd222e10143d49a7760d3",
+          "bytes": 667170
+        },
+        {
+          "file": "Models_New/People/KD_King_North_Face.png",
+          "sha": "01037f65fdc2982d866e4decd9530ece0e603382",
+          "bytes": 587465
         },
         {
           "file": "Models_New/People/KD_King_North_LOD0.fbx",
-          "sha": "d2c6dbdbccee14ae2f02eb71130517b0fdd60d38",
-          "bytes": 270060
+          "sha": "e4838d293d761a8d184b5d76ca72dec5d8470551",
+          "bytes": 913356
         },
         {
           "file": "Models_New/People/KD_King_North_LOD1.fbx",
-          "sha": "901b07a8a39a32d924ea5ae60f30f239eb24f388",
-          "bytes": 198236
+          "sha": "ee3afb53d6de737acfaa78febebf912cf1bfe878",
+          "bytes": 418588
         },
         {
-          "file": "Models_New/People/KD_Queen_Gold.png",
-          "sha": "e550178f3973cd623b42a6b490961083aea44e93",
-          "bytes": 399502
+          "file": "Models_New/People/KD_King_North_LOD2.fbx",
+          "sha": "12f0a6bf90de341350a8e0786dcc5b5fd09ccfca",
+          "bytes": 247484
+        },
+        {
+          "file": "Models_New/People/KD_King_North_Profile.png",
+          "sha": "0139086f28c8d557bacd602fe70cf64bc479d8d7",
+          "bytes": 395362
+        },
+        {
+          "file": "Models_New/People/KD_King_North.png",
+          "sha": "c281eb0843a700192adce88a9de5d0c08cac2622",
+          "bytes": 678770
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_Face.png",
+          "sha": "8133f75651afce1f3c68baffefb7e51bb30867a2",
+          "bytes": 586523
         },
         {
           "file": "Models_New/People/KD_Queen_Gold_LOD0.fbx",
-          "sha": "3021d029a80fa7336aa421c214c02ce265ea4ca5",
-          "bytes": 269820
+          "sha": "deb063448f98273d1ee31a1858a1332f1699e88c",
+          "bytes": 931372
         },
         {
           "file": "Models_New/People/KD_Queen_Gold_LOD1.fbx",
-          "sha": "de87164b6361ec43eb379af0433462e62537c266",
-          "bytes": 199452
+          "sha": "8f2e69853da97e4e55b96440f8283b4175714874",
+          "bytes": 455772
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_LOD2.fbx",
+          "sha": "1ddddd17243703d18af4ae7ba77ee8f8d1b70b92",
+          "bytes": 279052
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_Profile.png",
+          "sha": "f5207c12e1fcd0b263c6f0e23f53ff0b1fbd71a5",
+          "bytes": 365032
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold.png",
+          "sha": "09f44262cd5b2463c91e3d380842a0cdd33743df",
+          "bytes": 682149
         },
         {
           "file": "Models_New/People/KD_Spear_Gold.fbx",
@@ -4552,39 +4916,149 @@
           "bytes": 361885
         },
         {
-          "file": "Models_New/People/KD_Trader_Gold.png",
-          "sha": "b7a8a02000b854dc90e46ee3356257d431fae72b",
-          "bytes": 393308
+          "file": "Models_New/People/KD_Trader_Gold_Face.png",
+          "sha": "fd8b2510d1c2c4aa0dea06a65dcb9a86267cae65",
+          "bytes": 544239
         },
         {
           "file": "Models_New/People/KD_Trader_Gold_LOD0.fbx",
-          "sha": "fe14f2ccd27eedb63c15d177fa4f20184e566932",
-          "bytes": 261100
+          "sha": "a0e807d6d944e435e273822e0ce27cc356a9da1c",
+          "bytes": 793868
         },
         {
           "file": "Models_New/People/KD_Trader_Gold_LOD1.fbx",
-          "sha": "d261d6e04f6abe22cbe45ca2b1a7de1a0d6c927c",
-          "bytes": 198060
+          "sha": "dfe19e54887b2d36d91843d995249620400a7b85",
+          "bytes": 385068
         },
         {
-          "file": "Models_New/People/KD_Trader_North.png",
-          "sha": "2920977bb45a3edd2e07e84594e67071d2d64771",
-          "bytes": 393036
+          "file": "Models_New/People/KD_Trader_Gold_LOD2.fbx",
+          "sha": "68b44a81e4d37b9749b424eadb1dae359b70bb74",
+          "bytes": 236428
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold_Profile.png",
+          "sha": "c9ea18a6ac40509ca9ffa8e04ad42795037ad205",
+          "bytes": 354497
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold.png",
+          "sha": "da96950393c61e2f318eefd20dd7672fa2afb2e5",
+          "bytes": 653401
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_Face.png",
+          "sha": "f4d75e95d08e57aa78911982661adae5919b1e36",
+          "bytes": 578863
         },
         {
           "file": "Models_New/People/KD_Trader_North_LOD0.fbx",
-          "sha": "8313687b560e3a6514889d18717056e042402a60",
-          "bytes": 263772
+          "sha": "591889b11ceccd96bd0ad8652eacb9a2d35dae4b",
+          "bytes": 848620
         },
         {
           "file": "Models_New/People/KD_Trader_North_LOD1.fbx",
-          "sha": "359513a4344188ba0b8a012c4dc543d1dc224427",
-          "bytes": 198060
+          "sha": "b6761908b5dc6c5fbc98307b9d8c4297cd3ca262",
+          "bytes": 400812
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_LOD2.fbx",
+          "sha": "850ae4decf0e979e29917b7bce5d093137f43592",
+          "bytes": 248060
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_Profile.png",
+          "sha": "77de2c2cb57e39abd3134cfb9b143656e0d71556",
+          "bytes": 378639
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North.png",
+          "sha": "df3507a41f528e388837bae8ffd57a6059fc0560",
+          "bytes": 659406
+        },
+        {
+          "file": "Models_New/People/King_North_Groom.png",
+          "sha": "2691eb859090151ef11b2ad4381ce5dd22e4d201",
+          "bytes": 775539
+        },
+        {
+          "file": "Models_New/People/King_North_SkinEyes.jpg",
+          "sha": "8d42b379b8e2e8538205be9e6b0b7e560802d576",
+          "bytes": 1386445
         },
         {
           "file": "Models_New/People/People_Atlas.png",
           "sha": "277a196a8e2631853bd1dddb00415bbaa31bfa94",
           "bytes": 610114
+        },
+        {
+          "file": "Models_New/People/People_Faces.jpg",
+          "sha": "2e77cfe871a3eb8f878f482e0163afb5e524d0b9",
+          "bytes": 219816
+        },
+        {
+          "file": "Models_New/People/People_Full.jpg",
+          "sha": "91d99c5ecec6129c0b06a6f2249e90f57dff99ae",
+          "bytes": 249771
+        },
+        {
+          "file": "Models_New/People/People_Headwear_Front_Profile.jpg",
+          "sha": "1efaea9a6db31ada1ea2aa4cd4535d49d2a5953e",
+          "bytes": 284910
+        },
+        {
+          "file": "Models_New/People/QA.json",
+          "sha": "6f2c36912f37c15a0e1ba2c917543f5d33a1691a",
+          "bytes": 17459
+        },
+        {
+          "file": "Models_New/People/Queen_Gold_Groom.png",
+          "sha": "07553a6b45f611c83cab5b2d965b09e87f723864",
+          "bytes": 759357
+        },
+        {
+          "file": "Models_New/People/Queen_Gold_SkinEyes.jpg",
+          "sha": "a37c0e38907e80bce0d29302c28e1aedee84a802",
+          "bytes": 1224903
+        },
+        {
+          "file": "Models_New/People/README_RU.md",
+          "sha": "4fc5d61e6b05055fae880c82fa53182f20c6117e",
+          "bytes": 5371
+        },
+        {
+          "file": "Models_New/People/SHA256.json",
+          "sha": "19a00801ace87fbf6993a24c37ccadbb14825d1e",
+          "bytes": 5838
+        },
+        {
+          "file": "Models_New/People/SOURCES.json",
+          "sha": "6a1de200518c5a29ccc8cd30d257500ac87e89ab",
+          "bytes": 1423
+        },
+        {
+          "file": "Models_New/People/Trader_Gold_Groom.png",
+          "sha": "88a2c10798f9ff7c1b59ba6c266ace1440dab843",
+          "bytes": 779092
+        },
+        {
+          "file": "Models_New/People/Trader_Gold_SkinEyes.jpg",
+          "sha": "2bd4697464eb6621259faa763d56d006d828c7d0",
+          "bytes": 1082488
+        },
+        {
+          "file": "Models_New/People/Trader_North_Groom.png",
+          "sha": "326b86d9593c01d1f976e6303100a6148ca46171",
+          "bytes": 681978
+        },
+        {
+          "file": "Models_New/People/Trader_North_SkinEyes.jpg",
+          "sha": "f33e7af35b6227284ba3cf716361a6bd107d2933",
+          "bytes": 1084613
+        },
+        {
+          "file": "Models_New/People/Unity_Material_Bindings.json",
+          "sha": "4e1e4445b45fc8313ac5b6dc15d25a1ced1db4b6",
+          "bytes": 5911
         }
       ]
     },
@@ -5417,12 +5891,12 @@
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested.",
   "verification": {
-    "fbx_reimported": 134,
+    "fbx_reimported": 140,
     "import_errors": 0,
-    "png_files_verified": 118,
+    "png_files_verified": 138,
     "actual_unity_test": false,
     "actual_android_test": false,
     "original_code_unchanged": true,
-    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted. Bear revision: all 3 revised FBX independently imported; 7 new/changed images decode. 6 new trees independently reimported and all ground PNGs decoded; scene preview is a Blender test stand, not Unity."
+    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted. Bear revision: all 3 revised FBX independently imported; 7 new/changed images decode. 6 new trees independently reimported and all ground PNGs decoded; scene preview is a Blender test stand, not Unity. 18 replaced/new humanoid FBX independently reimported; images decoded; no Unity runtime test by GPT."
   }
 }

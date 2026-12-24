@@ -1,0 +1,200 @@
+{
+  "King_North": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_King_North_LOD0.fbx",
+      "KD_King_North_LOD1.fbx",
+      "KD_King_North_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_North_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_North_Color.jpg",
+        "metallic_smoothness_linear": "Court_North_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "King_North_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "King_North_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "King_North_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "King_North_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  },
+  "Queen_Gold": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_Queen_Gold_LOD0.fbx",
+      "KD_Queen_Gold_LOD1.fbx",
+      "KD_Queen_Gold_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_Gold_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_Gold_Color.jpg",
+        "metallic_smoothness_linear": "Court_Gold_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "Queen_Gold_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Queen_Gold_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "Queen_Gold_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "Queen_Gold_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  },
+  "Guard_North": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_Guard_North_LOD0.fbx",
+      "KD_Guard_North_LOD1.fbx",
+      "KD_Guard_North_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_North_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_North_Color.jpg",
+        "metallic_smoothness_linear": "Court_North_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "Guard_North_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Guard_North_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "Guard_North_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "Guard_North_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  },
+  "Guard_Gold": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_Guard_Gold_LOD0.fbx",
+      "KD_Guard_Gold_LOD1.fbx",
+      "KD_Guard_Gold_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_Gold_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_Gold_Color.jpg",
+        "metallic_smoothness_linear": "Court_Gold_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "Guard_Gold_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Guard_Gold_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "Guard_Gold_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "Guard_Gold_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  },
+  "Trader_North": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_Trader_North_LOD0.fbx",
+      "KD_Trader_North_LOD1.fbx",
+      "KD_Trader_North_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_North_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_North_Color.jpg",
+        "metallic_smoothness_linear": "Court_North_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "Trader_North_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Trader_North_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "Trader_North_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "Trader_North_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  },
+  "Trader_Gold": {
+    "rig": "original Villagers 67",
+    "files": [
+      "KD_Trader_Gold_LOD0.fbx",
+      "KD_Trader_Gold_LOD1.fbx",
+      "KD_Trader_Gold_LOD2.fbx"
+    ],
+    "material_remaps": {
+      "Court_Gold_Outfit": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Court_Gold_Color.jpg",
+        "metallic_smoothness_linear": "Court_Gold_MetalSmooth.png",
+        "channel_usage": "R=metallic, A=smoothness",
+        "cull": "Back",
+        "alpha_clip": false
+      },
+      "Trader_Gold_SkinEyes": {
+        "shader": "URP/Lit or Standard",
+        "base_color_sRGB": "Trader_Gold_SkinEyes.jpg",
+        "metallic": 0,
+        "smoothness": 0.36
+      },
+      "Trader_Gold_Groom": {
+        "shader": "URP/Lit or Standard / Cutout",
+        "base_color_sRGB": "Trader_Gold_Groom.png",
+        "render_face": "Both",
+        "alpha_clip": true,
+        "clip_threshold_start": 0.3,
+        "metallic": 0,
+        "smoothness": 0.27
+      }
+    }
+  }
+}
