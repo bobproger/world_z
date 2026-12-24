@@ -1,0 +1,230 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs
+@@ -0,0 +1,33 @@
++namespace Kotd.Core
++{
++    public sealed partial class GameSession
++    {
++        /// <summary>Указание у кнопки раннего заката. Это запасы на текущий момент, не обещание урожая к утру.</summary>
++        public string CallNightNotice(out bool shortage)
++        {
++            shortage = false;
++            if (Heart == null || !Heart.IsAlive) return "Сначала поставь сердце.";
++            if (Owner != null) return "Начать ночь может хозяин мира.";
++            if (!CanCallNight) return Cycle.Phase == DayPhase.Day ? "До заката уже недолго." : "Сейчас не дневное время.";
++            if (Config.Endless) return "Проба: припасы бесконечны.";
++            int people = Folk.Settled;
++            if (people == 0) return "Жителей пока нет. Часть дневного времени будет пропущена.";
++            int food = MorningStock(ItemId.Food), water = MorningStock(ItemId.Water);
++            // Morning даёт по одной порции каждому уже поселившемуся жителю.
++            shortage = food < people || water < people;
++            return $"Сейчас: еда {food}, вода {water}. Нужно по {people}.\n" +
++                (shortage ? "Запас пока мал. Дневная работа сократится." : "Дневная работа сократится.");
++        }
++
++        // Считать те же доступные запасы, что Settlement.Consume: сумка, куча у Сердца и общие хранилища.
++        // Resources() включает также особую казну, а Food в костре не доступна до ручного извлечения.
++        int MorningStock(ItemId item)
++        {
++            int n = Bag.Count(item) + Loose(item);
++            foreach (var b in Buildings)
++                if (b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type))
++                    n += b.Storage.Count(item);
++            return n;
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/HeartScreen.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/HeartScreen.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/HeartScreen.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/HeartScreen.cs
+@@ -8,12 +8,12 @@
+     public sealed class HeartScreen : Modal
+     {
+         readonly ProgressBar _health;
+-        readonly Text _healthText, _night, _note, _repairText, _folkText;
++        readonly Text _healthText, _night, _note, _repairText, _folkText, _callHint;
+         readonly Button _repair, _upgrade, _call;
+         readonly Text _upgradeText;
+         Play _play;
+ 
+-        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 830f)
++        public HeartScreen(UiKit ui, System.Action folk) : base(ui, "Сердце поселения", 960f, 900f)
+         {
+             _health = ui.Bar(Panel, new Color32(236, 128, 56, 255));
+             UiKit.Top(_health.Back, 50f, 124f, 860f, 56f);
+@@ -25,16 +25,25 @@
+             _upgradeText = UiKit.TextOf(_upgrade);
+             _repairText = UiKit.TextOf(_repair);
+             _folkText = UiKit.TextOf(UiKit.Top(ui.TextButton(Panel, "", folk, "I_Folk"), 50f, 506f, 860f, 92f));
+-            _call = UiKit.Top(ui.TextButton(Panel, "Начать ночь сейчас", Call, "I_Moon"), 50f, 616f, 860f, 92f);
+-            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 744f, 860f, 56f);
++            _callHint = UiKit.Fit(UiKit.Top(ui.Label(Panel, "", 28, TextAnchor.MiddleCenter, UiKit.Dim), 50f, 606f, 860f, 74f), 22);
++            _call = UiKit.Top(ui.TextButton(Panel, "Начать ночь сейчас", Call, "I_Moon"), 50f, 690f, 860f, 92f);
++            _note = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Amber), 50f, 814f, 860f, 56f);
+         }
+ 
+-        public void Open(Play play) { _play = play; _note.text = ""; }
++        float _again;
++        public void Open(Play play) { _play = play; _note.text = ""; _again = 0f; }
++        public void Watch(float dt) { _again -= dt; if (_again > 0f) return; _again = 0.4f; Refresh(); }
+ 
+         public override void Refresh()
+         {
+             var s = _play?.Session;
+-            if (s?.Heart == null) return;
++            if (s?.Heart == null)
++            {
++                _call.interactable = _repair.interactable = _upgrade.interactable = false;
++                UiKit.Set(_callHint, "Сначала поставь сердце.");
++                _callHint.color = UiKit.Dim;
++                return;
++            }
+             var h = s.Heart;
+             Title.text = $"{h.Name} · ур. {h.Level}/{h.Def.MaxLevel}";
+             _health.Set(h.Health / h.MaxHealth);
+@@ -42,6 +51,8 @@
+             string ahead = s.Cycle.Phase == DayPhase.Night ? s.Wave.Active ? $"{s.Wave.Raid.Title}: осталось {s.Wave.Remaining}" : "Тихая ночь" : s.Raids.Warned ? $"Ночью нападут: {s.Raids.Next.Title.ToLowerInvariant()}" : "Нападения не слышно";
+             _night.text = $"{ahead} · Отбито {s.Raids.Repelled}{(s.Raids.Repelled < WaveTable.Goal ? " из " + WaveTable.Goal : "")}";
+             _call.interactable = s.CanCallNight;
++            UiKit.Set(_callHint, s.CallNightNotice(out bool shortage));
++            _callHint.color = shortage ? UiKit.Amber : UiKit.Dim;
+             bool damaged = h.Health < h.MaxHealth - 0.5f;
+             _repair.interactable = damaged;
+             _repairText.text = damaged ? "Починить: " + h.RepairCost : "Сердце цело";
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
+@@ -456,2 +456,3 @@
+             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
++            if (Top == _heart && Together) _heart.Watch(real);
+             if (Top == _card && Together) _card.Watch(real);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+@@ -99,2 +99,17 @@
+             public void Enter() { for (int i = 0; i < 60 && (G == null || !Guest.Ready); i++) Run(0.2f); Assert.IsTrue(Guest.Ready, "гость вошёл: " + Guest.Refused); There.Harvest = G.Harvest; Run(0.6f); }
++        }
++
++        [Test] public void GuestCannotCallNightAndHostNoticeRemainsReadable()
++        {
++            var p = new Pair(); p.Enter();
++            p.H.Folk.People[0].Stage = VillagerStage.Settled;
++            p.H.Bag.Add(ItemId.Food,1);
++            p.Run(0.6f, still:true);
++            Assert.IsTrue(p.H.CanCallNight);
++            StringAssert.Contains("Сейчас: еда 1, вода 0",p.H.CallNightNotice(out bool low));
++            Assert.IsTrue(low);
++            Assert.IsFalse(p.G.CanCallNight);
++            StringAssert.Contains("хозяин мира",p.G.CallNightNotice(out low));
++            Assert.IsFalse(low); Assert.IsFalse(p.G.CallNight());
++            Assert.IsTrue(p.H.CallNight());
+         }
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs
+@@ -0,0 +1,88 @@
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class NightCallNoticeTests
++    {
++        static GameSession Camp(out Building heart)
++        {
++            var s = Game.New(57);
++            heart = Game.Heart(s, TestMap.Shared);
++            Assert.NotNull(heart);
++            return s;
++        }
++
++        [Test] public void NoHeartAndNoResidentsDescribeStateWithoutChangingTime()
++        {
++            var s = Game.New(57);
++            StringAssert.Contains("Сначала поставь сердце", s.CallNightNotice(out bool low));
++            Assert.IsFalse(low); Assert.IsFalse(s.CanCallNight);
++            Assert.NotNull(Game.Heart(s, TestMap.Shared));
++            StringAssert.Contains("Жителей пока нет", s.CallNightNotice(out low));
++            Assert.IsFalse(low); Assert.AreEqual(720f, s.Cycle.TimeToNight);
++            Assert.IsTrue(s.CallNight());
++            Assert.AreEqual(GameSession.CallAhead, s.Cycle.TimeToNight);
++            Assert.IsFalse(s.CanCallNight);
++        }
++
++        [Test] public void NoticeCountsOnlyConsumableCurrentStockAndUpdates()
++        {
++            var s = Camp(out var heart);
++            for (int i=0;i<3;i++) s.Folk.People[i].Stage=VillagerStage.Settled;
++            s.Folk.People[3].Stage=VillagerStage.Travelling;
++            s.Bag.Add(ItemId.Food,2); s.Bag.Add(ItemId.Water,1);
++            Building Store(int id, BuildingType type)
++            {
++                var b=new Building(id,BuildingDef.Get(type),heart.Position+new Vec2(id,0),heart.Elevation,0);
++                s.RestoreBuilding(b); return b;
++            }
++            var chest=Store(201,BuildingType.Chest);
++            chest.Storage.Add(ItemId.Food,3); chest.Storage.Add(ItemId.Water,1);
++            foreach (var special in new[] {Store(202,BuildingType.Campfire),Store(203,BuildingType.Market),Store(204,BuildingType.Treasury)})
++            { special.Storage.Add(ItemId.Food,10); special.Storage.Add(ItemId.Water,10); }
++            s.Drop(new ItemStack(ItemId.Food,1),heart.Position+new Vec2(4,0),heart.Elevation);
++            s.Drop(new ItemStack(ItemId.Water,30),heart.Position+new Vec2(20,0),heart.Elevation);
++            var before=s.CallNightNotice(out bool low);
++            Assert.IsTrue(low);
++            StringAssert.Contains("еда 6, вода 2. Нужно по 3",before);
++            StringAssert.Contains("Запас пока мал",before);
++            Assert.AreEqual(720f,s.Cycle.TimeToNight);
++            s.Drop(new ItemStack(ItemId.Water,1),heart.Position+new Vec2(4,0),heart.Elevation);
++            StringAssert.Contains("еда 6, вода 3. Нужно по 3",s.CallNightNotice(out low));
++            Assert.IsFalse(low);
++            s.Folk.Morning(); // actual ration consumption only; no future farm harvest assumed
++            StringAssert.Contains("еда 3, вода 0. Нужно по 3",s.CallNightNotice(out low));
++            Assert.IsTrue(low);
++            Assert.AreEqual(3,s.Folk.Settled);
++        }
++
++        [Test] public void WarningDoesNotRevealHiddenRaidOrSpendAnything()
++        {
++            var s=Camp(out _);
++            s.Folk.People[0].Stage=VillagerStage.Settled;
++            s.Bag.Add(ItemId.Food,2); s.Bag.Add(ItemId.Water,1);
++            string quiet=s.CallNightNotice(out bool low);
++            Assert.IsFalse(low);
++            s.Raids.Summon(1);
++            Assert.IsFalse(s.Raids.Warned);
++            for(int i=0;i<10;i++)
++            {
++                Assert.AreEqual(quiet,s.CallNightNotice(out low)); Assert.IsFalse(low);
++            }
++            Assert.AreEqual(2,s.Bag.Count(ItemId.Food)); Assert.AreEqual(1,s.Bag.Count(ItemId.Water));
++            Assert.AreEqual(720f,s.Cycle.TimeToNight);
++        }
++
++        [Test] public void TrialHasNoFalseShortageAndKeepsFastCall()
++        {
++            var s=Game.New(57,GameConfig.Trial());
++            Assert.NotNull(Game.Heart(s,TestMap.Shared));
++            s.Folk.People[0].Stage=VillagerStage.Settled;
++            for(int i=0;i<s.Bag.SlotCount;i++)s.Bag.ClearSlot(i);
++            StringAssert.Contains("Проба: припасы бесконечны",s.CallNightNotice(out bool low));
++            Assert.IsFalse(low); Assert.IsTrue(s.CallNight());
++            Assert.AreEqual(GameSession.CallAhead*s.Config.Haste,s.Cycle.TimeToNight,0.01f);
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/NightCallNotice.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 890aa61eb5185ee3b26357ea4c0c4749
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/NightCallNoticeTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 4c4eee2ece9957389cc7491aa9b1ecec

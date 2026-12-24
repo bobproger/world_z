@@ -1,0 +1,14 @@
+Base e5aff74; patch SHA-256 7606ddc912e1412714599f2f380f3c3c0656ebf55e4e9c463d75ecb69c719dab
+git apply --check: PASS (exact base and existing audience QA checkout).
+NUnit Adapter 4.6.0.0; real C# core.
+Passed NightCanBeCalledEarlyOnce [2 s]
+Passed NoHeartAndNoResidentsDescribeStateWithoutChangingTime [274 ms]
+Passed NoticeCountsOnlyConsumableCurrentStockAndUpdates [49 ms]
+Passed TrialHasNoFalseShortageAndKeepsFastCall [24 ms]
+Passed WarningDoesNotRevealHiddenRaidOrSpendAnything [35 ms]
+Passed GuestCannotCallNightAndHostNoticeRemainsReadable [3 s]
+Test Run Successful.
+Total tests: 6
+Passed: 6
+Total time: 12.1727 Seconds
+Machine paths omitted. Unity Player visuals and Android not run.

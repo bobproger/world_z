@@ -1,0 +1,33 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+@@ -107,7 +107,13 @@
+                 "Под зелёным навесом красят ткань. Печь пекарни стоит за навесом.")+"\n"+market;
+             ItemId item=d.Type==Kind.Wood ? ItemId.Wood : d.Type==Kind.Repair ? ItemId.RepairKit :
+                 d.Type==Kind.Bread ? ItemId.Food : d.Type==Kind.Water ? ItemId.Water : ItemId.Cloth;
+-            bool known=r.HasConfirmedDisplayCount(item,networkGuest);int count=r.ConfirmedDisplayCount(item,networkGuest);
++            bool known=r.HasConfirmedDisplayCount(item,networkGuest);
++            // RealmSection.Put sends the full stock, not a sparse list of changed items. North begins without
++            // a Water key; once the always-present first staple arrives from that same full snapshot,
++            // omitted water means zero. Local predicted trades never mark a staple as confirmed.
++            if(!known && d.Type==Kind.Water && r.Def.Goods.Length>0 &&
++               r.HasConfirmedDisplayCount(r.Def.Goods[0].Item,networkGuest)) known=true;
++            int count=r.ConfirmedDisplayCount(item,networkGuest);
+             const string pending="Ведомость ещё не получена.";
+             if(d.Type==Kind.Water) {
+                 int lot=Trade.Lot(item);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+@@ -75,6 +75,11 @@
+             StringAssert.Contains("по прямой",DistrictLedger.Read(desk,gold,false,g.Map,fog));
+             var guest=new Realm(gold.Index,gold.Def,gold.Town);
+             StringAssert.Contains("Ведомость ещё не получена",DistrictLedger.Read(desk,guest,true));
++            var guestNorth=new Realm(n.Index,n.Def,n.Town);
++            StringAssert.Contains("Ведомость ещё не получена",DistrictLedger.Read(north,guestNorth,true));
++            foreach(var pair in n.Stock) guestNorth.Restore(pair.Key,pair.Value);
++            Assert.IsFalse(guestNorth.HasConfirmedDisplayCount(ItemId.Water,true));
++            StringAssert.Contains("нет полной партии",DistrictLedger.Read(north,guestNorth,true));
+             guest.Restore(ItemId.Water,20);
+             guest.Put(ItemId.Water,10);
+             StringAssert.Contains("20 воды",DistrictLedger.Read(desk,guest,true));
