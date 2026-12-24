@@ -727,6 +727,287 @@
           "bytes": 131185
         }
       ]
+    },
+    "Horse": {
+      "assets": [
+        {
+          "name": "KD_Horse",
+          "category": "Horse",
+          "role": "player mount and cart draft horse",
+          "file": "Horse/KD_Horse_LOD0.fbx",
+          "lod1_file": "Horse/KD_Horse_LOD1.fbx",
+          "triangles": 5980,
+          "lod1_triangles": 2150,
+          "lods": [
+            {
+              "name": "KD_Horse_LOD0",
+              "file": "Horse/KD_Horse_LOD0.fbx",
+              "triangles": 5980,
+              "dimensions_m": [
+                0.74,
+                2.3235,
+                1.894
+              ],
+              "mesh": "KD_Horse_LOD0",
+              "rig": "HorseRig",
+              "bones": 51,
+              "max_weight_influences": 4,
+              "weight_sum_minmax": [
+                0.9999999552965164,
+                1.0000000400468707
+              ],
+              "bone_rest_max_abs_error": 0.0000013709068298339844
+            },
+            {
+              "name": "KD_Horse_LOD1",
+              "file": "Horse/KD_Horse_LOD1.fbx",
+              "triangles": 2150,
+              "dimensions_m": [
+                0.7261,
+                2.3335,
+                1.894
+              ],
+              "mesh": "KD_Horse_LOD1",
+              "rig": "HorseRig",
+              "bones": 51,
+              "max_weight_influences": 4,
+              "weight_sum_minmax": [
+                0.9999999655410647,
+                1.0000000335276127
+              ],
+              "bone_rest_max_abs_error": 0.0000013709068298339844
+            }
+          ],
+          "dimensions_m": {
+            "width": 0.74,
+            "height": 1.894,
+            "length": 2.3235,
+            "withers_without_mane": 1.62
+          },
+          "nodes": [
+            "HorseRig",
+            "KD_Horse_LOD0"
+          ],
+          "bones": 51,
+          "bone_nodes": [
+            "Body",
+            "Back",
+            "Torso",
+            "Torso2",
+            "Torso3",
+            "Neck1",
+            "Neck2",
+            "Neck3",
+            "Head",
+            "Ear1.L",
+            "Ear2.L",
+            "Ear3.L",
+            "Ear4.L",
+            "Ear1.R",
+            "Ear2.R",
+            "Ear3.R",
+            "Ear4.R",
+            "FrontShoulder.L",
+            "FrontUpperLeg.L",
+            "FrontLowerLeg.L",
+            "FrontShoulder.R",
+            "FrontUpperLeg.R",
+            "FrontLowerLeg.R",
+            "RiderSocket",
+            "BackShoulder.L",
+            "BackLeg.L",
+            "BackUpperLeg.L",
+            "BackLowerLeg.L",
+            "BackShoulder.R",
+            "BackLeg.R",
+            "BackUpperLeg.R",
+            "BackLowerLeg.R",
+            "Tail1",
+            "Tail2",
+            "Tail3",
+            "Tail4",
+            "Tail5",
+            "Tail6",
+            "Tail7",
+            "PoleTargetBack.L",
+            "PoleTarget.L",
+            "PoleTargetBack.R",
+            "PoleTarget.R",
+            "IKBackLeg.L",
+            "FFB.L",
+            "IKFrontLeg.L",
+            "FF.L",
+            "IKBackLeg.R",
+            "FFB.R",
+            "IKFrontLeg.R",
+            "FF.R"
+          ],
+          "textures": [
+            "Horse/Horse_Bay.png",
+            "Horse/Horse_Black.png",
+            "Horse/Horse_Grey.png",
+            "Horse/Horse_Palomino.png",
+            "Horse/Horse_Pinto.png"
+          ],
+          "materials": [
+            "KD_Horse_Coat"
+          ],
+          "texture_size": [
+            1024,
+            1024
+          ],
+          "color_space": "sRGB",
+          "material_note": "Use coat PNG in Base Color and Alpha; optional alpha clipping on mane/tail cards. Switch textures in same material, UV unchanged.",
+          "preview": "Horse/KD_Horse.png",
+          "additional_previews": [
+            "Horse/KD_Horse_Coats.png",
+            "Horse/KD_Horse_Clips.png"
+          ],
+          "animations_file": "Horse/KD_Horse_Clips.fbx",
+          "animations": [
+            {
+              "name": "Trot",
+              "fps": 30,
+              "duration_s": 0.7333,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Pull_Walk",
+              "fps": 30,
+              "duration_s": 1.2,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Turn_Left",
+              "fps": 30,
+              "duration_s": 1,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Turn_Right",
+              "fps": 30,
+              "duration_s": 1,
+              "loop": true,
+              "in_place": true
+            },
+            {
+              "name": "Stop",
+              "fps": 30,
+              "duration_s": 0.8,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Rear",
+              "fps": 30,
+              "duration_s": 1.8,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Spook",
+              "fps": 30,
+              "duration_s": 0.9,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Tame_Sniff",
+              "fps": 30,
+              "duration_s": 2.5,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Tame_Calm",
+              "fps": 30,
+              "duration_s": 2.5,
+              "loop": false,
+              "in_place": true
+            },
+            {
+              "name": "Shake",
+              "fps": 30,
+              "duration_s": 1.6,
+              "loop": false,
+              "in_place": true
+            }
+          ],
+          "notes": "Generic rig, preserve avatar, import clips without root motion. Suggested forward speeds: Trot 1.169 m/s, Pull_Walk 0.484 m/s. Turn rate approx. 22.93 degrees/s. Original Horse_Tack remains separate.",
+          "compatibility": {
+            "rig_order_parents_rest_verified": true,
+            "rest_max_error": 0.0000013709068298339844,
+            "max_skin_influences": 4,
+            "legacy_clip_count": 13,
+            "saddle_median_contact_gap_m": 0.014,
+            "bridle_median_contact_gap_m": 0.0115,
+            "runtime_test": "Blender 4.3.2 reimport; no Unity/APK run"
+          },
+          "source": "Original mesh, coat art and 10 animations produced for this project. Existing HorseRig layout retained from RidingHorse.fbx in the specified branch.",
+          "rig_credit": "Quaternius / Ultimate Animated Animals, CC0; repository adaptation. https://quaternius.com/packs/ultimateanimatedanimals.html"
+        }
+      ],
+      "notes": "Original 51-bone rig retained; 5980/2150 triangles; 1.62m withers, five base color coats, 10 clips at 30 fps, 13 old clips checked, harness tested together in 50 poses. Blender reimport only; Unity/Android not tested.",
+      "files": [
+        {
+          "file": "Models_New/Horse/Horse_Bay.png",
+          "sha": "7c0d7e1cb4383d9e37a654c75c22f13f658046dd",
+          "bytes": 382198
+        },
+        {
+          "file": "Models_New/Horse/Horse_Black.png",
+          "sha": "76d3b2737ea5b64517bfcb0d9fd47affa6e14bac",
+          "bytes": 311185
+        },
+        {
+          "file": "Models_New/Horse/Horse_Grey.png",
+          "sha": "4689dbe45d8e3e25e3c73c01aaf1cc83c9906e02",
+          "bytes": 485494
+        },
+        {
+          "file": "Models_New/Horse/Horse_Palomino.png",
+          "sha": "de697e8ec0be4cdd419ac28980939eab6c39e6c0",
+          "bytes": 398644
+        },
+        {
+          "file": "Models_New/Horse/Horse_Pinto.png",
+          "sha": "0e5b501518dbc687d6a86767d322fa3038b38d45",
+          "bytes": 461635
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse.png",
+          "sha": "2154c6c08836d436d6f85d2254eaecd57a147bb9",
+          "bytes": 306287
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Clips.fbx",
+          "sha": "66344e08246af3b347bf2829dfafa03ebac23c10",
+          "bytes": 2802348
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Clips.png",
+          "sha": "a9fa8ccf52174d1ff019c759321e9c509fd89996",
+          "bytes": 210259
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_Coats.png",
+          "sha": "d57338e4f07399d7557c4d056310416387e37815",
+          "bytes": 116644
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_LOD0.fbx",
+          "sha": "be28c2568a62bbea22434d76a3e970ebc90e9041",
+          "bytes": 315500
+        },
+        {
+          "file": "Models_New/Horse/KD_Horse_LOD1.fbx",
+          "sha": "35281dd56239d729cb6879b0f66bc86e67c3c3e2",
+          "bytes": 196716
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
