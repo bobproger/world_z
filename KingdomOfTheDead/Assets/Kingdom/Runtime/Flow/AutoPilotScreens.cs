@@ -27,7 +27,12 @@ namespace Kotd.Game
             yield return Until(() => Game.Top is PauseScreen, 3f);
             for (int i = 0; i < 6; i++) yield return null;
             yield return Shot("pause");
-            Game.Back();
+            Tap(b => UiKit.TextOf(b)?.text == "Настройки");
+            yield return Until(() => Game.Top is SettingsScreen, 3f);
+            for (int i = 0; i < 6; i++) yield return null;
+            Check("Настройки открыты", Game.Top is SettingsScreen);
+            yield return Shot("settings");
+            while (Game.Top != null) { Game.Back(); yield return null; }
             yield return Wait(0.3f);
             Stand(camp + Vec2.FromYaw(200f) * 2.6f);
             H.Yaw = 20f;

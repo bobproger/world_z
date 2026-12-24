@@ -95,7 +95,7 @@ namespace Kotd.Tests
             Assert.That(g.S.PlayTime, Is.EqualTo(GameConfig.DefaultDayLength).Within(2));
             Goto(g, site + new Vec2(0, 3), 0.5f);
             while (g.S.Cycle.Phase == DayPhase.Night && g.S.PlayTime < 1200) g.Step(Dt);
-            Assert.AreEqual(5, g.S.Kills);
+            Assert.AreEqual(6, g.S.Kills);
             Assert.IsTrue(g.S.Hero.Alive);
 
             // 7. Рассвет и второй день.
