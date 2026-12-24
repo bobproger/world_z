@@ -127,6 +127,12 @@ for kind in KINDS:
     # Прежняя яркость картинки в целом: ночью зомби обязан читаться.
     color *= (lum.mean() * 1.12) / max(float((color @ np.array([.3, .59, .11], "f4")).mean()), .01) * .5 + .5
     img = np.zeros((N, N, 3), "f4"); img[filled] = color; img = grow(img, filled.copy())
+    # Ночью тело не должно слипаться с лесом: у всех видов одна средняя яркость, света при этом не выбиваются.
+    line = np.clip(img, 0, 1) ** 2.2; level_ = line @ np.array([.2126, .7152, .0722]); used = img.max(-1) > .03
+    gain = float(np.clip(.115 / level_[used].mean(), 1, 1.6)); img = (line * (gain / (1 + line.max(-1) * (gain - 1)))[..., None]) ** (1 / 2.2)
+    # Плащи не розовые, а тёмно-красные: выцветшее сукно в старой крови.
+    red = np.clip((img[..., 0] / (img[..., 1] + .02) - 1.35) / .8, 0, 1)[..., None]; img = img * (1 - red * np.array([.24, .30, .52]))
+    print(kind, "яркость ×%.2f" % gain)
     Image.fromarray((np.clip(img, 0, 1) * 255).round().astype("uint8")).save(f"{ROOT}{kind}/Zombie_{kind}_Rot.jpg", quality=93)
 
     # Рельеф: нарисованные складки, жилы наружу, язвы и ржавчина внутрь, нить ткани.

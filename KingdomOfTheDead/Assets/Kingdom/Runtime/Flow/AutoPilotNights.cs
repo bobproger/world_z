@@ -81,6 +81,7 @@ namespace Kotd.Game
             Clear(camp, 10.5f);
             Check("Сердце поставлено", Raise(BuildingType.Heart, camp, 0f) != null);
             if (S.Heart == null) yield break;
+            if (Has("-kotdFaces")) { yield return FaceStory(camp); yield break; }
 
             var plan = Fortress();
             int next = 0;
@@ -102,6 +103,39 @@ namespace Kotd.Game
             yield return WaitUntil(() => Game.Top is ResultScreen, 10f);
             Check("Победа после последней ночи", S.Status == SessionStatus.Victory && Game.Top is ResultScreen, S.Status.ToString());
             yield return Shot("victory");
+        }
+
+        /// <summary>Ключ -kotdNights -kotdFaces: последнее нападение, каждый вид мертвецов крупно. Снятых сразу убирает, чтобы дошла очередь до великанов.</summary>
+        IEnumerator FaceStory(Vec2 camp)
+        {
+            S.Cycle.Restore(DayPhase.Day, 11, S.Config.DayLength - 2f);
+            S.Raids.Summon(12, RaidKind.Kings);
+            Stand(camp + new Vec2(3.2f, 0f));
+            yield return WaitUntil(() => S.Cycle.Phase == DayPhase.Night, 8f);
+            float start = _clock;
+            while (S.Cycle.Phase == DayPhase.Night && S.Status == SessionStatus.Playing && _faces.Count < 8 && _clock - start < 400f)
+            {
+                H.Heal(HeroState.MaxHealth);
+                Enemy next = null;
+                foreach (var e in S.Enemies.ToArray())
+                {
+                    if (!e.Alive) continue;
+                    if (_faces.Contains(e.Def.Type)) S.StrikeEnemy(e, 99999f, H.Position);
+                    // Ждём, пока выйдет из-за деревьев.
+                    else if (next == null && Vec2.Distance(e.Position, camp) < 16f) next = e;
+                }
+                if (next != null)
+                {
+                    _faces.Add(next.Def.Type);
+                    var foe = next; float tall = foe.Def.Height;
+                    Game.World.Camera.Watch = () => { var from = foe.Position + Vec2.FromYaw(foe.Yaw + 25f) * (tall * 1.35f); return (At(from, tall * 0.8f), At(foe.Position, tall * 0.55f)); };
+                    for (int i = 0; i < 4; i++) yield return null;
+                    yield return Shot("face_" + foe.Def.Type);
+                    Game.World.Camera.Watch = null;
+                }
+                yield return null;
+            }
+            Check("Сняты все виды мертвецов", _faces.Count == 8, string.Join(", ", _faces));
         }
 
         bool Standing(BuildingType type, Vec2 at)
