@@ -1,0 +1,3 @@
+Trail Editor reference type check with baseline Unity reference DLL + test-only URP signatures.
+Build succeeded. 2 baseline unused-field warnings (Play._blaze, GameRoot._refused); 0 errors.
+Core and Runtime reference DLL compiled; no actual Unity editor launch.

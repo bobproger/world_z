@@ -1,0 +1,21 @@
+  ?  Нет .meta: Assets/Veyrholm/MapData/Coordinate_Check.fbx
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD0.fbx
+PASS KD_TR_TornDryingNet_LOD0.fbx triangles=3554 radius=1.488/1.600 imported bbox=(2.89, 2.05, 1.14)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD1.fbx
+PASS KD_TR_TornDryingNet_LOD1.fbx triangles=1532 radius=1.462/1.600 imported bbox=(2.85, 2.05, 1.14)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_TornDryingNet_LOD2.fbx
+PASS KD_TR_TornDryingNet_LOD2.fbx triangles=554 radius=1.462/1.600 imported bbox=(2.85, 2.05, 0.91)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD0.fbx
+PASS KD_TR_SpentBeacon_LOD0.fbx triangles=1210 radius=0.835/1.080 imported bbox=(1.44, 2.97, 1.24)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD1.fbx
+PASS KD_TR_SpentBeacon_LOD1.fbx triangles=914 radius=0.835/1.080 imported bbox=(1.43, 2.97, 1.24)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_SpentBeacon_LOD2.fbx
+PASS KD_TR_SpentBeacon_LOD2.fbx triangles=504 radius=0.735/1.080 imported bbox=(1.26, 2.98, 1.35)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD0.fbx
+PASS KD_TR_BrokenBier_LOD0.fbx triangles=996 radius=1.292/1.370 imported bbox=(2.47, 0.76, 1.07)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD1.fbx
+PASS KD_TR_BrokenBier_LOD1.fbx triangles=524 radius=1.292/1.370 imported bbox=(2.47, 0.75, 1.02)
+  ?  Нет .meta: Assets/Kingdom/Buildings/FBX/KD_TR_BrokenBier_LOD2.fbx
+PASS KD_TR_BrokenBier_LOD2.fbx triangles=388 radius=1.292/1.370 imported bbox=(2.47, 0.75, 1.02)
+  ?  Нет .meta: Assets/Kingdom/Buildings/Textures/KD_TR_FieldTales_Atlas.png
+PASS 9 FBX, 10176 triangles all LODs, authored rotated bounds match calibrated game axes; radius encloses every vertex; 1 shared 1024 atlas.

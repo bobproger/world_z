@@ -1,0 +1,80 @@
+[
+  {
+    "site": "KD-E-SE",
+    "source": "raycast against project FBX VH_Land_* mesh in Blender (world metres)",
+    "targetAnchor": 9.118,
+    "meshAtAnchor": 9.1134033203125,
+    "pivotErrorCentimetres": 0.46,
+    "feet": [
+      [
+        882.533,
+        -102.686,
+        0.0687
+      ],
+      [
+        881.439,
+        -100.338,
+        0.0642
+      ]
+    ],
+    "smallestEmbedM": 0.0642,
+    "maxEmbedM": 0.0687
+  },
+  {
+    "site": "KD-E-NW",
+    "source": "raycast against project FBX VH_Land_* mesh in Blender (world metres)",
+    "targetAnchor": 79.685,
+    "meshAtAnchor": 79.69001770019531,
+    "pivotErrorCentimetres": 0.502,
+    "feet": [
+      [
+        90.926,
+        539.846,
+        0.1881
+      ],
+      [
+        89.837,
+        539.783,
+        0.2098
+      ],
+      [
+        90.437,
+        538.871,
+        0.0521
+      ]
+    ],
+    "smallestEmbedM": 0.0521,
+    "maxEmbedM": 0.2098
+  },
+  {
+    "site": "KD-E-GR",
+    "source": "raycast against project FBX VH_Land_* mesh in Blender (world metres)",
+    "targetAnchor": 26.116,
+    "meshAtAnchor": 26.117279052734375,
+    "pivotErrorCentimetres": 0.128,
+    "feet": [
+      [
+        -384.347,
+        377.033,
+        0.0248
+      ],
+      [
+        -383.952,
+        377.717,
+        0.0763
+      ],
+      [
+        -383.018,
+        376.265,
+        0.0263
+      ],
+      [
+        -382.623,
+        376.95,
+        0.0778
+      ]
+    ],
+    "smallestEmbedM": 0.0248,
+    "maxEmbedM": 0.0778
+  }
+]

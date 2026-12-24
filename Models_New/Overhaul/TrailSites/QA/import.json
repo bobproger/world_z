@@ -1,0 +1,206 @@
+{
+  "KD_TR_TornDryingNet": [
+    {
+      "file": "KD_TR_TornDryingNet_LOD0.fbx",
+      "tris": 3554,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.455,
+          -0.621,
+          -0.072
+        ],
+        [
+          1.431,
+          0.516,
+          1.974
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9775
+      ]
+    },
+    {
+      "file": "KD_TR_TornDryingNet_LOD1.fbx",
+      "tris": 1532,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.428,
+          -0.623,
+          -0.072
+        ],
+        [
+          1.425,
+          0.516,
+          1.974
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9775
+      ]
+    },
+    {
+      "file": "KD_TR_TornDryingNet_LOD2.fbx",
+      "tris": 554,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.428,
+          -0.394,
+          -0.072
+        ],
+        [
+          1.425,
+          0.516,
+          1.973
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9775
+      ]
+    }
+  ],
+  "KD_TR_SpentBeacon": [
+    {
+      "file": "KD_TR_SpentBeacon_LOD0.fbx",
+      "tris": 1210,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -0.749,
+          -0.72,
+          -0.164
+        ],
+        [
+          0.694,
+          0.523,
+          2.805
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9787
+      ]
+    },
+    {
+      "file": "KD_TR_SpentBeacon_LOD1.fbx",
+      "tris": 914,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -0.749,
+          -0.718,
+          -0.164
+        ],
+        [
+          0.684,
+          0.52,
+          2.806
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9787
+      ]
+    },
+    {
+      "file": "KD_TR_SpentBeacon_LOD2.fbx",
+      "tris": 504,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -0.577,
+          -0.718,
+          -0.164
+        ],
+        [
+          0.684,
+          0.637,
+          2.814
+        ]
+      ],
+      "uvRange": [
+        0.0088,
+        0.9787
+      ]
+    }
+  ],
+  "KD_TR_BrokenBier": [
+    {
+      "file": "KD_TR_BrokenBier_LOD0.fbx",
+      "tris": 996,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.235,
+          -0.618,
+          -0.069
+        ],
+        [
+          1.235,
+          0.449,
+          0.686
+        ]
+      ],
+      "uvRange": [
+        0.0113,
+        0.8525
+      ]
+    },
+    {
+      "file": "KD_TR_BrokenBier_LOD1.fbx",
+      "tris": 524,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.235,
+          -0.57,
+          -0.069
+        ],
+        [
+          1.234,
+          0.446,
+          0.685
+        ]
+      ],
+      "uvRange": [
+        0.0113,
+        0.8525
+      ]
+    },
+    {
+      "file": "KD_TR_BrokenBier_LOD2.fbx",
+      "tris": 388,
+      "meshes": 1,
+      "materials": 1,
+      "boundsBlenderM": [
+        [
+          -1.235,
+          -0.57,
+          -0.069
+        ],
+        [
+          1.234,
+          0.446,
+          0.685
+        ]
+      ],
+      "uvRange": [
+        0.0113,
+        0.8525
+      ]
+    }
+  ]
+}

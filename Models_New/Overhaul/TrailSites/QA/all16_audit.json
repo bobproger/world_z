@@ -1,0 +1,164 @@
+[
+  {
+    "id": "KD-E-NW",
+    "name": "Северная сигнальная застава",
+    "assets28m": 35,
+    "buildings28m": 1,
+    "stains28m": 4,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-NW"
+    ]
+  },
+  {
+    "id": "KD-E-W",
+    "name": "Лесной стан Корней",
+    "assets28m": 35,
+    "buildings28m": 1,
+    "stains28m": 3,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-W"
+    ]
+  },
+  {
+    "id": "KD-E-E",
+    "name": "Пепельная усадьба",
+    "assets28m": 35,
+    "buildings28m": 2,
+    "stains28m": 3,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-E"
+    ]
+  },
+  {
+    "id": "KD-E-S",
+    "name": "Часовня Последнего света",
+    "assets28m": 38,
+    "buildings28m": 1,
+    "stains28m": 2,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-S"
+    ]
+  },
+  {
+    "id": "KD-E-SW",
+    "name": "Разбитый обоз",
+    "assets28m": 36,
+    "buildings28m": 0,
+    "stains28m": 3,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-SW"
+    ]
+  },
+  {
+    "id": "KD-E-SE",
+    "name": "Рыбацкий приют Тихой воды",
+    "assets28m": 35,
+    "buildings28m": 1,
+    "stains28m": 2,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-SE"
+    ]
+  },
+  {
+    "id": "KD-E-GR",
+    "name": "Старый погост",
+    "assets28m": 35,
+    "buildings28m": 0,
+    "stains28m": 0,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-GR"
+    ]
+  },
+  {
+    "id": "KD-E-BU",
+    "name": "Сожжённый двор",
+    "assets28m": 34,
+    "buildings28m": 0,
+    "stains28m": 3,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-BU"
+    ]
+  },
+  {
+    "id": "KD-E-AL",
+    "name": "Каменный алтарь",
+    "assets28m": 34,
+    "buildings28m": 0,
+    "stains28m": 0,
+    "plants": 25,
+    "blueprints": [
+      "KD-BP-AL"
+    ]
+  },
+  {
+    "id": "KD-N-MN",
+    "name": "Заброшенная шахта",
+    "assets28m": 10,
+    "buildings28m": 1,
+    "stains28m": 2,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-ST",
+    "name": "Круг древних",
+    "assets28m": 14,
+    "buildings28m": 0,
+    "stains28m": 0,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-FM",
+    "name": "Сожжённый хутор",
+    "assets28m": 13,
+    "buildings28m": 2,
+    "stains28m": 2,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-LK",
+    "name": "Озёрная часовня",
+    "assets28m": 8,
+    "buildings28m": 1,
+    "stains28m": 0,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-CP",
+    "name": "Мысовая застава",
+    "assets28m": 12,
+    "buildings28m": 1,
+    "stains28m": 2,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-BG",
+    "name": "Болотный погост",
+    "assets28m": 17,
+    "buildings28m": 0,
+    "stains28m": 1,
+    "plants": 0,
+    "blueprints": []
+  },
+  {
+    "id": "KD-N-CR",
+    "name": "Разбитый караван",
+    "assets28m": 11,
+    "buildings28m": 0,
+    "stains28m": 2,
+    "plants": 0,
+    "blueprints": []
+  }
+]
