@@ -1,0 +1,25 @@
+  Kotd.Core -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 1 of 1 NUnit test cases using Current Discovery mode, Non-Explicit run
+ROUTE north 0 21.781,2.990;18.578,1.730;17.618,4.370;19.538,8.450;29.351,8.975
+ROUTE north 1 29.351,8.975;19.298,8.450;17.618,3.890;18.818,1.730;19.603,1.745
+ROUTE north 2 19.603,1.745;21.781,2.990
+ROUTE gold 0 -23.057,2.130;-18.521,1.861;-17.801,4.501;-19.481,8.581;-27.903,10.228
+ROUTE gold 1 -27.903,10.228;-19.241,8.341;-17.801,4.021;-18.521,1.861;-19.603,1.745
+ROUTE gold 2 -19.603,1.745;-23.057,2.130
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed BakeTwoFixedWorkRoutesWithActualTownSolids [1 s]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 5.0532 Seconds

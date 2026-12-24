@@ -1,0 +1,11 @@
+KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs(332,27): warning CS0169: The field 'Play._blaze' is never used [KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs(67,16): warning CS0414: The field 'GameRoot._refused' is assigned but its value is never used [KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+
+Build succeeded.
+
+KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs(332,27): warning CS0169: The field 'Play._blaze' is never used [KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs(67,16): warning CS0414: The field 'GameRoot._refused' is assigned but its value is never used [KingdomOfTheDead/Tools/verify/Runtime/PatchedRuntime.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:52.09

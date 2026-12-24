@@ -1,0 +1,343 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -12,7 +12,7 @@
+     /// </summary>
+     public sealed class Towns
+     {
+-        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public StockDisplay Stock; public Vector3 Center; public bool High; }
++        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public StockDisplay Stock; public Vector3 Center; public bool High; public CityWellMotion Well; }
+         // One sample stall per city; renderer references are resolved once at city creation.
+         sealed class StockDisplay
+         {
+@@ -37,6 +37,7 @@
+             public GameObject Root;
+             public readonly List<Piece> Pieces = new List<Piece>();
+             public readonly List<Side> Walls = new List<Side>();
++            public readonly List<CityWellMotion> Wells = new List<CityWellMotion>();
+             public Transform Sails;
+             public readonly List<Transform> Cloths = new List<Transform>();
+             public Vector3? Chimney, Forge;
+@@ -49,6 +50,7 @@
+         /// <summary>Огни города: площадь, ворота, зал замка. Ночью у ближайшего горит свет.</summary>
+         public readonly List<Vector3> Lamps = new List<Vector3>();
+         float _wait;
++        Vec2? _interactingHero;
+ 
+         public static string Prefix(Town t) => t.Key == "Gold" ? "KD_Gold_" : "KD_North_";
+ 
+@@ -109,7 +111,7 @@
+             return city;
+         }
+ 
+-        static void RaiseLiving(City city, GameContent content, TownPiece p)
++        void RaiseLiving(City city, GameContent content, TownPiece p)
+         {
+             var root = city.Root.transform;
+             var t = root.Child(p.Id).transform;
+@@ -125,7 +127,27 @@
+                 collider.transform.SetPositionAndRotation(b.Center.ToWorld(city.Town.Elevation + h * 0.5f), Quaternion.Euler(0f, b.Yaw, 0f));
+                 collider.AddComponent<BoxCollider>().size = new Vector3(b.HalfWidth * 2f, h, b.HalfDepth * 2f);
+             }
+-            city.Pieces.Add(new Piece { Data = p, View = view, Center = t.TransformPoint(view.Entry.Bounds.center) });
++            var piece = new Piece { Data = p, View = view, Center = t.TransformPoint(view.Entry.Bounds.center) };
++            if (p.Model == "KD_CL_WaterCourtWell")
++                foreach (var spot in Living.Spots)
++                    if (spot.Id == p.Id + "/At_DrawWater" && spot.Town == city.Town)
++                    {
++                        piece.Well = new CityWellMotion(spot.Id, spot.Approach, view);
++                        city.Wells.Add(piece.Well);
++                        break;
++                    }
++            city.Pieces.Add(piece);
++        }
++
++        /// <summary>Show the authored well cycle only after a validated, confirmed draw from this exact ID.
++        /// This method does not validate inventory, trade, network messages or interaction authority.</summary>
++        public bool ShowDrawWater(string stableId)
++        {
++            if (string.IsNullOrEmpty(stableId)) return false;
++            foreach (var city in _cities)
++                foreach (var well in city.Wells)
++                    if (well.StableId == stableId) return well.Start(_interactingHero);
++            return false;
+         }
+ 
+         static Side Merge(List<(ModelEntry Model, TownPiece Piece)> group, Town town, Transform root)
+@@ -159,9 +181,12 @@
+ 
+         public void Tick(float dt, Vector3 camera, LodProfile profile, float time, Effects effects, GameSession session = null)
+         {
++            _interactingHero = session == null ? (Vec2?)null : session.Hero.Position;
++            foreach (var city in _cities)
++                foreach (var well in city.Wells) well.Tick(dt, _interactingHero);
+             foreach (var c in _cities)
+             {
+-                if (!c.Root.activeSelf) continue;
++                if (c.Root == null || !c.Root.activeSelf) continue;
+                 if (c.Sails != null) c.Sails.localRotation = Quaternion.Euler(0f, 0f, time * 14f % 360f);
+                 for (int i = 0; i < c.Cloths.Count; i++) c.Cloths[i].localRotation = Quaternion.Euler(Mathf.Sin(time * 1.3f + i * 1.7f) * 3.5f, Mathf.Sin(time * 0.8f + i) * 5f, 0f);
+                 if (c.Chimney == null || (c.Chimney.Value - camera).sqrMagnitude > 90f * 90f) continue;
+@@ -177,9 +202,15 @@
+             float far = profile.Land + 40f;
+             foreach (var c in _cities)
+             {
++                if (c.Root == null) continue;
+                 float d = Vector2.Distance(new Vector2(camera.x, camera.z), new Vector2(c.Town.Center.X, c.Town.Center.Z));
+                 bool on = d < far + Town.Radius;
+-                if (c.Root.activeSelf != on) { c.Root.SetActive(on); if (on) Physics.SyncTransforms(); }
++                if (c.Root.activeSelf != on)
++                {
++                    if (!on) foreach (var well in c.Wells) well.Lod(-1);
++                    c.Root.SetActive(on);
++                    if (on) Physics.SyncTransforms();
++                }
+                 if (!on) continue;
+                 foreach (var p in c.Pieces)
+                 {
+@@ -190,8 +221,9 @@
+                         float near = Mathf.Min(20f, profile.BuildingLod);
+                         float middle = Mathf.Min(42f, near * 2.3f);
+                         float cutoff = Mathf.Min(large ? 75f : 60f, profile.BuildingFar);
+-                        p.View.SetLod(q > cutoff ? -1 : q < near ? 0 : q < middle ? 1 : 2,
+-                            q < Mathf.Min(profile.ShadowDistance, 28f));
++                        int lod = q > cutoff ? -1 : q < near ? 0 : q < middle ? 1 : 2;
++                        p.Well?.Lod(lod);
++                        p.View.SetLod(lod, q < Mathf.Min(profile.ShadowDistance, 28f));
+                         continue;
+                     }
+                     int level = q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/WellDrawCycle.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/WellDrawCycle.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/WellDrawCycle.cs
+@@ -0,0 +1,53 @@
++using System;
++
++namespace Kotd.Core
++{
++    /// <summary>Only a deterministic visual lowering/return cycle, not an interaction or grant.
++    /// Authored CityLiving well: rope rest is 0.66m, bucket travel 0.48m, winch radius 0.13m.
++    /// No allocations, Unity dependency, wall-clock timestamps, or state persisted into saves.</summary>
++    public struct WellDrawCycle
++    {
++        public const float MaxDrop = .48f, RopeLength = .66f, WinchRadius = .13f;
++        public const float LowerSeconds = .9f, HoldSeconds = .2f, RaiseSeconds = .9f;
++        public const float Duration = LowerSeconds + HoldSeconds + RaiseSeconds;
++        public const float ApproachRange = 3f;
++
++        float _elapsed;
++        public bool Running { get; private set; }
++        public float Drop => Running ? At(_elapsed) : 0f;
++        public float RopeScale => 1f + Drop / RopeLength;
++        public float WinchDegrees => Drop / WinchRadius * Angles.Rad2Deg;
++
++        public bool Start(bool allowed)
++        {
++            if (!allowed || Running) return false;
++            _elapsed = 0f; Running = true;
++            return true;
++        }
++
++        public void Cancel() { Running = false; _elapsed = 0f; }
++
++        public void Step(float dt, bool allowed)
++        {
++            if (!Running) return;
++            if (!allowed || float.IsNaN(dt) || float.IsInfinity(dt) || dt < 0f)
++            { Cancel(); return; }
++            _elapsed += dt;
++            if (_elapsed >= Duration) Cancel();
++        }
++
++        public static bool WithinApproach(Vec2? actor, Vec2 approach) =>
++            actor.HasValue && Vec2.SqrDistance(actor.Value, approach) <= ApproachRange * ApproachRange;
++
++        /// <summary>Continuous descent, brief hold and return. Rest at both ends.</summary>
++        public static float At(float t)
++        {
++            if (float.IsNaN(t) || float.IsInfinity(t) || t <= 0f || t >= Duration) return 0f;
++            if (t < LowerSeconds) return MaxDrop * Ease(t / LowerSeconds);
++            if (t <= LowerSeconds + HoldSeconds) return MaxDrop;
++            return MaxDrop * Ease((Duration - t) / RaiseSeconds);
++        }
++
++        static float Ease(float t) { t = Num.Clamp01(t); return t * t * (3f - 2f * t); }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CityWellMotion.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CityWellMotion.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/CityWellMotion.cs
+@@ -0,0 +1,74 @@
++using Kotd.Core;
++using UnityEngine;
++
++namespace Kotd.Game
++{
++    /// <summary>Local cosmetic display of an already-confirmed action. Never creates water, currency, loot,
++    /// commands, or messages. Render transforms are cached once when Towns raises the FBX model.</summary>
++    sealed class CityWellMotion
++    {
++        public readonly string StableId;
++        readonly Vec2 _approach;
++        readonly Transform _root, _bucket, _rope, _winch;
++        readonly Renderer _bucketView, _ropeView, _winchView;
++        readonly Vector3 _bucketRest, _ropeRest;
++        readonly Quaternion _winchRest;
++        readonly bool _hasRig;
++        WellDrawCycle _cycle;
++        int _lod = -2;
++
++        public CityWellMotion(string stableId, Vec2 approach, ModelView view)
++        {
++            StableId = stableId; _approach = approach; _root = view.Root;
++            _bucketView = view.Renderer("Bucket"); _ropeView = view.Renderer("LiftRope"); _winchView = view.Renderer("Winch");
++            if (_root == null || _bucketView == null || _ropeView == null || _winchView == null) return;
++            _bucket = _bucketView.transform; _rope = _ropeView.transform; _winch = _winchView.transform;
++            _bucketRest = _bucket.localPosition; _ropeRest = _rope.localScale; _winchRest = _winch.localRotation;
++            _hasRig = true;
++        }
++
++        bool Visible => _hasRig && _lod == 0 && _root != null && _root.gameObject.activeInHierarchy &&
++            _bucket != null && _rope != null && _winch != null &&
++            _bucketView != null && _ropeView != null && _winchView != null &&
++            _bucketView.enabled && _ropeView.enabled && _winchView.enabled;
++
++        public bool Start(Vec2? actor)
++        {
++            // Host action has already been validated by caller. This guard only prevents a stray
++            // visual on a hidden model, menu, invalid/destroyed rig or actor who's moved away.
++            if (!_cycle.Start(Visible && WellDrawCycle.WithinApproach(actor, _approach))) return false;
++            Pose(0f, 1f, 0f);
++            return true;
++        }
++
++        public void Lod(int lod)
++        {
++            if (_lod == lod) return;
++            Cancel();
++            _lod = lod;
++        }
++
++        public void Tick(float dt, Vec2? actor)
++        {
++            if (!_cycle.Running) return;
++            _cycle.Step(dt, Visible && WellDrawCycle.WithinApproach(actor, _approach));
++            Pose(_cycle.Drop, _cycle.RopeScale, _cycle.WinchDegrees);
++        }
++
++        public void Cancel()
++        {
++            if (!_cycle.Running) return;
++            _cycle.Cancel();
++            Pose(0f, 1f, 0f);
++        }
++
++        void Pose(float drop, float stretch, float degrees)
++        {
++            // MeshBaker maps author (x,y,z) -> game (x,z,y), tested against all three actual FBX LODs.
++            // Scale rope about its top pivot; bucket and its rope end travel down game-local +Y's inverse.
++            if (_bucket != null) _bucket.localPosition = _bucketRest - Vector3.up * drop;
++            if (_rope != null) _rope.localScale = new Vector3(_ropeRest.x, _ropeRest.y * stretch, _ropeRest.z);
++            if (_winch != null) _winch.localRotation = _winchRest * Quaternion.AngleAxis(degrees, Vector3.right);
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/WellDrawCycleTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/WellDrawCycleTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/WellDrawCycleTests.cs
+@@ -0,0 +1,92 @@
++using System;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class WellDrawCycleTests
++    {
++        [Test]
++        public void WellDrawCycleStartsRestsAndReturnsExactlyOnce()
++        {
++            var c = new WellDrawCycle();
++            Assert.IsFalse(c.Running);
++            Assert.IsFalse(c.Start(false));
++            c.Step(1f, true);
++            Assert.AreEqual(0f, c.Drop);
++            Assert.IsTrue(c.Start(true));
++            Assert.IsFalse(c.Start(true), "Repeated confirmation cannot restart a cycle.");
++            Assert.AreEqual(0f, c.Drop);
++            c.Step(WellDrawCycle.LowerSeconds, true);
++            Assert.AreEqual(.48f, c.Drop, .000001f);
++            Assert.AreEqual(1f + .48f/.66f, c.RopeScale, .000001f);
++            Assert.AreEqual(.48f/.13f * Angles.Rad2Deg, c.WinchDegrees, .0001f);
++            c.Step(WellDrawCycle.HoldSeconds, true);
++            Assert.AreEqual(.48f, c.Drop, .000001f);
++            c.Step(WellDrawCycle.RaiseSeconds, true);
++            Assert.IsFalse(c.Running);
++            Assert.AreEqual(0f, c.Drop);
++            Assert.AreEqual(1f, c.RopeScale);
++            Assert.AreEqual(0f, c.WinchDegrees);
++            Assert.IsTrue(c.Start(true));
++            c.Step(4f, true);
++            Assert.IsFalse(c.Running, "No repeat, even after an unusually slow frame.");
++        }
++
++        [Test]
++        public void WellDrawCycleMaintainsGeometricContactAndC1Boundaries()
++        {
++            const float top = 1.95f, bucketHinge = 1.29f;
++            float last = 0f;
++            for (int i = 0; i <= 2000; i++)
++            {
++                float time = i * .001f, drop = WellDrawCycle.At(time);
++                Assert.That(drop, Is.InRange(0f,.48f));
++                // Rope end must follow bucket pivot over the complete cycle.
++                Assert.AreEqual(bucketHinge - drop, top - .66f * (1f + drop/.66f), .000001f);
++                // Converted winch circumference path is precisely the linear lowering.
++                Assert.AreEqual(drop, (drop/.13f * Angles.Rad2Deg) * Angles.Deg2Rad * .13f, .000001f);
++                Assert.That(MathF.Abs(drop-last), Is.LessThanOrEqualTo(.00081f), "No pose jump");
++                if (time < WellDrawCycle.LowerSeconds) Assert.GreaterOrEqual(drop,last - .000001f);
++                if (time > WellDrawCycle.LowerSeconds + WellDrawCycle.HoldSeconds) Assert.LessOrEqual(drop,last + .000001f);
++                last = drop;
++            }
++            foreach(float t in new[]{0f, WellDrawCycle.LowerSeconds, WellDrawCycle.LowerSeconds+WellDrawCycle.HoldSeconds, WellDrawCycle.Duration})
++            {
++                Assert.That(MathF.Abs(WellDrawCycle.At(t+.0005f)-WellDrawCycle.At(t-.0005f)), Is.LessThan(.000002f));
++            }
++        }
++
++        [TestCase(-1f)]
++        [TestCase(float.NaN)]
++        [TestCase(float.PositiveInfinity)]
++        public void WellDrawCycleInvalidTimeCancels(float bad)
++        {
++            var c = new WellDrawCycle();
++            Assert.IsTrue(c.Start(true)); c.Step(.35f,true);
++            Assert.Greater(c.Drop,0f);
++            c.Step(bad,true);
++            Assert.IsFalse(c.Running); Assert.AreEqual(0f,c.Drop);
++            Assert.AreEqual(1f,c.RopeScale); Assert.AreEqual(0f,c.WinchDegrees);
++        }
++
++        [Test]
++        public void WellDrawCycleInvalidActorOrVisualCancelsAndCannotSelfResume()
++        {
++            var at = new Vec2(5f,2f);
++            Assert.IsFalse(WellDrawCycle.WithinApproach(null,at));
++            Assert.IsTrue(WellDrawCycle.WithinApproach(new Vec2(8f,2f),at));
++            Assert.IsFalse(WellDrawCycle.WithinApproach(new Vec2(8.001f,2f),at));
++            Assert.IsFalse(WellDrawCycle.WithinApproach(new Vec2(float.NaN,2f),at));
++            var c = new WellDrawCycle();
++            Assert.IsTrue(c.Start(true)); c.Step(.4f,true);
++            c.Step(.1f,false);
++            Assert.IsFalse(c.Running); Assert.AreEqual(0f,c.Drop); Assert.AreEqual(1f,c.RopeScale);
++            c.Step(.2f,true);
++            Assert.IsFalse(c.Running, "Re-entering range or LOD0 alone cannot start animation.");
++            Assert.IsTrue(c.Start(true)); c.Step(.35f,true);
++            c.Cancel();
++            Assert.IsFalse(c.Running); Assert.AreEqual(0f,c.Drop);
++        }
++    }
++}
