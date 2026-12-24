@@ -1,0 +1,27 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
+@@ -208,6 +208,7 @@
+             eye.Yaw = town.GateYaw + 180f; eye.Pitch = 6f;
+             yield return Wait(3f);
+             yield return Shot(key + "gate");
++            if (Has("-kotdRenderStats")) yield return MeasureRendering(key + "gate", false);
+             // Fixed-condition framing comparison: the same hero, transform, pitch, FOV and HUD.
+             float initialWalk = eye.WalkDistance;
+             eye.ZoomOnFoot((initialWalk - 4.7f) / 4f);
+@@ -237,6 +238,7 @@
+             yield return Wait(2.5f);
+             foreach (float yaw in new[] { 0f, 90f, 180f, 270f }) { eye.Yaw = town.GateYaw + yaw; eye.Pitch = 6f; yield return Wait(0.6f); yield return Shot(key + "square_" + yaw); }
+             Speed("в городе " + town.Key);
++            if (Has("-kotdRenderStats")) yield return MeasureRendering(key + "square_orbit", true);
+             Check("Люди на улицах: " + town.Key, Game.Play.Folk.Count >= 6, Game.Play.Folk.Count.ToString());
+             Check("Все стоят в рост: " + town.Key, Game.Play.Folk.Shortest > 1.2f, $"самый низкий: голова на {Game.Play.Folk.Shortest:0.00} м");
+             // К торговцу.
+@@ -285,6 +287,7 @@
+             eye.Yaw = keep.Yaw; eye.Pitch = 6f;
+             yield return Wait(0.8f);
+             yield return Shot(key + "hall_back");
++            if (Has("-kotdRenderStats")) yield return MeasureRendering(key + "hall", false);
+             yield return Until(() => Game.Play.Current.Kind == InteractionKind.Audience, 2f);
+             Check("Аудиенция у трона: " + town.Key, Game.Play.Current.Kind == InteractionKind.Audience, Game.Play.Current.Kind.ToString());
+             if (Game.Play.Current.Kind == InteractionKind.Audience)

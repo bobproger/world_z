@@ -1,0 +1,121 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/World/Field.cs b/KingdomOfTheDead/Assets/Kingdom/Core/World/Field.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/World/Field.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/Field.cs
+@@ -128,6 +128,7 @@
+         public readonly List<FieldModel> Models;
+         readonly Dictionary<int, FieldCell> _cells = new Dictionary<int, FieldCell>();
+         readonly Dictionary<ulong, long> _where = new Dictionary<ulong, long>();
++        readonly List<Obb> _coverCandidates = new List<Obb>();
+ 
+         public Field(List<FieldModel> models) { Models = models; }
+         public int Count => _where.Count;
+@@ -192,6 +193,22 @@
+                 for (int c = Column(center.X - radius); c <= Column(center.X + radius); c++)
+                 {
+                     if (!_cells.TryGetValue(Key(c, r), out var cell)) continue;
++                    // Один расчёт повёрнутого пятна на здание/клетку, а не на каждую травинку.
++                    // Отбрасываем только заведомо далёкие пятна. Min/Max включают фактические позиции,
++                    // даже когда элемент у края карты был отнесён в крайнюю клетку.
++                    _coverCandidates.Clear();
++                    for (int j = 0; j < buildings.Count; j++)
++                    {
++                        var b = buildings[j];
++                        if (!b.IsAlive) continue;
++                        Obb footprint = b.Footprint;
++                        const float margin = .251f; // исходный зазор .25 м + запас для округления
++                        float x = System.MathF.Abs(footprint.Right.X) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.X) * footprint.HalfDepth + margin;
++                        float z = System.MathF.Abs(footprint.Right.Z) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.Z) * footprint.HalfDepth + margin;
++                        var p = footprint.Center;
++                        if (p.X + x < cell.MinX || p.X - x > cell.MaxX || p.Z + z < cell.MinZ || p.Z - z > cell.MaxZ) continue;
++                        _coverCandidates.Add(footprint);
++                    }
+                     for (int k = (int)FieldClass.Grass; k <= (int)FieldClass.SmallProp; k++)
+                     {
+                         if (k == (int)FieldClass.Rock || cell.Classes[k] == null) continue;
+@@ -200,9 +217,9 @@
+                         {
+                             var item = list[i];
+                             bool covered = false;
+-                            foreach (var b in buildings) if (b.IsAlive && b.Footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
++                            // Точный исходный предикат сохраняется для всех кандидатов.
++                            foreach (var footprint in _coverCandidates) if (footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
+                             if (covered == item.Covered) continue;
+-                            if (item.Covered == covered) continue;
+                             item.Covered = covered;
+                             list[i] = item; Revision++;
+                         }
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+@@ -250,6 +250,71 @@
+             Assert.AreEqual(before, Visible(heart.Position, 1.4f), "после сноса трава возвращается");
+         }
+ 
++        [Test]
++        public void CellFilteredCoverageEqualsExactReference()
++        {
++            // Горизонтальный охват в старом и новом коде один и тот же: выбранные клетки 32 м.
++            // Проверяем повёрнутые пятна, поля по обе стороны границы, мёртвые дома и снятие покрытия.
++            var models = new List<FieldModel>();
++            for (int c = 0; c < 11; c++) models.Add(new FieldModel("test_" + c, (FieldClass)c, 1f, .2f));
++            var field = new Field(models);
++            var items = new List<FieldItem>();
++            var buildings = new List<Building>();
++            var rng = new Rng(7913);
++            int id = 1;
++            foreach (var type in new[] { BuildingType.Hut, BuildingType.Palisade, BuildingType.Farm, BuildingType.Storage })
++            {
++                for (int i = 0; i < 40; i++)
++                {
++                    var b = new Building(id++, BuildingDef.Get(type), new Vec2(rng.Range(-80f, 80f), rng.Range(-80f, 80f)), 0f, rng.Range(0f, 360f));
++                    if (i % 7 == 0) b.Health = 0;
++                    buildings.Add(b);
++                }
++            }
++            // У самого края клеток и ровно на допустимой границе .25 м.
++            var edge = new Building(id++, BuildingDef.Get(BuildingType.Hut), new Vec2(32.01f, -32.01f), 0f, 33f);
++            buildings.Add(edge);
++            void Add(Vec2 p, int model)
++            {
++                var item = FieldItem.Place((ushort)model, p.X, p.Z, 1f, 40f, 1f, (ulong)items.Count + 1);
++                item.StaticCovered = items.Count % 17 == 0;
++                field.Add(item); items.Add(item);
++            }
++            for (int i = 0; i < 12000; i++) Add(new Vec2(rng.Range(-92f, 92f), rng.Range(-92f, 92f)), i % models.Count);
++            foreach (float margin in new[] { -.0001f, 0f, .2499f, .25f, .2501f, .251f })
++                Add(edge.Footprint.Point(1f, .17f) + edge.Footprint.Right * margin, (int)FieldClass.Grass);
++            bool Expected(FieldItem item)
++            {
++                var cls = models[item.Model].Class;
++                return cls >= FieldClass.Grass && cls <= FieldClass.SmallProp && cls != FieldClass.Rock &&
++                    buildings.Any(b => b.IsAlive && b.Footprint.Distance(item.Position) < .25f);
++            }
++            void Verify()
++            {
++                uint before = field.Revision;
++                field.Cover(default, 145f, buildings);
++                uint changes = 0;
++                foreach (var item in items)
++                {
++                    Assert.IsTrue(field.TryGet(item.Key, out var got));
++                    bool want = Expected(item);
++                    Assert.AreEqual(want, got.Covered, "key " + item.Key);
++                    Assert.AreEqual(item.StaticCovered, got.StaticCovered, "static mask");
++                    if (before == (uint)items.Count && want) changes++;
++                }
++                if (before == (uint)items.Count) Assert.AreEqual(before + changes, field.Revision);
++                before = field.Revision;
++                field.Cover(default, 145f, buildings);
++                Assert.AreEqual(before, field.Revision, "повторная обработка без изменений");
++            }
++            Verify();
++            foreach (var b in buildings) if (b.Id % 3 == 0) b.Health = 0;
++            edge.Shift(new Vec2(-32.01f, 32.01f), 0f, 247f);
++            Verify();
++            buildings.Clear();
++            Verify();
++        }
++
+         sealed class Near : IFieldSink
+         {
+             public Vec2 Center; public float Radius; public int Count;

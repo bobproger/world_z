@@ -1,0 +1,354 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/GameSession.cs
+@@ -680,16 +680,24 @@
+             return new ResourcePool(stores, Loose, TakeLoose, Config.Endless);
+         }
+ 
+-        public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
++        // Отдельно проверяем право улучшить постройку — закупка не обходит чертёж или предел сердца.
++        string UpgradeAccessProblem(Building b, Vec2 at)
+         {
+             if (b == null || !b.IsAlive || !Buildings.Contains(b) || Status == SessionStatus.Defeat) return "Постройки больше нет";
+             if (b.Footprint.Distance(at) > ManageRange) return "Подойди ближе";
+-            var next = b.NextTier;
+-            if (next == null) return "Максимальный уровень";
++            if (b.NextTier == null) return "Максимальный уровень";
+             string research=ResearchProblem(b.Def.Type,b.Level+1);if(research!=null)return research;
+             if (b != Heart && b.Level >= Levels.Cap(Heart)) return Heart == null ? "Сначала поставь сердце" : $"Сердце держит до уровня {Levels.Cap(Heart)}: улучши его";
++            return null;
++        }
++
++        public string UpgradeProblem(Building b, Vec2 at, bool includeBag = true)
++        {
++            string why = UpgradeAccessProblem(b, at);
++            if (why != null) return why;
++            var cost = b.NextTier.Cost;
+             var pool = UpgradeResources(includeBag);
+-            return pool.Has(next.Cost) ? null : "Не хватает: " + pool.Missing(next.Cost);
++            return pool.Has(cost) ? null : "Не хватает: " + pool.Missing(cost);
+         }
+ 
+         public bool Upgrade(Building b, out string problem)
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Treasury.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Treasury.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Treasury.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Treasury.cs
+@@ -152,40 +152,101 @@
+ 
+         // ---------------------------------------------------------------- золото вместо материалов
+ 
+-        /// <summary>Во сколько обойдётся купить недостающее для улучшения. 0 — всего хватает или купить нельзя.</summary>
+-        public int Shortfall(Building b)
+-        {
+-            var next = b.NextTier;
+-            if (next == null || Realms.All.Count == 0) return 0;
+-            var pool = UpgradeResources(Owner == null);
++        // Заказ только из имеющихся запасов соседей; доставка на рынок сохраняет прежнюю наценку.
++        string MissingOrder(Building b, out List<(Realm From, ItemId Item, int Count)> order, out int price)
++        {
++            order = new List<(Realm, ItemId, int)>();
++            price = 0;
++            if (Owner != null) return "Заказать может хозяин мира";
++            if (!Hero.Alive) return "Герой не может строить";
++            if (Config.Endless) return "Всё уже есть"; // проба не расходует конечные запасы городов
++            string why = UpgradeAccessProblem(b, Hero.Position);
++            if (why != null) return why;
++            var pool = UpgradeResources();
++            var need = new Dictionary<ItemId, int>();
++            foreach (var p in b.NextTier.Cost.Parts)
++            {
++                need.TryGetValue(p.Item, out int n);
++                need[p.Item] = n + p.Count;
++            }
+             float sum = 0f;
+-            foreach (var p in next.Cost.Parts)
+-            {
+-                int lack = p.Count - pool.Count(p.Item);
++            foreach (var p in need)
++            {
++                int lack = p.Value - pool.Count(p.Key);
+                 if (lack <= 0) continue;
+-                if (!Trade.Sells(p.Item)) return 0;
+-                sum += lack * Trade.Worth(p.Item) * 1.5f;
+-            }
+-            return (int)MathF.Ceiling(sum);
+-        }
+-
+-        /// <summary>Докупить недостающее за золото: его привозят на рынок поселения. Нужен рынок.</summary>
++                if (!Trade.Sells(p.Key)) return "Нет у соседей: " + Items.Name(p.Key);
++                // Та же стоимость недостающего предмета, независимо от числа поставщиков.
++                sum += lack * Trade.Worth(p.Key) * 1.5f;
++                var sellers = new List<Realm>(Realms.All);
++                sellers.Sort((a, z) =>
++                {
++                    int cmp = a.Ask(p.Key).CompareTo(z.Ask(p.Key));
++                    return cmp != 0 ? cmp : a.Index.CompareTo(z.Index);
++                });
++                foreach (var seller in sellers)
++                {
++                    int take = Math.Min(lack, seller.Count(p.Key));
++                    if (take <= 0) continue;
++                    order.Add((seller, p.Key, take));
++                    lack -= take;
++                    if (lack == 0) break;
++                }
++                if (lack > 0) return $"Нет у соседей: {Items.Name(p.Key)} ({lack})";
++            }
++            if (order.Count == 0) return "Всё уже есть";
++            price = (int)MathF.Ceiling(sum);
++            return null;
++        }
++
++        /// <summary>Цена прежней доставки. Нулевой результат: нет недостачи либо заказ невозможен.</summary>
++        public int Shortfall(Building b) => Shortfall(b, out _);
++        public int Shortfall(Building b, out string problem)
++        {
++            problem = MissingOrder(b, out _, out int price);
++            return problem == null ? price : 0;
++        }
++
++        /// <summary>Закупка для ближайшего допустимого улучшения; цену и весь заказ проверяем до оплаты.</summary>
+         public bool BuyMissing(Building b, out string problem)
+         {
+-            int price = Shortfall(b);
+             bool market = false;
+             foreach (var m in Buildings) if (m.IsAlive && m.Def.Type == BuildingType.Market) market = true;
+-            problem = !market ? "Нужен рынок" : price == 0 ? "Всё уже есть" : Purse < price ? $"Нужно золота: {price}" : null;
++            if (!market) { problem = "Нужен рынок"; return false; }
++            problem = MissingOrder(b, out var order, out int price);
+             if (problem != null) return false;
+-            var pool = UpgradeResources(Owner == null);
+-            var lack = new List<ItemStack>();
+-            foreach (var p in b.NextTier.Cost.Parts) { int n = p.Count - pool.Count(p.Item); if (n > 0) lack.Add(new ItemStack(p.Item, n)); }
+-            Pay(price, "Материалы: " + b.Def.Name.ToLowerInvariant());
+-            foreach (var s in lack)
+-            {
+-                int left = s.Count;
+-                foreach (var x in Buildings) if (left > 0 && x.IsAlive && x.Storage != null && !ResearchDef.ReservedStorage(x.Def.Type)) left = x.Storage.Add(s.Item, left);
+-                if (left > 0) Gain(new ItemStack(s.Item, left));
++            if (Purse < price) { problem = $"Нужно золота: {price}"; return false; }
++
++            // Проверяем все ячейки вместе (а не отдельно для каждого товара), учитывая монеты из сумки.
++            // Без места заказ не оплачиваем и не выбрасываем товар на землю вне общего запаса.
++            var stores = new List<Inventory>();
++            foreach (var x in Buildings)
++                if (x.IsAlive && x.Storage != null && !ResearchDef.ReservedStorage(x.Def.Type)) stores.Add(x.Storage);
++            stores.Add(Bag);
++            var copies = new List<Inventory>();
++            foreach (var inv in stores) { var copy = new Inventory(inv.SlotCount); copy.Restore(inv.Snapshot()); copies.Add(copy); }
++            if (!copies[copies.Count - 1].Remove(ItemId.Gold, Math.Max(0, price - Vault))) { problem = "Не хватает золота"; return false; }
++            foreach (var line in order)
++            {
++                int left = line.Count;
++                foreach (var inv in copies) if (left > 0) left = inv.Add(line.Item, left);
++                if (left > 0) { problem = "Освободи место в сумке или амбаре"; return false; }
++            }
++
++            if (!Pay(price, "Материалы: " + b.Def.Name.ToLowerInvariant())) { problem = "Не хватает золота"; return false; }
++            // Весь заказ сформирован, деньги есть, места хватит. Ни один частичный заказ не исполнится.
++            float sum = 0f;
++            int paid = 0;
++            for (int i = 0; i < order.Count; i++)
++            {
++                var line = order[i];
++                line.From.Put(line.Item, -line.Count);
++                sum += line.Count * Trade.Worth(line.Item) * 1.5f;
++                // Делим ровно уплаченное целое число монет; не создаём золото округлением каждой партии.
++                int through = i == order.Count - 1 ? price : Math.Min(price, (int)MathF.Floor(sum));
++                line.From.Coins += through - paid;
++                paid = through;
++                int left = line.Count;
++                foreach (var x in stores) if (left > 0) left = x.Add(line.Item, left);
+             }
+             return true;
+         }
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/BuildingScreen.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/BuildingScreen.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/BuildingScreen.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/BuildingScreen.cs
+@@ -81,12 +81,14 @@
+             _price.text = next == null ? "" : "Нужно: " + Price(next.Cost, s.UpgradeResources(owner));
+             // Чего не хватает, можно докупить за золото, если в поселении есть рынок.
+             bool market = s.Buildings.Exists(x => x.IsAlive && x.Def.Type == BuildingType.Market);
+-            int buy = next != null && market && s.Owner == null ? s.Shortfall(b) : 0;
+-            UiKit.Show(_buy, buy > 0);
+-            _buy.interactable = s.Purse >= buy;
+-            _buyText.text = $"Докупить: {buy} золотых";
++            string supply = null;
++            int buy = next != null && market && s.Owner == null ? s.Shortfall(b, out supply) : 0;
++            bool unavailable = supply != null && supply.StartsWith("Нет у соседей:", System.StringComparison.Ordinal);
++            UiKit.Show(_buy, buy > 0 || unavailable);
++            _buy.interactable = buy > 0 && s.Purse >= buy;
++            _buyText.text = unavailable ? supply : $"Докупить: {buy} золотых";
+             var box = _price.rectTransform;
+-            box.sizeDelta = new Vector2(buy > 0 ? Inner - 400f : Inner, box.sizeDelta.y);
++            box.sizeDelta = new Vector2(buy > 0 || unavailable ? Inner - 400f : Inner, box.sizeDelta.y);
+             _upgrade.interactable = next != null && problem == null;
+             _upgradeText.text = next == null ? "Максимальный уровень" : problem ?? $"Улучшить до уровня {b.Level + 1}";
+             int twins = next == null ? 0 : s.Twins(b).Count;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/OnlineTests.cs
+@@ -224,6 +224,33 @@
+             Assert.IsNull(his.Horse); Assert.IsNull(mine.Horse);
+             Assert.Less(Vec2.Distance(mine.Position, his.Position), 0.1f);
+             Assert.AreEqual(30, his.Cargo.Count(ItemId.Stone));
++        }
++
++        [Test] public void HostsMarketOrderConsumesBothRealStocksAndMirrors()
++        {
++            var p = new Pair(); p.Enter();
++            p.H.Heart.SetLevel(4,true);
++            var home=p.H.Heart.Position; float y=p.H.Heart.Elevation;
++            Raise(p.H, 961, BuildingType.Market, home+new Vec2(-20,0),y);
++            var chest=Raise(p.H,962,BuildingType.Chest,home+new Vec2(20,0),y);
++            var vault=Raise(p.H,963,BuildingType.Treasury,home+new Vec2(-30,0),y);
++            foreach (var part in p.H.Heart.NextTier.Cost.Parts)
++                if (part.Item!=ItemId.Crystal) Assert.AreEqual(0,chest.Storage.Add(part.Item,part.Count));
++            Assert.AreEqual(0,vault.Storage.Add(ItemId.Gold,200));
++            p.H.Realms.Get(0).Restore(ItemId.Crystal,4);
++            p.H.Realms.Get(1).Restore(ItemId.Crystal,2);
++            p.Run(1.5f);
++            Assert.AreEqual(4,p.G.Realms.Get(0).Count(ItemId.Crystal));
++            Assert.AreEqual(2,p.G.Realms.Get(1).Count(ItemId.Crystal));
++            Assert.IsFalse(p.G.BuyMissing(p.G.Heart,out _));
++            Assert.AreEqual(144,p.H.Shortfall(p.H.Heart));
++            Assert.IsTrue(p.H.BuyMissing(p.H.Heart,out var why),why);
++            p.Run(1.5f);
++            Assert.AreEqual(56,p.H.Vault); Assert.AreEqual(56,p.G.Vault);
++            Assert.AreEqual(0,p.G.Realms.Get(0).Count(ItemId.Crystal));
++            Assert.AreEqual(0,p.G.Realms.Get(1).Count(ItemId.Crystal));
++            Assert.AreEqual(6,p.G.Resources().Count(ItemId.Crystal));
++            Assert.AreEqual(6,p.H.Resources().Count(ItemId.Crystal));
+         }
+ 
+         [Test] public void GuestTradesOnceAndTheTreasuryIsShared()
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs
+@@ -0,0 +1,118 @@
++using System;
++using System.Linq;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class MarketOrderTests
++    {
++        static GameSession Prepare(int level, out Building heart)
++        {
++            var s = Game.New(57, new GameConfig { Refugees = false });
++            heart = Game.Heart(s, TestMap.Shared);
++            Assert.NotNull(heart);
++            heart.SetLevel(level, true);
++            s.Hero.Position = heart.Position + new Vec2(3, 0);
++            s.Hero.Elevation = heart.Elevation;
++            for (int i=0; i<s.Bag.SlotCount; i++) s.Bag.ClearSlot(i);
++            s.RestoreBuilding(new Building(301, BuildingDef.Get(BuildingType.Market), heart.Position+new Vec2(20,0),heart.Elevation,0));
++            foreach (var p in heart.NextTier.Cost.Parts)
++                if (p.Item != ItemId.Crystal) Assert.AreEqual(0, s.Bag.Add(p.Item,p.Count));
++            Assert.AreEqual(0,s.Bag.Add(ItemId.Gold,200));
++            return s;
++        }
++
++        static int Crystals(GameSession s) => s.Realms.All.Sum(r=>r.Count(ItemId.Crystal));
++        static float Coins(GameSession s) => s.Realms.All.Sum(r=>r.Coins);
++        static void Both(GameSession s) { s.Realms.Get(0).Restore(ItemId.Crystal,4); s.Realms.Get(1).Restore(ItemId.Crystal,2); }
++
++        [Test] public void ShortStockAndClosedResearchNeverCharge()
++        {
++            var s = Prepare(4,out var heart);
++            int gold=s.Purse, stock=Crystals(s), local=s.Resources().Count(ItemId.Crystal);
++            Assert.AreEqual(4,stock);
++            Assert.AreEqual(0,s.Shortfall(heart,out var why));
++            Assert.That(why,Does.Contain("Нет у соседей"));
++            Assert.IsFalse(s.BuyMissing(heart,out why));
++            Assert.AreEqual(gold,s.Purse); Assert.AreEqual(stock,Crystals(s)); Assert.AreEqual(local,s.Resources().Count(ItemId.Crystal));
++
++            var locked=Prepare(3,out heart);
++            Assert.AreEqual(0,locked.Shortfall(heart,out why));
++            Assert.That(why,Does.Contain("Найди чертёж"));
++            Assert.IsFalse(locked.BuyMissing(heart,out why));
++            Assert.AreEqual(200,locked.Purse); Assert.AreEqual(4,Crystals(locked)); Assert.AreEqual(0,locked.Resources().Count(ItemId.Crystal));
++        }
++
++        [Test] public void SplitDeliveryPaysOnceAndPersistsWithoutNewSaveFields()
++        {
++            var s=Prepare(4,out var heart); Both(s);
++            int gold=s.Purse;
++            float coins=Coins(s);
++            Assert.AreEqual(144,s.Shortfall(heart));
++            Assert.IsTrue(s.BuyMissing(heart,out var why),why);
++            Assert.AreEqual(0,s.Realms.Get(0).Count(ItemId.Crystal)); Assert.AreEqual(0,s.Realms.Get(1).Count(ItemId.Crystal));
++            Assert.AreEqual(6,s.Resources().Count(ItemId.Crystal)); Assert.AreEqual(gold-144,s.Purse);
++            Assert.AreEqual(coins+144,Coins(s),.01f);
++            Assert.AreEqual(0,s.Shortfall(heart));
++            Assert.IsFalse(s.BuyMissing(heart,out why)); Assert.AreEqual(gold-144,s.Purse);
++            var copy=SaveCodec.Decode(SaveCodec.Encode(s),s.Config,TestMap.Shared.Grid);
++            copy.Folk.Enter(TestMap.Shared);
++            Assert.AreEqual(0,Crystals(copy)); Assert.AreEqual(6,copy.Resources().Count(ItemId.Crystal));
++            Assert.AreEqual(gold-144,copy.Purse);
++            Assert.IsTrue(copy.Upgrade(copy.Heart,out why),why);
++            Assert.AreEqual(5,copy.Heart.Level);
++        }
++
++        [Test] public void NoMoneyOrNoRoomIsAtomic()
++        {
++            var s=Prepare(4,out var heart); Both(s);
++            s.Bag.Remove(ItemId.Gold,199);
++            Assert.IsFalse(s.BuyMissing(heart,out var why));
++            Assert.That(why,Does.Contain("Нужно золота")); Assert.AreEqual(1,s.Purse); Assert.AreEqual(6,Crystals(s));
++            var vault=new Building(302,BuildingDef.Get(BuildingType.Treasury),heart.Position+new Vec2(-20,0),heart.Elevation,0);
++            s.RestoreBuilding(vault); s.Bag.Remove(ItemId.Gold,1); Assert.AreEqual(0,vault.Storage.Add(ItemId.Gold,200));
++            s.Bag.Add(ItemId.Bandage, s.Bag.SpaceFor(ItemId.Bandage));
++            Assert.AreEqual(0,s.Bag.SpaceFor(ItemId.Crystal));
++            Assert.IsFalse(s.BuyMissing(heart,out why));
++            Assert.That(why,Does.Contain("Освободи место"));
++            Assert.AreEqual(200,s.Purse); Assert.AreEqual(6,Crystals(s)); Assert.AreEqual(0,s.Resources().Count(ItemId.Crystal));
++        }
++
++        [Test] public void ChangedStockBetweenQuoteAndClickIsNotACharge()
++        {
++            var s=Prepare(4,out var heart); Both(s);
++            Assert.AreEqual(144,s.Shortfall(heart));
++            s.Realms.Get(1).Put(ItemId.Crystal,-1);
++            Assert.IsFalse(s.BuyMissing(heart,out var why));
++            Assert.That(why,Does.Contain("Нет у соседей"));
++            Assert.AreEqual(200,s.Purse); Assert.AreEqual(5,Crystals(s));
++        }
++
++        [Test] public void TrialDoesNotConsumeRealKingdomStock()
++        {
++            var s=Game.New(57,GameConfig.Trial());
++            var heart=Game.Heart(s,TestMap.Shared);
++            Assert.NotNull(heart); heart.SetLevel(3,true);
++            s.Hero.Position=heart.Position+new Vec2(3,0);
++            s.RestoreBuilding(new Building(301,BuildingDef.Get(BuildingType.Market),heart.Position+new Vec2(20,0),heart.Elevation,0));
++            int stock=Crystals(s); float coins=Coins(s);
++            Assert.AreEqual(0,s.Shortfall(heart,out var why)); Assert.AreEqual("Всё уже есть",why);
++            Assert.IsFalse(s.BuyMissing(heart,out why));
++            Assert.IsTrue(s.Upgrade(heart,out why),why);
++            Assert.AreEqual(stock,Crystals(s)); Assert.AreEqual(coins,Coins(s),.01f);
++        }
++
++        [Test] public void RangeAndHeartCapStillApply()
++        {
++            var s=Prepare(4,out var heart); Both(s);
++            s.Hero.Position=heart.Position+new Vec2(80,0);
++            Assert.IsFalse(s.BuyMissing(heart,out var why)); Assert.AreEqual("Подойди ближе",why);
++            s.Hero.Position=heart.Position+new Vec2(3,0); heart.SetLevel(1,false);
++            var wall=new Building(303,BuildingDef.Get(BuildingType.Palisade),s.Hero.Position+new Vec2(3,0),heart.Elevation,0,3);
++            s.RestoreBuilding(wall);
++            Assert.IsFalse(s.BuyMissing(wall,out why)); Assert.That(why,Does.Contain("Сердце держит"));
++            Assert.AreEqual(200,s.Purse);
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/MarketOrderTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 38cb25a71a324a08913431ff0a331473
