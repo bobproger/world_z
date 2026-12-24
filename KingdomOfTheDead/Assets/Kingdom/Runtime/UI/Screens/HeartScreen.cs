@@ -39,8 +39,8 @@ namespace Kotd.Game
             Title.text = $"{h.Name} · ур. {h.Level}/{h.Def.MaxLevel}";
             _health.Set(h.Health / h.MaxHealth);
             _healthText.text = $"{Mathf.CeilToInt(h.Health)} из {h.MaxHealth:0}";
-            string ahead = s.Cycle.Phase == DayPhase.Day ? $"{WaveTable.Title(s.Cycle.Day)}: {WaveTable.Compose(s.Cycle.Day, s.Seed).Count}" + (Skies.Count(s.Cycle.Day, h.Level) is int fly && fly > 0 ? $", драконов: {fly}" : "") : $"Врагов осталось: {s.Wave.Remaining}";
-            _night.text = $"Ночь {s.Cycle.Day}. {ahead}";
+            string ahead = s.Cycle.Phase == DayPhase.Night ? s.Wave.Active ? $"{s.Wave.Raid.Title}: осталось {s.Wave.Remaining}" : "Тихая ночь" : s.Raids.Warned ? $"Ночью нападут: {s.Raids.Next.Title.ToLowerInvariant()}" : "Нападения не слышно";
+            _night.text = $"{ahead} · Отбито {s.Raids.Repelled}{(s.Raids.Repelled < WaveTable.Goal ? " из " + WaveTable.Goal : "")}";
             _call.interactable = s.CanCallNight;
             bool damaged = h.Health < h.MaxHealth - 0.5f;
             _repair.interactable = damaged;

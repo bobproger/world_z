@@ -100,15 +100,15 @@ namespace Kotd.Tests
             var map = TestMap.Shared;
             var c = map.Camps[0].Position;
             var heart = Make(1, BuildingType.Heart, c);
-            Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Palisade, c, 0));
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Palisade, c, 0), "строить можно и без сердца");
             Assert.AreEqual(PlacementError.HeartExists, Check(map, BuildingType.Heart, c + new Vec2(5, 0), 0, heart));
             Assert.AreEqual(PlacementError.Building, Check(map, BuildingType.Chest, c + new Vec2(1.6f, 0), 0, heart));
             Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart));
-            Assert.AreEqual(PlacementError.TooFarFromHeart, Check(map, BuildingType.Chest, map.Camps[4].Position, 0, heart));
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Chest, map.Camps[4].Position, 0, heart), "и далеко от него");
             var closed = new BuildingDef { Type = BuildingType.Fence, Name = "Закрытое", Width = 1f, Depth = 1f, Height = 1f, MaxHealth = 1f, Cost = Cost.Free, Locked = "позже" };
             Assert.AreEqual(PlacementError.Locked, PlacementRules.Check(closed, c + new Vec2(5f, 0f), 0, map, new[] { heart }, new List<Obstacle>()).Error);
             heart.Health = 0;
-            Assert.AreEqual(PlacementError.NeedsHeart, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart), "разрушенное сердце не считается");
+            Assert.AreEqual(PlacementError.None, Check(map, BuildingType.Chest, c + new Vec2(2.4f, 0), 0, heart), "сердце пало, а строить можно");
         }
 
         /// <summary>К лестнице башни и к баллисте всегда остаётся подход: ни соседняя постройка, ни дерево его не закрывают.</summary>

@@ -10,8 +10,10 @@ namespace Kotd.Tests
     {
         public static GameSession New(int seed = 7, GameConfig config = null) => GameSession.Begin(config ?? new GameConfig(), seed, TestMap.Shared);
 
+        /// <summary>Наступает ночь, и этой ночью нападают.</summary>
         public static void ToNight(GameSession s)
         {
+            s.Raids.Summon(s.Cycle.Day);
             s.Cycle.SkipTo(0.01f);
             for (int i = 0; i < 10 && s.Cycle.Phase != DayPhase.Night; i++) s.Tick(0.02f);
         }

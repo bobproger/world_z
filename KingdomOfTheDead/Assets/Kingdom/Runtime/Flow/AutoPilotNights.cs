@@ -63,6 +63,9 @@ namespace Kotd.Game
             Note($"Площадка расчищена: деревьев и камней {n}");
         }
 
+        /// <summary>До ночи столько секунд, и этой ночью нападут: какой день, такое и нападение по счёту.</summary>
+        void Dusk(float left) { S.Raids.Summon(S.Cycle.Day); S.Cycle.SkipTo(left); }
+
         IEnumerator TenNights()
         {
             yield return Until(() => Game.InMenu, 180f);
@@ -115,7 +118,7 @@ namespace Kotd.Game
             string problems = "";
             float heart = S.Heart.Health, start = _clock;
             foreach (var b in S.Buildings) if (b.Def.IsWall) walls++;
-            S.Cycle.SkipTo(1f);
+            Dusk(1f);
             yield return WaitUntil(() => S.Cycle.Phase == DayPhase.Night, 5f);
             int total = S.Wave.Total;
             float limit = 900f;

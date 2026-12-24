@@ -6,7 +6,8 @@ namespace Kotd.Core
     /// <summary>Числа хранятся в сохранениях: не менять и не переиспользовать.</summary>
     public enum ItemId { None = 0, Wood = 1, Stone = 2, Iron = 3, Food = 4, Water = 5, Cloth = 6, Crystal = 7, Gold = 8, RawMeat = 9, Axe = 20, Pickaxe = 21, StoneAxe = 22, StonePickaxe = 23, Bandage = 30, Bow = 41, Crossbow = 42, Arrow = 43, Bolt = 44,
         SteelSword = 50, KnightSword = 51, IronShield = 52, Gambeson = 53, Mail = 54, Plate = 55,
-        Stew = 60, Ration = 61, HealPotion = 62, VigorPotion = 63, WrathPotion = 64, StonePotion = 65, RepairKit = 67 }
+        Stew = 60, Ration = 61, HealPotion = 62, VigorPotion = 63, WrathPotion = 64, StonePotion = 65, RepairKit = 67,
+        DragonHeart = 68, DragonPotion = 69, GuardElixir = 70, LifePotion = 71, FireSword = 72, DragonArmor = 73 }
 
     public readonly struct ItemStack
     {
@@ -21,7 +22,8 @@ namespace Kotd.Core
     {
         public static readonly ItemId[] All = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Food, ItemId.Water, ItemId.Cloth, ItemId.Crystal, ItemId.Gold, ItemId.StoneAxe, ItemId.StonePickaxe, ItemId.Axe, ItemId.Pickaxe, ItemId.Bandage, ItemId.Bow, ItemId.Crossbow, ItemId.Arrow, ItemId.Bolt,
             ItemId.SteelSword, ItemId.KnightSword, ItemId.IronShield, ItemId.Gambeson, ItemId.Mail, ItemId.Plate,
-            ItemId.Stew, ItemId.Ration, ItemId.HealPotion, ItemId.VigorPotion, ItemId.WrathPotion, ItemId.StonePotion, ItemId.RepairKit, ItemId.RawMeat };
+            ItemId.Stew, ItemId.Ration, ItemId.HealPotion, ItemId.VigorPotion, ItemId.WrathPotion, ItemId.StonePotion, ItemId.RepairKit, ItemId.RawMeat,
+            ItemId.DragonHeart, ItemId.DragonPotion, ItemId.GuardElixir, ItemId.LifePotion, ItemId.FireSword, ItemId.DragonArmor };
 
         public static string Name(ItemId id)
         {
@@ -58,6 +60,12 @@ namespace Kotd.Core
                 case ItemId.WrathPotion: return "Зелье ярости";
                 case ItemId.StonePotion: return "Зелье каменной кожи";
                 case ItemId.RepairKit: return "Ремонтный набор";
+                case ItemId.DragonHeart: return "Сердце дракона";
+                case ItemId.DragonPotion: return "Зелье дракона";
+                case ItemId.GuardElixir: return "Эликсир защиты";
+                case ItemId.LifePotion: return "Зелье восстановления";
+                case ItemId.FireSword: return "Огненный меч";
+                case ItemId.DragonArmor: return "Драконья броня";
                 default: return "Пусто";
             }
         }
@@ -66,14 +74,16 @@ namespace Kotd.Core
         {
             switch (id)
             {
-                case ItemId.Wood: case ItemId.Stone: return 50;
+                case ItemId.Wood: return 100;
+                case ItemId.Stone: return 50;
                 case ItemId.Iron: case ItemId.Cloth: return 30;
                 case ItemId.Food: case ItemId.Water: case ItemId.RawMeat: return 20;
                 case ItemId.Arrow: case ItemId.Bolt: return 30;
                 case ItemId.Gold: return 100;
                 case ItemId.Crystal: case ItemId.Bandage: return 10;
                 case ItemId.Stew: case ItemId.Ration: return 10;
-                case ItemId.HealPotion: case ItemId.VigorPotion: case ItemId.WrathPotion: case ItemId.StonePotion: case ItemId.RepairKit: return 5;
+                case ItemId.HealPotion: case ItemId.VigorPotion: case ItemId.WrathPotion: case ItemId.StonePotion: case ItemId.RepairKit:
+                case ItemId.DragonHeart: case ItemId.DragonPotion: case ItemId.GuardElixir: case ItemId.LifePotion: return 5;
                 default: return 1;
             }
         }

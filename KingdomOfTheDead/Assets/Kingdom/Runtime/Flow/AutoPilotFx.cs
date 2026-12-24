@@ -70,7 +70,7 @@ namespace Kotd.Game
             for (int i = 0; i < 6; i++) { yield return Wait(0.45f); yield return Shot("tree_" + i); }
 
             // Бой: мертвец рядом, герой бьёт сам.
-            S.Cycle.SkipTo(4f);
+            Dusk(4f);
             yield return Until(() => S.Enemies.Count > 0, 40f);
             float night = Time.time;
             Check("Мертвец пришёл", S.Enemies.Count > 0);

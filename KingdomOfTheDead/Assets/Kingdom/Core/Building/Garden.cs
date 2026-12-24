@@ -41,7 +41,7 @@ namespace Kotd.Core
             if (!Garden.Is(b) || !b.IsAlive || !Garden.Ripe(b)) return false;
             if (Owner != null) { Owner.Reap(b); b.WorkProgress = 0f; return true; }
             b.WorkProgress = 0f;
-            Gain(new ItemStack(ItemId.Food, Config.FarmFood * b.Level));
+            Gain(new ItemStack(ItemId.Food, (int)MathF.Round(Config.FarmFood * Levels.Crop(b.Level))));
             return true;
         }
 
@@ -51,7 +51,7 @@ namespace Kotd.Core
             foreach (var b in Buildings)
             {
                 if (!Garden.Is(b) || !b.IsAlive) continue;
-                int food = (int)MathF.Round(Config.FarmFood * b.Level * Garden.Grown(b));
+                int food = (int)MathF.Round(Config.FarmFood * Levels.Crop(b.Level) * Garden.Grown(b));
                 if (food <= 0) continue;
                 b.WorkProgress = 0f;
                 Gain(new ItemStack(ItemId.Food, food));

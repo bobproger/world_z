@@ -18,6 +18,8 @@ namespace Kotd.Core
         public float Aim;
         /// <summary>Сколько кусков сырого мяса остаётся.</summary>
         public int Meat;
+        /// <summary>Сколько ткани выйдет из шкуры или пера.</summary>
+        public int Cloth;
         /// <summary>Замечает спокойно идущего героя с такого расстояния, м. Крадущегося — вдвое ближе, бегущего — дальше.</summary>
         public float Notice;
         public float Damage, Reach, AttackTime, Contact;
@@ -25,10 +27,10 @@ namespace Kotd.Core
 
         public static readonly BeastDef[] All =
         {
-            new BeastDef { Kind = BeastKind.Deer, Name = "Олень", Health = 60f, Radius = 0.45f, Walk = 1.3f, Run = 8.2f, WalkStride = 1.30f, RunStride = 4.6f, Aim = 1.0f, Meat = 6, Notice = 9f, Damage = 9f, Reach = 1.25f, AttackTime = 0.95f, Contact = 0.45f },
-            new BeastDef { Kind = BeastKind.Boar, Name = "Кабан", Health = 95f, Radius = 0.45f, Walk = 1.05f, Run = 6.4f, WalkStride = 0.84f, RunStride = 2.9f, Aim = 0.6f, Meat = 6, Notice = 6.5f, Damage = 17f, Reach = 1.15f, AttackTime = 0.9f, Contact = 0.4f, Turn = 170f },
-            new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 2, Notice = 0f },
-            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 2, Notice = 2.4f, Turn = 420f }
+            new BeastDef { Kind = BeastKind.Deer, Name = "Олень", Health = 60f, Radius = 0.45f, Walk = 1.3f, Run = 8.2f, WalkStride = 1.30f, RunStride = 4.6f, Aim = 1.0f, Meat = 9, Cloth = 5, Notice = 9f, Damage = 9f, Reach = 1.25f, AttackTime = 0.95f, Contact = 0.45f },
+            new BeastDef { Kind = BeastKind.Boar, Name = "Кабан", Health = 95f, Radius = 0.45f, Walk = 1.05f, Run = 6.4f, WalkStride = 0.84f, RunStride = 2.9f, Aim = 0.6f, Meat = 7, Cloth = 3, Notice = 6.5f, Damage = 17f, Reach = 1.15f, AttackTime = 0.9f, Contact = 0.4f, Turn = 170f },
+            new BeastDef { Kind = BeastKind.Hare, Name = "Заяц", Health = 1f, Radius = 0.2f, Walk = 0.85f, Run = 5f, WalkStride = 0.42f, RunStride = 1.5f, Aim = 0.24f, Meat = 2, Cloth = 1, Notice = 0f },
+            new BeastDef { Kind = BeastKind.Hen, Name = "Курица", Health = 8f, Radius = 0.2f, Walk = 0.45f, Run = 2.6f, WalkStride = 0.26f, RunStride = 0.66f, Aim = 0.32f, Meat = 1, Cloth = 1, Notice = 2.4f, Turn = 420f }
         };
 
         public static BeastDef Get(BeastKind kind) => All[(int)kind - 1];
@@ -480,6 +482,7 @@ namespace Kotd.Core
                 b.Back = Return;
                 b.Turn(BeastState.Dead);
                 _s.Drop(new ItemStack(ItemId.RawMeat, b.Def.Meat), b.Position, b.Elevation);
+                _s.Drop(new ItemStack(ItemId.Cloth, b.Def.Cloth), b.Position, b.Elevation);
                 r = new HitReport(true, dealt, true, false);
             }
             else

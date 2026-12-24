@@ -8,8 +8,8 @@ using NUnit.Framework;
 namespace Kotd.Tests
 {
     /// <summary>
-    /// Целые партии на все ночи тремя игроками разной силы: новичок, обычный, умелый. Отсюда берутся числа волн:
-    /// где слишком легко, до какого дня доходят. dotnet test --filter Hundred -- NUnit.ExplicitMode=Relaxed
+    /// Целые партии до двенадцатого отбитого нападения тремя игроками разной силы: новичок, обычный, умелый. Отсюда берутся числа волн:
+    /// где слишком легко, до какого нападения доходят. dotnet test --filter Hundred -- NUnit.ExplicitMode=Relaxed
     /// </summary>
     public class CampaignTests
     {
@@ -18,11 +18,12 @@ namespace Kotd.Tests
         [OneTimeSetUp] public void Sync()
         {
             Trail.Background = false;
-            // Подбор: KOTD_TUNE="крепость;ярость" меняет числа только на время прогона.
+            // Подбор: KOTD_TUNE="крепость;ярость;первое нападение" меняет числа только на время прогона.
             var tune = Environment.GetEnvironmentVariable("KOTD_TUNE")?.Split(';');
             if (tune == null) return;
             WaveTable.ToughStep = float.Parse(tune[0], System.Globalization.CultureInfo.InvariantCulture);
             WaveTable.FuryStep = float.Parse(tune[1], System.Globalization.CultureInfo.InvariantCulture);
+            if (tune.Length > 2) WaveTable.First = float.Parse(tune[2], System.Globalization.CultureInfo.InvariantCulture);
         }
 
         /// <summary>Что успевает игрок за день и как он дерётся.</summary>
@@ -106,6 +107,7 @@ namespace Kotd.Tests
 
             void Raise(BuildingType type, int level)
             {
+                if (type != BuildingType.Heart) level = Math.Min(level, Levels.Cap(S.Heart));
                 foreach (var b in S.Buildings.ToArray())
                     while (b.Def.Type == type && b.IsAlive && b.Level < level && b.NextTier != null && Pay(b.NextTier.Cost)) b.SetLevel(b.Level + 1, true);
             }
@@ -156,23 +158,26 @@ namespace Kotd.Tests
                 if (day >= _p.Walls) { Raise(BuildingType.Heart, 1 + (day - _p.Walls) / 2); Raise(BuildingType.Palisade, 2 + (day - _p.Walls) / 3); Raise(BuildingType.Gate, 2 + (day - _p.Walls) / 3); Raise(BuildingType.Tower, 1 + (day - _p.Walls) / 3); }
             }
 
-            /// <summary>Ночь, на которой пало сердце, или 0.</summary>
+            /// <summary>Нападение, на котором пало сердце, или 0.</summary>
             public int Play()
             {
-                for (int day = 1; day <= WaveTable.Goal && S.Status == SessionStatus.Playing; day++)
+                for (int day = 1; day <= 80 && S.Status == SessionStatus.Playing; day++)
                 {
                     while (S.Cycle.Phase != DayPhase.Day) _g.Step(Dt);
                     Morning(day);
                     while (S.Cycle.Phase == DayPhase.Day) _g.Step(Dt);
                     double night = S.PlayTime;
+                    int level = S.Raids.Tonight ? S.Raids.Next.Level : 0;
+                    var raid = S.Raids.Next;
                     int dead = Deaths, soldiers = S.Folk.Soldiers;
                     while (S.Cycle.Day == day && S.Cycle.Phase == DayPhase.Night && S.Status == SessionStatus.Playing && S.PlayTime - night < 1500) _g.Step(Dt);
+                    if (level == 0 && S.Status == SessionStatus.Playing && S.PlayTime - night < 1500) continue;
                     float share = S.Heart != null ? S.Heart.Health / S.Heart.MaxHealth : 0f;
                     Heart.Add(share); Lengths.Add((float)(S.PlayTime - night));
-                    Log.Add($"  ночь {day,2}: врагов {S.Wave.Total,3}, {S.PlayTime - night,4:0} с, сердце {share * 100f,3:0}%, пал {Deaths - dead}, бойцов {soldiers}, ранено {S.Folk.People.Count(v => v.Wounded)}, башен {_towers}, баллист {_ballistas}, построек {S.Buildings.Count}");
-                    if (S.PlayTime - night >= 1500) { Log.Add("  ночь не кончилась"); return -day; }
+                    Log.Add($"  день {day,2}, нападение {level,2} «{raid.Title}», сила {raid.Strength,5:0.0}: врагов {S.Wave.Total,3}, {S.PlayTime - night,4:0} с, сердце {share * 100f,3:0}%, пал {Deaths - dead}, бойцов {soldiers}, ранено {S.Folk.People.Count(v => v.Wounded)}, башен {_towers}, баллист {_ballistas}, построек {S.Buildings.Count}");
+                    if (S.PlayTime - night >= 1500) { Log.Add("  ночь не кончилась"); return -Math.Max(1, level); }
                 }
-                return S.Status == SessionStatus.Defeat ? S.Cycle.Day : 0;
+                return S.Status == SessionStatus.Defeat ? S.Raids.Next.Level : S.Status == SessionStatus.Victory ? 0 : -1;
             }
         }
 
@@ -182,7 +187,7 @@ namespace Kotd.Tests
             var watch = System.Diagnostics.Stopwatch.StartNew();
             Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => { played[i] = new Game(p, from + i); end[i] = played[i].Play(); });
             lost = end;
-            var text = $"{p.Name}: игр {games}, побед {end.Count(x => x == 0)}, падали в ночь: {string.Join(" ", Enumerable.Range(1, WaveTable.Goal).Select(n => $"{n}:{end.Count(x => Math.Abs(x) == n)}"))}  ({watch.Elapsed.TotalSeconds:0} с)\n";
+            var text = $"{p.Name}: игр {games}, побед {end.Count(x => x == 0)}, падали в нападение: {string.Join(" ", Enumerable.Range(1, WaveTable.Goal).Select(n => $"{n}:{end.Count(x => Math.Abs(x) == n)}"))}  ({watch.Elapsed.TotalSeconds:0} с)\n";
             text += "  сердце к утру: " + string.Join(" ", Enumerable.Range(0, WaveTable.Goal).Select(n => { var h = played.Where(g => g.Heart.Count > n).Select(g => g.Heart[n]).ToArray(); return $"{n + 1}:{(h.Length == 0 ? 0 : h.Average() * 100f):0}%"; })) + "\n";
             text += "  длина ночи, с: " + string.Join(" ", Enumerable.Range(0, WaveTable.Goal).Select(n => { var h = played.Where(g => g.Lengths.Count > n).Select(g => g.Lengths[n]).ToArray(); return $"{n + 1}:{(h.Length == 0 ? 0 : h.Average()):0}"; })) + "\n";
             return text + "  пример:\n" + string.Join("\n", played[0].Log);

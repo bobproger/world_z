@@ -90,12 +90,14 @@ namespace Kotd.Tests
             g.S.Message += m => log.Add($"{g.S.PlayTime,6:0} с  {m}");
             Assert.AreEqual(0, g.S.TakeLoot(loot.Id, loot.LootTable).Count, "лут после загрузки не вернулся");
 
-            // 6. Ночь: пятеро приходят, бьют, получают и умирают.
+            // 6. Ночь нападения: приходят, бьют, получают и умирают.
+            g.S.Raids.Summon(1);
+            int came = WaveTable.Compose(1, g.S.Seed).Count;
             while (g.S.Cycle.Phase == DayPhase.Day) g.Step(Dt);
             Assert.That(g.S.PlayTime, Is.EqualTo(GameConfig.DefaultDayLength).Within(2));
             Goto(g, site + new Vec2(0, 3), 0.5f);
             while (g.S.Cycle.Phase == DayPhase.Night && g.S.PlayTime < 1200) g.Step(Dt);
-            Assert.AreEqual(6, g.S.Kills);
+            Assert.AreEqual(came, g.S.Kills);
             Assert.IsTrue(g.S.Hero.Alive);
 
             // 7. Рассвет и второй день.
@@ -125,7 +127,7 @@ namespace Kotd.Tests
             g.Ring(c, 7.7f, true, free: false);
         }
 
-        /// <summary>Десять ночей средним игроком с укреплениями. Возвращает ночь поражения или 0 при победе.</summary>
+        /// <summary>Двенадцать нападений средним игроком с укреплениями. Возвращает нападение, на котором проиграл, или 0 при победе.</summary>
         static int TenNights(int seed, float skill, out string text, out HeadlessGame g)
         {
             var report = new List<string>();
@@ -136,17 +138,18 @@ namespace Kotd.Tests
             g.S.Hero.Position = g.S.Heart.Position + new Vec2(3, 0);
             int deaths = 0;
             g.S.HeroDied += () => deaths++;
-            for (int day = 1; day <= WaveTable.Goal && g.S.Status == SessionStatus.Playing; day++)
+            for (int day = 1; day <= 60 && g.S.Raids.Repelled < WaveTable.Goal && g.S.Status == SessionStatus.Playing; day++)
             {
                 Fortify(g, day);
                 while (g.S.Cycle.Phase == DayPhase.Day) g.Step(Dt);
                 float night = (float)g.S.PlayTime;
+                int level = g.S.Raids.Tonight ? g.S.Raids.Next.Level : 0;
                 while (g.S.Cycle.Day == day && g.S.Status == SessionStatus.Playing && g.S.PlayTime - night < 1500) g.Step(Dt);
                 Assert.That(g.S.PlayTime - night, Is.LessThan(1500), $"ночь {day} затянулась: врагов {g.S.Wave.Remaining}");
-                report.Add($"seed {seed} ночь {day,2}: врагов {g.S.Wave.Total,2}, длилась {g.S.PlayTime - night,4:0} с, сердце {g.S.Heart?.Health ?? 0,4:0}, герой {g.S.Hero.Health,3:0}, смертей {deaths}, построек {g.S.Buildings.Count}, попаданий по герою {g.Bot.HitsTaken}");
+                if (level > 0) report.Add($"seed {seed} ночь {day,2}, нападение {level,2}: врагов {g.S.Wave.Total,2}, длилась {g.S.PlayTime - night,4:0} с, сердце {g.S.Heart?.Health ?? 0,4:0}, герой {g.S.Hero.Health,3:0}, смертей {deaths}, построек {g.S.Buildings.Count}, попаданий по герою {g.Bot.HitsTaken}");
             }
             text = string.Join("\n", report);
-            return g.S.Status == SessionStatus.Defeat ? g.S.Cycle.Day : 0;
+            return g.S.Status == SessionStatus.Defeat ? g.S.Raids.Next.Level : 0;
         }
 
         /// <summary>Бой хаотичен, поэтому судим не по одному зерну, а по доле побед среднего игрока.</summary>
@@ -162,11 +165,11 @@ namespace Kotd.Tests
             });
             int wins = 0;
             // Сложность впятеро выше по просьбе владельца игры: одиночка с простым частоколом до десятой ночи почти не доходит.
-            TestContext.WriteLine("ночи поражений (0 — победа): " + string.Join(", ", lost));
+            TestContext.WriteLine("нападения поражений (0 — победа): " + string.Join(", ", lost));
             for (int i = 0; i < runs; i++)
             {
                 if (lost[i] == 0) wins++;
-                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(2), "с укреплениями первая ночь не проигрывается\n" + texts[i]);
+                else Assert.That(lost[i], Is.GreaterThanOrEqualTo(2), "с укреплениями первое нападение не проигрывается\n" + texts[i]);
                 Assert.That(hits[i], Is.GreaterThan(5), "ночи не должны быть прогулкой");
             }
             TestContext.WriteLine($"побед {wins} из {runs}\n{texts[0]}");
@@ -189,7 +192,7 @@ namespace Kotd.Tests
             Gather(g, ItemId.Wood, 150);
             TestContext.WriteLine($"150 дерева мечом за {g.S.PlayTime:0} с, деревьев {g.S.Harvest.ChangedCount}");
             // Дровосек теста идёт от дерева к дереву по прямой и не отдыхает: живой игрок тратит раза в два больше.
-            Assert.That(g.S.PlayTime, Is.InRange(75, 600));
+            Assert.That(g.S.PlayTime, Is.InRange(25, 300));
         }
 
         [Test]

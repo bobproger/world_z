@@ -56,6 +56,7 @@ namespace Kotd.Game
                 S.Config.Endless = false;
                 Stand(camp + new Vec2(3.2f, 0f));
                 S.Cycle.Restore(DayPhase.Day, night, S.Config.DayLength - 20f);
+                S.Raids.Summon(night, night == WaveTable.Goal ? RaidKind.Kings : RaidKind.Raid);
                 yield return Wait(1f);
                 if (night == from) Note($"Поселение: построек {S.Buildings.Count}, людей {hired}, сила героя ×{S.Might:0.00}");
                 yield return NightOf(night, built);

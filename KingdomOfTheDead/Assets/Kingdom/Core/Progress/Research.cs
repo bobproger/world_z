@@ -97,6 +97,14 @@ namespace Kotd.Core
             return false;
         }
 
+        /// <summary>Самый высокий уровень такой постройки поблизости. 0 — её нет.</summary>
+        internal int BestNear(BuildingType type,Vec2 at,float radius)
+        {
+            int best=0;
+            foreach(var b in Buildings)if(b.IsAlive && b.Def.Type==type && b.Level>best && Vec2.SqrDistance(at,b.Position)<=radius*radius)best=b.Level;
+            return best;
+        }
+
         public string WorkshopHint(Building b)
         {
             if(b==null)return "";
@@ -151,7 +159,7 @@ namespace Kotd.Core
                 foreach(var p in input.Parts)if(b.Storage.Count(p.Item)<p.Count){enough=false;break;}
                 if(!enough)continue;
                 if(b.Storage.SpaceFor(output.Item)<output.Count)continue;
-                b.WorkProgress+=dt;
+                b.WorkProgress+=dt*Levels.Pace(b.Level);
                 if(b.WorkProgress<seconds)continue;
                 foreach(var p in input.Parts)b.Storage.Remove(p.Item,p.Count);
                 b.Storage.Add(output.Item,output.Count);b.WorkProgress=0;b.WorkCycles++;

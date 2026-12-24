@@ -98,7 +98,7 @@ namespace Kotd.Game
             yield return Look("day");
             yield return Pace("двор днём");
 
-            S.Cycle.SkipTo(4f);
+            Dusk(4f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night, 20f);
             yield return Wait(4f);
             Check("Факелы горят", Game.Play.Settlement.Torch.HasValue);

@@ -214,7 +214,14 @@ namespace Kotd.Core
             new Recipe(RecipeKind.Supply, ItemId.HealPotion, 1, Cost.Of(ItemId.Water, 1, ItemId.Food, 2, ItemId.Gold, 1), true),
             new Recipe(RecipeKind.Supply, ItemId.VigorPotion, 1, Cost.Of(ItemId.Water, 2, ItemId.Food, 1, ItemId.Gold, 1), true),
             new Recipe(RecipeKind.Supply, ItemId.WrathPotion, 2, Cost.Of(ItemId.Water, 1, ItemId.Food, 1, ItemId.Crystal, 1), true),
-            new Recipe(RecipeKind.Supply, ItemId.StonePotion, 2, Cost.Of(ItemId.Water, 1, ItemId.Stone, 6, ItemId.Crystal, 1), true)
+            new Recipe(RecipeKind.Supply, ItemId.StonePotion, 2, Cost.Of(ItemId.Water, 1, ItemId.Stone, 6, ItemId.Crystal, 1), true),
+
+            // Из одного сердца выходит одно: сердце редкое, поэтому выбор настоящий.
+            new Recipe(RecipeKind.Supply, ItemId.DragonPotion, 3, Parts((ItemId.DragonHeart, 1), (ItemId.Water, 3), (ItemId.Gold, 5), (ItemId.Crystal, 1)), true),
+            new Recipe(RecipeKind.Supply, ItemId.GuardElixir, 3, Parts((ItemId.DragonHeart, 1), (ItemId.Water, 3), (ItemId.Iron, 6), (ItemId.Crystal, 1)), true),
+            new Recipe(RecipeKind.Supply, ItemId.LifePotion, 3, Parts((ItemId.DragonHeart, 1), (ItemId.Water, 3), (ItemId.Food, 6), (ItemId.Cloth, 3)), true),
+            new Recipe(RecipeKind.Weapon, ItemId.FireSword, 1, Parts((ItemId.DragonHeart, 1), (ItemId.KnightSword, 1), (ItemId.Iron, 16), (ItemId.Crystal, 3)), true),
+            new Recipe(RecipeKind.Armor, ItemId.DragonArmor, 1, Parts((ItemId.DragonHeart, 1), (ItemId.Plate, 1), (ItemId.Cloth, 10), (ItemId.Gold, 12)), true)
         };
     }
 }

@@ -34,12 +34,12 @@ namespace Kotd.Core
         {
             switch (job)
             {
-                case Job.Woodcutter: return "Рубит деревья рядом и носит дрова на склад";
+                case Job.Woodcutter: return "Рубит ближние деревья, потом дальние, и носит дрова на склад";
                 case Job.Builder: return "Чинит постройки и ставит то, что ты наметил";
                 case Job.Farmer: return "Растит еду на ферме, с водой вдвое больше";
                 case Job.WaterCarrier: return "Носит воду с ручья: чем он дальше, тем её меньше";
                 case Job.Guard: return "Ночью бьётся с мертвецами у сердца";
-                case Job.Miner: return "Работает на руднике; ускоряет добычу железа и камня";
+                case Job.Miner: return "Работает на руднике, а без него бьёт валуны: железо и камень";
                 case Job.Archer: return "Ночью стреляет с башни, а если мест там нет — с земли";
                 case Job.Swordsman: return "Бьётся вблизи и слушает приказ своего лагеря";
                 default: return "Сам видит, чего не хватает: строит, чинит, носит воду, еду и дрова";

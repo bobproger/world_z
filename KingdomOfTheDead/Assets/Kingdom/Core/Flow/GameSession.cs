@@ -134,6 +134,7 @@ namespace Kotd.Core
             Wild = new Wildlife(this);
             Sky = new Skies(this);
             Lairs = new Lairs(this);
+            Raids = new RaidCalendar(this);
             Cycle.PhaseChanged += OnPhase;
         }
 
@@ -174,7 +175,8 @@ namespace Kotd.Core
             if (Owner != null) { GuestTick(dt); return; }
             PlayTime += dt;
             Hero.Tick(dt);
-            Cycle.Tick(dt, Wave.Cleared && Sky.Quiet);
+            Cycle.Tick(dt, NightOver);
+            HowlTick();
             if (Config.Endless && (_replenish -= dt) <= 0f) { _replenish = 1f; Replenish(); }
             TickArmory(dt);
             Reveal();
@@ -225,18 +227,22 @@ namespace Kotd.Core
             switch (phase)
             {
                 case DayPhase.Night:
-                    Wave.Begin(Cycle.Day, Seed);
+                    if (Raids.Tonight) Wave.Begin(Raids.Next, Seed);
                     Sky.Begin(Cycle.Day);
-                    Tell($"Ночь {Cycle.Day}. {WaveTable.Title(Cycle.Day)}");
+                    Tell(Wave.Active ? $"{Wave.Raid.Title}! Отбито: {Raids.Repelled} из {WaveTable.Goal}" : "Тихая ночь");
                     break;
                 case DayPhase.Aftermath:
+                    if (!Wave.Active) break;
                     Wave.End();
-                    Tell("Последний враг пал");
+                    Raids.Repel();
+                    Tell("Нападение отбито");
+                    _won = Raids.Repelled == WaveTable.Goal;
                     break;
                 case DayPhase.Dawn:
                     Tell("Рассвет");
                     // Ровно на цели: после победы можно играть дальше, и она не повторяется каждое утро.
-                    if (Cycle.Day == WaveTable.Goal && Status == SessionStatus.Playing) SetStatus(SessionStatus.Victory);
+                    if (_won && Status == SessionStatus.Playing) SetStatus(SessionStatus.Victory);
+                    _won = false;
                     break;
                 case DayPhase.Day:
                     HarvestFarms();
@@ -246,13 +252,15 @@ namespace Kotd.Core
             }
         }
 
+        bool _won;
+
         void SpawnTick(float dt)
         {
             if (Cycle.Phase != DayPhase.Night || !Wave.TryNext(dt, out var type)) return;
             var center = Heart != null ? Heart.Position : Hero.Position;
-            if (!SpawnPlanner.TryPick(Seed, Wave.Night, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p, Friends)) { _spawnRetry++; Wave.Postpone(); return; }
+            if (!SpawnPlanner.TryPick(Seed, Wave.Level, Wave.Spawned, _spawnRetry, center, Hero.Position, Grid, Buildings, out var p, Friends)) { _spawnRetry++; Wave.Postpone(); return; }
             _spawnRetry = 0;
-            AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health * WaveTable.Toughness(Cycle.Day), _nextEnemy++);
+            AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health * Wave.Raid.Toughness, _nextEnemy++);
         }
 
         Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id, Lair lair = null)
@@ -260,7 +268,7 @@ namespace Kotd.Core
             var def = ZombieDef.Get(type);
             var e = new Enemy
             {
-                Id = id, Def = def, Health = health, MaxHealth = MathF.Max(health, def.Health * (lair == null ? WaveTable.Toughness(Cycle.Day) : 1f)), Position = position, Elevation = elevation, Yaw = yaw,
+                Id = id, Def = def, Health = health, MaxHealth = MathF.Max(health, def.Health * (lair == null ? Wave.Raid.Toughness : 1f)), Position = position, Elevation = elevation, Yaw = yaw,
                 Brain = new ZombieBrain(def, Rng.For(Seed, "brain", id).NextULong()), Lair = lair, Bed = position
             };
             if (lair != null) e.Brain.Lie();
@@ -301,7 +309,7 @@ namespace Kotd.Core
 
         /// <summary>Удар героя по врагу в момент контакта. Дальность и сектор уже проверены вызывающим кодом через CanStrike.</summary>
         /// <summary>by — кто бил: герой, друг, житель или башня. Мертвец это запомнит.</summary>
-        public HitReport StrikeEnemy(Enemy enemy, float damage, Vec2 from, object by = null)
+        public HitReport StrikeEnemy(Enemy enemy, float damage, Vec2 from, object by = null, bool fire = false)
         {
             if (enemy == null || !enemy.Alive) return default;
             // Доспех защищает только спереди: заход со спины вознаграждается.
@@ -310,7 +318,7 @@ namespace Kotd.Core
             bool asleep = enemy.Brain.State == ZombieState.Asleep;
             // Лежащий не закрывается: подкрался — бей насмерть.
             float dealt = MathF.Min(enemy.Health, asleep ? damage * 2f : damage * (1f - armor));
-            if (Owner != null) return GuestStrike(enemy, dealt, damage, from);
+            if (Owner != null) return GuestStrike(enemy, dealt, damage, from, fire);
             enemy.Health -= dealt;
             enemy.Unhurt = 0f;
             if (enemy.Health <= 0.01f)
@@ -323,6 +331,7 @@ namespace Kotd.Core
                 if (enemy.Lair != null) Lairs.OnKilled(enemy);
                 return new HitReport(true, dealt, true, false);
             }
+            if (fire) Ignite(enemy);
             if (by != null) Provoke(enemy, by);
             if (asleep && enemy.Lair != null) Lairs.OnHurt(enemy);
             return new HitReport(true, dealt, false, enemy.Brain.OnHurt(dealt));
@@ -372,8 +381,8 @@ namespace Kotd.Core
         /// <summary>Удар по герою этого телефона: достал ли, закрылся ли щитом.</summary>
         HitReport Suffer(Enemy enemy, ZombieAttack attack, float slack) => Suffer(enemy.Position, enemy.Yaw, attack.Damage * Fury(enemy), attack.Reach + slack);
 
-        /// <summary>В поздние ночи бьют сильнее; обитатели лежбищ — всегда одинаково.</summary>
-        float Fury(Enemy enemy) => enemy.Lair == null ? WaveTable.Fury(Cycle.Day) : 1f;
+        /// <summary>В поздних нападениях бьют сильнее; обитатели лежбищ — всегда одинаково.</summary>
+        float Fury(Enemy enemy) => enemy.Lair == null ? Wave.Raid.Fury : 1f;
 
         HitReport Suffer(Vec2 from, float yaw, float damage, float reach)
         {
@@ -665,8 +674,7 @@ namespace Kotd.Core
             var next = b.NextTier;
             if (next == null) return "Максимальный уровень";
             string research=ResearchProblem(b.Def.Type,b.Level+1);if(research!=null)return research;
-            int unlock = b.Def.Type == BuildingType.Palisade ? (b.Level >= 4 ? 3 : b.Level >= 2 ? 2 : 1) : b.Level + 1;
-            if (b != Heart && (Heart == null || Heart.Level < unlock)) return "Сначала улучши сердце поселения";
+            if (b != Heart && b.Level >= Levels.Cap(Heart)) return Heart == null ? "Сначала поставь сердце" : $"Сердце держит до уровня {Levels.Cap(Heart)}: улучши его";
             var pool = UpgradeResources(includeBag);
             return pool.Has(next.Cost) ? null : "Не хватает: " + pool.Missing(next.Cost);
         }
@@ -715,9 +723,8 @@ namespace Kotd.Core
         internal bool MineHasRoom(Building b)
         {
             if (!b.IsAlive || b.Def.Type != BuildingType.Mine || b.Storage == null) return false;
-            int iron = b.Level == 3 ? 2 : 1, stone = b.Level >= 2 ? 2 : 1;
-            if (b.Storage.Count(ItemId.Iron) + iron > 12 * (1 << (b.Level - 1)) ||
-                b.Storage.Count(ItemId.Stone) + stone > 20 * (1 << (b.Level - 1))) return false;
+            int iron = Levels.MineIron(b.Level), stone = Levels.MineStone(b.Level);
+            if (b.Storage.Count(ItemId.Iron) + iron > Levels.IronRoom(b.Level) || b.Storage.Count(ItemId.Stone) + stone > Levels.StoneRoom(b.Level)) return false;
             // Sum space in individual stacks plus empty slots, don't count one empty slot twice.
             int empty = 0, ironRoom = 0, stoneRoom = 0;
             for (int i = 0; i < b.Storage.SlotCount; i++)
@@ -742,14 +749,14 @@ namespace Kotd.Core
         internal bool AdvanceMine(Building b, float effort)
         {
             if (Cycle.Phase != DayPhase.Day || !MineHasRoom(b)) return false;
-            float duration = b.Level == 1 ? 85f : b.Level == 2 ? 62f : 50f;
+            float duration = Levels.MineCycle(b.Level);
             b.MineProgress = MathF.Min(duration, b.MineProgress + effort);
             if (b.MineProgress < duration) return true;
-            int iron = b.Level == 3 ? 2 : 1, stone = b.Level >= 2 ? 2 : 1;
+            int iron = Levels.MineIron(b.Level), stone = Levels.MineStone(b.Level);
             b.Storage.Add(ItemId.Iron, iron);
             b.Storage.Add(ItemId.Stone, stone);
             b.MineCycles++;
-            if (b.Level == 3)
+            if (b.Level >= 3)
             {
                 var rng = Rng.For(Seed, "mine", b.Id * 100003 + b.MineCycles);
                 if (rng.Chance(0.14f) && b.Storage.Count(ItemId.Gold) < 20) b.Storage.Add(ItemId.Gold, 1);
@@ -880,7 +887,7 @@ namespace Kotd.Core
             Hero.Tool = best;
         }
 
-        static readonly (ItemId Item, float Health)[] Cures = { (ItemId.Food, 22f), (ItemId.Ration, 35f), (ItemId.Bandage, 45f), (ItemId.Stew, 55f), (ItemId.HealPotion, 85f) };
+        static readonly (ItemId Item, float Health)[] Cures = { (ItemId.Food, 22f), (ItemId.Ration, 35f), (ItemId.Bandage, 45f), (ItemId.Stew, 55f), (ItemId.HealPotion, 85f), (ItemId.LifePotion, 100f) };
         /// <summary>Что съесть или приложить прямо сейчас.</summary>
         public ItemId BestHeal()
         {
@@ -903,7 +910,7 @@ namespace Kotd.Core
             float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
             var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
             if (!result.Hit) return result;
-            if(!rock && result.Finished && result.State==HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp,r.Position,35f))Gain(new ItemStack(ItemId.Wood,2));
+            if(!rock && result.Finished && result.State==HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp,r.Position,35f))Gain(new ItemStack(ItemId.Wood,Levels.LumberBonus(BestNear(BuildingType.LumberCamp,r.Position,35f))));
             if (Owner != null) Owner.Worked(r, rock, damage, Hero.Position); else OnWorked(r, rock, damage, Hero.Position);
             return result;
         }
@@ -1079,6 +1086,7 @@ namespace Kotd.Core
             get
             {
                 if (!Hero.Alive) return Heart != null ? $"Ты пал. Возвращение через {MathF.Ceiling(MathF.Max(0f, Hero.RespawnTimer)):0}" : "Ты пал";
+                if (Cycle.Phase == DayPhase.Night && !Wave.Active && Sky.Quiet) return "Тихая ночь";
                 if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining + Sky.Left}" : $"Выживи. Врагов: {Wave.Remaining + Sky.Left}";
                 if (Cycle.Phase != DayPhase.Day) return "Ночь отступает";
                 var lair = Lairs.Fight(Hero.Position, out int foes);
@@ -1093,7 +1101,7 @@ namespace Kotd.Core
                     }
                     return "Выбери место и поставь сердце";
                 }
-                if (Cycle.IsDusk) return "Скоро ночь: вернись к сердцу";
+                if (Cycle.IsDusk) return Raids.Tonight ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
                 int walls = 0;
                 foreach (var b in Buildings) if (b.Def.IsWall) walls++;
                 if (walls == 0) return "Огороди сердце частоколом";
@@ -1102,11 +1110,11 @@ namespace Kotd.Core
                 if (Folk.Count < Folk.Beds && Folk.HiddenCount > 0) return $"Найди выживших в домах Старого Брода: {Folk.Count} из {Folk.Beds}";
                 if (!Steed.Owned) return "В Старом Броде за кузницей ждёт конь";
                 if (Steed.Stable == null) return "Построй конюшню: конь придёт на зов отовсюду";
-                return $"Готовься к ночи {Cycle.Day}";
+                return $"Отбито нападений: {Raids.Repelled} из {WaveTable.Goal}";
             }
         }
 
-        bool HasBuilding(BuildingType type) { foreach (var b in Buildings) if (b.Def.Type == type) return true; return false; }
+        internal bool HasBuilding(BuildingType type) { foreach (var b in Buildings) if (b.IsAlive && b.Def.Type == type) return true; return false; }
         internal void Say(string text) => Message?.Invoke(text);
         void SetStatus(SessionStatus status) { if (Status == status) return; Status = status; StatusChanged?.Invoke(status); }
         /// <summary>После победы можно играть дальше: ночи продолжаются.</summary>

@@ -470,7 +470,7 @@ namespace Kotd.Game
 
         IEnumerator Sleepers(Building hut)
         {
-            S.Cycle.SkipTo(75f);
+            Dusk(75f);
             Stand(S.Heart.Position + new Vec2(2.6f, 0f));
             int Beds() { int n = 0; foreach (var b in S.Inner(hut)) if (b.Def.Type == BuildingType.Bed) n++; return n; }
             int Lying() { int n = 0; foreach (var v in S.Folk.People) if (v.Inside == hut && Game.Play.People.Find(v)?.Act == VillagerAct.Sleep) n++; return n; }

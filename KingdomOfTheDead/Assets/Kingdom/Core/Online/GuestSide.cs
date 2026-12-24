@@ -494,7 +494,7 @@ namespace Kotd.Core
             _deeds.UInt((uint)Math.Max(0,enemy)); _deeds.Angle(yaw); _deeds.Cm(pitch);
             _armoryPending = true;
         }
-        public void Struck(Enemy e, float damage, Vec2 from) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); }
+        public void Struck(Enemy e, float damage, Vec2 from, bool fire) { Do(Deed.Struck); _deeds.UInt((uint)e.Id); _deeds.Cm(damage); _deeds.Place(from); _deeds.Bool(fire); }
         public void Hunted(Beast b, float damage, Vec2 from) { Do(Deed.Hunted); _deeds.UInt((uint)b.Id); _deeds.Cm(damage); _deeds.Place(from); }
         public void Reap(Building farm) { Do(Deed.Reap); _deeds.UInt((uint)farm.Id); }
         public void Kindle(Building campfire) { Stock(); Do(Deed.Kindle); _deeds.UInt((uint)campfire.Id); }

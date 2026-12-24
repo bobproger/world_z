@@ -100,6 +100,8 @@ namespace Kotd.Core
         public float InvulnerableTime, RespawnTimer;
         /// <summary>Сколько секунд ещё действуют зелья: бодрость, ярость, каменная кожа.</summary>
         public float Vigor, Wrath, Stone;
+        /// <summary>То же для зелий из сердца дракона: сила, защита, заживление.</summary>
+        public float Dragon, Guard, Mend;
         float _sinceDamage = 100f, _sinceEffort = 100f;
 
         public bool Alive => Health > 0f;
@@ -133,6 +135,9 @@ namespace Kotd.Core
             Vigor = MathF.Max(0f, Vigor - dt);
             Wrath = MathF.Max(0f, Wrath - dt);
             Stone = MathF.Max(0f, Stone - dt);
+            Dragon = MathF.Max(0f, Dragon - dt);
+            Guard = MathF.Max(0f, Guard - dt);
+            if (Mend > 0f) { Mend = MathF.Max(0f, Mend - dt); Health = MathF.Min(MaxHealth, Health + 3f * dt); }
             if (_sinceEffort > 0.7f) Stamina = MathF.Min(MaxStamina, Stamina + (Blocking ? 9f : 24f) * dt);
             // Медленное естественное восстановление только после спокойной паузы.
             // Еда, бинты и безопасный отдых ценнее простого бега от врагов.
@@ -149,6 +154,6 @@ namespace Kotd.Core
         }
 
         public void Heal(float amount) { if (Alive) Health = MathF.Min(MaxHealth, Health + amount); }
-        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; Vigor = Wrath = Stone = 0f; }
+        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; Vigor = Wrath = Stone = Dragon = Guard = Mend = 0f; }
     }
 }

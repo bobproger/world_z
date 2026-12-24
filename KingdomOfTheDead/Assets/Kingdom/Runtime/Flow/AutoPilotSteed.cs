@@ -283,7 +283,7 @@ namespace Kotd.Game
         IEnumerator SaddleFight(Vec2 camp)
         {
             H.Heal(HeroState.MaxHealth);
-            S.Cycle.SkipTo(1.5f);
+            Dusk(1.5f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night && S.Enemies.Count > 0, 40f);
             if (S.Enemies.Count == 0) { Check("Ночью пришёл мертвец", false); yield break; }
             var horse = S.Steed;

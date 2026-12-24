@@ -23,6 +23,8 @@ namespace Kotd.Core
         bool _slept;
 
         public VillagerBrain(Villager v) { _v = v; }
+        /// <summary>Сколько лишних секунд нужно на дорогу домой: из дальнего леса уходят раньше остальных.</summary>
+        static float Home(GameSession s, Villager v) => s.Heart == null || !v.Settled ? 0f : MathF.Max(0f, Vec2.Distance(v.Position, s.Heart.Position) - Settlement.PileRadius) / Villager.WalkPace;
 
         public Errand Errand => _errand;
         /// <summary>Сколько раз выбирал, куда пойти без дела: каждый раз место новое.</summary>
@@ -178,7 +180,7 @@ namespace Kotd.Core
 
             if (_v.Stage == VillagerStage.Travelling) return Travel(dt, s, senses);
 
-            bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Evening(Settlement.HideBefore);
+            bool night = s.Cycle.IsNight || s.Cycle.Phase == DayPhase.Dawn && s.Cycle.PhaseTime < 1f || s.Cycle.Evening(Settlement.HideBefore + Home(s, _v));
             if (_v.Inside != null)
             {
                 if (_craft != null && !night && !s.Folk.Threatened(_v)) return Craft(dt, s);

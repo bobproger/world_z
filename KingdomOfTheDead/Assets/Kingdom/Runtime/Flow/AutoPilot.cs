@@ -485,10 +485,10 @@ namespace Kotd.Game
         {
             if (S.Heart == null) yield break;
             Note("Закат приближен только для проверки: SkipTo(5)");
-            S.Cycle.SkipTo(5f);
+            Dusk(5f);
             yield return Go(S.Heart.Position + new Vec2(3.5f, 0f), 1f, 20f);
             yield return Until(() => S.Enemies.Count > 0, 40f);
-            Check("Первой ночью пришёл один обычный зомби", S.Wave.Total == 1 && S.Enemies.Count == 1 && S.Enemies[0].Def.Type == ZombieType.Ordinary);
+            Check("В первое нападение идут обычные зомби", S.Wave.Total == WaveTable.Compose(1, S.Seed).Count && S.Enemies.Count > 0 && S.Enemies[0].Def.Type == ZombieType.Ordinary, $"{S.Wave.Total}");
             if (S.Enemies.Count == 0) yield break;
             yield return Shot("night");
             var e = S.Enemies[0];
@@ -535,7 +535,7 @@ namespace Kotd.Game
             var heart = S.Heart;
             heart.Health = 25f;
             foreach (var b in S.Buildings.ToArray()) if (b.Def.IsWall) S.Demolish(b, out _);
-            S.Cycle.SkipTo(2f);
+            Dusk(2f);
             yield return Go(heart.Position + new Vec2(-34f, 18f), 4f, 40f);
             yield return Until(() => S.Status == SessionStatus.Defeat, 260f);
             Check("Зомби разрушил сердце — поражение", S.Status == SessionStatus.Defeat && S.Heart == null, $"врагов {S.Enemies.Count}");

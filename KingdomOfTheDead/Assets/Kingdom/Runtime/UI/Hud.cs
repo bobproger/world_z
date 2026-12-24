@@ -466,10 +466,11 @@ namespace Kotd.Game
         {
             var c = s.Cycle;
             bool night = c.IsNight;
-            var icon = _ui.Sprite(night ? "I_Moon" : "I_Sun");
-            if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : (Color32)UiKit.Amber; }
+            // Череп вместо солнца: этой ночью нападут.
+            var icon = _ui.Sprite(night ? "I_Moon" : s.Raids.Warned ? "I_Skull" : "I_Sun");
+            if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : s.Raids.Warned ? (Color32)UiKit.Red : (Color32)UiKit.Amber; }
             UiKit.Set(_day, (night ? "Ночь " : "День ") + c.Day);
-            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, $"врагов {s.Wave.Remaining + s.Sky.Left}");
+            if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, (s.Wave.Active ? s.Wave.Remaining : 0) + s.Sky.Left is int foes && foes > 0 ? $"врагов {foes}" : "тихо");
             else if (c.Phase == DayPhase.Day)
             {
                 int left = Mathf.CeilToInt(c.TimeToNight);

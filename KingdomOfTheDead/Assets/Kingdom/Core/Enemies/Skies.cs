@@ -11,7 +11,7 @@ namespace Kotd.Core
     {
         /// <summary>Номера для прицела идут после мертвецов и зверей.</summary>
         public const int AimBase = 1 << 21;
-        public const float MaxHealth = 540f, Radius = 1.7f;
+        public const float MaxHealth = 950f, Radius = 1.7f;
         /// <summary>Клип огня: пасть раскрыта и пламя идёт между этими мгновениями, с.</summary>
         public const float BreathLength = 3f, FireFrom = 0.8f, FireTo = 2.2f;
         /// <summary>Пламя бьёт вниз и вперёд: так далеко от груди оно достаёт до земли, м.</summary>
@@ -39,14 +39,16 @@ namespace Kotd.Core
     }
 
     /// <summary>
-    /// Драконы поздних ночей: с девятой по двенадцатую 1, 2, 3 и 5, и только к развитому поселению. Кружат над ним, заходят на цель,
-    /// поливают огнём и снова уходят вверх. Достают их лук, арбалет, баллиста и башни. Когда мертвецы кончились,
-    /// драконы ещё немного кружат и улетают, поэтому ночь без лука не длится вечно.
+    /// Дракон — редкий гость: в первую неделю его не бывает, потом с каждой ночью он вероятнее, а после прилёта несколько ночей
+    /// отдыхает. Прилетает один, зато стоит целого нападения. Кружит над поселением, заходит на цель, поливает огнём и снова уходит
+    /// вверх. Достают его лук, арбалет, баллиста и башни. Когда мертвецы кончились, он ещё кружит и улетает, поэтому ночь без лука
+    /// не длится вечно. Сбитый оставляет сердце.
     /// </summary>
     public sealed class Skies
     {
-        public const int FromNight = 9, HeartLevel = 3;
-        const float Ring = 25f, High = 15f, Low = 8f, Cruise = 9.5f, Turn = 62f, FirstAfter = 30f, NextAfter = 18f, Patience = 45f, Sortie = 280f;
+        /// <summary>С этого дня дракон может прилететь; между прилётами не меньше стольких ночей.</summary>
+        public const int FromDay = 8, RestDays = 4;
+        const float Ring = 25f, High = 15f, Low = 8f, Cruise = 9.5f, Turn = 62f, FirstAfter = 30f, NextAfter = 18f, Patience = 100f, Sortie = 280f;
         /// <summary>Столько урона за заход — и он бросает атаку, HP.</summary>
         const float Flinch = 95f;
         const float Beat = 0.25f;
@@ -69,8 +71,17 @@ namespace Kotd.Core
 
         public Skies(GameSession s) { _s = s; _rng = Rng.For(s.Seed, "skies"); }
 
-        /// <summary>Сколько их прилетит: только к поселению с сильным сердцем и только в последние ночи.</summary>
-        public static int Count(int night, int heart) => heart < HeartLevel || night < FromNight ? 0 : night == FromNight ? 1 : night == FromNight + 1 ? 2 : night == FromNight + 2 ? 3 : 5;
+        /// <summary>В какой день прилетал в последний раз. 0 — ещё не прилетал.</summary>
+        public int LastDay { get; private set; }
+
+        /// <summary>Вероятность прилёта этой ночью: растёт понемногу и не бывает больше трети.</summary>
+        public static float Chance(int day, int last) => day < FromDay || last > 0 && day - last < RestDays ? 0f : MathF.Min(0.33f, 0.05f + 0.025f * (day - FromDay));
+
+        bool _summoned;
+        /// <summary>Этой ночью прилетит обязательно: для проверок.</summary>
+        public void Summon() => _summoned = true;
+        /// <summary>Прилетит ли он этой ночью: решают зерно и день, поэтому перезагрузкой исход не изменить.</summary>
+        public bool Tonight => _summoned || _s.Heart != null && Rng.For(_s.Seed, "dragon", _s.Cycle.Day).Chance(Chance(_s.Cycle.Day, LastDay));
 
         public int Alive { get { int n = 0; foreach (var d in Dragons) if (d.Alive && d.State != DragonState.Leave) n++; return n; } }
         public int Left => Due + Alive;
@@ -78,9 +89,12 @@ namespace Kotd.Core
         public bool Quiet => Left == 0;
         public Dragon Get(int id) { foreach (var d in Dragons) if (d.Id == id) return d; return null; }
 
-        internal void Begin(int night)
+        internal void Begin(int night) => Begin(night, Tonight ? 1 : 0);
+        internal void Begin(int night, int count)
         {
-            Due = Count(night, _s.Heart?.Level ?? 0);
+            Due = count;
+            _summoned = false;
+            if (Due > 0) LastDay = night;
             _rng = Rng.For(_s.Seed, "skies", night);
             _next = FirstAfter;
             _alone = _flown = 0f;
@@ -93,12 +107,12 @@ namespace Kotd.Core
             if (Due > 0 && _s.Cycle.Phase == DayPhase.Night)
             {
                 _next -= dt;
-                if (_s.Wave.Cleared) _next = MathF.Min(_next, 2f);
+                if (_s.DeadGone) _next = MathF.Min(_next, 2f);
                 if (_next <= 0f) { Due--; _next = NextAfter; Arrive(); }
             }
             if (Dragons.Count == 0) return;
             _flown += dt;
-            _alone = _s.Wave.Cleared && Due == 0 ? _alone + dt : 0f;
+            _alone = _s.DeadGone && Due == 0 ? _alone + dt : 0f;
             bool home = _s.Heart == null || _s.Cycle.Phase != DayPhase.Night || _alone > Patience || _flown > Sortie;
             for (int i = Dragons.Count - 1; i >= 0; i--)
             {
@@ -139,7 +153,7 @@ namespace Kotd.Core
                 case DragonState.Circle:
                     // По касательной к кругу, а чем дальше от него — тем круче к нему.
                     yaw = Orbit(out_, ring, d.Id % 2 == 0 ? 1f : -1f);
-                    d.Wait -= dt * (_s.Wave.Cleared ? 1.6f : 1f);
+                    d.Wait -= dt * (_s.DeadGone ? 1.6f : 1f);
                     if (d.Wait <= 0f && out_.Length < ring + 14f && Pick(d)) { d.Enter(DragonState.Dive); d.Lined = false; }
                     break;
                 case DragonState.Dive:
@@ -203,7 +217,9 @@ namespace Kotd.Core
             d.Elevation = floor;
             d.Speed = d.Rise = 0f;
             d.Enter(DragonState.Down);
-            _s.Drop(new ItemStack(ItemId.RawMeat, 8), d.Position, floor - 0.9f);
+            _s.Drop(new ItemStack(ItemId.DragonHeart, 1), d.Position, floor - 0.9f);
+            _s.Drop(new ItemStack(ItemId.RawMeat, 14), d.Position, floor - 0.9f);
+            _s.Drop(new ItemStack(ItemId.Cloth, 8), d.Position, floor - 0.9f);
             _s.Drop(new ItemStack(ItemId.Iron, 5), d.Position, floor - 0.9f);
             Crashed?.Invoke(d);
         }
@@ -259,13 +275,13 @@ namespace Kotd.Core
         void Scorch(Dragon d)
         {
             var at = d.Hearth;
-            foreach (var v in _s.Folk.People) if (v.Exposed && Vec2.Distance(v.Position, at) < Dragon.FireRadius && !Covered(v.Position)) _s.Folk.Wound(v, 9f);
+            foreach (var v in _s.Folk.People) if (v.Exposed && Vec2.Distance(v.Position, at) < Dragon.FireRadius && !Covered(v.Position)) _s.Folk.Wound(v, 11f);
             foreach (var e in _s.Enemies) if (e.Alive && Vec2.Distance(e.Position, at) < Dragon.FireRadius) _s.Ignite(e);
             for (int i = _s.Buildings.Count - 1; i >= 0; i--)
             {
                 if (i >= _s.Buildings.Count) continue;
                 var b = _s.Buildings[i];
-                if (b.IsAlive && b.Host == null && b.Def.Blocks && b.Footprint.Distance(at) < Dragon.FireRadius * 0.6f) _s.DamageBuilding(b, 10f);
+                if (b.IsAlive && b.Host == null && b.Def.Blocks && b.Footprint.Distance(at) < Dragon.FireRadius * 0.6f) _s.DamageBuilding(b, 15f);
             }
         }
 
@@ -277,7 +293,7 @@ namespace Kotd.Core
             {
                 if (!d.Burns || Vec2.Distance(_s.HeroSpot(d.Hearth), d.Hearth) > Dragon.FireRadius || Covered(_s.Hero.Position)) continue;
                 _singe = Beat;
-                var r = _s.Endure(d.Position, 9f, true);
+                var r = _s.Endure(d.Position, 12f * Gear.Flame(_s.Bag), true);
                 if (r.Landed) Singed?.Invoke(d, r);
                 return;
             }
@@ -299,7 +315,7 @@ namespace Kotd.Core
                 d.Health = 0f;
                 d.Enter(DragonState.Fall);
                 _s.Slain();
-                _s.Tell("Дракон сбит!");
+                _s.Tell("Дракон сбит! Забери его сердце");
                 var last = new HitReport(true, dealt, true, true);
                 Wounded?.Invoke(d, last, from);
                 return last;
@@ -349,8 +365,8 @@ namespace Kotd.Core
 
         internal void Lose(Predicate<Dragon> gone) => Dragons.RemoveAll(gone);
 
-        internal void Save(out int due, out float next, out int id) { due = Due; next = _next; id = _id; }
-        internal void Restore(int due, float next, int id) { Due = Math.Max(0, Math.Min(due, 5)); _next = next; _id = Math.Max(1, id); }
+        internal void Save(out int due, out float next, out int id, out int last) { due = Due; next = _next; id = _id; last = LastDay; }
+        internal void Restore(int due, float next, int id, int last = 0) { LastDay = Math.Max(0, last); Due = Math.Max(0, Math.Min(due, 5)); _next = next; _id = Math.Max(1, id); }
         internal void Restore(int id, Vec2 at, float elevation, float yaw, float health) =>
             Dragons.Add(new Dragon(id) { Position = at, Elevation = elevation, Yaw = yaw, Speed = Cruise, Health = Num.Clamp(health, 1f, Dragon.MaxHealth), Wait = 6f });
     }

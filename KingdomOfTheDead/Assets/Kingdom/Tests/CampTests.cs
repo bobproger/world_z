@@ -124,21 +124,12 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void SecondCampOpensAtFifthHeartAndThirdNever()
+        public void TwoCampsAtAnyHeartAndThirdNever()
         {
             var g = Yard();
             var def = BuildingDef.Get(BuildingType.Camp);
             Camp(g);
-            var far = g.S.Heart.Position + new Vec2(-16f, 0f);
-            for (int level = 1; level <= 4; level++)
-            {
-                g.S.Heart.SetLevel(level, false);
-                var r = g.S.CheckPlan(def, far, 0f, g.Map);
-                Assert.AreEqual(PlacementError.Locked, r.Error, "сердце " + level);
-                StringAssert.Contains("уровня 5", r.Message);
-            }
-            g.S.Heart.SetLevel(5, false);
-            Assert.AreEqual(5, g.S.Heart.Level, "пятый уровень сердца есть");
+            Assert.AreEqual(1, g.S.Heart.Level, "сердце только ограничивает уровень построек");
             var second = Camp(g, -16f);
             Assert.AreEqual(2, g.S.Buildings.Count(b => b.Def.Type == BuildingType.Camp));
             var third = g.S.CheckPlan(def, g.S.Heart.Position + new Vec2(0f, 22f), 0f, g.Map);
@@ -157,11 +148,12 @@ namespace Kotd.Tests
             Settle(g, 1);
             var def = BuildingDef.Get(BuildingType.Camp);
             Plan plan = null;
+            Camp(g, -16f);
             for (int i = 0; i < 400 && plan == null; i++) plan = g.S.Mark(def, g.S.Heart.Position + new Vec2(14f, 0f) + Vec2.FromYaw(i * 137.5f) * (i * 0.12f), 0f, g.Map, out _);
             Assert.IsNotNull(plan);
-            Assert.AreEqual(PlacementError.Locked, g.S.CheckPlan(def, g.S.Heart.Position + new Vec2(-16f, 0f), 0f, g.Map).Error);
+            Assert.AreEqual(PlacementError.Locked, g.S.CheckPlan(def, g.S.Heart.Position + new Vec2(0f, 22f), 0f, g.Map).Error);
             g.S.Cancel(plan);
-            Assert.AreNotEqual(PlacementError.Locked, g.S.CheckPlan(def, g.S.Heart.Position + new Vec2(-16f, 0f), 0f, g.Map).Error);
+            Assert.AreNotEqual(PlacementError.Locked, g.S.CheckPlan(def, g.S.Heart.Position + new Vec2(0f, 22f), 0f, g.Map).Error);
         }
 
         [Test]

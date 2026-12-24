@@ -145,9 +145,49 @@ namespace Kotd.Tests
             Run(g, 400f);
             Assert.That(g.S.Harvest.ChangedCount, Is.GreaterThan(before), "дерево не срублено");
             // Герой рубит впятеро быстрее: житель помогает, а не заменяет.
-            Assert.That(chest.Storage.Count(ItemId.Wood), Is.InRange(24, 90));
+            Assert.That(chest.Storage.Count(ItemId.Wood), Is.InRange(60, 220));
             Assert.That(g.FolkJump, Is.LessThan(0.02f));
             TestContext.WriteLine($"За 400 с: деревьев {g.S.Harvest.ChangedCount}, в сундуке {chest.Storage.Count(ItemId.Wood)}");
+        }
+
+        /// <summary>Рядом всё вырублено: идёт в следующий круг, приносит оттуда и к ночи дома.</summary>
+        [TestCase(Job.Woodcutter, ItemId.Wood)]
+        [TestCase(Job.Miner, ItemId.Stone)]
+        public void SearchGrowsWhenNearbyIsExhausted(Job job, ItemId item)
+        {
+            var g = Camp();
+            var home = g.S.Heart.Position;
+            Put(g, BuildingType.Storage, home + new Vec2(9f, 0f));
+            g.S.Bag.Restore(new List<ItemStack>());
+            var trees = new List<VhmpRecord>(); var rocks = new List<VhmpRecord>();
+            g.Map.Nearby(home, 95f, trees, rocks);
+            foreach (var t in trees.Concat(rocks)) g.S.Harvest.Restore(t.Id, HarvestState.Removed, 0f, 0f, 0f);
+            var v = Settle(g, 9, job);
+            float far = 0f;
+            Run(g, 1100f, () => { far = MathF.Max(far, Vec2.Distance(v.Position, home)); return g.S.Cycle.TimeToNight < 1f; });
+            int brought = g.S.Resources().Count(item) + (item == ItemId.Stone ? g.S.Resources().Count(ItemId.Iron) : 0);
+            TestContext.WriteLine($"{Jobs.Name(job)}: уходил на {far:0} м, принёс {brought}, к ночи в {Vec2.Distance(v.Position, home):0} м от сердца, {v.Status}");
+            Assert.That(far, Is.InRange(90f, Settlement.SearchMost + 10f));
+            Assert.Greater(brought, 0);
+            Assert.That(Vec2.Distance(v.Position, home), Is.LessThan(25f), "к ночи дома");
+        }
+
+        [Test]
+        public void BuilderDoesNotLeaveForPlaceTooFarForToday()
+        {
+            var g = Camp();
+            g.S.Bag.Add(ItemId.Wood, 60); g.S.Bag.Add(ItemId.Stone, 60); g.S.Bag.Add(ItemId.Water, 40); g.S.Bag.Add(ItemId.Food, 40);
+            var v = Settle(g, 7, Job.Builder);
+            Plan far = null;
+            for (int i = 0; i < 300 && far == null; i++) far = g.S.Mark(BuildingDef.Get(BuildingType.Palisade), g.S.Heart.Position + Vec2.FromYaw(i * 37f) * (150f + i * 0.2f), 0f, g.Map, out _);
+            Assert.IsNotNull(far, "ставить план вдали можно");
+            g.S.Cycle.SkipTo(200f);
+            Run(g, 60f);
+            Assert.That(Vec2.Distance(v.Position, g.S.Heart.Position), Is.LessThan(70f), "за три минуты до ночи не идёт");
+            g.S.Cycle.SkipTo(700f);
+            g.S.Folk.Get(7).Brain.Reconsider();
+            Run(g, 500f, () => g.S.Folk.Plans.Count == 0);
+            Assert.AreEqual(0, g.S.Folk.Plans.Count, "с утра дошёл и построил: " + v.Status);
         }
 
         [Test]
@@ -254,7 +294,7 @@ namespace Kotd.Tests
             g.Ring(g.S.Heart.Position, 9f, false);
             Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(-4f, 2f), 180f);
             // Запасов вдоволь: работы нет ни у кого.
-            foreach (var i in new[] { ItemId.Water, ItemId.Food, ItemId.Wood }) g.S.Bag.Add(i, 60);
+            foreach (var i in new[] { ItemId.Water, ItemId.Food, ItemId.Wood, ItemId.Stone }) g.S.Bag.Add(i, 60);
             var all = new[] { Settle(g, 1, Job.None), Settle(g, 2, Job.None), Settle(g, 7, Job.Builder), Settle(g, 9, Job.None) };
             var kinds = new HashSet<string>();
             var since = all.ToDictionary(v => v, v => (v.Position, 0f));
@@ -450,6 +490,7 @@ namespace Kotd.Tests
             var guard = Settle(g, 4, Job.Guard);
             g.S.Hero.Position = g.S.Heart.Position + new Vec2(2.4f, 2.4f);
             Run(g, 30f);
+            g.S.Raids.Summon(1);
             g.S.Cycle.SkipTo(Settlement.HideBefore - 1f);
             Run(g, Settlement.HideBefore, () => cutter.Inside != null);
             Assert.AreEqual(hut, cutter.Inside, cutter.Status);

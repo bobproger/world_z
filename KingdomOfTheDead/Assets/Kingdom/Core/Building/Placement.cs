@@ -69,7 +69,7 @@ namespace Kotd.Core
         /// <summary>Мешает подойти: через площадку лагеря ходят, но её палатка и ограда стоят вплотную к краю.</summary>
         static bool Crowds(BuildingDef def) => def.Blocks || def.Type == BuildingType.Camp;
 
-        public const float HeartRadius = 60f, ShoreRadius = 260f, MinSampleStep = 0.5f;
+        public const float MinSampleStep = 0.5f;
 
         /// <summary>
         /// Полная проверка пятна застройки в непрерывных координатах: уклон, вода, деревня, деревья, камни, предметы, другие постройки.
@@ -147,16 +147,8 @@ namespace Kotd.Core
                 if (foot.Overlaps(other.Grow(-0.02f))) return new PlacementResult(PlacementError.Building, elevation);
             }
 
-            if (def.Type == BuildingType.Heart)
-            {
-                if (heart != null) return new PlacementResult(PlacementError.HeartExists, elevation);
-            }
-            else
-            {
-                if (heart == null) return new PlacementResult(PlacementError.NeedsHeart, elevation);
-                // Вода не везде у сердца, поэтому верше позволено стоять дальше остального.
-                if (Vec2.Distance(position, heart.Position) > (def.Shore ? ShoreRadius : HeartRadius)) return new PlacementResult(PlacementError.TooFarFromHeart, elevation);
-            }
+            // Сердце одно, а всё остальное ставят где угодно: мешают только вода, крутизна, деревья, камни и другие постройки.
+            if (def.Type == BuildingType.Heart && heart != null) return new PlacementResult(PlacementError.HeartExists, elevation);
             return new PlacementResult(PlacementError.None, elevation);
         }
 

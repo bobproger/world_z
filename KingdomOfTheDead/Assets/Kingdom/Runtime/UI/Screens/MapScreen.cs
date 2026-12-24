@@ -161,13 +161,14 @@ namespace Kotd.Game
             }
             UiKit.Show(_heart, s.Heart != null);
             if (s.Heart != null) Place(_heart.rectTransform, s.Heart.Position, 42f);
-            // Красные стрелы: с этих сторон мертвецы пойдут ближайшей ночью.
+            // Красные стрелы: с этих сторон мертвецы идут или пойдут, если о нападении уже слышно.
+            int raid = s.Wave.Active ? s.Wave.Level : s.Raids.Warned ? s.Raids.Next.Level : 0;
             for (int i = 0; i < _sides.Length; i++)
             {
-                bool shown = s.Heart != null && s.Cycle.Phase != DayPhase.Dawn && i < WaveTable.Fronts(s.Cycle.Day);
+                bool shown = s.Heart != null && raid > 0 && i < WaveTable.Fronts(raid);
                 UiKit.Show(_sides[i], shown);
                 if (!shown) continue;
-                float yaw = WaveTable.SideYaw(s.Seed, s.Cycle.Day, i);
+                float yaw = WaveTable.SideYaw(s.Seed, raid, i);
                 Place(_sides[i].rectTransform, s.Heart.Position, 44f);
                 var from = Vec2.FromYaw(yaw);
                 _sides[i].rectTransform.anchoredPosition = new Vector2(from.X, from.Z) * 74f;

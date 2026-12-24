@@ -177,12 +177,12 @@ namespace Kotd.Game
         public void Set(GameSession s, bool canRetry, bool guest)
         {
             bool win = s.Status == SessionStatus.Victory;
-            Title.text = win ? "Двенадцать ночей позади" : "Королевство пало";
+            Title.text = win ? "Двенадцать нападений отбито" : "Королевство пало";
             Title.color = win ? UiKit.Amber : UiKit.Red;
             int nights = win ? s.Cycle.Day : Mathf.Max(0, s.Cycle.Day - 1);
             var time = TimeSpan.FromSeconds(s.PlayTime);
             string reason = win ? "Вейрхольм снова принадлежит живым." : s.Hero.Alive ? "Сердце поселения разрушено." : "Герой пал, и возвращаться ему некуда.";
-            _text.text = $"{reason}\n\nПережито ночей: {nights}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
+            _text.text = $"{reason}\n\nПрожито дней: {nights}\nОтбито нападений: {s.Raids.Repelled}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
             _firstText.text = win ? "Играть дальше" : s.Config.Endless ? "Ещё раз" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
             // Чужой мир возвращает к вечеру его хозяин.

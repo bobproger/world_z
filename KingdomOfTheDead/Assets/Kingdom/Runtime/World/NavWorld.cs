@@ -113,13 +113,14 @@ namespace Kotd.Game
         public int Revision { get; private set; }
         public void MarkDirty() => _dirty = true;
 
-        /// <summary>Крупные зомби появляются с седьмой ночи: до этого их сетка не строится.</summary>
+        /// <summary>Крупные зомби приходят не с каждым нападением: пока их не ждут, их сетка не строится.</summary>
         bool NeedsLarge
         {
             get
             {
                 foreach (var e in _session.Enemies) if (e.Def.Radius > 0.45f) return true;
-                foreach (var t in WaveTable.Compose(_session.Cycle.Day, _session.Seed)) if (ZombieDef.Get(t).Radius > 0.45f) return true;
+                if (!_session.Wave.Active && !_session.Raids.Tonight) return false;
+                foreach (var t in WaveTable.Compose(_session.Wave.Active ? _session.Wave.Raid : _session.Raids.Next, _session.Seed)) if (ZombieDef.Get(t).Radius > 0.45f) return true;
                 return false;
             }
         }

@@ -116,7 +116,7 @@ namespace Kotd.Game
             // Ночь на двоих.
             H.Position = camp + new Vec2(3f, 0f);
             Stand(H.Position);
-            S.Cycle.SkipTo(1f);
+            Dusk(1f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night && S.Enemies.Count > 0, 60f);
             Tell("night");
             bool chased = false, hurt = false;

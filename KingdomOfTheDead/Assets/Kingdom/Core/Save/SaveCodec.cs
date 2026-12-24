@@ -74,7 +74,8 @@ namespace Kotd.Core
                 ["version"] = Version, ["research"]=s.ResearchMask, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
                 ["nextBuilding"] = s.NextBuilding, ["nextEnemy"] = s.NextEnemy, ["nextPile"] = s.NextPile,
                 ["day"] = new Map { ["n"] = s.Cycle.Day, ["phase"] = (int)s.Cycle.Phase, ["t"] = s.Cycle.PhaseTime, ["len"] = s.Config.DayLength },
-                ["wave"] = new Map { ["active"] = s.Wave.Active, ["night"] = s.Wave.Night, ["spawned"] = s.Wave.Spawned, ["killed"] = s.Wave.Killed },
+                ["wave"] = new Map { ["active"] = s.Wave.Active, ["night"] = s.Wave.Level, ["kind"] = (int)s.Wave.Raid.Kind, ["force"] = s.Wave.Raid.Strength, ["spawned"] = s.Wave.Spawned, ["killed"] = s.Wave.Killed, ["total"] = s.Wave.Total },
+                ["raids"] = new Map { ["n"] = s.Raids.Repelled, ["day"] = s.Raids.NextDay, ["streak"] = s.Raids.Streak, ["kind"] = (int)s.Raids.Next.Kind, ["force"] = s.Raids.Next.Strength },
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
@@ -186,12 +187,20 @@ namespace Kotd.Core
             float scale = phase == DayPhase.Day ? config.DayLength / MathF.Max(1f, day["len"].FloatOr(GameConfig.FormerDayLength)) : 1f;
             s.Cycle.Restore(phase, day["n"].Int, day["t"].Float * scale);
             var wave = root["wave"];
-            if (wave["active"].Bool) s.Wave.Restore(wave["night"].Int, s.Seed, wave["spawned"].Int, wave["killed"].Int);
+            // До версии 0.13 нападали каждую ночь: там отбито столько нападений, сколько прошло ночей.
+            var raids = root["raids"];
+            if (raids.Exists) s.Raids.Restore(raids["n"].Int, raids["day"].Int, raids["streak"].IntOr(0), (RaidKind)raids["kind"].IntOr(0), raids["force"].FloatOr(WaveTable.First));
+            else s.Raids.Convert(s.Cycle.Day);
+            if (wave["active"].Bool)
+            {
+                var raid = wave["force"].Exists ? new Raid(wave["night"].Int, (RaidKind)Num.Clamp(wave["kind"].IntOr(0), 0, 6), wave["force"].Float) : s.Raids.Next;
+                s.Wave.Restore(raid, s.Seed, wave["spawned"].Int, wave["killed"].Int, Math.Max(wave["spawned"].Int, wave["total"].IntOr(0)));
+            }
             int alive = 0;
             foreach (var n in root["enemies"].Items)
             {
                 var type = (ZombieType)Num.Clamp(n["type"].Int, 1, ZombieDef.All.Length);
-                s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health * WaveTable.Toughness(s.Cycle.Day)), n["id"].Int);
+                s.RestoreEnemy(type, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, Num.Clamp(n["hp"].Float, 0.1f, ZombieDef.Get(type).Health * s.Wave.Raid.Toughness), n["id"].Int);
                 alive++;
             }
             if (root["lairs"].Exists) foreach (var n in root["lairs"].Items)
@@ -203,7 +212,7 @@ namespace Kotd.Core
             var sky = root["sky"];
             if (sky.Exists)
             {
-                s.Sky.Restore(sky["due"].IntOr(0), sky["next"].FloatOr(0f), sky["id"].IntOr(1));
+                s.Sky.Restore(sky["due"].IntOr(0), sky["next"].FloatOr(0f), sky["id"].IntOr(1), sky["last"].IntOr(0));
                 foreach (var n in sky["dragons"].Items) s.Sky.Restore(n["id"].Int, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["hp"].Float);
             }
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
@@ -218,8 +227,8 @@ namespace Kotd.Core
             // Сбитый уже засчитан, улетающий больше не вернётся.
             foreach (var d in s.Sky.Dragons)
                 if (d.Alive && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health });
-            s.Sky.Save(out int due, out float next, out int id);
-            return new Map { ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };
+            s.Sky.Save(out int due, out float next, out int id, out int last);
+            return new Map { ["last"] = last, ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };
         }
 
         static List<object> Slots(Inventory inventory) => Stacks(inventory.Snapshot());

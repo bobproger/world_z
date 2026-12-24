@@ -81,6 +81,38 @@ namespace Kotd.Core
         }
     }
 
+    /// <summary>Разбить валун: камень и руда падают кучей и ждут, пока их унесут.</summary>
+    public sealed class BreakRock : Errand
+    {
+        public const float Damage = 8f;
+        readonly VhmpRecord _rock;
+        readonly float _size;
+        int _stone;
+        public BreakRock(GameSession s, Villager v, VhmpRecord rock, float size) : base(s, v) { _rock = rock; _size = size; Target = rock.Id; }
+
+        public override object Target { get; }
+        public override bool Valid => S.Harvest.StateOf(_rock.Id) == HarvestState.Intact;
+        public override Vec2 Spot => _rock.Position;
+        public override float Close => _size + 0.6f;
+        public override float Near => _size + 1.05f;
+        public override VillagerAct Act => VillagerAct.Hammer;
+        public override float Beat => 2f;
+        public override string Going => "Идёт за камнем";
+        public override string Doing => "Бьёт камень";
+
+        public override bool Strike()
+        {
+            var r = S.Harvest.HitRock(_rock.Id, _size, Damage);
+            _stone += r.Yield.Count;
+            Folk.OnRockStruck(V, _rock, r, Damage);
+            if (!r.Finished) return false;
+            S.Drop(new ItemStack(ItemId.Stone, _stone), V.Position, V.Elevation);
+            int iron = HarvestLedger.RockIron(S.Seed, _rock.Id, Tool.Pickaxe);
+            if (iron > 0) S.Drop(new ItemStack(ItemId.Iron, iron), V.Position, V.Elevation);
+            return true;
+        }
+    }
+
     /// <summary>Поднять с земли столько, сколько унесут руки. Чужое поднимает только с пустыми руками.</summary>
     public sealed class TakePile : Errand
     {
@@ -96,7 +128,7 @@ namespace Kotd.Core
         public override float Near => 0.9f;
         public override VillagerAct Act => VillagerAct.Take;
         public override float Beat => 1.4f;
-        public override string Going => _item == ItemId.Wood ? "Идёт за дровами" : "Идёт за вещами";
+        public override string Going => _item == ItemId.Wood ? "Идёт за дровами" : _item == ItemId.Stone ? "Идёт за камнем" : "Идёт за вещами";
         public override string Doing => _item == ItemId.Wood ? "Собирает дрова" : "Собирает вещи";
 
         public override bool Strike()

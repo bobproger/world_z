@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kotd.Core;
 using NUnit.Framework;
@@ -33,11 +34,12 @@ namespace Kotd.Tests
         public void DayLastsTwelveMinutesThenNightFalls()
         {
             var s = Game.New();
+            s.Raids.Summon(1);
             float t = 0;
             while (s.Cycle.Phase == DayPhase.Day) { s.Tick(0.1f); t += 0.1f; }
             Assert.That(t, Is.EqualTo(GameConfig.DefaultDayLength).Within(1));
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase);
-            Assert.AreEqual(6, s.Wave.Total, "первая ночь — шестеро");
+            Assert.AreEqual((int)MathF.Round(WaveTable.First), s.Wave.Total, "первое нападение — одни обычные");
         }
 
         [Test]
@@ -49,7 +51,7 @@ namespace Kotd.Tests
             Assert.AreEqual(ZombieType.Ordinary, e.Def.Type);
             for (int i = 0; i < 40000; i++) s.Tick(0.1f);
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase, "час прошёл, враг жив — рассвета нет");
-            Assert.AreEqual(6, s.Enemies.Count);
+            Assert.AreEqual(s.Wave.Total, s.Enemies.Count);
             foreach (var each in s.Enemies.ToArray()) s.StrikeEnemy(each, 999, s.Hero.Position);
             float pause = 0;
             while (s.Cycle.Phase != DayPhase.Dawn) { s.Tick(0.05f); pause += 0.05f; }
@@ -70,21 +72,84 @@ namespace Kotd.Tests
         [Test]
         public void WavesGrowAndBringNewKinds()
         {
-            int before = 0;
+            float before = 0f;
             var seen = new HashSet<ZombieType>();
-            for (int night = 1; night <= WaveTable.Goal; night++)
+            for (int level = 1; level <= WaveTable.Goal; level++)
             {
-                var wave = WaveTable.Compose(night, 5);
-                Assert.That(wave.Count, Is.GreaterThan(before), "ночь " + night);
-                before = wave.Count;
-                foreach (var z in wave) seen.Add(z);
-                CollectionAssert.AreEqual(wave, WaveTable.Compose(night, 5), "состав повторяем");
+                var raid = level == WaveTable.Goal ? new Raid(level, RaidKind.Kings, Raid.Usual(level).Strength) : Raid.Usual(level);
+                var wave = WaveTable.Compose(raid, 5);
+                float force = 0f;
+                foreach (var z in wave) { force += WaveTable.WorthOf(z); seen.Add(z); }
+                Assert.That(force, Is.EqualTo(raid.Strength).Within(raid.Strength * 0.2f + 4f), "нападение " + level);
+                Assert.That(force, Is.GreaterThan(before * 0.97f), "нападение " + level);
+                before = force;
+                CollectionAssert.AreEqual(wave, WaveTable.Compose(raid, 5), "состав повторяем");
             }
-            Assert.AreEqual(ZombieDef.All.Length, seen.Count, "за двенадцать ночей выходят все виды");
-            CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, 6), WaveTable.Compose(1, 99));
-            var last = WaveTable.Compose(WaveTable.Goal, 5);
+            Assert.AreEqual(ZombieDef.All.Length, seen.Count, "за двенадцать нападений выходят все виды");
+            CollectionAssert.AreEqual(System.Linq.Enumerable.Repeat(ZombieType.Ordinary, (int)MathF.Round(WaveTable.First)), WaveTable.Compose(1, 99));
+            var last = WaveTable.Compose(new Raid(WaveTable.Goal, RaidKind.Kings, Raid.Usual(WaveTable.Goal).Strength), 5);
             Assert.AreEqual(ZombieType.King, last[last.Count - 1], "король выходит последним");
-            Assert.That(WaveTable.Compose(WaveTable.Goal + 2, 5).Count, Is.GreaterThan(last.Count), "после победы ночи продолжают расти");
+            Assert.That(Raid.Usual(WaveTable.Goal + 2).Strength, Is.GreaterThan(Raid.Usual(WaveTable.Goal).Strength), "после победы нападения продолжают расти");
+        }
+
+        /// <summary>Двести партий: нападения не каждую ночь, но и не реже, чем обещано, и каждое следующее сильнее на 10–20 %.</summary>
+        [Test]
+        public void RaidsComeByChanceAndGrowByTenToTwentyPercent()
+        {
+            var gaps = new int[8]; var kinds = new int[7];
+            int firstDays = 0, twoInRow = 0;
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var s = Game.New(seed);
+                if (seed % 2 == 0) { var h = Game.Heart(s, TestMap.Shared); h.SetLevel(5, true); }
+                Assert.That(s.Raids.NextDay, Is.InRange(2, 3), "первая ночь тихая");
+                firstDays += s.Raids.NextDay;
+                float plain = 0f; int plainLevel = 0, streak = 1;
+                for (int i = 0; i < 24; i++)
+                {
+                    int day = s.Raids.NextDay;
+                    s.Cycle.Restore(DayPhase.Aftermath, day, 0f);
+                    Assert.IsTrue(s.Raids.Tonight);
+                    var was = s.Raids.Next;
+                    Assert.AreEqual(i + 1, was.Level);
+                    kinds[(int)was.Kind]++;
+                    if (was.Kind == RaidKind.Raid)
+                    {
+                        if (plainLevel > 0) Assert.That(MathF.Pow(was.Strength / plain, 1f / (was.Level - plainLevel)), Is.InRange(1.09f, 1.21f), $"зерно {seed}, нападение {i + 1}");
+                        plain = was.Strength; plainLevel = was.Level;
+                    }
+                    if (i + 1 == WaveTable.Goal) Assert.AreEqual(RaidKind.Kings, was.Kind);
+                    s.Raids.Repel();
+                    int gap = s.Raids.NextDay - day;
+                    gaps[gap]++;
+                    streak = gap == 1 ? streak + 1 : 1;
+                    if (streak == 2) twoInRow++;
+                    Assert.LessOrEqual(streak, 2, "три ночи подряд не нападают");
+                }
+            }
+            TestContext.WriteLine("промежутки, ночей: " + string.Join(" ", gaps) + "; виды: " + string.Join(" ", kinds));
+            Assert.AreEqual(0, gaps[0]); Assert.AreEqual(0, gaps[7]);
+            for (int g = 1; g <= 6; g++) Assert.Greater(gaps[g], 40, "бывает промежуток " + g);
+            foreach (int k in kinds) Assert.Greater(k, 20);
+            Assert.Greater(twoInRow, 100);
+            Assert.That(firstDays / 200f, Is.InRange(2.3f, 2.7f));
+        }
+
+        [Test]
+        public void CalmNightPassesByItselfAndIsNotARepelledRaid()
+        {
+            var s = Game.New();
+            Game.Heart(s, TestMap.Shared);
+            Assert.AreEqual(1, s.Cycle.Day); Assert.IsFalse(s.Raids.Tonight);
+            s.Cycle.SkipTo(0.01f);
+            int howls = 0; s.Howled += () => howls++;
+            float night = 0f;
+            for (int i = 0; i < 40000 && s.Cycle.Day == 1; i++) { s.Tick(0.05f); if (s.Cycle.Phase == DayPhase.Night) { night += 0.05f; Assert.AreEqual(0, s.Enemies.Count); } }
+            Assert.AreEqual(2, s.Cycle.Day);
+            Assert.That(night, Is.EqualTo(s.Config.CalmNight).Within(1f));
+            Assert.AreEqual(0, s.Raids.Repelled); Assert.AreEqual(0, howls);
+            var copy = SaveCodec.Decode(SaveCodec.Encode(s), new GameConfig(), s.Grid);
+            Assert.AreEqual(s.Raids.NextDay, copy.Raids.NextDay); Assert.AreEqual(s.Raids.Next.Kind, copy.Raids.Next.Kind); Assert.AreEqual(s.Raids.Next.Strength, copy.Raids.Next.Strength);
         }
 
         [Test]
@@ -138,12 +203,12 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void VictoryComesOnceAfterTheLastNight()
+        public void VictoryComesOnceAfterTheTwelfthRepelledRaid()
         {
             var s = Game.New(3, new GameConfig { DayLength = 5, DuskWarning = 1, DawnLength = 1, AftermathLength = 1 });
             int victories = 0;
-            s.StatusChanged += x => { if (x == SessionStatus.Victory) { victories++; Assert.AreEqual(WaveTable.Goal, s.Cycle.Day); } };
-            for (int i = 0; i < 400000 && s.Cycle.Day < WaveTable.Goal + 2; i++)
+            s.StatusChanged += x => { if (x == SessionStatus.Victory) { victories++; Assert.AreEqual(WaveTable.Goal, s.Raids.Repelled); } };
+            for (int i = 0; i < 900000 && s.Raids.Repelled < WaveTable.Goal + 1; i++)
             {
                 s.Tick(0.05f);
                 s.Hero.Health = 100;
@@ -151,7 +216,8 @@ namespace Kotd.Tests
                 if (s.Status == SessionStatus.Victory) s.ContinueAfterVictory();
             }
             Assert.AreEqual(1, victories);
-            Assert.AreEqual(WaveTable.Goal + 2, s.Cycle.Day, "после победы игра продолжается");
+            Assert.AreEqual(WaveTable.Goal + 1, s.Raids.Repelled, "после победы игра продолжается");
+            Assert.Greater(s.Cycle.Day, WaveTable.Goal + 1, "часть ночей была тихой");
         }
 
         [Test]

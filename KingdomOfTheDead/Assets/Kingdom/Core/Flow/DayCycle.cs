@@ -12,6 +12,8 @@ namespace Kotd.Core
         public float DayLength = DefaultDayLength;
         public const float FormerDayLength = 1200f;
         public float DuskWarning = 120f, AftermathLength = 5f, DawnLength = 20f;
+        /// <summary>Тихая ночь без нападения длится столько, с.</summary>
+        public float CalmNight = 75f;
         public float RespawnDelay = 8f, RespawnHealth = 0.5f;
         /// <summary>Хижина лечит героя внутри и у порога, на таком расстоянии от стен.</summary>
         public float HutHealPerSecond = 4f, HutDistance = 2f;
@@ -31,7 +33,7 @@ namespace Kotd.Core
         public static GameConfig Trial() => new GameConfig { DayLength = 60f, DawnLength = 8f, AftermathLength = 3f, Haste = 0.2f, Endless = true };
     }
 
-    /// <summary>День → ночь (пока жив последний зомби) → короткая пауза → плавный рассвет → следующий день.</summary>
+    /// <summary>День → ночь (пока жив последний зомби, а тихая — чуть больше минуты) → короткая пауза → плавный рассвет → следующий день.</summary>
     public sealed class DayCycle
     {
         readonly GameConfig _config;

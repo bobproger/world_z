@@ -4,47 +4,72 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>
-    /// Двенадцать ночей. У каждой своё войско и своя забота: бегуны проверяют ворота, латники — меч, мутанты и огры — стены,
-    /// рыцари и короли — отряд, драконы — баллисты и крышу. Числа подобраны по ста партиям CampaignTests.
+    /// Состав нападений. Сила войска измеряется в обычных мертвецах и делится между видами: чем дальше, тем больше сильных.
+    /// Номер нападения — не номер ночи: ночи бывают тихими, см. RaidCalendar. Числа подобраны по ста партиям CampaignTests.
     /// </summary>
     public static class WaveTable
     {
-        // Обычный, бегун, латник, мутант, рыцарь, король, тролль, огр
-        static readonly (string Title, int[] Army)[] Nights =
-        {
-            ("Разведчики", new[] { 6, 0, 0, 0, 0, 0, 0, 0 }),
-            ("Толпа", new[] { 9, 1, 0, 0, 0, 0, 0, 0 }),
-            ("Бегуны", new[] { 9, 5, 0, 0, 0, 0, 0, 0 }),
-            ("Латники", new[] { 15, 7, 4, 0, 0, 0, 0, 0 }),
-            ("Ночь бегунов", new[] { 14, 32, 6, 1, 0, 0, 0, 0 }),
-            ("Мутанты у стен", new[] { 26, 12, 13, 3, 0, 0, 0, 0 }),
-            ("Осада", new[] { 28, 15, 13, 5, 4, 0, 0, 0 }),
-            ("Рыцари и тролль", new[] { 29, 16, 15, 5, 10, 0, 1, 0 }),
-            ("Дракон", new[] { 32, 20, 18, 7, 12, 0, 2, 1 }),
-            ("Король мёртвых", new[] { 32, 20, 20, 9, 14, 1, 3, 2 }),
-            ("Два короля", new[] { 30, 23, 22, 10, 17, 2, 4, 3 }),
-            ("Последняя ночь", new[] { 32, 23, 22, 10, 17, 4, 5, 4 })
-        };
-
+        /// <summary>Столько нападений отбить до победы.</summary>
         public const int Goal = 12;
-        /// <summary>С пятой ночи мертвецы крепнут: во столько раз больше их здоровье. Иначе большой отряд лучников кладёт любую толпу на подходе.</summary>
-        public static float Toughness(int night) => 1f + ToughStep * Late(night);
+        /// <summary>Сила первого нападения.</summary>
+        internal static float First = 14f;
+        /// <summary>С пятого нападения мертвецы крепнут: во столько раз больше их здоровье.</summary>
+        public static float Toughness(int level) => 1f + ToughStep * Late(level);
         /// <summary>И бьют сильнее: по людям и по стенам.</summary>
-        public static float Fury(int night) => 1f + FuryStep * Late(night);
-        static float Late(int night) => MathF.Pow(Math.Max(0, Math.Min(night, Goal + 4) - 4), 1.5f);
-        internal static float ToughStep = 0.036f, FuryStep = 0.02f;
-        /// <summary>Кто идёт этой ночью, коротко.</summary>
-        public static string Title(int night) => Nights[Num.Clamp(night, 1, Goal) - 1].Title;
+        public static float Fury(int level) => 1f + FuryStep * Late(level);
+        static float Late(int level) => MathF.Pow(Math.Max(0, Math.Min(level, Goal + 8) - 4), 1.2f);
+        internal static float ToughStep = 0.03f, FuryStep = 0.02f;
 
-        /// <summary>Очередь выхода: слабые раньше, сильные ближе к концу, король последним. Порядок зависит только от seed.</summary>
-        public static List<ZombieType> Compose(int night, int seed)
+        // Обычный, бегун, латник, мутант, рыцарь, король, тролль, огр
+        /// <summary>Скольких обычных стоит один такой.</summary>
+        static readonly float[] Worth = { 1f, 1.05f, 1.9f, 4.2f, 3.2f, 11f, 6.5f, 8.5f };
+        /// <summary>С какого нападения выходят и какую долю войска занимают.</summary>
+        static readonly (int From, float Share)[] Ranks = { (1, 1f), (2, 0.42f), (3, 0.5f), (5, 0.34f), (6, 0.6f), (10, 0.35f), (7, 0.3f), (9, 0.34f) };
+        public static float WorthOf(ZombieType type) => Worth[(int)type - 1];
+
+        /// <summary>Во сколько раз больше обычного такого вида в особом нападении.</summary>
+        static float Favour(RaidKind kind, int type)
         {
-            var counts = Nights[Num.Clamp(night, 1, Goal) - 1].Army;
-            int extra = Math.Max(0, night - Goal);
-            var rng = Rng.For(seed, "wave", night);
+            switch (kind)
+            {
+                case RaidKind.Horde: return type <= 1 ? 2.2f : 0.6f;
+                case RaidKind.Runners: return type == 1 ? 9f : 0.5f;
+                case RaidKind.Knights: return type == 4 ? 5f : type == 2 ? 2f : 0.4f;
+                case RaidKind.Giants: return type == 6 || type == 7 ? 4f : type == 3 ? 2f : 0.5f;
+                case RaidKind.Kings: return type == 5 ? 2.4f : 1f;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>Очередь выхода: слабые раньше, сильные ближе к концу, король последним. Порядок зависит только от зерна и нападения.</summary>
+        public static List<ZombieType> Compose(in Raid raid, int seed)
+        {
+            var rng = Rng.For(seed, "wave", raid.Level);
+            // Закалённых меньше: они стоят дороже. Общее же закаливание с пятого нападения идёт сверх числа.
+            float budget = raid.Strength / (raid.Kind == RaidKind.Hardened ? 1.5f : 1f), sum = 0f;
+            var share = new float[Worth.Length];
+            for (int t = 0; t < share.Length; t++)
+            {
+                float vary = rng.Range(0.75f, 1.25f);
+                bool open = raid.Level >= Ranks[t].From || raid.Kind == RaidKind.Runners && t == 1 || raid.Kind == RaidKind.Knights && t == 4 || raid.Kind == RaidKind.Kings && t == 5;
+                if (!open) continue;
+                // Новый вид сначала редок и входит в силу за четыре нападения.
+                float settled = t == 0 ? MathF.Max(0.55f, 1f - 0.04f * raid.Level) : Num.Clamp01(0.4f + 0.15f * (raid.Level - Ranks[t].From));
+                sum += share[t] = Ranks[t].Share * settled * vary * Favour(raid.Kind, t);
+            }
+            var counts = new int[Worth.Length];
+            float left = budget;
+            for (int t = share.Length - 1; t > 0; t--)
+            {
+                // Дробную часть решает зерно: в слабом войске великан появляется не каждый раз, но появляется.
+                int n = (int)(budget * share[t] / sum / Worth[t] + (t == 5 && raid.Kind == RaidKind.Kings ? 0.99f : rng.NextFloat()));
+                counts[t] = Math.Min(n, Math.Max(t == 5 && raid.Kind == RaidKind.Kings ? 1 : 0, (int)(left / Worth[t] + 0.3f)));
+                left -= counts[t] * Worth[t];
+            }
+            counts[0] = Math.Max(raid.Level < 3 ? 1 : 0, (int)MathF.Round(left));
             var order = new List<(float key, ZombieType type)>();
             for (int t = 0; t < counts.Length; t++)
-                for (int i = 0; i < counts[t] + (extra > 0 && counts[t] > 0 ? extra : 0); i++)
+                for (int i = 0; i < counts[t]; i++)
                     order.Add((t == 5 ? 10f + i : rng.NextFloat() + (t < 6 ? t * 0.18f : 0.75f), (ZombieType)(t + 1)));
             order.Sort((a, b) => a.key.CompareTo(b.key));
             var list = new List<ZombieType>(order.Count);
@@ -52,9 +77,12 @@ namespace Kotd.Core
             return list;
         }
 
+        /// <summary>Обычное нападение такого номера.</summary>
+        public static List<ZombieType> Compose(int level, int seed) => Compose(Raid.Usual(level), seed);
+
         public static float SpawnInterval(int night) => Num.Clamp(2.6f - night * 0.17f, 0.8f, 2.6f);
 
-        /// <summary>Первые ночи спокойнее. С третьей — группы, между которыми короткая передышка.</summary>
+        /// <summary>Первые нападения спокойнее. С третьего — группы, между которыми короткая передышка.</summary>
         public static int PulseSize(int night) => night < 3 ? 1 : night < 6 ? 3 : night < 9 ? 4 : night < 11 ? 5 : 6;
 
         /// <summary>Следующая задержка после spawned-го зомби (счёт с единицы).
@@ -78,9 +106,9 @@ namespace Kotd.Core
         }
 
         /// <summary>Улучшенная башня выпускает стрелы немного чаще.</summary>
-        public static float TowerInterval(float baseInterval, int level) => baseInterval / (1f + 0.22f * (Num.Clamp(level, 1, 3) - 1));
+        public static float TowerInterval(float baseInterval, int level) => baseInterval / (1f + 0.22f * (Levels.Rank(level) - 1f));
 
-        /// <summary>С трёх сторон с первой же ночи, с седьмой — с четырёх.</summary>
+        /// <summary>С трёх сторон с первого же нападения, с седьмого — с четырёх.</summary>
         public static int Fronts(int night) => night < 7 ? 3 : 4;
 
         /// <summary>Зерно меняет направления; группа идёт одним фронтом, следующая — другим. Порядок видов остаётся прежним.</summary>
@@ -92,7 +120,7 @@ namespace Kotd.Core
             return rng.Range(0f, 360f) + (group % fronts) * (360f / fronts);
         }
 
-        /// <summary>С какой стороны от сердца придут этой ночью: side от нуля до Fronts.</summary>
+        /// <summary>С какой стороны от сердца придут: side от нуля до Fronts.</summary>
         public static float SideYaw(int seed, int night, int side) => FrontYaw(seed, night, 1 + side * PulseSize(night));
     }
 
@@ -101,7 +129,9 @@ namespace Kotd.Core
     {
         readonly List<ZombieType> _queue = new List<ZombieType>();
         float _timer;
-        public int Night { get; private set; }
+        public Raid Raid { get; private set; } = Raid.Usual(1);
+        /// <summary>Которое это нападение по счёту.</summary>
+        public int Level => Raid.Level;
         public int Total { get; private set; }
         public int Spawned { get; private set; }
         public int Killed { get; private set; }
@@ -113,11 +143,11 @@ namespace Kotd.Core
         public bool Active { get; private set; }
         public bool Cleared => Active && Killed >= Total;
 
-        public void Begin(int night, int seed)
+        public void Begin(in Raid raid, int seed)
         {
             _queue.Clear();
-            _queue.AddRange(WaveTable.Compose(night, seed));
-            Night = night; Total = _queue.Count; Spawned = Killed = 0; Active = true;
+            _queue.AddRange(WaveTable.Compose(raid, seed));
+            Raid = raid; Total = _queue.Count; Spawned = Killed = 0; Active = true;
             _timer = 3f;
         }
 
@@ -131,7 +161,7 @@ namespace Kotd.Core
             // но очередной босс не выходит, пока не уничтожена предыдущая группа.
             if (_queue[Spawned] == ZombieType.King && Alive > 0) return false;
             type = _queue[Spawned++];
-            _timer = WaveTable.PulseInterval(Night, Spawned);
+            _timer = WaveTable.PulseInterval(Level, Spawned);
             return true;
         }
 
@@ -146,12 +176,18 @@ namespace Kotd.Core
         }
         public void End() { Active = false; }
 
-        public void Restore(int night, int seed, int spawned, int killed)
+        public void Begin(int level, int seed) => Begin(Raid.Usual(level), seed);
+
+        /// <summary>total — сколько их было всего. В сохранениях прежних версий состав другой: кто уже вышел, тех больше не меняют, остальных добирают.</summary>
+        public void Restore(in Raid raid, int seed, int spawned, int killed, int total = 0)
         {
-            Begin(night, seed);
+            Begin(raid, seed);
+            while (_queue.Count < Math.Min(total, 400)) _queue.Insert(0, ZombieType.Ordinary);
+            Total = _queue.Count;
             Spawned = Num.Clamp(spawned, 0, Total);
             Killed = Num.Clamp(killed, 0, Spawned);
         }
+        public void Restore(int level, int seed, int spawned, int killed) => Restore(Raid.Usual(level), seed, spawned, killed);
     }
 
     public static class SpawnPlanner

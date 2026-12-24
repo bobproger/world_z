@@ -408,7 +408,7 @@ namespace Kotd.Game
             Stand(S.Heart.Position + new Vec2(2.6f, 2.6f));
             Game.World.Camera.Yaw = 300f;
             // Времени оставлено на самый долгий поход за водой: в игре он к ночи тоже заканчивается.
-            S.Cycle.SkipTo(170f);
+            Dusk(170f);
             bool door = false;
             while (S.Cycle.Phase == DayPhase.Day && S.Cycle.TimeToNight > 2f)
             {

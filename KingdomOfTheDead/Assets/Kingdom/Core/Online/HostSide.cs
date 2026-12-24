@@ -525,10 +525,11 @@ namespace Kotd.Core
                 case Deed.Struck:
                 {
                     var e = FindEnemy((int)r.UInt());
-                    float damage = Num.Clamp(r.Cm(), 0f, 200f);
+                    float damage = Num.Clamp(r.Cm(), 0f, 260f);
                     var from = r.Place();
+                    bool fire = r.Bool();
                     if (g.Station != null) break;
-                    if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from, g.Who), from);
+                    if (e != null && e.Alive) _s.OnWoundSeen(e, _s.StrikeEnemy(e, damage, from, g.Who, fire), from);
                     break;
                 }
                 case Deed.Hunted:

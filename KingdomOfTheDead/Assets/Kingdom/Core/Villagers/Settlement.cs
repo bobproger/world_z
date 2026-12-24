@@ -21,12 +21,15 @@ namespace Kotd.Core
         public const float HideBefore = 50f;
         /// <summary>Ближе этого к сердцу пришедший считается дошедшим.</summary>
         public const float ArriveDistance = 12f;
-        public const float TreeRadius = 55f, WaterRadius = 260f, PileRadius = 60f;
-        public const int HeartBeds = 2, HutBeds = 3, WoodLoad = 6, MaxPlans = 24;
+        public const float WaterRadius = 400f, PileRadius = 60f;
+        /// <summary>Дерево и камень ищут кругами: сначала рядом, потом всё дальше, и не дальше последнего круга, м.</summary>
+        public static readonly float[] Rings = { 55f, 90f, 140f, 200f, 280f };
+        public const float SearchMost = 280f;
+        public const int HeartBeds = 2, HutBeds = 3, WoodLoad = 12, StoneLoad = 8, MaxPlans = 24;
         /// <summary>Мертвец ближе этого — мирный бросает всё и бежит.</summary>
         public const float Danger = 6f;
         /// <summary>Столько дров поселение держит про запас. Еды и воды — на два дня вперёд.</summary>
-        const int WoodStock = 30;
+        const int WoodStock = 40, StoneStock = 20;
         /// <summary>Отдыхая, дольше стольких секунд на одном месте не задерживается.</summary>
         const float Linger = 20f;
 
@@ -40,16 +43,19 @@ namespace Kotd.Core
 
         public event Action<Villager> Called, Arrived, Hurt, Fell;
         /// <summary>Удар топора: для щепок, звука и падения дерева.</summary>
-        public event Action<Villager, VhmpRecord, HarvestResult> TreeStruck;
+        public event Action<Villager, VhmpRecord, HarvestResult> TreeStruck, RockStruck;
         public event Action<Villager, Enemy, HitReport> GuardStruck;
 
-        readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
+        /// <summary>Всё, до чего ходят, по кругам. Собирается один раз на место сердца: перебирать пол-острова на каждый шаг нельзя.</summary>
+        readonly List<VhmpRecord>[] _trees = Circles(), _rocks = Circles();
+        static List<VhmpRecord>[] Circles() { var all = new List<VhmpRecord>[Rings.Length]; for (int i = 0; i < all.Length; i++) all[i] = new List<VhmpRecord>(); return all; }
+        Vec2 _surveyed; bool _surveyedAny;
         List<Spring> _springs;
         Vec2 _springsFor;
 
         public Settlement(GameSession s) { _s = s; foreach (var d in VillagerDef.All) People.Add(new Villager(d)); }
 
-        public void Enter(MapData map) { Map = map; _springs = null; _s.Wild.Enter(map); _s.Lairs.Enter(map); }
+        public void Enter(MapData map) { Map = map; _springs = null; _surveyedAny = false; _s.Wild.Enter(map); _s.Lairs.Enter(map); }
 
         // ---------------------------------------------------------------- люди
 
@@ -64,13 +70,13 @@ namespace Kotd.Core
             return v;
         }
 
-        /// <summary>Сколько людей поселение держит: два места у сердца и по три в каждой хижине.</summary>
+        /// <summary>Сколько людей поселение держит: два места у сердца и в каждой хижине. Уровень сердца здесь ничего не решает — только жильё.</summary>
         public int Beds
         {
             get
             {
-                int n = _s.Heart != null ? HeartBeds + _s.Heart.Level - 1 : 0;
-                foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) n += HutBeds + b.Level - 1;
+                int n = _s.Heart != null ? HeartBeds : 0;
+                foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Hut) n += Levels.Beds(b.Level);
                 return n;
             }
         }
@@ -234,12 +240,12 @@ namespace Kotd.Core
             if (!v.Carried.IsEmpty) return Bring(v);
             Errand found = v.Job != Job.Builder ? Builder(v) : null;
             int people = Settled;
-            var need = new[] { (share: Share(v, ItemId.Water, people * 2 + 2), item: ItemId.Water), (share: Share(v, ItemId.Food, people * 2 + 2), item: ItemId.Food), (share: Share(v, ItemId.Wood, WoodStock), item: ItemId.Wood) };
+            var need = new[] { (share: Share(v, ItemId.Water, people * 2 + 2), item: ItemId.Water), (share: Share(v, ItemId.Food, people * 2 + 2), item: ItemId.Food), (share: Share(v, ItemId.Wood, WoodStock), item: ItemId.Wood), (share: Share(v, ItemId.Stone, StoneStock), item: ItemId.Stone) };
             Array.Sort(need, (a, b) => a.share.CompareTo(b.share));
             foreach (var n in need)
             {
                 if (found != null || n.share >= 1f) break;
-                found = n.item == ItemId.Water ? Water(v) : n.item == ItemId.Food ? Farmer(v) : Woodcutter(v);
+                found = n.item == ItemId.Water ? Water(v) : n.item == ItemId.Food ? Farmer(v) : n.item == ItemId.Wood ? Woodcutter(v) : Quarry(v);
             }
             found ??= Tidy(v);
             v.Brain.TakeExcuse();
@@ -256,6 +262,7 @@ namespace Kotd.Core
                 if (o.Carried.Item == item) have += o.Carried.Count;
                 else if (item == ItemId.Water && o.Brain.Errand is FetchWater) have += FetchWater.Load;
                 else if (item == ItemId.Food && o.Brain.Errand is TendFarm) have += TendFarm.Load;
+                else if (item == ItemId.Stone && o.Brain.Errand is BreakRock) have += StoneLoad;
                 else if (item == ItemId.Wood && (o.Brain.Errand is ChopTree || o.Brain.Errand is TakePile)) have += WoodLoad;
             }
             return have / (float)need;
@@ -387,46 +394,106 @@ namespace Kotd.Core
                     v.Brain.Take(new Stroll(_s, v, Errand.Edge(foot, v.Position, 1.2f), 1, "Отходит в сторону"));
         }
 
-        static ItemId Produce(Job job) => job == Job.Woodcutter ? ItemId.Wood : job == Job.Farmer ? ItemId.Food : job == Job.WaterCarrier ? ItemId.Water : ItemId.None;
+        static ItemId Produce(Job job) => job == Job.Woodcutter ? ItemId.Wood : job == Job.Farmer ? ItemId.Food : job == Job.WaterCarrier ? ItemId.Water : job == Job.Miner ? ItemId.Stone : ItemId.None;
 
         Errand Woodcutter(Villager v)
         {
             if (v.Carried.Count >= WoodLoad) return Bring(v);
-            Pile pile = null;
-            float best = PileRadius;
-            foreach (var p in _s.Piles)
-            {
-                // Куча у сердца уже дома.
-                if (Vec2.Distance(p.Position, Yard) < 3f || Vec2.Distance(p.Position, _s.Heart.Position) > PileRadius || v.Brain.Refuses(p) || Taken(p, v)) continue;
-                bool wood = false;
-                foreach (var i in p.Items) wood |= i.Item == ItemId.Wood;
-                float d = Vec2.Distance(p.Position, v.Position);
-                if (wood && d < best) { best = d; pile = p; }
-            }
+            var pile = FindPile(v, ItemId.Wood);
             if (pile != null) return new TakePile(_s, v, pile, ItemId.Wood, WoodLoad);
             if (!v.Carried.IsEmpty) return Bring(v);
-            if (!FindTree(v, out var tree)) return v.Brain.Excuse("Рядом не осталось деревьев");
+            if (!Seek(v, false, out var tree, out bool late)) return v.Brain.Excuse(late ? "Скоро ночь: за деревом утром" : "В округе не осталось деревьев");
             return new ChopTree(_s, v, tree, Map.SpeciesOf(tree));
         }
 
-        bool FindTree(Villager v, out VhmpRecord tree)
+        /// <summary>Камень и руда с валунов: пока нет рудника или пока вагонетка полна.</summary>
+        Errand Quarry(Villager v)
         {
-            tree = default;
-            if (Map == null) return false;
-            var depot = Depot(v, ItemId.Wood);
-            var home = depot != null ? depot.Position : _s.Heart.Position;
-            _trees.Clear();
-            Map.Nearby(_s.Heart.Position, TreeRadius, _trees, null);
-            float best = float.MaxValue;
-            foreach (var t in _trees)
+            if (v.Carried.Count >= StoneLoad) return Bring(v);
+            foreach (var item in new[] { ItemId.Iron, ItemId.Stone })
             {
-                float score = Vec2.Distance(t.Position, v.Position) + Vec2.Distance(t.Position, home) * 0.7f;
-                if (score >= best || _s.Harvest.StateOf(t.Id) != HarvestState.Intact || Map.InVillage(t.Position) || Map.WaterDepth(t.Position) > 0f) continue;
-                if (v.Brain.Refuses(t.Id) || Taken(t.Id, v)) continue;
-                best = score;
-                tree = t;
+                if (!v.Carried.IsEmpty && v.Carried.Item != item) continue;
+                var pile = FindPile(v, item);
+                if (pile != null) return new TakePile(_s, v, pile, item, StoneLoad);
             }
-            return best < float.MaxValue;
+            if (!v.Carried.IsEmpty) return Bring(v);
+            if (!Seek(v, true, out var rock, out bool late)) return v.Brain.Excuse(late ? "Скоро ночь: за камнем утром" : "В округе не осталось камней");
+            return new BreakRock(_s, v, rock, MapData.RockRadius(Map.NameOf(rock)) * rock.Scale);
+        }
+
+        /// <summary>Ближайшая куча с такой вещью, которую ещё никто не несёт. Куча у сердца уже дома.</summary>
+        Pile FindPile(Villager v, ItemId item)
+        {
+            Pile pile = null;
+            float best = SearchMost;
+            foreach (var p in _s.Piles)
+            {
+                float home = Vec2.Distance(p.Position, _s.Heart.Position), d = Vec2.Distance(p.Position, v.Position);
+                if (d >= best || Vec2.Distance(p.Position, Yard) < 3f || home > SearchMost + 5f || v.Brain.Refuses(p) || Taken(p, v)) continue;
+                bool has = false;
+                foreach (var i in p.Items) has |= i.Item == item;
+                if (!has || home > PileRadius && !InTime(d + home, 4f)) continue;
+                best = d;
+                pile = p;
+            }
+            return pile;
+        }
+
+        /// <summary>Успеет ли пройти столько метров и поработать до того, как пора прятаться.</summary>
+        bool InTime(float way, float work) => _s.Cycle.Phase != DayPhase.Day || way * 1.25f / Villager.WalkPace + work + HideBefore < _s.Cycle.TimeToNight;
+
+        /// <summary>
+        /// Дерево или валун для работы: ближний круг, а когда в нём пусто — следующий. В круге берёт то, что ближе ему и складу.
+        /// late — подходящее есть, но до ночи не успеть.
+        /// </summary>
+        bool Seek(Villager v, bool rocks, out VhmpRecord found, out bool late)
+        {
+            found = default;
+            late = false;
+            if (Map == null) return false;
+            Survey();
+            var depot = Depot(v, rocks ? ItemId.Stone : ItemId.Wood);
+            var home = depot != null ? depot.Position : _s.Heart.Position;
+            for (int ring = 0; ring < Rings.Length; ring++)
+            {
+                float best = float.MaxValue;
+                foreach (var t in (rocks ? _rocks : _trees)[ring])
+                {
+                    float there = Vec2.Distance(t.Position, v.Position), back = Vec2.Distance(t.Position, home), score = there + back * 0.7f;
+                    if (score >= best || _s.Harvest.StateOf(t.Id) != HarvestState.Intact || v.Brain.Refuses(t.Id) || Taken(t.Id, v)) continue;
+                    if (ring > 0 && !InTime(there + back, 30f)) { late = true; continue; }
+                    best = score;
+                    found = t;
+                }
+                if (best < float.MaxValue) return true;
+            }
+            return false;
+        }
+
+        void Survey()
+        {
+            if (_surveyedAny && Vec2.Distance(_surveyed, _s.Heart.Position) < 1f) return;
+            _surveyedAny = true;
+            _surveyed = _s.Heart.Position;
+            var trees = new List<VhmpRecord>();
+            var rocks = new List<VhmpRecord>();
+            Map.Nearby(_surveyed, SearchMost, trees, rocks);
+            void Sort(List<VhmpRecord> from, List<VhmpRecord>[] to)
+            {
+                foreach (var ring in to) ring.Clear();
+                foreach (var t in from)
+                {
+                    if (Map.InVillage(t.Position) || Map.WaterDepth(t.Position) > 0f) continue;
+                    float d = Vec2.Distance(t.Position, _surveyed);
+                    int i = 0;
+                    while (i < Rings.Length - 1 && d > Rings[i]) i++;
+                    to[i].Add(t);
+                }
+            }
+            Sort(trees, _trees);
+            // Мелочь не стоит похода, а в валун выше роста киркой не достать до макушки: его не бросают, просто бьют дольше.
+            rocks.RemoveAll(r => MapData.RockRadius(Map.NameOf(r)) * r.Scale < 0.3f);
+            Sort(rocks, _rocks);
         }
 
         Errand Builder(Villager v)
@@ -436,9 +503,12 @@ namespace Kotd.Core
             Errand best = null;
             float nearest = float.MaxValue;
             string lacking = null;
+            bool far = false;
+            // Строить можно где угодно, но идти туда, откуда до ночи не вернуться, люди не станут.
+            bool Beyond(Vec2 at) { float d = Vec2.Distance(at, _s.Heart.Position); if (d < PileRadius || InTime(Vec2.Distance(at, v.Position) + d, 20f)) return false; far = true; return true; }
             foreach (var p in Plans)
             {
-                if (v.Brain.Refuses(p) || Taken(p, v)) continue;
+                if (v.Brain.Refuses(p) || Taken(p, v) || Beyond(p.Site.Position)) continue;
                 if (!p.Paid && !pool.Has(p.Site.Def.Cost)) { lacking ??= pool.Missing(p.Site.Def.Cost); continue; }
                 float d = p.Site.Footprint.Distance(v.Position);
                 if (d < nearest) { nearest = d; best = new RaisePlan(_s, v, p); }
@@ -446,12 +516,12 @@ namespace Kotd.Core
             if (best != null) return best;
             foreach (var b in _s.Buildings)
             {
-                if (!b.IsAlive || b.Health > b.MaxHealth * 0.92f || v.Brain.Refuses(b) || Taken(b, v)) continue;
+                if (!b.IsAlive || b.Health > b.MaxHealth * 0.92f || v.Brain.Refuses(b) || Taken(b, v) || Beyond(b.Position)) continue;
                 if (!pool.Has(b.RepairCost)) { lacking ??= pool.Missing(b.RepairCost); continue; }
                 float d = b.Footprint.Distance(v.Position);
                 if (d < nearest) { nearest = d; best = new Mend(_s, v, b); }
             }
-            return best ?? v.Brain.Excuse(lacking != null ? "Не хватает: " + lacking.ToLowerInvariant() : "Нечего строить и чинить");
+            return best ?? v.Brain.Excuse(lacking != null ? "Не хватает: " + lacking.ToLowerInvariant() : far ? "Далеко: до ночи не вернуться" : "Нечего строить и чинить");
         }
 
         Errand Farmer(Villager v)
@@ -484,7 +554,8 @@ namespace Kotd.Core
                 float d = Vec2.Distance(v.Position, b.Position);
                 if (d < best) { best = d; mine = b; }
             }
-            return mine != null ? new DigMine(_s, v, mine) : v.Brain.Excuse("Нет свободного рудника или вагонетка полна");
+            if (mine != null && v.Carried.IsEmpty) return new DigMine(_s, v, mine);
+            return Quarry(v);
         }
 
         Errand Water(Villager v)
@@ -614,7 +685,7 @@ namespace Kotd.Core
             {
                 if (!b.IsAlive || b.Def.Type != BuildingType.Hut || v.Brain.Refuses(b) || Vec2.Distance(b.Position, v.Position) > 30f) continue;
                 if (_furnished.TryGetValue(b, out double last) && _s.PlayTime - last < HomelyEvery * _s.Config.Haste) continue;
-                int living = Math.Min(HutBeds + b.Level - 1, Math.Max(1, (people + huts - 1) / huts));
+                int living = Math.Min(Levels.Beds(b.Level), Math.Max(1, (people + huts - 1) / huts));
                 if (!HutRoom.Next(b, living, _s.Buildings, out var def, out var at, out float yaw)) continue;
                 _furnished[b] = _s.PlayTime;
                 return new FurnishHome(_s, v, b, def, at, yaw);
@@ -633,7 +704,7 @@ namespace Kotd.Core
                 int guests = 0;
                 foreach (var o in People) if (o != v && (o.Inside == b || o.Brain.Errand is TakeShelter && o.Brain.Errand.Target == b)) guests++;
                 float d = Vec2.Distance(b.Position, v.Position);
-                if (guests < HutBeds + b.Level - 1 && d < best) { best = d; hut = b; }
+                if (guests < Levels.Beds(b.Level) && d < best) { best = d; hut = b; }
             }
             return hut;
         }
@@ -669,6 +740,7 @@ namespace Kotd.Core
             return false;
         }
 
+        internal void OnRockStruck(Villager v, VhmpRecord rock, HarvestResult r, float damage) { RockStruck?.Invoke(v, rock, r); _s.OnWorked(rock, true, damage, v.Position); }
         internal void OnTreeStruck(Villager v, VhmpRecord tree, HarvestResult r, float damage) { TreeStruck?.Invoke(v, tree, r); _s.OnWorked(tree, false, damage, v.Position); }
         internal void MirrorHurt(Villager v) => Hurt?.Invoke(v);
         internal void OnGuardStruck(Villager v, Enemy e, HitReport r) => GuardStruck?.Invoke(v, e, r);

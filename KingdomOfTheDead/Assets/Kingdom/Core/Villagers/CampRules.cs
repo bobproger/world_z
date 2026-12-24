@@ -11,7 +11,7 @@ namespace Kotd.Core
     /// </summary>
     public static class CampRules
     {
-        public const int MaxCamps = 2, SecondCampHeart = 5;
+        public const int MaxCamps = 2;
         /// <summary>Полное обучение одного бойца у снаряда, с.</summary>
         public const float DrillSeconds = 60f;
         static readonly int[] Places = { 5, 10, 20, 30, 50 };

@@ -28,27 +28,41 @@ namespace Kotd.Tests
             s.Buildings.Add(b); return b;
         }
 
-        [Test] public void WallHasFiveDistinctTiersWithStoneAtMaximum()
+        [Test] public void HeartHoldsThreeLevelsOfEverythingPerItsOwn()
         {
             var s = Camp(out var heart);
             var wall = Add(s, BuildingType.Palisade, 201, s.Hero.Position + new Vec2(2,0));
-            Assert.AreEqual(5, wall.Def.MaxLevel);
-            Improve(s, wall); Assert.AreEqual(2,wall.Level);
-            Supply(s, wall.NextTier.Cost);
-            Assert.IsFalse(s.Upgrade(wall, out _)); // Heart still level one.
-            Assert.AreEqual(2,wall.Level);
-            Improve(s,heart);
-            Improve(s,wall); Improve(s,wall);
-            Assert.AreEqual(4,wall.Level);
+            var hut = Add(s, BuildingType.Hut, 202, s.Hero.Position + new Vec2(0,3));
+            Assert.AreEqual(15, wall.Def.MaxLevel);
+            for (int h = 1; h <= 5; h++)
+            {
+                Assert.AreEqual(3 * h, Levels.Cap(heart));
+                foreach (var b in new[] { wall, hut })
+                {
+                    while (b.Level < 3 * h) { float was = b.MaxHealth; b.Health = b.MaxHealth; for (int i = 0; i < s.Bag.SlotCount; i++) s.Bag.ClearSlot(i); foreach (var p in b.NextTier.Cost.Parts) s.Bag.Add(p.Item, p.Count); Assert.IsTrue(s.Upgrade(b, out string why), $"{b.Name} {b.Level}: {why}"); Assert.Greater(b.MaxHealth, was); }
+                    for (int i = 0; i < s.Bag.SlotCount; i++) s.Bag.ClearSlot(i);
+                    if (b.NextTier != null) { foreach (var p in b.NextTier.Cost.Parts) s.Bag.Add(p.Item, p.Count); Assert.IsFalse(s.Upgrade(b, out _), $"сердце {h} держит до {3 * h}"); }
+                    Assert.AreEqual(3 * h, b.Level);
+                }
+                heart.SetLevel(Math.Min(5, h + 1), true);
+            }
+            Assert.AreEqual(8, Levels.Beds(hut.Level));
             Assert.IsFalse(Climb.Over(wall));
-            Assert.IsFalse(s.Upgrade(wall, out _)); // Last tier needs fortress.
-            Improve(s,heart);
-            Improve(s,wall);
-            Assert.AreEqual(5,wall.Level);
-            Assert.AreEqual(1800f,wall.MaxHealth);
             Assert.AreEqual("Крепостная стена",wall.Name);
             Assert.IsTrue(wall.BlocksPath);
             Assert.IsFalse(s.Upgrade(wall,out _));
+        }
+
+        [Test] public void StoneWallIsBuiltAtOnceWithoutTheHeart()
+        {
+            var s = Game.New(57);
+            var def = BuildingDef.Get(BuildingType.StoneWall);
+            foreach (var p in def.Cost.Parts) s.Bag.Add(p.Item, p.Count);
+            var b = s.Build(def, TestMap.Shared.Camps[0].Position, 0f, TestMap.Shared, out var r);
+            Assert.IsNotNull(b, r.Message);
+            Assert.IsNull(s.Heart);
+            Assert.IsTrue(b.IsStone); Assert.IsFalse(Climb.Over(b));
+            Assert.IsFalse(s.Upgrade(b, out _), "улучшать без сердца нельзя");
         }
 
         [Test] public void UpgradeRespectsDistanceHealthAndFunds()

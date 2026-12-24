@@ -175,7 +175,7 @@ namespace Kotd.Game
             yield return Until(() => S.Bag.Count(ItemId.Food) > food, 4f);
             Check("Готовая еда в сумке", ready > 0 && S.Bag.Count(ItemId.Food) >= food + ready, $"{food}→{S.Bag.Count(ItemId.Food)}");
             // Вечером видно, как костёр светит.
-            S.Cycle.SkipTo(6f);
+            Dusk(6f);
             S.Bag.Add(ItemId.Wood, 5);
             yield return Wait(1.5f);
             yield return Fireside(fire, "fire_dusk");

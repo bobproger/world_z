@@ -29,7 +29,7 @@ namespace Kotd.Tests
         {
             g.S.Cycle.Restore(DayPhase.Night, night, 0f);
             g.S.Wave.Restore(night, g.S.Seed, 1, 0);
-            g.S.Sky.Begin(night);
+            g.S.Sky.Begin(night, night < 10 ? 1 : 3);
         }
 
         static Enemy Raise(HeadlessGame g, Vec2 at, ZombieType type)
@@ -48,15 +48,80 @@ namespace Kotd.Tests
         }
 
         [Test]
-        public void DragonsComeOneThreeFiveAndOnlyToAStrongHeart()
+        public void DragonIsRareComesLaterAndRestsBetweenVisits()
         {
-            for (int night = 1; night < Skies.FromNight; night++) Assert.AreEqual(0, Skies.Count(night, 5), $"ночь {night}");
-            Assert.AreEqual(1, Skies.Count(9, 3));
-            Assert.AreEqual(2, Skies.Count(10, 3));
-            Assert.AreEqual(3, Skies.Count(11, 5));
-            Assert.AreEqual(5, Skies.Count(12, 5));
-            Assert.AreEqual(5, Skies.Count(30, 5));
-            for (int heart = 0; heart < Skies.HeartLevel; heart++) Assert.AreEqual(0, Skies.Count(12, heart), $"сердце {heart}");
+            for (int day = 1; day < Skies.FromDay; day++) Assert.AreEqual(0f, Skies.Chance(day, 0), $"день {day}");
+            float before = 0f;
+            for (int day = Skies.FromDay; day < 60; day++) { float now = Skies.Chance(day, 0); Assert.GreaterOrEqual(now, before); Assert.That(now, Is.InRange(0.01f, 0.34f)); before = now; }
+            for (int rest = 0; rest < Skies.RestDays; rest++) Assert.AreEqual(0f, Skies.Chance(30 + rest, 30));
+            // По ста зёрнам: первый прилёт не раньше срока и у большинства — за три недели, прилетает всегда один.
+            var first = new List<int>(); int visits = 0;
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var g = new HeadlessGame(TestMap.Fresh(), seed) { Bot = null };
+                g.Heart(g.Map.Camps[0].Position);
+                int when = 0;
+                for (int day = 1; day <= 40; day++)
+                {
+                    g.S.Cycle.Restore(DayPhase.Night, day, 0f);
+                    bool due = g.S.Sky.Tonight;
+                    g.S.Sky.Begin(day);
+                    Assert.AreEqual(due ? 1 : 0, g.S.Sky.Due);
+                    if (!due) continue;
+                    visits++;
+                    if (when == 0) when = day;
+                }
+                if (when > 0) first.Add(when);
+            }
+            TestContext.WriteLine($"прилетал у {first.Count} из 100, первый раз в среднем на {first.Average():0.0} день, за 40 дней {visits / 100f:0.0} раза");
+            Assert.GreaterOrEqual(first.Min(), Skies.FromDay);
+            Assert.That(first.Count, Is.GreaterThan(90));
+            Assert.That(visits / 100f, Is.InRange(3f, 7f));
+        }
+
+        [Test]
+        public void FallenDragonLeavesItsHeartAndFiveThingsAreMadeOfIt()
+        {
+            var g = Yard();
+            var made = new[] { ItemId.DragonPotion, ItemId.GuardElixir, ItemId.LifePotion, ItemId.FireSword, ItemId.DragonArmor };
+            foreach (var item in made)
+            {
+                var r = Recipe.All.Single(x => x.Result.Item == item);
+                Assert.AreEqual(1, r.Cost.Parts.Single(p => p.Item == ItemId.DragonHeart).Count, item + ": одно сердце");
+                Assert.GreaterOrEqual(r.Cost.Parts.Length, 3, item + ": нужны и другие припасы");
+            }
+            Night(g, 11);
+            Fly(g, 60f, () => g.S.Sky.Dragons.Any(d => d.Alive));
+            var beast = g.S.Sky.Dragons[0];
+            g.S.Sky.Strike(beast, 1e5f, g.S.Hero.Position);
+            Fly(g, 40f, () => g.S.Piles.Any(p => p.Items.Any(i => i.Item == ItemId.DragonHeart)));
+            Assert.AreEqual(1, g.S.Piles.Sum(p => p.Items.Where(i => i.Item == ItemId.DragonHeart).Sum(i => i.Count)));
+        }
+
+        [Test]
+        public void DragonGearAndPotionsReallyWork()
+        {
+            var g = Yard();
+            var s = g.S;
+            float plain = s.Might, open = s.Ward;
+            s.Bag.Add(ItemId.DragonPotion, 1); s.Bag.Add(ItemId.GuardElixir, 1); s.Bag.Add(ItemId.LifePotion, 1);
+            Assert.IsTrue(s.Use(ItemId.DragonPotion, out string why), why);
+            Assert.AreEqual(plain * 2.2f, s.Might, 0.01f);
+            Assert.IsTrue(s.Use(ItemId.GuardElixir, out why), why);
+            Assert.That(s.Ward, Is.GreaterThan(0.6f).And.GreaterThan(open));
+            s.Hero.Hurt(70f); s.Hero.Stamina = 5f;
+            Assert.IsTrue(s.Use(ItemId.LifePotion, out why), why);
+            Assert.AreEqual(100f, s.Hero.Health, 0.01f); Assert.AreEqual(100f, s.Hero.Stamina, 0.01f);
+            s.Hero.Hurt(30f);
+            for (int i = 0; i < 40; i++) s.Hero.Tick(0.1f);
+            Assert.That(s.Hero.Health, Is.InRange(80f, 84f), "и ещё минуту затягивает раны");
+            for (int i = 0; i < 1300; i++) s.Hero.Tick(0.1f);
+            Assert.AreEqual(plain, s.Might, 0.01f, "сила кончилась"); Assert.AreEqual(open, s.Ward, 0.01f);
+            s.Bag.Add(ItemId.FireSword, 1); s.Bag.Add(ItemId.DragonArmor, 1);
+            Assert.That(s.Might, Is.GreaterThan(2f)); Assert.AreEqual(0.5f, s.Ward, 0.01f); Assert.AreEqual(0.2f, Gear.Flame(s.Bag), 0.01f);
+            var e = Raise(g, s.Hero.Position + new Vec2(1.2f, 0f), ZombieType.Armored);
+            s.HeroStrike(e, 5f, s.Hero.Position);
+            Assert.Greater(e.Burning, 0f, "огненный меч поджигает");
         }
 
         [Test]
@@ -243,14 +308,13 @@ namespace Kotd.Tests
         [Test]
         public void GiantsComeOnlyInTheLastNights()
         {
-            for (int night = 1; night <= 7; night++)
+            for (int night = 1; night <= 6; night++)
                 Assert.IsFalse(WaveTable.Compose(night, 4).Any(t => t == ZombieType.Troll || t == ZombieType.Ogre), $"ночь {night}");
-            Assert.AreEqual(1, WaveTable.Compose(8, 4).Count(t => t == ZombieType.Troll));
-            var last = WaveTable.Compose(WaveTable.Goal, 4);
-            Assert.AreEqual(5, last.Count(t => t == ZombieType.Troll));
-            Assert.AreEqual(4, last.Count(t => t == ZombieType.Ogre));
+            var last = WaveTable.Compose(new Raid(WaveTable.Goal, RaidKind.Kings, Raid.Usual(WaveTable.Goal).Strength * 1.5f), 4);
+            Assert.That(last.Count(t => t == ZombieType.Troll), Is.InRange(1, 5));
+            Assert.That(last.Count(t => t == ZombieType.Ogre), Is.InRange(1, 5));
             Assert.AreEqual(ZombieType.King, last[last.Count - 1]);
-            Assert.That(last.Count, Is.InRange(110, 135));
+            Assert.That(last.Count, Is.InRange(12, 60));
         }
 
         [Test]

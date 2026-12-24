@@ -175,11 +175,11 @@ namespace Kotd.Game
             if(phase!=_phase)
             {
                 _phase=phase;
-                if(phase==DayPhase.Night) { Stinger("Night_Horn"); Narrate(_s.Cycle.Day>=WaveTable.Goal?"LastNight":"Night"); }
+                if(phase==DayPhase.Night && _s.Wave.Active) { Stinger("Night_Horn"); Narrate(_s.Wave.Level==WaveTable.Goal?"LastNight":"Night"); }
                 if(phase==DayPhase.Dawn) { Stinger("Dawn_Bell",.6f); Narrate("Dawn"); }
             }
             if(phase==DayPhase.Day && _s.Cycle.IsDusk && _duskDay!=_s.Cycle.Day)
-            { _duskDay=_s.Cycle.Day; Narrate("Dusk"); }
+            { _duskDay=_s.Cycle.Day; Narrate("Dusk"); if(_s.Raids.Tonight) Effect("Wild_Wolf",(p+Vec2.FromYaw(_s.Cycle.Day*97f)*30f).ToWorld(_s.Hero.Elevation),1f,.8f,6); }
             _ambWait-=dt; _zombieWait-=dt; _wild-=dt;
             if(_wild<=0f) Wild(p);
             if(_ambWait<=0)

@@ -8,7 +8,7 @@ namespace Kotd.Core
     /// </summary>
     public interface IWorldOwner
     {
-        void Struck(Enemy enemy, float damage, Vec2 from);
+        void Struck(Enemy enemy, float damage, Vec2 from, bool fire);
         void Hunted(Beast beast, float damage, Vec2 from);
         void Kindle(Building campfire);
         void Reap(Building farm);
@@ -162,9 +162,10 @@ namespace Kotd.Core
         }
 
         /// <summary>Удар гостя виден сразу, а жив ли враг, решает хозяин.</summary>
-        HitReport GuestStrike(Enemy enemy, float dealt, float damage, Vec2 from)
+        HitReport GuestStrike(Enemy enemy, float dealt, float damage, Vec2 from, bool fire)
         {
-            Owner.Struck(enemy, damage, from);
+            Owner.Struck(enemy, damage, from, fire);
+            if (fire) Ignite(enemy);
             bool last = enemy.Health - dealt <= 0.01f;
             enemy.Health = MathF.Max(0.05f, enemy.Health - dealt);
             enemy.Struck = 0.8f;

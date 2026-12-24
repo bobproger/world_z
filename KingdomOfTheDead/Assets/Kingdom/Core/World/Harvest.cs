@@ -33,9 +33,12 @@ namespace Kotd.Core
 
         /// <summary>radius — радиус ствола у реза, м: от 0,19 у молодой ели до 0,85 у старого дуба.</summary>
         public static float TreeHealth(float radius) => 2f + 145f * radius;
-        public static int TreeWood(float radius) => (int)MathF.Round(2f + 30f * MathF.Pow(radius, 1.7f));
+        /// <summary>Молодая ель даёт десяток, старый дуб — больше шести десятков.</summary>
+        public static int TreeWood(float radius) => (int)MathF.Round(5f + 75f * MathF.Pow(radius, 1.7f));
+        /// <summary>Столько добавляет лесной двор за каждое срубленное рядом дерево.</summary>
+        public const int CampBonus = 5;
         public static float StumpHealth(float radius) => 14f + 45f * radius;
-        public static int StumpWood(float radius) => (int)MathF.Round(1f + 2.5f * radius);
+        public static int StumpWood(float radius) => (int)MathF.Round(2f + 6f * radius);
         /// <summary>size — радиус камня, м: от булыжника 0,2 до валуна 3,5.</summary>
         public static float RockHealth(float size) => 18f + 40f * size + 12f * size * size;
         public static int RockStone(float size) => (int)MathF.Round(1f + 5f * size + 2f * size * size);

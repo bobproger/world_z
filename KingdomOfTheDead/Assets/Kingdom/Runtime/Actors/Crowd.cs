@@ -55,10 +55,10 @@ namespace Kotd.Game
         }
 
         /// <summary>Заранее готовит тела ближайшей ночи: первый зомби не вызывает рывка.</summary>
-        public void Prepare(int night)
+        public void Prepare(in Raid raid)
         {
             var need = new Dictionary<ZombieType, int>();
-            foreach (var t in WaveTable.Compose(night, _session.Seed)) { need.TryGetValue(t, out int n); need[t] = n + 1; }
+            foreach (var t in WaveTable.Compose(raid, _session.Seed)) { need.TryGetValue(t, out int n); need[t] = n + 1; }
             foreach (var kv in need)
             {
                 if (!_spare.TryGetValue(kv.Key, out var pool)) _spare[kv.Key] = pool = new Stack<ZombieActor>();

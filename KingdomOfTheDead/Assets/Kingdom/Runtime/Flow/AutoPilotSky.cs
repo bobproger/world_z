@@ -19,18 +19,18 @@ namespace Kotd.Game
             Supply();
             var tower = Put(BuildingType.Tower, camp, 9f, 60f);
             for (int i = -2; i <= 2; i++) { Supply(); Raise(BuildingType.Palisade, camp + new Vec2(13f, i * 3.1f), 90f); }
-            Check("Сердце крепости", Promote(S.Heart, Skies.HeartLevel) && S.Heart.Level == Skies.HeartLevel, $"уровень {S.Heart.Level}");
+            Check("Сердце крепости", Promote(S.Heart, 3) && S.Heart.Level == 3, $"уровень {S.Heart.Level}");
             Hire(1, Job.Guard, camp + new Vec2(-3f, 2f));
             S.Bag.Add(ItemId.Arrow, 60);
             S.Bag.Add(ItemId.Bow, 1);
             string body = SaveCodec.Encode(S), was = $"\"day\":{{\"n\":{S.Cycle.Day}";
             Check("В сохранении есть день", body.Contains(was));
             Game.SaveNow();
-            new SaveStore(Application.persistentDataPath).Write(body.Replace(was, $"\"day\":{{\"n\":{Skies.FromNight}"));
+            new SaveStore(Application.persistentDataPath).Write(body.Replace(was, $"\"day\":{{\"n\":{9}"));
             Game.Continue();
             yield return Until(() => Game.InGame, 90f);
             yield return Wait(0.5f);
-            Check("Открылся девятый день", S.Cycle.Day == Skies.FromNight && S.Heart?.Level == Skies.HeartLevel, $"день {S.Cycle.Day}, сердце {S.Heart?.Level}");
+            Check("Открылся девятый день", S.Cycle.Day == 9 && S.Heart?.Level == 3, $"день {S.Cycle.Day}, сердце {S.Heart?.Level}");
             tower = S.Buildings.Find(b => b.Def.Type == BuildingType.Tower);
 
             int troll = 0, ogre = 0;
@@ -46,7 +46,8 @@ namespace Kotd.Game
                     if (e.Alive && (e.Def.Type != ZombieType.Troll && e.Def.Type != ZombieType.Ogre || giant != null && e != giant && giant.Alive)) S.StrikeEnemy(e, 99999f, e.Position);
             };
             Stand(camp + new Vec2(3f, -3f));
-            S.Cycle.SkipTo(6f);
+            S.Sky.Summon();
+            Dusk(6f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night, 40f);
             Check("Счёт врагов учитывает дракона", S.Sky.Left == 1, $"ждём драконов: {S.Sky.Left}");
             _frames.Clear();
@@ -57,7 +58,7 @@ namespace Kotd.Game
             giant = null;
             for (float t = 0f; t < 90f && S.Cycle.Phase == DayPhase.Night; t += Frame) { foreach (var e in S.Enemies.ToArray()) if (e.Alive) S.StrikeEnemy(e, 99999f, e.Position); yield return null; }
             yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
-            Check("После девятой ночи рассвело", S.Cycle.Day == Skies.FromNight + 1, $"день {S.Cycle.Day}, фаза {S.Cycle.Phase}");
+            Check("После девятой ночи рассвело", S.Cycle.Day == 9 + 1, $"день {S.Cycle.Day}, фаза {S.Cycle.Phase}");
             _always = null;
         }
 

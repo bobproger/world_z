@@ -23,6 +23,7 @@ namespace Kotd.Game
                 if (part == "ночь")
                 {
                     S.Cycle.Restore(DayPhase.Day, 9, S.Config.DayLength - 2f);
+                    S.Raids.Summon(14, RaidKind.Horde);
                     yield return Until(() => S.Cycle.Phase == DayPhase.Night, 20f);
                     yield return Until(() => S.Wave.Alive >= 26 || S.Cycle.Phase != DayPhase.Night, 200f);
                 }

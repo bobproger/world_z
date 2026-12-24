@@ -94,7 +94,7 @@ namespace Kotd.Game
             Check("Короткое касание — слабый выстрел", shots.Count == before + 1, $"{shots.Count - before}");
 
             // Мертвецы стоят на своих местах, чтобы проверялся прицел, а не их бег.
-            S.Cycle.SkipTo(2f);
+            Dusk(2f);
             yield return Until(() => S.Enemies.Count >= 3, 40f);
             Check("Мертвецы вышли", S.Enemies.Count >= 3, S.Enemies.Count.ToString());
             Stand(camp + new Vec2(-4f, -3f));

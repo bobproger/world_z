@@ -55,7 +55,8 @@ namespace Kotd.Tests
         [Test]
         public void WaveCapHoldsAndReloadContinuesExactSequence()
         {
-            const int night = WaveTable.Goal, seed = 107;
+            const int seed = 107;
+            var night = new Raid(24, RaidKind.Kings, 260f);
             var queue = WaveTable.Compose(night, seed);
             var w = new WaveDirector { MaxAlive = 100 }; // even an invalid larger setting must not stress Android
             w.Begin(night, seed);

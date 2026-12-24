@@ -102,7 +102,7 @@ namespace Kotd.Tests
         [Test] public void DragonIsTheSameForBothAndTheGuestCanShootItDown()
         {
             var p = new Pair(); p.Enter();
-            p.H.Heart.SetLevel(Skies.HeartLevel, true);
+            p.H.Heart.SetLevel(3, true);
             p.H.ArmoryObstructed = (_, _, _, _) => false;
             // Ночь идёт, а мертвецы уже все вышли, кроме одного: небо живёт само.
             int total = WaveTable.Compose(9, p.H.Seed).Count;
@@ -256,9 +256,10 @@ namespace Kotd.Tests
             p.G.Bag.Add(ItemId.Wood, 5);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _)); Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
-            Assert.AreEqual(6, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
-            p.Run(Hearth.CookTime * 6f + 2f);
-            Assert.AreEqual(12, Hearth.Ready(Fire(p.G)));
+            int meat = BeastDef.Get(BeastKind.Deer).Meat;
+            Assert.AreEqual(meat, Hearth.Raw(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.H))); Assert.IsTrue(Hearth.Lit(Fire(p.G)));
+            p.Run(Hearth.CookTime * meat + 2f);
+            Assert.AreEqual(2 * meat, Hearth.Ready(Fire(p.G)));
             int food = p.G.Bag.Count(ItemId.Food);
             Assert.IsTrue(p.G.Tend(Fire(p.G), out _));
             p.Run(1f);
@@ -496,9 +497,12 @@ namespace Kotd.Tests
             p.Enter();
             p.H.Hero.Position = p.H.Heart.Position + new Vec2(4f, 0f);
             p.G.Hero.Position = p.G.Heart.Position + new Vec2(-4f, 0f);
+            p.H.Raids.Summon(1);
             p.H.Cycle.SkipTo(0.5f);
             p.Run(2f);
             Assert.AreEqual(DayPhase.Night, p.G.Cycle.Phase, "ночь у обоих");
+            int came = p.H.Wave.Total;
+            Assert.AreEqual(came, p.G.Wave.Total);
             int blows = 0, seen = 0;
             p.G.BlowTaken += (e, r) => blows++;
             p.G.EnemySpawned += e => seen++;
@@ -513,10 +517,12 @@ namespace Kotd.Tests
                 p.G.Hero.Health = p.H.Hero.Health = 100f;
                 p.Run(0.5f);
             }
-            Assert.AreEqual(6, p.H.Kills, "всех убил гость");
+            Assert.AreEqual(came, p.H.Kills, "всех убил гость");
+            Assert.AreEqual(1, p.H.Raids.Repelled);
             p.Run(7f);
             Assert.AreEqual(p.H.Cycle.Phase, p.G.Cycle.Phase);
-            Assert.AreEqual(6, p.G.Kills);
+            Assert.AreEqual(came, p.G.Kills);
+            Assert.AreEqual(1, p.G.Raids.Repelled); Assert.AreEqual(p.H.Raids.NextDay, p.G.Raids.NextDay); Assert.AreEqual(p.H.Raids.Next.Strength, p.G.Raids.Next.Strength);
         }
 
         [Test] public void GuestComesBackWithTheSameBagAndHostSaveKeepsIt()
@@ -660,7 +666,7 @@ namespace Kotd.Tests
         {
             var p = new Pair();
             p.Enter();
-            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f);
+            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f); p.H.Raids.Summon(10);
             p.Run(40f);
             Assert.That(p.H.Enemies.Count, Is.GreaterThan(20));
             int bytes = p.Wire.Host.Bytes, count = p.Wire.Host.Count;
@@ -679,7 +685,7 @@ namespace Kotd.Tests
         {
             var p = new Pair();
             p.Enter();
-            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f);
+            p.H.Cycle.Restore(DayPhase.Day, 10, 599.5f); p.H.Raids.Summon(10);
             p.Run(30f);
             p.Wire.Speed = 7000f; p.Wire.Delay = 0.25f; p.Wire.Jitter = 0.15f;
             p.Wire.Stall = t => t % 20f > 18.8f;

@@ -205,6 +205,8 @@ namespace Kotd.Tests
             Assert.AreEqual(1, g.S.Piles.Count);
             Assert.AreEqual(ItemId.RawMeat, g.S.Piles[0].Items[0].Item);
             Assert.AreEqual(deer.Def.Meat, g.S.Piles[0].Items[0].Count);
+            Assert.AreEqual(deer.Def.Cloth, g.S.Piles.Sum(p => p.Items.Where(i => i.Item == ItemId.Cloth).Sum(i => i.Count)), "и шкура на ткань");
+            foreach (var b in BeastDef.All) { Assert.Greater(b.Cloth, 0, b.Name); Assert.Greater(b.Meat, 0, b.Name); }
             g.S.Hero.Position = g.S.Piles[0].Position;
             var pile = g.S.Piles[0];
             Assert.IsTrue(g.S.PickUp(pile));
@@ -375,7 +377,7 @@ namespace Kotd.Tests
                 for (int i = 0; i < 500 && !any; i++)
                 {
                     var at = water.Position + Vec2.FromYaw(i * 137.5f) * (i * 0.025f);
-                    any = s.AtShore(at) && PlacementRules.Check(def, at, i * 10f, g.Map, Array.Empty<Building>(), new System.Collections.Generic.List<Obstacle>()).Error is PlacementError.NeedsHeart;
+                    any = s.AtShore(at) && PlacementRules.Check(def, at, i * 10f, g.Map, Array.Empty<Building>(), new System.Collections.Generic.List<Obstacle>()).Error is PlacementError.None;
                 }
                 if (any) shores++;
             }

@@ -267,6 +267,7 @@ namespace Kotd.Game
             };
             var folk = Session.Folk;
             folk.TreeStruck += (v, tree, r) => OnStruck(tree, false, r, v.Position, false);
+            folk.RockStruck += (v, rock, r) => OnStruck(rock, true, r, v.Position, false);
             folk.GuardStruck += (v, enemy, r) =>
             {
                 var actor = Crowd.Find(enemy);
@@ -428,7 +429,7 @@ namespace Kotd.Game
             {
                 _prepare = 0.8f;
                 // Тела ближайшей волны собираются по одному в сумерках, чтобы ночь началась без рывка.
-                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { Crowd.Prepare(Session.Cycle.Day); Flock.Prepare(Skies.Count(Session.Cycle.Day, Session.Heart?.Level ?? 0)); }
+                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { if (Session.Raids.Tonight) Crowd.Prepare(Session.Raids.Next); if (Session.Sky.Tonight) Flock.Prepare(1); }
             }
             Meter.Lap("что рядом");
             if (c.Interact) Interact();

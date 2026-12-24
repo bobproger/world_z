@@ -75,9 +75,10 @@ namespace Kotd.Tests
             var map = TestMap.Shared;
             var s = SaveCodec.Decode(SaveCodec.Encode(Rich(map)), new GameConfig(), map.Grid);
             Assert.AreEqual(DayPhase.Night, s.Cycle.Phase);
-            Assert.AreEqual(6, s.Wave.Remaining);
+            int left = WaveTable.Compose(1, s.Seed).Count;
+            Assert.AreEqual(left, s.Wave.Remaining);
             for (int i = 0; i < 500; i++) s.Tick(0.1f);
-            Assert.AreEqual(6, s.Enemies.Count, "загрузка не выпускает лишних врагов");
+            Assert.AreEqual(left, s.Enemies.Count, "загрузка не выпускает лишних врагов");
             foreach (var e in s.Enemies.ToArray()) s.StrikeEnemy(e, 999, s.Hero.Position);
             for (int i = 0; i < 1000 && s.Cycle.Day == 1; i++) s.Tick(0.1f);
             Assert.AreEqual(2, s.Cycle.Day);

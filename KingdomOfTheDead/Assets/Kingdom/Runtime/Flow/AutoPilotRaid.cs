@@ -42,7 +42,7 @@ namespace Kotd.Game
 
             // Вторая ночь только пропускается.
             yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
-            S.Cycle.SkipTo(1f);
+            Dusk(1f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night, 10f);
             for (float t = 0f; t < 240f && S.Cycle.Phase == DayPhase.Night; t += Frame) { foreach (var e in S.Enemies.ToArray()) if (e.Alive) S.StrikeEnemy(e, 99999f, e.Position); yield return null; }
             yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
@@ -64,7 +64,7 @@ namespace Kotd.Game
             System.Action<Enemy> seen = e => yaws.Add((e.Position - camp).Yaw);
             S.EnemySpawned += seen;
             Stand(camp + new Vec2(2.8f, 0f));
-            S.Cycle.SkipTo(8f);
+            Dusk(8f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night && S.Enemies.Exists(e => e.Alive), 40f);
             Check("Мирный укрылся до прихода мертвецов", calm.Inside != null || Vec2.Distance(calm.Position, camp) < 5f, calm.Status);
 
@@ -107,7 +107,7 @@ namespace Kotd.Game
             S.EnemySpawned += seen;
             _watched.Clear();
             Stand(camp + new Vec2(-2.8f, 0f));
-            S.Cycle.SkipTo(1f);
+            Dusk(1f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night, 10f);
             var wish = new Dictionary<int, (TargetKind kind, Villager who, Building nest)>();
             var turns = new Dictionary<int, int>();

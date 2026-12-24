@@ -118,7 +118,7 @@ namespace Kotd.Game
             S.Folk.Command(yard, CampOrder.Guard);
 
             // Лучники вечером занимают башню.
-            S.Cycle.SkipTo(12f);
+            Dusk(12f);
             _always = () => { H.Health = 100f; H.Stamina = 100f; };
             var post = S.Folk.People.FindAll(v => v.Job == Job.Archer);
             Stand(S.Anchor(tower).Entry + (S.Anchor(tower).Entry - tower.Position).Normalized * 4f);

@@ -15,14 +15,13 @@ namespace Kotd.Core
         public int Enlisted(Building camp) { int n = 0; foreach (var v in People) if (v.Camp == camp && (v.Soldier || v.Training)) n++; return n; }
         public int Soldiers { get { int n = 0; foreach (var v in People) if (v.Soldier) n++; return n; } }
 
-        /// <summary>Почему здесь пока нельзя поставить лагерь: первый — сразу, второй — у сердца пятого уровня, третьего не бывает.</summary>
+        /// <summary>Больше двух лагерей телефону не прокормить: в каждом до полусотни бойцов.</summary>
         internal string CampProblem()
         {
             int camps = 0;
             foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Camp) camps++;
             foreach (var p in Plans) if (p.Site.Def.Type == BuildingType.Camp) camps++;
-            if (camps >= CampRules.MaxCamps) return "Больше двух лагерей не бывает";
-            return camps > 0 && (_s.Heart == null || _s.Heart.Level < CampRules.SecondCampHeart) ? $"Второй лагерь — когда сердце будет уровня {CampRules.SecondCampHeart}" : null;
+            return camps >= CampRules.MaxCamps ? "Больше двух лагерей не бывает" : null;
         }
 
         public string TrainProblem(Building camp, Villager v, Job trade, bool includeBag = true)
