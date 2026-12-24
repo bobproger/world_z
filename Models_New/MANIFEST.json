@@ -4185,6 +4185,408 @@
           "bytes": 31907
         }
       ]
+    },
+    "People": {
+      "assets": [
+        {
+          "name": "KD_Guard_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Guard_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Guard_Gold_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.358,
+                1.7803
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Guard_Gold_LOD1.fbx",
+              "triangles": 1142,
+              "dimensions_m": [
+                0.977,
+                0.3486,
+                1.784
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Guard_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Guard_North.png",
+          "lods": [
+            {
+              "file": "KD_Guard_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.3384,
+                1.8
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Guard_North_LOD1.fbx",
+              "triangles": 1142,
+              "dimensions_m": [
+                0.977,
+                0.3354,
+                1.8026
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Guard_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_King_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_King_North.png",
+          "lods": [
+            {
+              "file": "KD_King_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.4559,
+                1.809
+              ],
+              "nodes": [
+                "Armature",
+                "KD_King_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_King_North_LOD1.fbx",
+              "triangles": 1120,
+              "dimensions_m": [
+                0.977,
+                0.4451,
+                1.7661
+              ],
+              "nodes": [
+                "Armature",
+                "KD_King_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Queen_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Queen_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Queen_Gold_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.4558,
+                1.807
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Queen_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Queen_Gold_LOD1.fbx",
+              "triangles": 1122,
+              "dimensions_m": [
+                0.977,
+                0.445,
+                1.7661
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Queen_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Spear_Gold",
+          "source": "Original in-house game prop geometry and atlas",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Spear_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Spear_Gold.fbx",
+              "triangles": 196,
+              "dimensions_m": [
+                0.3256,
+                0.054,
+                2.142
+              ],
+              "nodes": [
+                "KD_Spear_Gold"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": null
+        },
+        {
+          "name": "KD_Spear_North",
+          "source": "Original in-house game prop geometry and atlas",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Spear_North.png",
+          "lods": [
+            {
+              "file": "KD_Spear_North.fbx",
+              "triangles": 196,
+              "dimensions_m": [
+                0.3085,
+                0.054,
+                2.142
+              ],
+              "nodes": [
+                "KD_Spear_North"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": null
+        },
+        {
+          "name": "KD_Trader_Gold",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Trader_Gold.png",
+          "lods": [
+            {
+              "file": "KD_Trader_Gold_LOD0.fbx",
+              "triangles": 3344,
+              "dimensions_m": [
+                0.9796,
+                0.3386,
+                1.7838
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_Gold",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Trader_Gold_LOD1.fbx",
+              "triangles": 1136,
+              "dimensions_m": [
+                0.977,
+                0.3353,
+                1.7838
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_Gold",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        },
+        {
+          "name": "KD_Trader_North",
+          "source": "Original geometry and hand-authored procedural BaseColor; existing project Villagers.fbx skeleton only",
+          "license": "Project asset; no external source meshes or textures",
+          "texture": "People_Atlas.png",
+          "preview": "KD_Trader_North.png",
+          "lods": [
+            {
+              "file": "KD_Trader_North_LOD0.fbx",
+              "triangles": 3482,
+              "dimensions_m": [
+                0.9796,
+                0.3383,
+                1.8216
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_North",
+                "GameSpace"
+              ]
+            },
+            {
+              "file": "KD_Trader_North_LOD1.fbx",
+              "triangles": 1140,
+              "dimensions_m": [
+                0.977,
+                0.3376,
+                1.8225
+              ],
+              "nodes": [
+                "Armature",
+                "KD_Trader_North",
+                "GameSpace"
+              ]
+            }
+          ],
+          "clips": [],
+          "source_rig": "Villagers.fbx, 67 original bones; GameSpace converts native skeleton units and facing to metres and -Y"
+        }
+      ],
+      "notes": "Six original people, two LODs each, plus two separate visual fantasy game equipment props. 14 binary FBX, exact 67-bone names/order/rest hierarchy, clip transfer verified using existing Talk/Carry; 8 previews and shared atlas. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/People/KD_Guard_Gold.png",
+          "sha": "2727557e4e0a9b95ecc8b6beb062db243c702c45",
+          "bytes": 394122
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_LOD0.fbx",
+          "sha": "8b80ace4e5afaf98d46ee1906a65e48c8b06c3fb",
+          "bytes": 268108
+        },
+        {
+          "file": "Models_New/People/KD_Guard_Gold_LOD1.fbx",
+          "sha": "9080dd1c4f15d1b74e86b96ca356205d3d4d5de4",
+          "bytes": 199276
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North.png",
+          "sha": "e8cf09f3b9f52d39cec0172cb167c1a98d50014e",
+          "bytes": 392139
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_LOD0.fbx",
+          "sha": "34bb786bfc2424f54dc93e7b89fbc2890732ab32",
+          "bytes": 267196
+        },
+        {
+          "file": "Models_New/People/KD_Guard_North_LOD1.fbx",
+          "sha": "dd1b6a2c88ba1b5242c722acf903845cf22a60bb",
+          "bytes": 199100
+        },
+        {
+          "file": "Models_New/People/KD_King_North.png",
+          "sha": "38ebb9accee503f937ebcbb779c969b85db22ab6",
+          "bytes": 398615
+        },
+        {
+          "file": "Models_New/People/KD_King_North_LOD0.fbx",
+          "sha": "d2c6dbdbccee14ae2f02eb71130517b0fdd60d38",
+          "bytes": 270060
+        },
+        {
+          "file": "Models_New/People/KD_King_North_LOD1.fbx",
+          "sha": "901b07a8a39a32d924ea5ae60f30f239eb24f388",
+          "bytes": 198236
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold.png",
+          "sha": "e550178f3973cd623b42a6b490961083aea44e93",
+          "bytes": 399502
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_LOD0.fbx",
+          "sha": "3021d029a80fa7336aa421c214c02ce265ea4ca5",
+          "bytes": 269820
+        },
+        {
+          "file": "Models_New/People/KD_Queen_Gold_LOD1.fbx",
+          "sha": "de87164b6361ec43eb379af0433462e62537c266",
+          "bytes": 199452
+        },
+        {
+          "file": "Models_New/People/KD_Spear_Gold.fbx",
+          "sha": "f7a5838fef1288060c2b795c01cefd3ce1f9eb23",
+          "bytes": 24076
+        },
+        {
+          "file": "Models_New/People/KD_Spear_Gold.png",
+          "sha": "d5622751f8a71a02f03afc0ded35fef3451d70bc",
+          "bytes": 361898
+        },
+        {
+          "file": "Models_New/People/KD_Spear_North.fbx",
+          "sha": "5fad40ed17e71eedbe3bf9ad88dcd2c3899d30e7",
+          "bytes": 24076
+        },
+        {
+          "file": "Models_New/People/KD_Spear_North.png",
+          "sha": "dafd5c36f04a8e2332a932934e460939ca866f49",
+          "bytes": 361885
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold.png",
+          "sha": "b7a8a02000b854dc90e46ee3356257d431fae72b",
+          "bytes": 393308
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold_LOD0.fbx",
+          "sha": "fe14f2ccd27eedb63c15d177fa4f20184e566932",
+          "bytes": 261100
+        },
+        {
+          "file": "Models_New/People/KD_Trader_Gold_LOD1.fbx",
+          "sha": "d261d6e04f6abe22cbe45ca2b1a7de1a0d6c927c",
+          "bytes": 198060
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North.png",
+          "sha": "2920977bb45a3edd2e07e84594e67071d2d64771",
+          "bytes": 393036
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_LOD0.fbx",
+          "sha": "8313687b560e3a6514889d18717056e042402a60",
+          "bytes": 263772
+        },
+        {
+          "file": "Models_New/People/KD_Trader_North_LOD1.fbx",
+          "sha": "359513a4344188ba0b8a012c4dc543d1dc224427",
+          "bytes": 198060
+        },
+        {
+          "file": "Models_New/People/People_Atlas.png",
+          "sha": "277a196a8e2631853bd1dddb00415bbaa31bfa94",
+          "bytes": 610114
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
