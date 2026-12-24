@@ -18,6 +18,8 @@ namespace Kotd.Game
         static readonly List<Vector3> _vertices = new List<Vector3>();
         static readonly List<Vector2> _uv = new List<Vector2>();
         static readonly List<int> _triangles = new List<int>();
+        /// <summary>Каменное зерно, как у домов: вид куска с тоном и место на фактуре.</summary>
+        static readonly List<Vector2> _mark = new List<Vector2>(), _grain = new List<Vector2>();
 
         /// <summary>Насколько земля под краем основания ниже постройки в самом глубоком месте.</summary>
         static float Gap(GameMap map, Building b, Rect r)
@@ -52,7 +54,7 @@ namespace Kotd.Game
             float gap = Gap(map, b, rect);
             // Брёвна частокола и сваи сами уходят в землю: им цоколь нужен, только если земля ещё ниже.
             if (gap < Mathf.Max(0.05f, -entry.Bounds.min.y - 0.12f)) return;
-            _vertices.Clear(); _uv.Clear(); _triangles.Clear();
+            _vertices.Clear(); _uv.Clear(); _triangles.Clear(); _mark.Clear(); _grain.Clear();
             var r = new Rect(rect.xMin - Skin, rect.yMin - Skin, rect.width + Skin * 2f, rect.height + Skin * 2f);
             var corners = new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) };
             var rng = new Rng((ulong)(uint)b.Id * 7919 + 13);
@@ -67,7 +69,7 @@ namespace Kotd.Game
             }
             if (filled) Top(r, ref rng);
             var mesh = new Mesh { name = "Цоколь" };
-            mesh.SetVertices(_vertices); mesh.SetUVs(0, _uv); mesh.SetTriangles(_triangles, 0);
+            mesh.SetVertices(_vertices); mesh.SetUVs(0, _uv); mesh.SetUVs(1, _mark); mesh.SetUVs(2, _grain); mesh.SetTriangles(_triangles, 0);
             mesh.RecalculateNormals(); mesh.RecalculateBounds(); mesh.RecalculateTangents();
             var view = parent.MeshChild("Цоколь", mesh, stone, Layers.Buildings);
             var own = view.gameObject.AddComponent<PlinthMesh>();
@@ -124,6 +126,13 @@ namespace Kotd.Game
             int n = _vertices.Count;
             _vertices.Add(a); _vertices.Add(b); _vertices.Add(c); _vertices.Add(d);
             _uv.Add(ua); _uv.Add(ub); _uv.Add(uc); _uv.Add(ud);
+            float tone = Mathf.Repeat(Mathf.Sin(a.x * 12.99f + a.z * 37.72f + c.x * 4.7f) * 43758.547f, 1f);
+            for (int i = n; i < n + 4; i++)
+            {
+                var p = _vertices[i];
+                _mark.Add(new Vector2(0f, 2.06f + 0.88f * tone));
+                _grain.Add(new Vector2((p.x - p.z * 0.77f) / 1.7f, (p.y - 0.36f * p.x - 0.28f * p.z) / 1.7f));
+            }
             _triangles.Add(n); _triangles.Add(n + 1); _triangles.Add(n + 2);
             _triangles.Add(n); _triangles.Add(n + 2); _triangles.Add(n + 3);
         }
