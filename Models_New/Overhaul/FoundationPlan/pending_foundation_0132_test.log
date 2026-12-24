@@ -1,0 +1,54 @@
+  Kotd.Core -> Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 31 of 31 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed FoundationSupportsGuestPlanUntilCancelled(False,False) [871 ms]
+Stale guest: demolish=False, foundationExists=True, moved=False, plans=1
+
+Stale guest: demolish=True, foundationExists=True, moved=False, plans=1
+
+  Passed FoundationSupportsGuestPlanUntilCancelled(False,True) [225 ms]
+  Passed FoundationSupportsGuestPlanUntilCancelled(True,False) [266 ms]
+  Passed FoundationSupportsGuestPlanUntilCancelled(True,True) [328 ms]
+  Passed GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(False) [187 ms]
+  Passed GuestCannotRemoveFoundationBeforeItsOwnPlanArrives(True) [201 ms]
+  Passed GuestChopsAndBuildsInTheSameWorld [254 ms]
+  Passed APlanIsNotASolidFoundationForManualPlacement(False) [68 ms]
+  Passed APlanIsNotASolidFoundationForManualPlacement(True) [44 ms]
+  Passed FelledTreeFreesGroundOnlyAfterStumpIsGone [57 ms]
+  Passed ForbiddenGroundIsRejected [5 ms]
+  Passed FoundationCarriesBuildings [1 ms]
+  Passed HeartFitsEveryCampAndManyOtherPlaces [380 ms]
+  Passed HutFloorStaysAboveGroundAndWithinReachOfItsPorch [1 s]
+  Passed NeighboursAndHeartRules [1 ms]
+башен 352, отказов рядом 12513
+
+  Passed NothingStandsInFrontOfTowerLadder [2 s]
+  Passed PreviewSpendsNothingAndConfirmSpendsOnce [7 ms]
+  Passed WallsJoinButDoNotStack [1 ms]
+  Passed DamagedFileFallsBackToPreviousSave [10 ms]
+  Passed DefeatReturnsToEveningAndDropsPendingSaves [30 ms]
+  Passed ForeignAndBrokenDataIsRejectedWithMessage [31 ms]
+  Passed JsonKeepsNumbersAndText [12 ms]
+  Passed LateBackgroundWriteNeverReplacesNewerSave [43 ms]
+  Passed LoadedNightContinuesToDawn [14 ms]
+  Passed LoadingDoesNotDuplicateAnything [11 ms]
+  Passed SaveRestoresEverythingExactly [7 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v010_day") [52 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v010_night") [539 ms]
+  Passed SavesOfReleasedVersionsStillOpen("v020_day") [801 ms]
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed SavesOfReleasedVersionsStillOpen("v020_night") [983 ms]
+  Passed UnreadableSaveFallsBackAndNeverThrows [25 ms]
+
+Test Run Successful.
+Total tests: 31
+     Passed: 31
+ Total time: 9.8680 Seconds

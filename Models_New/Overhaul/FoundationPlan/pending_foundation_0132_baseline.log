@@ -1,0 +1,55 @@
+  Kotd.Core -> Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 2 of 2 NUnit test cases using Current Discovery mode, Non-Explicit run
+Ghost foundation: move=False, workbench exists=True, elevationAboveGround=0.375, foundationBuilt=false
+
+Ghost foundation: move=True, workbench exists=True, elevationAboveGround=0.375, foundationBuilt=false
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Failed APlanIsNotASolidFoundationForManualPlacement(False) [311 ms]
+  Error Message:
+     paper blueprint is not a solid working platform
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Boolean moving) in Assets/Kingdom/Tests/PlacementTests.cs:line 226
+
+1)    at Kotd.Tests.PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Boolean moving) in Assets/Kingdom/Tests/PlacementTests.cs:line 226
+
+
+  Standard Output Messages:
+ Ghost foundation: move=False, workbench exists=True, elevationAboveGround=0.375, foundationBuilt=false
+
+
+  Failed APlanIsNotASolidFoundationForManualPlacement(True) [58 ms]
+  Error Message:
+     paper blueprint is not a solid working platform
+  Expected: False
+  But was:  True
+
+  Stack Trace:
+     at Kotd.Tests.PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Boolean moving) in Assets/Kingdom/Tests/PlacementTests.cs:line 226
+   at InvokeStub_PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Object, Span`1)
+
+1)    at Kotd.Tests.PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Boolean moving) in Assets/Kingdom/Tests/PlacementTests.cs:line 226
+   at InvokeStub_PlacementTests.APlanIsNotASolidFoundationForManualPlacement(Object, Span`1)
+
+
+  Standard Output Messages:
+ Ghost foundation: move=True, workbench exists=True, elevationAboveGround=0.375, foundationBuilt=false
+
+
+
+Test Run Failed.
+Total tests: 2
+     Failed: 2
+ Total time: 1.9057 Seconds
