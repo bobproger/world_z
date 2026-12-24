@@ -57,11 +57,7 @@ namespace Kotd.EditorTools
             Transparent(stains, true);
             Stains = Store(stains);
 
-            var glow = Create("Simple Lit", "HeartGlow", null);
-            Matte(glow);
-            glow.SetColor("_BaseColor", new Color(0.55f, 0.16f, 0.05f));
-            Emission(glow, new Color(1.25f, 0.5f, 0.14f));
-            HeartGlow = Store(glow);
+            HeartGlow = Store(new Material(Find("Kingdom/Crystal")) { name = "HeartGlow", enableInstancing = true });
 
             Terrain = Reshaded("Ground", map + "Terrain/VH_Terrain_FINAL.mat", "Kingdom/Ground");
             // Живая земля вместо красок комплекта; где какая лежит, по-прежнему решают вершины карты.

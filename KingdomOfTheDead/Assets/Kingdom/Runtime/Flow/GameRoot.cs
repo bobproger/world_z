@@ -25,6 +25,7 @@ namespace Kotd.Game
         readonly GameConfig _config = new GameConfig();
         readonly List<Modal> _open = new List<Modal>();
         GameSettings _settings;
+        public GameSettings Settings => _settings;
         World _world;
         UiKit _ui;
         SaveDesk _saves;

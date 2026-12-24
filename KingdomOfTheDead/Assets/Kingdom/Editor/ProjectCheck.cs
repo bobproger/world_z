@@ -278,7 +278,7 @@ namespace Kotd.EditorTools
             foreach (string name in new[] { "HeartGlow", "FireGlow", "HeartFire", "Dragon", "GhostGood", "FreshWood" })
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>(Paths.Materials + name + ".mat");
-                report.Check(m != null && m.IsKeywordEnabled("_EMISSION") && m.GetColor("_EmissionColor").maxColorComponent > 0.01f, "светится материал " + name);
+                report.Check(m != null && (m.IsKeywordEnabled("_EMISSION") || m.shader.name == "Kingdom/Crystal" && m.shader.isSupported) && m.GetColor("_EmissionColor").maxColorComponent > 0.01f, "светится материал " + name);
             }
         }
 

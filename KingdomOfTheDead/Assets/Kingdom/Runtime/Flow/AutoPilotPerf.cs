@@ -33,10 +33,38 @@ namespace Kotd.Game
                     yield return Until(() => S.Cycle.Phase == DayPhase.Night, 20f);
                     yield return Until(() => S.Wave.Alive >= 26 || S.Cycle.Phase != DayPhase.Night, 200f);
                 }
-                yield return MeasureRendering(part, true);
+                for (int q = 0; q <= 2; q++)
+                {
+                    Game.Settings.Quality = q;
+                    Game.Settings.Apply(Game.Content, Game.World);
+                    yield return Wait(1f);
+                    yield return MeasureRendering(part, true);
+                    Census();
+                }
                 yield return Shot("perf_" + part);
             }
             Check("Замер сделан", true);
+        }
+
+        /// <summary>Из чего сложены треугольники кадра: видимые сетки по материалам, с тенью и без. Лес и трава рисуются пачками мимо этого счёта.</summary>
+        void Census()
+        {
+            var sum = new Dictionary<string, (int Count, long Triangles, long Shaded)>();
+            foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.isVisible) continue;
+                var mesh = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+                if (mesh == null) continue;
+                long triangles = 0;
+                for (int i = 0; i < mesh.subMeshCount; i++) triangles += mesh.GetIndexCount(i) / 3;
+                string key = r is SkinnedMeshRenderer ? "живые " + mesh.name : r.sharedMaterial != null ? r.sharedMaterial.name : "?";
+                sum.TryGetValue(key, out var old);
+                sum[key] = (old.Count + 1, old.Triangles + triangles, old.Shaded + (r.shadowCastingMode != ShadowCastingMode.Off ? triangles : 0));
+            }
+            var rows = new List<KeyValuePair<string, (int Count, long Triangles, long Shaded)>>(sum);
+            rows.Sort((a, b) => b.Value.Triangles.CompareTo(a.Value.Triangles));
+            if (rows.Count > 14) rows.RemoveRange(14, rows.Count - 14);
+            Note("Сетки в кадре: " + string.Join("; ", rows.ConvertAll(p => $"{p.Key} ×{p.Value.Count} {p.Value.Triangles / 1000f:0.0}к (тень {p.Value.Shaded / 1000f:0.0}к)")));
         }
 
         /// <summary>
