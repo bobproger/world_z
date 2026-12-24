@@ -1,0 +1,86 @@
+{
+  "VH-OF-01": {
+    "authoredY": 14.724,
+    "terrainFBXcenterY": 14.72412109375,
+    "supports": [
+      {
+        "x": -179.41,
+        "north": -38.705,
+        "terrain": 0.0399,
+        "embedAtMeshSupport": 0.2051,
+        "localMeshFoot": [
+          -0.7323,
+          -0.0457,
+          -0.162
+        ]
+      },
+      {
+        "x": -178.09,
+        "north": -38.705,
+        "terrain": -0.0386,
+        "embedAtMeshSupport": 0.1205,
+        "localMeshFoot": [
+          0.6858,
+          -0.0681,
+          -0.162
+        ]
+      }
+    ]
+  },
+  "VH-OF-02": {
+    "authoredY": 16.89,
+    "terrainFBXcenterY": 16.888229370117188,
+    "supports": [
+      {
+        "x": -208.79683163212968,
+        "north": -39.15222507102428,
+        "terrain": -0.0345,
+        "embedAtMeshSupport": 0.1256,
+        "localMeshFoot": [
+          -1.0872,
+          0.0399,
+          -0.1548
+        ]
+      },
+      {
+        "x": -209.31266288934845,
+        "north": -36.91785309794636,
+        "terrain": 0.0387,
+        "embedAtMeshSupport": 0.1939,
+        "localMeshFoot": [
+          1.1876,
+          0.1525,
+          -0.1509
+        ]
+      }
+    ]
+  },
+  "VH-OF-03": {
+    "authoredY": 17.814,
+    "terrainFBXcenterY": 17.814285278320312,
+    "supports": [
+      {
+        "x": -259.28,
+        "north": -90.75,
+        "terrain": 0.0143,
+        "embedAtMeshSupport": 0.0473,
+        "localMeshFoot": [
+          -0.5439,
+          -0.0436,
+          -0.0314
+        ]
+      },
+      {
+        "x": -258.36,
+        "north": -90.75,
+        "terrain": -0.0101,
+        "embedAtMeshSupport": 0.0229,
+        "localMeshFoot": [
+          0.3761,
+          -0.0436,
+          -0.0314
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,283 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Data/MapData.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Data/MapData.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Data/MapData.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Data/MapData.cs
+@@ -100,6 +100,8 @@
+             // It is not a loot/marker/blueprint table, and older map readers remain safe.
+             string trailProps = _files.Text("TrailSites_Props.csv");
+             if (trailProps != null) Add("TrailSites_Props.csv", System.Text.Encoding.UTF8.GetBytes(trailProps));
++            string oldFordProps = _files.Text("OldFord_Props.csv");
++            if (oldFordProps != null) Add("OldFord_Props.csv", System.Text.Encoding.UTF8.GetBytes(oldFordProps));
+             for (int n = 0; n < ChunksNorth; n++) for (int e = 0; e < ChunksEast; e++)
+             {
+                 string name=VhmpChunk.Name(e,n);
+@@ -157,6 +159,8 @@
+             if (props != null) Props.AddRange(PropPlacement.Parse(props));
+             string trailProps = files.Text("TrailSites_Props.csv");
+             if (trailProps != null) Props.AddRange(PropPlacement.Parse(trailProps));
++            string oldFordProps = files.Text("OldFord_Props.csv");
++            if (oldFordProps != null) Props.AddRange(PropPlacement.Parse(oldFordProps));
+             string stains = files.Text("Exploration_Stains.csv");
+             if (stains != null) Stains.AddRange(PropPlacement.Parse(stains));
+             string points = files.Text("Exploration_Points.csv");
+@@ -376,6 +380,9 @@
+                 case "KD_TR_TornDryingNet": return 1.6f;
+                 case "KD_TR_SpentBeacon": return 1.08f;
+                 case "KD_TR_BrokenBier": return 1.37f;
++                case "KD_OF_SilentBell": return 1.10f;
++                case "KD_OF_TornLinen": return 1.48f;
++                case "KD_OF_LeftCradle": return 1.10f;
+                 case "KD_ShrineRuin": return 1.84f;
+                 case "KD_BurnedWall": return 1.76f;
+                 case "KD_GraveCross": case "KD_GraveSlab": return 0.55f;
+@@ -398,7 +405,8 @@
+ 
+         public static bool IsStoryRuin(string model) => model == "KD_ShrineRuin" || model == "KD_BurnedWall" || model == "KD_GraveCross" ||
+             model == "KD_GraveSlab" || model == "KD_WaySign" || model == "KD_CampAshes" ||
+-            model == "KD_TR_TornDryingNet" || model == "KD_TR_SpentBeacon" || model == "KD_TR_BrokenBier";
++            model == "KD_TR_TornDryingNet" || model == "KD_TR_SpentBeacon" || model == "KD_TR_BrokenBier" ||
++            model == "KD_OF_SilentBell" || model == "KD_OF_TornLinen" || model == "KD_OF_LeftCradle";
+ 
+         /// <summary>Крупная мебель, о которую упираются. Коврики, посуда и книги не мешают.</summary>
+         public static bool IsSolidFurniture(string model)
+@@ -431,6 +439,9 @@
+                 case "KD_TR_TornDryingNet": return "Сеть порвана изнутри. Один поплавок сорвался вниз.";
+                 case "KD_TR_SpentBeacon": return "Золу залило дождём. Последний дозор так и не увидел ответного огня.";
+                 case "KD_TR_BrokenBier": return "Носилки пусты. Погребальный покров разорван там, где его придерживали ремни.";
++                case "KD_OF_SilentBell": return "Опустился перекошенный колокол; оборванный конец верёвки внизу. Когда к воротам ворвались, набат замолк.";
++                case "KD_OF_TornLinen": return "Сырой лён сорван со шнура; домашние вещи остались прямо во дворе.";
++                case "KD_OF_LeftCradle": return "Деревянная игрушка под колыбелью, а рядом маленький башмак. Похоже, семью успели увести.";
+                 case "KD_ShrineRuin": return "Алтарь разрушен. Кто-то оставил здесь последние подношения.";
+                 case "KD_BurnedWall": return "Чёрные балки и обломки. Похоже, жители не успели потушить пожар.";
+                 case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила. Имена стёрты дождём и временем.";
+@@ -459,6 +470,9 @@
+                 case "KD_TR_TornDryingNet": return "Рваная рыбацкая сеть";
+                 case "KD_TR_SpentBeacon": return "Остывший сигнальный огонь";
+                 case "KD_TR_BrokenBier": return "Брошенные погребальные носилки";
++                case "KD_OF_SilentBell": return "Сорванный набат";
++                case "KD_OF_TornLinen": return "Оборванная бельевая верёвка";
++                case "KD_OF_LeftCradle": return "Оставленная колыбель";
+                 case "KD_ShrineRuin": return "Разрушенное святилище";
+                 case "KD_BurnedWall": return "Сгоревшая стена";
+                 case "KD_GraveCross": case "KD_GraveSlab": return "Старая могила";
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -177,6 +177,8 @@
+                 list.Add(Simple(name, "prop", _materials.WeatheredStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx"));
+             foreach (string name in new[] { "KD_TR_TornDryingNet", "KD_TR_SpentBeacon", "KD_TR_BrokenBier" })
+                 list.Add(Simple(name, "prop", _materials.TrailStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx", Paths.Structures + name + "_LOD2.fbx"));
++            foreach (string name in new[] { "KD_OF_SilentBell", "KD_OF_TornLinen", "KD_OF_LeftCradle" })
++                list.Add(Simple(name, "prop", _materials.OldFordStory, Paths.Structures + name + "_LOD0.fbx", Paths.Structures + name + "_LOD1.fbx", Paths.Structures + name + "_LOD2.fbx"));
+             foreach(string name in new[]{"KD_BlueprintScroll","KD_BlueprintLedger","KD_BlueprintTablet"}) list.Add(Simple(name,"prop",_materials.DevelopmentAtlas,Paths.Structures+name+"_Body.fbx"));
+             foreach (string f in Assets.Files(Paths.Map + "InteriorFurniture/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Indoor, f));
+             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
+@@ -493,6 +495,7 @@
+                 "Interior_Placements.csv", "Horror_Stains.csv", "Camp_Candidates.csv", "Water_Access.csv", "Player_Start.csv", "Planning8m/stream.csv" }) Take(name);
+             foreach (string name in new[] { "Exploration_Buildings.csv", "Exploration_Props.csv", "Exploration_Stains.csv", "Exploration_Points.csv", "Roads.csv", "Fords.csv", "Kingdoms.csv", "Bridges.csv", "Cliffs.csv" }) Take(name);
+             Take("TrailSites_Props.csv");
++            Take("OldFord_Props.csv");
+             foreach (string f in Assets.Files(Paths.Data + "Chunks", ".bytes")) Take(f.Substring(Paths.Data.Length));
+             // Кустарник V7 берётся только из чанков: общая таблица тех же кустов в игру не входит.
+             foreach (string f in Assets.Files(Paths.Data + "ShrubChunks", ".csv")) Take(f.Substring(Paths.Data.Length));
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
+@@ -17,6 +17,7 @@
+         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
+         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
+         public readonly Material TrailStory;
++        public readonly Material OldFordStory;
+         public readonly Material[] Coats;
+         /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
+         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
+@@ -41,6 +42,7 @@
+             DevelopmentAtlas = World("ResearchDevelopment", Paths.Kingdom + "Buildings/Textures/KD_DevelopmentAtlas.png", from: 1.9f);
+             WeatheredStory = World("WeatheredStory", Paths.Kingdom + "Buildings/Textures/Veyrholm_WeatheredAtlas.png", from: 0.2f);
+             TrailStory = World("TrailStory", Paths.Kingdom + "Buildings/Textures/KD_TR_FieldTales_Atlas.png", from: 0.2f);
++            OldFordStory = World("OldFordStory", Paths.Kingdom + "Buildings/Textures/KD_OF_Aftermath_Atlas.png", from: 0.2f);
+             HeritageLeaves = World("HeritageLeaves", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", true, cap: 0f);
+             Undergrowth = World("Undergrowth", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", fall: 0.9f, leaf: 0.8f, sway: 1.2f);
+             UndergrowthGreen = World("UndergrowthGreen", map + "Shrubs/Textures/VH7_Leaf_Pigments.png", sway: 0.8f);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Map/OldFord_Props.csv b/KingdomOfTheDead/Assets/Kingdom/Map/OldFord_Props.csv
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Map/OldFord_Props.csv
+@@ -0,0 +1,4 @@
++id,model,east_m,north_m,elevation_m,yaw_deg,scale,role,parent_building_id,interactive_candidate,loot_table
++VH-OF-01,KD_OF_SilentBell,-178.75,-38.75,14.724,0,1,story_inspection,,False,
++VH-OF-02,KD_OF_TornLinen,-209,-38,16.89,100,1,story_inspection,,False,
++VH-OF-03,KD_OF_LeftCradle,-258.75,-90.75,17.814,0,1,story_inspection,,False,
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/OldFordStoryTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/OldFordStoryTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/OldFordStoryTests.cs
+@@ -0,0 +1,169 @@
++using System;
++using System.Collections.Generic;
++using System.Linq;
++using Kotd.Core;
++using NUnit.Framework;
++namespace Kotd.Tests
++{
++    public sealed class OldFordStoryTests
++    {
++        static readonly string[] Names={"KD_OF_SilentBell","KD_OF_TornLinen","KD_OF_LeftCradle"};
++        sealed class Before : IMapFiles
++        {
++            readonly IMapFiles _f;
++            public Before(IMapFiles f){_f=f;}
++            public byte[] Bytes(string n)=>_f.Bytes(n);
++            public string Text(string n)=>n=="OldFord_Props.csv"?null:_f.Text(n);
++        }
++        [Test]
++        public void OldFordAddsExactlyThreeLocalInspectPropsAndNoRewards()
++        {
++            var old=new MapData(new Before(TestMap.Files)); var map=TestMap.Fresh();
++            var added=map.Props.Where(p=>Names.Contains(p.Model)).ToArray();
++            CollectionAssert.AreEqual(new[]{"VH-OF-01","VH-OF-02","VH-OF-03"},added.Select(p=>p.Id));
++            Assert.AreEqual(old.Props.Count+3,map.Props.Count);
++            Assert.AreEqual(map.Props.Count,map.Props.Select(p=>p.Id).Distinct().Count());
++            CollectionAssert.AreEqual(old.Props.Where(p=>p.HasLoot).Select(p=>p.Id),map.Props.Where(p=>p.HasLoot).Select(p=>p.Id));
++            CollectionAssert.AreEqual(old.Furniture.Select(p=>p.Id),map.Furniture.Select(p=>p.Id));
++            CollectionAssert.AreEqual(old.Village.Select(p=>p.Id),map.Village.Select(p=>p.Id));
++            CollectionAssert.AreEqual(old.ExplorationSites.Select(p=>p.Id),map.ExplorationSites.Select(p=>p.Id));
++            Assert.AreNotEqual(old.NetworkFingerprint,map.NetworkFingerprint);
++            var models=added.Select(p=>new FieldModel(p.Model,Field.ClassOf("prop",p.Model),2f,MapData.SolidRadius(p.Model))).ToList();
++            var stream=new FieldStreamer(map,models,n=>models.FindIndex(m=>m.Name==n));
++            Assert.AreEqual(3,stream.Props.Count);
++            Assert.AreEqual(3,stream.PropTable.Count(p=>Names.Contains(p.Model)));
++            var session=GameSession.Begin(new GameConfig(),7,map);
++            var interactor=new Interactor(map);
++            string message=null; session.Message+=s=>message=s;
++            foreach(var p in added)
++            {
++                Assert.IsFalse(p.HasLoot);
++                Assert.AreEqual(PropKind.Inspect,MapData.KindOf(p),p.Id);
++                Assert.AreEqual(FieldClass.LargeProp,Field.ClassOf("prop",p.Model),p.Id);
++                var before=Enumerable.Range(0,session.Bag.SlotCount).Select(i=>(session.Bag[i].Item,session.Bag[i].Count)).ToArray();
++                for(int i=0;i<2;i++)
++                {
++                    Assert.IsTrue(interactor.Use(session,new Interaction(InteractionKind.Inspect,MapData.TitleOf(p.Model),"Осмотреть",p.Position,p.Elevation,p)));
++                    Assert.AreEqual(MapData.StoryClue(p.Model),message);
++                    Assert.IsFalse(session.Loot.IsOpened(p.Id));
++                }
++                CollectionAssert.AreEqual(before,Enumerable.Range(0,session.Bag.SlotCount).Select(i=>(session.Bag[i].Item,session.Bag[i].Count)));
++            }
++        }
++        static bool Ground(MapData m,List<Obstacle> solids,Vec2 v) =>
++            PlanningGrid.InBounds(v) && !m.IsWater(v) && m.Grid.SlopeDegrees(v)<=42f &&
++            !solids.Any(o=>Vec2.Distance(v,o.Position)<o.Radius+.38f);
++        static bool Outside(MapData m,List<Obstacle> solids,Vec2 v) =>
++            Ground(m,solids,v)&& !m.Village.Any(h=>h.Footprint.Distance(v)<.38f);
++        static IEnumerable<Vec2> Samples(Vec2 center,float reach)
++        {
++            yield return center;
++            for(float r=.45f;r<=reach+.001f;r+=.3f)
++                for(int i=0;i<24;i++)yield return center+Vec2.FromYaw(i*15f)*r;
++        }
++        static Interaction Face(GameSession s,Interactor i,Vec2 at,float y,Vec2 target)
++        {s.Hero.Position=at;s.Hero.Elevation=y;s.Hero.Yaw=(target-at).Yaw;return i.Find(s);}
++        static bool SegmentClear(Vec2 a,Vec2 b,Vec2 c,float r)
++        {
++            var d=b-a;
++            float t=d.Length>0.0001f?Num.Clamp(Vec2.Dot(c-a,d)/(d.Length*d.Length),0f,1f):0f;
++            return Vec2.Distance(a+d*t,c)>=r;
++        }
++
++        [Test]
++        public void OldFordPreservesLocalApproachesAndExistingTargets()
++        {
++            var old=new MapData(new Before(TestMap.Files)); var map=TestMap.Fresh();
++            var oldSession=GameSession.Begin(new GameConfig(),7,old);var newSession=GameSession.Begin(new GameConfig(),7,map);
++            var oldInteractor=new Interactor(old);var newInteractor=new Interactor(map);
++            foreach(var p in map.Props.Where(x=>Names.Contains(x.Model)))
++            {
++                float r=MapData.SolidRadius(p.Model);
++                Assert.IsFalse(map.IsWater(p.Position),p.Id);
++                Assert.That(MathF.Abs(map.Grid.Elevation(p.Position)-p.Elevation),Is.LessThan(.21f),p.Id+" elevation");
++                var before=new List<Obstacle>();old.Obstacles(p.Position,30f,before);
++                var after=new List<Obstacle>();map.Obstacles(p.Position,30f,after);
++                Assert.IsTrue(after.Any(o=>o.Kind==PlacementError.Prop && Vec2.Distance(o.Position,p.Position)<.005f && MathF.Abs(o.Radius-r)<.001f),p.Id);
++                Assert.IsFalse(before.Any(o=>Vec2.Distance(o.Position,p.Position)<r+o.Radius-.05f),p.Id+" overlaps obstacle");
++                Assert.IsFalse(map.Village.Any(h=>h.Footprint.Distance(p.Position)<r+.38f),p.Id+" overlaps house");
++                var origin=Samples(p.Position,13f).Where(v=>Vec2.Distance(v,p.Position)>6f && Outside(old,before,v) && Outside(map,after,v)).FirstOrDefault();
++                Assert.IsTrue(Vec2.Distance(origin,p.Position)<13f,p.Id+" no local origin");
++                var a=new GridNav(p.Position,22f,.25f,v=>Outside(old,before,v));
++                var b=new GridNav(p.Position,22f,.25f,v=>Outside(map,after,v));
++                bool Reach(GridNav n,Vec2 v)=>n.Connected(origin,v,.26f);
++                // Exact visible approach samples: no proxy collision; choose two opposing sides if the street permits.
++                var hands=new List<Vec2>();
++                for(int angle=0;angle<360;angle+=15)
++                {
++                    Vec2 at=p.Position+Vec2.FromYaw(angle)*(r+.70f);
++                    if(!Outside(map,after,at)||!Reach(b,at))continue;
++                    var act=Face(newSession,newInteractor,at,map.Grid.Elevation(at),p.Position);
++                    if(act.Kind==InteractionKind.Inspect&&act.Prop.Id==p.Id)hands.Add(at);
++                }
++                Assert.IsTrue(hands.Any(x=>hands.Any(y=>Vec2.Distance(x,y)>=1.5f*(r+.70f))),p.Id+" lacks independent approaches");
++
++                bool DoorReach(MapData m,List<Obstacle> solids,GridNav nav,GameSession s,Interactor i,SettlementBuilding h)
++                {
++                    // Exterior shoulder clearance + actual Door selection.
++                    return Samples(h.Door,1.75f).Any(at=>Outside(m,solids,at)&&Reach(nav,at)&&
++                        Face(s,i,at,m.Grid.Elevation(at),h.Door).House?.Id==h.Id);
++                }
++                bool Target(MapData m,List<Obstacle> solids,GridNav nav,GameSession s,Interactor i,Vec2 pos,float elev,float reach,Func<Interaction,bool> match)
++                {
++                    foreach(var at in Samples(pos,reach))
++                    {
++                        var h=m.Village.FirstOrDefault(x=>x.Footprint.Contains(at));
++                        // Indoors: test available interaction and unchanged exterior route through the original door.
++                        // Existing room geometry is unmodified; no claim of physics/navmesh bake here.
++                        bool accessible=h==null?
++                            Outside(m,solids,at)&&Reach(nav,at):
++                            Ground(m,solids,at)&&Interactor.HasDoor(h.Model)&&DoorReach(m,solids,nav,s,i,h);
++                        if(!accessible)continue;
++                        if(match(Face(s,i,at,h==null?m.Grid.Elevation(at):elev,pos)))return true;
++                    }
++                    return false;
++                }
++                int doors=0,loot=0,survivors=0,paths=0;
++                foreach(var h in old.Village.Where(x=>Interactor.HasDoor(x.Model)&&Vec2.Distance(x.Door,p.Position)<=16f))
++                    if(DoorReach(old,before,a,oldSession,oldInteractor,h))
++                    {
++                        var nh=map.Village.Single(x=>x.Id==h.Id);
++                        Assert.IsTrue(DoorReach(map,after,b,newSession,newInteractor,nh),p.Id+" blocks door "+h.Id);doors++;
++                    }
++                foreach(var q in old.Props.Concat(old.Furniture).Where(x=>(x.HasLoot||MapData.KindOf(x)==PropKind.Blueprint)&&Vec2.Distance(x.Position,p.Position)<=16f))
++                {
++                    bool Match(Interaction i)=>i.Prop?.Id==q.Id&&(i.Kind==InteractionKind.Loot||i.Kind==InteractionKind.Blueprint);
++                    float reach=1.55f+MapData.SolidRadius(q.Model)*q.Scale;
++                    if(Target(old,before,a,oldSession,oldInteractor,q.Position,q.Elevation,reach,Match))
++                    {
++                        Assert.IsTrue(Target(map,after,b,newSession,newInteractor,q.Position,q.Elevation,reach,Match),p.Id+" blocks loot "+q.Id);loot++;
++                    }
++                }
++                foreach(var v in oldSession.Folk.People.Where(x=>x.Hideout!=null&&Vec2.Distance(x.Position,p.Position)<=16f))
++                {
++                    bool Match(Interaction i)=>i.Kind==InteractionKind.Survivor&&i.Person?.Def.Id==v.Def.Id;
++                    if(Target(old,before,a,oldSession,oldInteractor,v.Position,v.Elevation,2.2f,Match))
++                    {
++                        Assert.IsTrue(Target(map,after,b,newSession,newInteractor,v.Position,v.Elevation,2.2f,Match),p.Id+" blocks survivor "+v.Def.Id);survivors++;
++                    }
++                }
++                foreach(var hideout in Hideout.All)
++                {
++                    var path=hideout.Path;
++                    for(int i=1;i<path.Length;i++)
++                        if(Vec2.Distance(path[i-1],p.Position)<16f||Vec2.Distance(path[i],p.Position)<16f)
++                        {
++                            Assert.IsTrue(SegmentClear(path[i-1],path[i],p.Position,r+Villager.Radius),p.Id+" blocks escape path "+hideout.Villager);paths++;
++                        }
++                    if(path.Length>0 && Vec2.Distance(path[path.Length-1],p.Position)<16f && Reach(a,path[path.Length-1]))
++                        Assert.IsTrue(Reach(b,path[path.Length-1]),p.Id+" blocks exterior escape route "+hideout.Villager);
++                }
++                // Compass route endpoints (several local links) preserve previous connectedness.
++                int links=0;
++                foreach(var v in Samples(p.Position,15f).Where(x=>Vec2.Distance(x,p.Position)>12f && Outside(old,before,x)))
++                    if(Reach(a,v)){Assert.IsTrue(Reach(b,v),p.Id+" disconnects nearby route "+v);links++;}
++                TestContext.WriteLine($"{p.Id}: {hands.Count} approaches; {doors} old doors, {loot} loot/blueprints, {survivors} survivors, {paths} escape segments, {links} local paths preserved.");
++            }
++        }
++    }
++}

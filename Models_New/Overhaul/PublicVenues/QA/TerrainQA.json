@@ -1,0 +1,21 @@
+{
+  "base_ground_git_blob": "a3cd20933ff0ac0f5ddca90a3ea2248d01b8abec",
+  "towns": {
+    "North": {
+      "points": 1319,
+      "sampled_ground_min_m": 30.9973,
+      "sampled_ground_max_m": 30.99859,
+      "available_floor_height_above_ground_min_m": 0.05841,
+      "available_floor_height_above_ground_max_m": 0.0597,
+      "ground_through_floor": 0
+    },
+    "Gold": {
+      "points": 1193,
+      "sampled_ground_min_m": 13.15778,
+      "sampled_ground_max_m": 13.1614,
+      "available_floor_height_above_ground_min_m": 0.0816,
+      "available_floor_height_above_ground_max_m": 0.08522,
+      "ground_through_floor": 0
+    }
+  }
+}

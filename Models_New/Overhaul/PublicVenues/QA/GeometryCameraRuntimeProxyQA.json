@@ -1,0 +1,16 @@
+{
+  "North": {
+    "probes": 2912,
+    "shortened": 2539,
+    "near_min": 0.20523202419281006,
+    "defects": 0,
+    "examples": []
+  },
+  "Gold": {
+    "probes": 2912,
+    "shortened": 2638,
+    "near_min": 0.20323443412780762,
+    "defects": 0,
+    "examples": []
+  }
+}

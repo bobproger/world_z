@@ -1,0 +1,2 @@
+dotnet test, real C# Core/NUnit: 7 passed, 0 failed, 0 skipped. Coverage: DistrictLedgerTests, CityLivingTests, PublicVenueTests. Includes all site routes from town gates, five gate angles, front/side/back obstructions, 0.33 m radius per lane, read-only local/guest books, floor, turn/LOS and full Town.Solid BFS at two additional positions. This is not a run of Unity, Play Mode or a device.
+C# Runtime + affected Editor source compiled against Unity reference types: 0 errors; two existing unused-field warnings (Play._blaze, GameRoot._refused).

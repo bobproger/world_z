@@ -1,0 +1,364 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/PublicVenueLayout.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/PublicVenueLayout.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/PublicVenueLayout.cs
+@@ -0,0 +1,64 @@
++using System;
++using System.Collections.Generic;
++namespace Kotd.Core
++{
++    // Shared by collision checks, street/crowd navigation, co-op progression and furniture physics.
++    // Ordinary houses, the other city's Works/Trade and private sawmills remain unchanged.
++    public static class PublicVenueLayout
++    {
++        public const string GuildId="N_PublicWorks", FactorsId="G_PublicTrade";
++        public readonly struct Hull
++        {
++            public readonly string Name;
++            public readonly float X,Z,Width,Depth,Height,Angle,Bottom;
++            public readonly bool Furniture;
++            public Hull(string name,float x,float z,float width,float depth,float height,float angle,float bottom,bool furniture)
++            {Name=name;X=x;Z=z;Width=width;Depth=depth;Height=height;Angle=angle;Bottom=bottom;Furniture=furniture;}
++        }
++        static readonly Hull[] North={new Hull("frontL",-2.8702f,-2.9627f,2.4461f,0.3551f,3.55f,0f,0f,false),
++            new Hull("frontR",1.7372f,-2.9627f,3.2131f,0.3551f,3.55f,0f,0f,false),
++            new Hull("sideL",-3.9306f,0.3221f,0.3254f,6.2144f,3.55f,0f,0f,false),
++            new Hull("sideR",3.1811f,0.3221f,0.3254f,6.2144f,3.55f,0f,0f,false),
++            new Hull("back",-0.3747f,3.2517f,6.7863f,0.3551f,3.55f,0f,0f,false),
++            new Hull("hearth",3.1927f,-0.4642f,2.6146f,2.7901f,1.6f,0f,0f,false),
++            new Hull("BankedCharcoal",1.55f,0.51f,1.05f,0.67f,0.945f,90.0f,0.057f,true),
++            new Hull("JoinersBench",-0.75f,2.4888f,2.66f,1.0065f,1.102f,0f,0.057f,true),
++            new Hull("BenchIron",1.4082f,1.6979f,0.932f,0.7038f,1.01f,14.0f,0.057f,true),
++            new Hull("QuenchTub",1.2953f,-0.5301f,0.8495f,0.854f,0.9359f,0f,0.057f,true),
++            new Hull("PatternWheel",-2.94f,0.75f,1.3374f,0.32f,1.3071f,-90.0f,0.0195f,true),
++            new Hull("FarriersPegs",-1.01f,2.976f,2.34f,0.3099f,1.1005f,0f,1.187f,true)}, Gold={new Hull("frontL",-2.7633f,-1.1299f,3.7326f,0.3641f,3.55f,0f,0f,false),
++            new Hull("frontR",2.7633f,-1.1299f,3.7326f,0.3641f,3.55f,0f,0f,false),
++            new Hull("sideL",-4.4329f,1.3601f,0.3935f,4.6158f,3.55f,0f,0f,false),
++            new Hull("sideR",4.4329f,1.3601f,0.3935f,4.6158f,3.55f,0f,0f,false),
++            new Hull("back",0f,3.4859f,8.4722f,0.3641f,3.55f,0f,0f,false),
++            new Hull("counterW",-2.6852f,-3.1807f,3.1482f,1.0174f,0.985f,0f,0f,false),
++            new Hull("counterE",2.6852f,-3.1807f,3.1482f,1.0174f,0.985f,0f,0f,false),
++            new Hull("openedLeaf",-0.8642f,-0.3515f,1.7477f,0.2088f,2.462f,-92f,0.0209f,false),
++            new Hull("FactorsTable",0.63f,2.67f,2.5f,0.882f,1.578f,0f,0.074f,true),
++            new Hull("DyersSamples",-3.425f,1.48f,2.58f,0.59f,2.145f,-90.0f,0.074f,true),
++            new Hull("GrainTests",2.94f,0.9f,1.1f,0.738f,0.895f,90.0f,0.074f,true),
++            new Hull("FactorsStores",2.896f,2.69f,1.792f,0.702f,1.1564f,0f,0.074f,true),
++            new Hull("ReceiptShelf",-2.26f,3.23f,1.43f,0.36f,1.5f,0f,0.714f,true)};
++        public static bool Matches(string side,string model) => (side=="North" && model=="Works") || (side=="Gold" && model=="Trade");
++        public static bool IsPublic(string id) => id==GuildId || id==FactorsId;
++        public static IReadOnlyList<Hull> Layout(string id) => id==GuildId ? North : id==FactorsId ? Gold : Array.Empty<Hull>();
++        public static Vec2 LocalToWorld(Vec2 at,float yaw,float x,float z) => at+Vec2.FromYaw(yaw-90f)*x+Vec2.FromYaw(yaw+180f)*z;
++        public static TownPiece Build(string side,string model,Vec2 at,float yaw)
++        {
++            if(!Matches(side,model))throw new ArgumentException("Not a public town room");
++            var arr=side=="North" ? North : Gold;var boxes=new Obb[arr.Length];
++            for(int i=0;i<arr.Length;i++) {var h=arr[i];boxes[i]=new Obb(LocalToWorld(at,yaw,h.X,h.Z),h.Width,h.Depth,yaw+180f+h.Angle);}
++            return new TownPiece(model,at,yaw,boxes,side=="North"?GuildId:FactorsId);
++        }
++        public static Vec2 Aim(TownPiece p) => p.Id==GuildId ? LocalToWorld(p.At,p.Yaw,-1.60f,2.52f) : LocalToWorld(p.At,p.Yaw,-.01f,2.62f);
++        public static void AddDesk(Town t,List<CityLivingLayout.Spot> spots)
++        {
++            foreach(var p in t.Pieces) if(IsPublic(p.Id))
++            {
++                bool n=p.Id==GuildId;string act=n?"At_GuildBook":"At_FactorsBook";
++                var approach=n ? LocalToWorld(p.At,p.Yaw,-1.60f,1.53f) : LocalToWorld(p.At,p.Yaw,-.01f,1.67f);
++                spots.Add(new CityLivingLayout.Spot(t,p.Id+"/"+act,act,approach,true));
++            }
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
+@@ -144,7 +144,11 @@
+ 
+         static Obb Box(Vec2 at, float yaw, float right, float forward, float width, float depth) => new Obb(at + Vec2.FromYaw(yaw + 90f) * right + Vec2.FromYaw(yaw) * forward, width, depth, yaw);
+ 
+-        void House(string model, Vec2 at, float yaw, float width, float depth) => Pieces.Add(new TownPiece(model, at, yaw, new[] { new Obb(at, width, depth, yaw) }));
++        void House(string model, Vec2 at, float yaw, float width, float depth)
++        {
++            if(PublicVenueLayout.Matches(Key,model)) Pieces.Add(PublicVenueLayout.Build(Key,model,at,yaw));
++            else Pieces.Add(new TownPiece(model,at,yaw,new[] {new Obb(at,width,depth,yaw)}));
++        }
+ 
+         /// <summary>Десять сторон: в стороне с воротами между башнями стоит надвратная, в остальных — шесть кусков стены.</summary>
+         void Walls(bool secondGate)
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs
+@@ -165,9 +165,12 @@
+         public CityLivingLayout(IEnumerable<Town> towns)
+         {
+             foreach (var town in towns)
++            {
++                PublicVenueLayout.AddDesk(town,_spots);
+                 foreach (var p in For(town))
+                     foreach (var m in Modules[p.Asset].Markers)
+                         _spots.Add(new Spot(town, p.Id + "/" + m.Action, m.Action, World(town, p, m.X, m.Y), m.Player));
++            }
+             _spots.Sort((a,b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
+         }
+ 
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/DistrictLedger.cs
+@@ -7,16 +7,16 @@
+     public sealed class DistrictLedger
+     {
+         public const float Reach = 1.45f, VerticalReach = .78f;
+-        public enum Kind { Board, Wood, Repair, Bread, Cloth, Water }
++        public enum Kind { Board, Wood, Repair, Bread, Cloth, Water, Guild, Factor }
+         public readonly struct Desk
+         {
+             public readonly CityLivingLayout.Spot Spot;
+             public readonly Vec2 FacingPoint;
+             public readonly Kind Type;
+             internal Desk(CityLivingLayout.Spot spot, Vec2 aim, Kind type) { Spot=spot; FacingPoint=aim; Type=type; }
+-            public string Title => Type==Kind.Water ? "Городской колодец" : Type==Kind.Board ? "Доска ремесленников" : Type==Kind.Wood ? "Лесной двор" :
++            public string Title => Type==Kind.Guild ? "Книга мастера" : Type==Kind.Factor ? "Книга мер и цен" : Type==Kind.Water ? "Городской колодец" : Type==Kind.Board ? "Доска ремесленников" : Type==Kind.Wood ? "Лесной двор" :
+                 Type==Kind.Repair ? "Мастерская колёсника" : Type==Kind.Bread ? "Городская пекарня" : "Красильня";
+-            public string Verb => Type==Kind.Water ? "Узнать о воде" : Type==Kind.Board ? "Прочесть указатель" : "Посмотреть запасы";
++            public string Verb => Type==Kind.Guild || Type==Kind.Factor ? "Открыть книгу" : Type==Kind.Water ? "Узнать о воде" : Type==Kind.Board ? "Прочесть указатель" : "Посмотреть запасы";
+         }
+         readonly List<Desk> _desks = new List<Desk>(8);
+         public IReadOnlyList<Desk> Desks => _desks;
+@@ -26,6 +26,8 @@
+             {
+                 Kind k;
+                 switch(s.Action) {
++                    case "At_GuildBook": k=Kind.Guild; break;
++                    case "At_FactorsBook": k=Kind.Factor; break;
+                     case "At_DrawWater": k=Kind.Water; break;
+                     case "At_ReadNotice": k=Kind.Board; break;
+                     case "At_TimberDispatch": k=Kind.Wood; break;
+@@ -37,7 +39,7 @@
+                 if(!s.Player) continue;
+                 string id=s.Id.Substring(0,s.Id.LastIndexOf('/'));
+                 foreach(var p in s.Town.Pieces)
+-                    if(p.Id==id) { _desks.Add(new Desk(s,p.At,k)); break; }
++                    if(p.Id==id) { _desks.Add(new Desk(s,PublicVenueLayout.IsPublic(p.Id)?PublicVenueLayout.Aim(p):p.At,k)); break; }
+             }
+         }
+ 
+@@ -103,6 +105,19 @@
+             Vec2 at=d.Spot.Approach,towards=default;float near=float.MaxValue;
+             foreach(var v in r.Town.Counters){float n=Vec2.Distance(v,at);if(n<near){near=n;towards=v-at;}}
+             string market=near==float.MaxValue ? "" : $"Рыночный прилавок: {(int)MathF.Round(near)} м ({Direction(towards)}).";
++            if(d.Type==Kind.Guild || d.Type==Kind.Factor) {
++                bool forge=d.Type==Kind.Guild;
++                ItemId a=forge?ItemId.RepairKit:ItemId.Food,b=forge?ItemId.Iron:ItemId.Cloth;
++                if(!r.HasConfirmedDisplayCount(a,networkGuest) || !r.HasConfirmedDisplayCount(b,networkGuest))
++                    return "Ведомость ещё не получена.\n"+market;
++                string Line(ItemId id,string name) {
++                    int amount=r.ConfirmedDisplayCount(id,networkGuest),lot=Trade.Lot(id);
++                    // On a joiner do not show r.Ask: it can see predicted stock/standing before confirmation.
++                    return name+": "+amount+" (партия "+lot+")."+(networkGuest||amount<lot?"":" Цена партии: "+r.Ask(id)+" зол.");
++                }
++                return (forge?"Ремонт и железо · ":"Товар и мера · ")+r.Name+"\n"+
++                    Line(a,forge?"Ремонтные наборы":"Еда")+"\n"+Line(b,forge?"Железо":"Ткань")+"\n"+market;
++            }
+             if(d.Type==Kind.Board)return (r.Town.Key=="North" ? "Под синей кровлей чинят колёса. За мастерской сложена древесина." :
+                 "Под зелёным навесом красят ткань. Печь пекарни стоит за навесом.")+"\n"+market;
+             ItemId item=d.Type==Kind.Wood ? ItemId.Wood : d.Type==Kind.Repair ? ItemId.RepairKit :
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Content/GameContent.cs
+@@ -88,6 +88,8 @@
+             HallLayerFrames[index] : Quaternion.identity;
+         public GameObject[] HallLayers;
+         public Material HallMaterial;
++        public GameObject[] PublicRoomLayers;
++        public Quaternion[] PublicRoomFrames;
+         public ModelEntry ArrowModel, BoltModel, MeatModel;
+         [Header("Персонажи")]
+         public CharacterEntry Hero, Villager, Horse;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -86,6 +86,19 @@
+                 c.HallLayers[k] = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+                 if (c.HallLayers[k] == null) _report.Fail("Нет слоя зала: " + asset);
+                 else c.HallLayerFrames[k]=ValidateHallFrame(c.HallLayers[k],side,c.HallImportRotation,asset);
++            }
++            c.PublicRoomLayers=new GameObject[4];c.PublicRoomFrames=new Quaternion[4];
++            for(int i=0;i<4;i++){
++                string kind=i<2?"KD_North_GuildRoom":"KD_Gold_FactorsHall";
++                string file=Paths.Realms+kind+"_LOD"+(i%2)+".fbx";
++                c.PublicRoomLayers[i]=AssetDatabase.LoadAssetAtPath<GameObject>(file);
++                if(c.PublicRoomLayers[i]==null) _report.Fail("Нет общественного интерьера: "+file);
++                else {
++                    var targets=i<2 ? new[]{"JoinersBench","QuenchTub","At_GuildBook","PatternWheel"} : new[]{"FactorsTable","GrainTests","At_FactorsBook","DyersSamples"};
++                    var xyz=i<2 ? new[]{new Vector3(-.75f,.057f,2.56f),new Vector3(1.29f,.057f,-.53f),new Vector3(-1.60f,1.057f,1.80f),new Vector3(-2.94f,.057f,.75f)} :
++                        new[]{new Vector3(.63f,.074f,2.67f),new Vector3(2.94f,.074f,.90f),new Vector3(-.01f,1.074f,1.91f),new Vector3(-3.44f,.074f,1.48f)};
++                    c.PublicRoomFrames[i]=ResolveFrame(c.PublicRoomLayers[i],c.HallImportRotation,file,targets,xyz);
++                }
+             }
+             c.HallMaterial = _materials.HallSurface();
+             _report.Progress("Герой и зомби", 0.7f);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -12,7 +12,7 @@
+     /// </summary>
+     public sealed class Towns
+     {
+-        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public StockDisplay Stock; public Vector3 Center; public bool High; public CityWellMotion Well; }
++        sealed class Piece { public TownPiece Data; public ModelView View; public CastleHallLayer Hall; public PublicRoomLayer Room; public StockDisplay Stock; public Vector3 Center; public bool High; public CityWellMotion Well; }
+         // One sample stall per city; renderer references are resolved once at city creation.
+         sealed class StockDisplay
+         {
+@@ -104,7 +104,16 @@
+                     int k = town.Key == "Gold" ? 2 : 0;
+                     hall = CastleHallLayer.Attach(t, town.Key, content.HallLayers[k], content.HallLayers[k + 1], content.HallMaterial, content.HallFrame(k), content.HallFrame(k+1));
+                 }
+-                city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Stock = stock, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
++                PublicRoomLayer room=null;
++                if(PublicVenueLayout.IsPublic(p.Id)) {
++                    // Native southern leaf is fixed OPEN under its original hinge. Keep Town.Solid and nav in that same state.
++                    if(p.Id==PublicVenueLayout.FactorsId && view.Renderer("Door") is Renderer originalDoor) {
++                        originalDoor.transform.localRotation=Quaternion.Euler(0f,-92f,0f);
++                        view.AddBoxCollider("Door");
++                    }
++                    room=PublicRoomLayer.Attach(t,p.Id,content.PublicRoomLayers,content.HallMaterial,content.PublicRoomFrames);
++                }
++                city.Pieces.Add(new Piece { Data = p, View = view, Hall = hall, Room = room, Stock = stock, Center = t.TransformPoint(view.Entry.Bounds.center), High = p.Model == "Keep" || p.Model == "Gatehouse" || p.Model == "Works" });
+                 if (p.Model == "Banner" && ++banners == 4) {
+                     var signals = new ModelView(content.Realm(prefix + "WatchPennons"), t, Layers.Static);
+                     city.WarnPennon = signals.Renderer("Warning"); city.BattlePennon = signals.Renderer("Battle");
+@@ -239,6 +248,7 @@
+                     int level = q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2;
+                     p.View.SetLod(level, q < profile.ShadowDistance + size);
+                     if (p.Hall != null) p.Hall.SetKeepLod(level);
++                    if (p.Room != null) p.Room.SetLod(level);
+                     if (p.Stock != null) p.Stock.Set(session?.Realms.Get(c.Town.Key == "Gold" ? 1 : 0), level >= 0 && q < Mathf.Min(24f, profile.BuildingLod + 5f), session?.Owner != null);
+                 }
+ 
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/PublicRoomLayer.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/PublicRoomLayer.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/PublicRoomLayer.cs
+@@ -0,0 +1,48 @@
++using Kotd.Core;
++using UnityEngine;
++using UnityEngine.Rendering;
++namespace Kotd.Game
++{
++    // Constant low physics separate from LOD meshes. Existing structural Body and Gold Door keep their own colliders.
++    public sealed class PublicRoomLayer : MonoBehaviour
++    {
++        readonly GameObject[] _art=new GameObject[2];int _lod=-99;
++        public static PublicRoomLayer Attach(Transform parent,string id,GameObject[] models,Material material,Quaternion[] calibrated)
++        {
++            if(parent==null || !PublicVenueLayout.IsPublic(id))return null;
++            var old=parent.GetComponentInChildren<PublicRoomLayer>(true);if(old!=null)return old;
++            var host=new GameObject(id+"_Interior").transform;host.SetParent(parent,false);var room=host.gameObject.AddComponent<PublicRoomLayer>();
++            bool north=id==PublicVenueLayout.GuildId;
++            // Solid and navigation always agree. Visual geometry may cull or swap without changing room physics.
++            foreach(var h in PublicVenueLayout.Layout(id)) if(h.Furniture)
++                Box(host,h.Name,h.X,h.Z,h.Bottom,h.Width,h.Depth,h.Height,h.Angle);
++            // Paper-thin heraldry and wall trim affect the orbit query only, never settlement walkers or targeting.
++            for(int j=0;j<32;j++) if(!Physics.GetIgnoreLayerCollision(CastleHallLayer.CameraDecorLayer,j))
++                Physics.IgnoreLayerCollision(CastleHallLayer.CameraDecorLayer,j,true);
++            if(north) {
++                Box(host,"Camera_GuildColours",-2.79000f,3.00147f,0.79200f,1.30000f,0.11507f,1.27400f,-0.00000f,CastleHallLayer.CameraDecorLayer);
++            } else {
++                Box(host,"Camera_ClerksPanelling",-0.00750f,3.26825f,0.14900f,8.32000f,0.13850f,2.64500f,-0.00000f,CastleHallLayer.CameraDecorLayer);
++                Box(host,"Camera_HallMark",0.63000f,3.16147f,0.80900f,1.30000f,0.11507f,1.27400f,-0.00000f,CastleHallLayer.CameraDecorLayer);
++                Box(host,"Camera_CountingRunner",0.31000f,0.46000f,0.07900f,1.25000f,2.84000f,0.01550f,-0.00000f,CastleHallLayer.CameraDecorLayer);
++            }
++            if(north)Box(host,"GuildFlags",-.375f,-.02f,-.040f,6.85f,6.28f,.097f,0f);
++            if(models==null || models.Length!=4 || material==null) return room;
++            int start=north?0:2;
++            for(int i=0;i<2;i++) if(models[start+i]!=null){
++                var frame=new GameObject("Artwork_Coordinate_Check_"+i).transform;frame.SetParent(host,false);
++                frame.localRotation=calibrated!=null && calibrated.Length==4?calibrated[start+i]:Quaternion.identity;
++                var g=Instantiate(models[start+i],frame,false);room._art[i]=g;
++                foreach(var r in g.GetComponentsInChildren<MeshRenderer>(true)){r.gameObject.layer=Layers.Static;r.sharedMaterial=material;r.receiveShadows=true;r.shadowCastingMode=i==0?ShadowCastingMode.On:ShadowCastingMode.Off;}
++            }
++            room.SetLod(0);return room;
++        }
++        static void Box(Transform parent,string name,float x,float z,float bottom,float w,float d,float h,float yaw,int layer=Layers.Static)
++        {
++            var t=new GameObject("VenueSolid_"+name).transform;t.SetParent(parent,false);t.gameObject.layer=layer;
++            t.localPosition=new Vector3(x,bottom+h*.5f,z);t.localRotation=Quaternion.Euler(0f,yaw,0f);
++            t.gameObject.AddComponent<BoxCollider>().size=new Vector3(w,h,d);
++        }
++        public void SetLod(int l){if(_lod==l)return;_lod=l;for(int i=0;i<2;i++)if(_art[i]!=null)_art[i].SetActive(i==l);}
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/DistrictLedgerTests.cs
+@@ -14,10 +14,10 @@
+             return (new DistrictLedger(new CityLivingLayout(g.Map.Towns)),g);
+         }
+ 
+-        [Test] public void AdmitsExactlyEightPhysicalFrontsAndRejectsInvalidViews()
++        [Test] public void AdmitsExactlyTenPhysicalFrontsAndRejectsInvalidViews()
+         {
+             var (ledger,g)=Map();
+-            Assert.AreEqual(8,ledger.Desks.Count);
++            Assert.AreEqual(10,ledger.Desks.Count);
+             foreach(var desk in ledger.Desks)
+             {
+                 var spot=desk.Spot; var t=spot.Town; var p=spot.Approach;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/PublicVenueTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/PublicVenueTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/PublicVenueTests.cs
+@@ -0,0 +1,55 @@
++using System;
++using System.Linq;
++using System.Collections.Generic;
++using Kotd.Core;
++using NUnit.Framework;
++namespace Kotd.Tests {
++    public sealed class PublicVenueTests {
++        static Town MakeTown(string side,float yaw) {
++            var c=new Vec2(1321f,-422f);return new Town(side,c,19.3f,c+Vec2.FromYaw(yaw)*Town.Apothem,side=="Gold");
++        }
++        [Test] public void OnlyTwoPublicBuildingsHaveNewInteriorAndTheTwoLaneGateOpensAtAnyTownAngle() {
++            foreach(var side in new[]{"North","Gold"}) foreach(var a in new[]{0f,37f,89f,180f,-53f}) {
++                var t=MakeTown(side,a);var p=t.Pieces.Single(x=>PublicVenueLayout.IsPublic(x.Id));bool n=side=="North";
++                var h=t.Pieces.Where(x=>x.Model=="House_A"||x.Model=="House_B").ToArray();
++                Assert.AreEqual(10,h.Length);Assert.IsTrue(h.All(x=>x.Id==null&&x.Solid.Length==1));
++                Assert.AreEqual(1,t.Pieces.Single(x=>x.Model==(n?"Trade":"Works")).Solid.Length);
++                Vec2 W(float x,float z)=>PublicVenueLayout.LocalToWorld(p.At,p.Yaw,x,z);
++                var ctr=n?-.7582f:0f;var nose=n?-3.1402f:-1.3119f;
++                for(int i=0;i<=34;i++){
++                    float z=nose-1.9f+.12f*i;
++                    foreach(float lane in new[]{-.355f,0f,.355f})
++                        Assert.IsFalse(t.Solid(W(ctr+lane,z),.33f),$"{side}/{a} lane {lane} z {z}");
++                }
++                Assert.IsTrue(t.Solid(W(n?2.3f:2.4f,nose+.15f),.20f),"front not erased");
++                Assert.IsTrue(t.Solid(W(n?-3.95f:-4.53f,1f),.20f),"side not erased");
++                Assert.IsTrue(t.Solid(W(n?0f:-.2f,n?3.26f:3.51f),.2f),"back not erased");
++                Assert.IsTrue(t.Solid(W(n?-.75f:.63f,n?2.56f:2.67f),.20f),"desk solid");
++            }
++        }
++        [Test] public void DeskReallyReachableOnFootAndReadsOnlyAuthoritativeState() {
++            foreach(var side in new[]{"North","Gold"}) {
++                var t=MakeTown(side,27f);var p=t.Pieces.Single(x=>PublicVenueLayout.IsPublic(x.Id));
++                var defs=RealmDef.All;var r=new Realm(0,defs.Single(x=>x.Key==side),t);
++                var l=new DistrictLedger(new CityLivingLayout(new[]{t}));var d=l.Desks.Single(x=>x.Type==DistrictLedger.Kind.Guild||x.Type==DistrictLedger.Kind.Factor);
++                var seat=d.Spot.Approach;float yaw=(d.FacingPoint-seat).Yaw;
++                Assert.IsFalse(t.Solid(seat,.38f));Assert.IsTrue(l.Find(t,seat,t.Elevation+.07f,yaw,(v,y)=>true,out var result));
++                Assert.AreEqual(d.Spot.Id,result.Spot.Id);Assert.IsFalse(l.Find(t,seat,t.Elevation,yaw,(v,y)=>false,out _));
++                Assert.IsFalse(l.Find(t,seat,t.Elevation+1.8f,yaw,null,out _));Assert.IsFalse(l.Find(t,seat,t.Elevation,yaw+180f,null,out _));
++                var before=r.Stock.OrderBy(k=>k.Key).ToArray();float coin=r.Coins;string pending=DistrictLedger.Read(d,r,true);
++                StringAssert.Contains("Ведомость ещё не получена",pending);string local=DistrictLedger.Read(d,r,false);
++                StringAssert.Contains("Цена партии",local);Assert.IsFalse(local.Contains("Ведомость ещё не получена"));
++                Assert.AreEqual(before,r.Stock.OrderBy(k=>k.Key).ToArray());Assert.AreEqual(coin,r.Coins);
++                // Search in real Town.Solid, including neighbouring district obstacles, not only this room's meshes.
++                Vec2 C(float x,float z)=>PublicVenueLayout.LocalToWorld(p.At,p.Yaw,x,z);
++                var start=C(side=="North"?-.7582f:0f,-5f);const float step=.20f;
++                var seen=new HashSet<(int,int)>();var todo=new Queue<(int,int)>();todo.Enqueue((0,0));bool found=false;
++                while(todo.Count>0 && !found) {var v=todo.Dequeue();if(!seen.Add(v)||Math.Abs(v.Item1)>42||Math.Abs(v.Item2)>44)continue;
++                    var at=start+new Vec2(v.Item1*step,v.Item2*step);if(t.Solid(at,.33f))continue;
++                    if(Vec2.Distance(at,seat)<.21f) {found=true;break;}
++                    todo.Enqueue((v.Item1+1,v.Item2));todo.Enqueue((v.Item1-1,v.Item2));todo.Enqueue((v.Item1,v.Item2+1));todo.Enqueue((v.Item1,v.Item2-1));}
++                Assert.IsTrue(found,side+" physical route");
++            }
++        }
++    }
++}

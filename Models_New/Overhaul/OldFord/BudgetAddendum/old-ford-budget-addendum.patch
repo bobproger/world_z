@@ -1,0 +1,96 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json b/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
+--- a/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
++++ b/KingdomOfTheDead/Assets/Kingdom/Map/Asset_Catalog.json
+@@ -1204,5 +1204,59 @@
+   ],
+   "height_m": 0.687,
+   "radius_m": 1.382
++ },
++ {
++  "kind": "prop",
++  "name": "KD_OF_SilentBell",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_OF_SilentBell_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_SilentBell_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_SilentBell_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_OF_Aftermath_Atlas.png",
++  "triangles": [
++   1730,
++   1134,
++   564
++  ],
++  "height_m": 2.416,
++  "radius_m": 0.987
++ },
++ {
++  "kind": "prop",
++  "name": "KD_OF_TornLinen",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_OF_TornLinen_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_TornLinen_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_TornLinen_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_OF_Aftermath_Atlas.png",
++  "triangles": [
++   1378,
++   744,
++   224
++  ],
++  "height_m": 1.818,
++  "radius_m": 1.517
++ },
++ {
++  "kind": "prop",
++  "name": "KD_OF_LeftCradle",
++  "category": "Story",
++  "fbx": [
++   "Assets/Kingdom/Buildings/FBX/KD_OF_LeftCradle_LOD0.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_LeftCradle_LOD1.fbx",
++   "Assets/Kingdom/Buildings/FBX/KD_OF_LeftCradle_LOD2.fbx"
++  ],
++  "texture": "Assets/Kingdom/Buildings/Textures/KD_OF_Aftermath_Atlas.png",
++  "triangles": [
++   868,
++   592,
++   428
++  ],
++  "height_m": 0.967,
++  "radius_m": 0.96
+  }
+ ]
+\ No newline at end of file
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs
+@@ -163,6 +163,28 @@
+             }
+         }
+ 
++        [Test]
++        public void OldFordBudgetCatalogContainsVerifiedModelsExactlyOnce()
++        {
++            var map = TestMap.Fresh();
++            var catalog = new Catalog(map);
++            var expected = new Dictionary<string,int[]>
++            {
++                ["KD_OF_SilentBell"] = new[] { 1730, 1134, 564 },
++                ["KD_OF_TornLinen"] = new[] { 1378, 744, 224 },
++                ["KD_OF_LeftCradle"] = new[] { 868, 592, 428 }
++            };
++            foreach (var kv in expected)
++            {
++                int i = catalog.IndexOf(kv.Key);
++                Assert.That(i, Is.GreaterThanOrEqualTo(0), kv.Key);
++                CollectionAssert.AreEqual(kv.Value, catalog.Triangles[i], kv.Key);
++                Assert.AreEqual(1, map.AssetNames.Count(n => n == kv.Key), kv.Key);
++                Assert.AreEqual(1, map.Props.Count(p => p.Model == kv.Key), kv.Key);
++                Assert.AreEqual(1, catalog.Models.Count(m => m.Name == kv.Key), kv.Key);
++            }
++        }
++
+         [Test] public void DecorationGovernorPreservesInteractiveObjectsAndNearGrass()
+         {
+             var map=TestMap.Fresh();

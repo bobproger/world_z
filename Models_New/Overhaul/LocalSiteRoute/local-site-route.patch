@@ -1,0 +1,217 @@
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Progress/LocalSiteRoute.cs
+@@ -0,0 +1,49 @@
++using System;
++
++namespace Kotd.Core
++{
++    /// <summary>Личная метка одного известного места; не входит в GameSession, сейв или сетевой протокол.</summary>
++    public sealed class LocalSiteRoute
++    {
++        public string Selected { get; private set; }
++        public void Clear() => Selected = null;
++        bool Find(GameSession s, string id, out MapPoint site)
++        {
++            if (s.Folk.Map != null && id != null)
++                foreach (var p in s.Folk.Map.ExplorationSites)
++                    if (p.Id == id && s.Explored.IsSeen(p.Position)) { site = p; return true; }
++            site = default;
++            return false;
++        }
++
++        public bool Choose(GameSession s, string id)
++        {
++            if (!Find(s, id, out _)) return false;
++            Selected = id;
++            return true;
++        }
++
++        public static string Direction(float delta)
++        {
++            float d = Angles.Delta(0f, delta);
++            float a = MathF.Abs(d);
++            return a < 25f ? "прямо" : a > 155f ? "назад" :
++                a > 115f ? (d > 0 ? "правее назад" : "левее назад") :
++                d > 0 ? "правее" : "левее";
++        }
++
++        public bool TryGuide(GameSession s, float cameraYaw, out string text)
++        {
++            text = "";
++            if (!Find(s, Selected, out var site)) { Clear(); return false; }
++            // Основная подсказка, ночная тревога и локальная угроза всегда важнее метки.
++            if (!s.Hero.Alive || s.Heart == null || s.Cycle.Phase != DayPhase.Day ||
++                s.Cycle.IsDusk || s.Raids.Warned || s.Lairs.Fight(s.Hero.Position, out _) != null)
++                return false;
++            var delta = site.Position - s.Hero.Position;
++            if (delta.Length <= 12f) { Clear(); return false; }
++            text = $"Метка: {delta.Length:0} м, {Direction(Angles.Delta(cameraYaw, delta.Yaw))}";
++            return true;
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Progress/LocalSiteRoute.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: fbb5e9e14926419d8e7afe18f4da89da
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+@@ -13,6 +13,7 @@
+     {
+         public readonly World World;
+         public readonly GameSession Session;
++        public readonly LocalSiteRoute SiteRoute = new LocalSiteRoute();
+         public readonly HeroActor Hero;
+         public readonly Horses Horses;
+         /// <summary>Конь героя.</summary>
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/MapScreen.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/MapScreen.cs
+@@ -22,7 +22,8 @@
+         readonly Image[] _sides = new Image[4];
+         /// <summary>Свои телеги и караваны торговцев.</summary>
+         readonly List<Image> _carts = new List<Image>();
+-        readonly Text _where, _siteInfo;
++        readonly Text _where, _siteInfo, _routeText;
++        readonly Button _routeButton;
+         readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
+         int _lastFogCount=-1;
+         MapPoint? _selected;
+@@ -46,9 +47,12 @@
+             for (int i = 0; i < _steeds.Length; i++) _steeds[i] = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
+             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
+             _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 45f, 744f, Width, 42f);
+-            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,Width,80f);
++            _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,1320f,80f);
+             _siteInfo.horizontalOverflow=HorizontalWrapMode.Wrap;
+             UiKit.Fit(_siteInfo,19);
++            _routeButton=UiKit.Top(ui.TextButton(Panel,"Отметить",ToggleRoute,"I_Target",32),1400f,786f,345f,92f);
++            _routeText=_routeButton.GetComponentInChildren<Text>();
++            UiKit.Show(_routeButton,false);
+         }
+ 
+         public void Open(Play play)
+@@ -56,6 +60,15 @@
+             if (_play != play) { _lastFogCount=-1; _selected=null; }
+             _play = play;
+             if (_landTexture == null) Paint(play.World.Map);
++        }
++
++        void ToggleRoute()
++        {
++            if (_play == null || !_selected.HasValue) return;
++            string id = _selected.Value.Id;
++            if (_play.SiteRoute.Selected == id) _play.SiteRoute.Clear();
++            else _play.SiteRoute.Choose(_play.Session, id);
++            Refresh();
+         }
+ 
+         void Paint(GameMap map)
+@@ -157,7 +170,8 @@
+                 if(seen)discovered++;
+                 item.Pin.gameObject.SetActive(seen);
+                 var picture=item.Pin.GetComponent<Image>();
+-                picture.color=_selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white :
++                picture.color=_play.SiteRoute.Selected==item.Site.Id ? new Color32(120,220,245,255) :
++                    _selected.HasValue && _selected.Value.Id==item.Site.Id ? Color.white :
+                     mark==SiteMark.Hostile ? new Color32(226,104,84,255) :
+                     mark==SiteMark.Complete ? new Color32(125,211,139,255) : new Color32(214,168,116,255);
+             }
+@@ -211,8 +225,13 @@
+             
+             if (_exploration.Count > 0) where += $" · Места {discovered}/{_exploration.Count} · Чертежи {s.ResearchCount}/{ResearchDef.All.Length}";
+             _where.text = s.Steed.Owned && !s.Steed.Ridden ? $"{where}. Конь: {s.Steed.Status.ToLowerInvariant()}, {Vec2.Distance(s.Steed.Position, s.Hero.Position):0} м" : where;
+-            _siteInfo.text=_selected.HasValue ? s.KnownSiteSummary(_selected.Value) :
++            bool picked=_selected.HasValue && s.MarkSite(_selected.Value)!=SiteMark.Hidden;
++            _siteInfo.text=picked ? s.KnownSiteSummary(_selected.Value) :
+                 "Выбери открытую метку · красная — опасность, охра — осмотр или чертёж, зелёная — очищено/изучено";
++            UiKit.Show(_routeButton,picked);
++            _routeButton.interactable=picked && s.Heart!=null;
++            if (picked) UiKit.Set(_routeText,_play.SiteRoute.Selected==_selected.Value.Id ? "Убрать метку" :
++                s.Heart==null ? "Сначала Сердце" : "Отметить");
+         }
+     }
+ }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
+@@ -514,10 +514,13 @@
+             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
+             // Цель показывается, когда сменилась, и гаснет: дальше игрок знает сам. Пока нет сердца, она нужна всё время.
+             string goal = h.Alive && c.Phase != DayPhase.Day ? "" : s.Objective;
++            string route = "";
++            bool guiding = !_play.Build.Active && _play.SiteRoute.TryGuide(s, _play.World.Camera.Yaw, out route);
++            if (guiding) goal = route;
+             string kind = System.Text.RegularExpressions.Regex.Replace(goal, "[0-9]+", "");
+             if (kind != _aimed) { _aimed = kind; _goal = 9f; }
+             else _goal -= 0.15f;
+-            _objective.Set(_goal > 0f || s.Heart == null || !h.Alive ? goal : "");
++            _objective.Set(guiding || _goal > 0f || s.Heart == null || !h.Alive ? goal : "");
+ 
+             if (s.Heart != null)
+             {
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/LocalSiteRouteTests.cs
+@@ -0,0 +1,58 @@
++using System;
++using System.Linq;
++using Kotd.Core;
++using NUnit.Framework;
++namespace Kotd.Tests
++{
++    public sealed class LocalSiteRouteTests
++    {
++        HeadlessGame Start(bool heart=true)
++        {
++            var g=new HeadlessGame(TestMap.Fresh(),7){Bot=null};
++            g.S.Folk.Enter(g.Map);
++            if(heart) g.Heart(g.Map.Camps[0].Position);
++            return g;
++        }
++        [Test] public void GuideOnlyKnownRealSitesAndClearWithoutSaving()
++        {
++            var g=Start(); var guide=new LocalSiteRoute();
++            var site=g.Map.ExplorationSites.First(x=>!g.S.Explored.IsSeen(x.Position));
++            Assert.IsFalse(guide.Choose(g.S,site.Id));
++            Assert.IsFalse(guide.Choose(g.S,"fake"));
++            g.S.Explored.Reveal(site.Position);
++            var before=SaveCodec.Encode(g.S);
++            Assert.IsTrue(guide.Choose(g.S,site.Id));
++            Assert.IsTrue(guide.TryGuide(g.S,0f,out var line));
++            StringAssert.StartsWith("Метка:",line);
++            Assert.AreEqual(before,SaveCodec.Encode(g.S));
++            guide.Clear(); Assert.IsFalse(guide.TryGuide(g.S,0f,out _));
++        }
++
++        [Test] public void WarningPausesGuideAndArrivalClearsIt()
++        {
++            var g=Start(); var guide=new LocalSiteRoute();
++            var site=g.Map.ExplorationSites.OrderByDescending(x=>Vec2.Distance(x.Position,g.S.Hero.Position)).First();
++            g.S.Explored.Reveal(site.Position); guide.Choose(g.S,site.Id);
++            Assert.IsTrue(guide.TryGuide(g.S,0f,out _));
++            g.S.Raids.Summon(1); g.S.Cycle.SkipTo(10);
++            Assert.IsFalse(guide.TryGuide(g.S,0f,out _));
++            Assert.AreEqual(site.Id,guide.Selected);
++            g.S.Cycle.Restore(DayPhase.Day,1,0);
++            Assert.IsTrue(guide.TryGuide(g.S,0f,out _));
++            g.S.Hero.Position=site.Position;
++            g.S.Lairs.Get(site.Id).ClearedOn=1;
++            Assert.IsFalse(guide.TryGuide(g.S,0f,out _));
++            Assert.IsNull(guide.Selected);
++        }
++        [Test] public void TutorialBeforeHeartAndDirectionsAreNotOverridden()
++        {
++            var g=Start(false); var guide=new LocalSiteRoute();
++            var site=g.Map.ExplorationSites[0];g.S.Explored.Reveal(site.Position);guide.Choose(g.S,site.Id);
++            Assert.IsFalse(guide.TryGuide(g.S,0,out _));
++            Assert.AreEqual("прямо",LocalSiteRoute.Direction(359));
++            Assert.AreEqual("левее",LocalSiteRoute.Direction(-90));
++            Assert.AreEqual("правее",LocalSiteRoute.Direction(90));
++            Assert.AreEqual("назад",LocalSiteRoute.Direction(180));
++        }
++    }
++}
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/LocalSiteRouteTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 4490f81fd7a24f888998a5cd78bad8c5

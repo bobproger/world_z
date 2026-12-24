@@ -1,0 +1,132 @@
+{
+  "raw": {
+    "North": {
+      "0": {
+        "added_triangles": 3850,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 396,
+        "unobstructed_lanes": [
+          -1.1132,
+          -0.4032
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 614,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20420198142528534,
+        "floor_z": 0.057
+      },
+      "1": {
+        "added_triangles": 1778,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 396,
+        "unobstructed_lanes": [
+          -1.1132,
+          -0.4032
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 614,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20458507537841797,
+        "floor_z": 0.057
+      },
+      "2": {
+        "added_triangles": 0,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 0,
+        "unobstructed_lanes": [
+          -1.1132,
+          -0.4032
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 562,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20458507537841797,
+        "floor_z": 0.057
+      }
+    },
+    "Gold": {
+      "0": {
+        "added_triangles": 4902,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 396,
+        "unobstructed_lanes": [
+          -0.355,
+          0.355
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 608,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20188909769058228,
+        "floor_z": 0.073
+      },
+      "1": {
+        "added_triangles": 2316,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 396,
+        "unobstructed_lanes": [
+          -0.355,
+          0.355
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 607,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20188909769058228,
+        "floor_z": 0.073
+      },
+      "2": {
+        "added_triangles": 0,
+        "actual_two_lane_triangle_casts": 231,
+        "floor_samples": 396,
+        "unobstructed_lanes": [
+          -0.355,
+          0.355
+        ],
+        "camera_sweeps": 720,
+        "camera_shortened": 593,
+        "already_inside_geom": 0,
+        "nearest_camera_clearance_m": 0.20188909769058228,
+        "floor_z": 0.046
+      }
+    }
+  },
+  "actual_opened_gold_leaf": {
+    "0": {
+      "leaf_xyz_aabb_min": [
+        -0.9990540742874146,
+        -1.2284809350967407,
+        0.020864371210336685
+      ],
+      "max": [
+        -0.7567945718765259,
+        0.5226246118545532,
+        2.4828615188598633
+      ]
+    },
+    "1": {
+      "leaf_xyz_aabb_min": [
+        -0.9990540742874146,
+        -1.2284809350967407,
+        0.020864371210336685
+      ],
+      "max": [
+        -0.7567947506904602,
+        0.5226246118545532,
+        2.4828615188598633
+      ]
+    },
+    "2": {
+      "leaf_xyz_aabb_min": [
+        -0.9562421441078186,
+        -1.2284809350967407,
+        0.020864378660917282
+      ],
+      "max": [
+        -0.8096250295639038,
+        0.5211296677589417,
+        2.4828615188598633
+      ]
+    }
+  },
+  "failures": [],
+  "scope": "Blender 4.3.2 original export + project geometry. Two lanes approximate stationary 0.33m radius capsules. Camera exact triangle nearest-surface probe, not PhysX or device FPS. Original far Northern stone floor is physically permanent in runtime (not in far art)."
+}
