@@ -94,7 +94,7 @@ Shader "Kingdom/Painted"
                 half3 a = paint.rgb * _BaseColor.rgb;
             #if defined(_ALPHATEST_ON)
                 // Нижняя половина картинки — листва: у неё нормаль кроны, общая для обеих сторон, и свет проходит насквозь.
-                clip(paint.a - 0.4h);
+                clip(min(paint.a - 0.4h, -KotdVeil(i.positionWS, i.positionCS.xy)));
                 half leafy = i.uv.y < 0.5 ? 1.0h : 0.0h;
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 || leafy > 0.5h ? 1.0h : -1.0h);
             #else

@@ -179,7 +179,7 @@
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.25999999046325684,
   "triangles": [
-   46
+   12
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -194,7 +194,7 @@
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.30000001192092896,
   "triangles": [
-   54
+   14
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"
@@ -209,7 +209,7 @@
   "texture": "Assets/Veyrholm/Nature/Textures/VH_FieldPalette.png",
   "height_m": 0.3400000035762787,
   "triangles": [
-   60
+   16
   ],
   "solid_near": "none",
   "interaction": "Decor / candidate by data, no automatic reward"

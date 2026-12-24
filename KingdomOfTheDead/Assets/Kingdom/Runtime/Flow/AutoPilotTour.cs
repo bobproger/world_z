@@ -91,6 +91,7 @@ namespace Kotd.Game
             }
             void Fill()
             {
+                S.RestoreResearch(ResearchDef.AllMask);
                 for (int i = 0; i < S.Bag.SlotCount; i++) S.Bag.ClearSlot(i);
                 foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 200), (ItemId.Iron, 40), (ItemId.Cloth, 10), (ItemId.Food, 4), (ItemId.Water, 6), (ItemId.Crystal, 1) }) S.Bag.Add(item, count);
             }

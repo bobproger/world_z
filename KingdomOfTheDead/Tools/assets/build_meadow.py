@@ -1,7 +1,7 @@
 """Луг вокруг героя: лоскуты 2 м из пучков травы, клевера и цветов, для леса — папоротнички, черника и сухая трава.
 Картинка нарисована здесь же, травинка за травинкой; тон корня равен тону земли, поэтому лоскут не видно на лугу.
 python build_meadow.py   (bpy, numpy, Pillow)"""
-import bpy, math, os
+import bpy, json, math, os
 import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFilter
@@ -35,7 +35,7 @@ def grass(kind, seed):
         if dry or rng.random() < .10: tip = np.array([166, 146, 88]) * rng.uniform(.8, 1.05)
         x = np.clip(x, 8, W - 8); lean = np.clip(lean, -(x - 6) / long, (W - 6 - x) / long)
         blade(d, x, min(long, H - 8), lean, rng.uniform(4.5, 8.5), root * rng.uniform(.85, 1.1) if not dry else np.array([84, 76, 44]), tip, rng)
-        if kind == "tall" and rng.random() < .3:
+        if kind == "tall" and rng.random() < .15:
             # Колосок на конце стебля.
             px, py = x + lean * long, H - 2 - long * (1 - .12 * abs(lean))
             for j in range(12):
@@ -104,15 +104,17 @@ def atlas():
 
 # имя: семя, (клетка, доля, высота, ширина) …, карточек
 PATCHES = {"Meadow_Field_A": (1, [(0, .55, .30, .62), (7, .3, .27, .60), (1, .15, .46, .55)], 15), "Meadow_Field_B": (2, [(0, .45, .28, .62), (1, .3, .50, .58), (4, .25, .17, .42)], 15),
-           "Meadow_Field_C": (3, [(7, .45, .28, .62), (2, .3, .38, .52), (4, .25, .18, .44)], 14), "Meadow_Wood_A": (4, [(6, .4, .40, .60), (3, .35, .30, .5), (4, .25, .16, .42)], 6), "Meadow_Wood_B": (5, [(5, .5, .32, .5), (3, .3, .26, .5), (0, .2, .2, .45)], 7)}
+           "Meadow_Field_C": (3, [(7, .45, .28, .62), (2, .3, .38, .52), (4, .25, .18, .44)], 14), "Meadow_Wood_A": (4, [(6, .4, .40, .60), (3, .35, .30, .5), (4, .25, .16, .42)], 6), "Meadow_Wood_B": (5, [(5, .5, .32, .5), (3, .3, .26, .5), (0, .2, .2, .45)], 7),
+           # Кустики травы самой карты: те же имена и места, только из живых травинок. Они выше лоскутов и видны дальше.
+           "Grass_01": (11, [(0, .7, .40, .72), (7, .3, .34, .66)], 6), "Grass_02": (12, [(7, .6, .46, .74), (1, .4, .58, .64)], 7), "Grass_03": (13, [(0, .5, .50, .78), (1, .3, .66, .66), (2, .2, .52, .7)], 8)}
 
 
 def patch(name):
-    seed, kinds, count = PATCHES[name]; rng = np.random.default_rng(seed * 101); v, f, n, uv = [], [], [], []
+    seed, kinds, count = PATCHES[name]; wide_patch = .72 if name.startswith('Grass') else 1.05; rng = np.random.default_rng(seed * 101); v, f, n, uv = [], [], [], []
     side = math.ceil(math.sqrt(count)); spots = [(i % side, i // side) for i in range(side * side)]; rng.shuffle(spots)
     share = np.cumsum([k[1] for k in kinds])
     for i in range(count):
-        cell, _, tall, wide = kinds[int(np.searchsorted(share, (i + .5) / count))]; x, y = [(s + rng.uniform(.1, .9)) / side * 2.1 - 1.05 for s in spots[i]]
+        cell, _, tall, wide = kinds[int(np.searchsorted(share, (i + .5) / count))]; x, y = [((s + rng.uniform(.1, .9)) / side * 2 - 1) * wide_patch for s in spots[i]]
         a = rng.uniform(0, math.pi); tall *= rng.uniform(.82, 1.18); wide *= rng.uniform(.9, 1.15); dx, dy = math.cos(a) * wide / 2, math.sin(a) * wide / 2; back = rng.normal() * .10; k = len(v)
         v += [(x - dx, y - dy, -.03), (x + dx, y + dy, -.03), (x + dx - dy * back * 2, y + dy + dx * back * 2, tall), (x - dx - dy * back * 2, y - dy + dx * back * 2, tall)]
         # Нормаль вверх, как у земли: трава светится вместе с лугом, а не полосит.
@@ -129,3 +131,7 @@ def patch(name):
 
 atlas()
 for name in PATCHES: patch(name)
+path = ROOT + "../Map/Asset_Catalog.json"; text = open(path, encoding="utf-8").read(); data = json.loads(text)
+for a in data:
+    if a["name"] in PATCHES: a.update(triangles=[PATCHES[a["name"]][2] * 2], fbx=[f"Assets/Kingdom/Realms/FBX/{a['name']}.fbx"])
+open(path, "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1) + ("\n" if text.endswith("\n") else ""))

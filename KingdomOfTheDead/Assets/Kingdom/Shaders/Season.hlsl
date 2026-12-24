@@ -14,6 +14,20 @@ half KotdHash(float2 p)
     return (half)frac((p.x + p.y) * p.x);
 }
 
+float4 _KotdHero;     // грудь героя; w — 1 в игре, 0 в меню
+
+/// Ветки и стволы между камерой и героем редеют точками: в чаще видно и его, и зомби рядом. 0 — рисовать целиком.
+half KotdVeil(float3 world, float2 pixel)
+{
+    float3 ray = _KotdHero.xyz - _WorldSpaceCameraPos, d = world - _WorldSpaceCameraPos;
+    float far = max(length(ray), 0.01);
+    ray /= far;
+    float along = dot(d, ray), aside = length(d - ray * along);
+    half veil = (half)max(saturate((1.25 - aside) * 1.8) * saturate((far - 0.5 - along) * 1.6), saturate((1.5 - length(d)) * 1.8)) * (half)_KotdHero.w;
+    half grain = (half)frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));
+    return veil * 1.02h - grain;
+}
+
 /// Насколько краска зелёная: листва и трава, но не кора, камень и крыша.
 half KotdGreen(half3 a) { return saturate((a.g - max(a.r, a.b)) * 16.0h); }
 

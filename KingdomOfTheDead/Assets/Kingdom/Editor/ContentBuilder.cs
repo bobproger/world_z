@@ -302,7 +302,7 @@ namespace Kotd.EditorTools
                 string name = Path.GetFileNameWithoutExtension(f);
                 string own = Paths.Realms + name + ".fbx";
                 string kind = name.Substring(0, name.IndexOf('_'));
-                var paint = kind == "Rock" ? _materials.Rock : kind == "Fern" ? _materials.Fern : kind == "Bush" ? _materials.Shrub : _materials.Field;
+                var paint = kind == "Rock" ? _materials.Rock : kind == "Fern" ? _materials.Fern : kind == "Bush" ? _materials.Shrub : kind == "Grass" ? _materials.Meadow : _materials.Field;
                 list.Add(Simple(name, kind, paint, File.Exists(own) ? own : f));
             }
             foreach (string f in Assets.Files(Paths.Map + "Shrubs/FBX", "_LOD0.fbx"))

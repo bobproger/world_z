@@ -32,6 +32,9 @@ namespace Kotd.Game
 
         public OrbitCamera(Camera camera) { Camera = camera; _angle = camera.fieldOfView; Sight = new Ray(camera.transform.position, camera.transform.forward); }
 
+        /// <summary>Куда камера смотрит на герое: ветки на этом луче становятся прозрачнее. При съёмке для протокола — никуда.</summary>
+        public Vector4 Hero { get; private set; }
+
         /// <summary>Поставить сразу на место: новая партия, загрузка, возвращение к жизни.</summary>
         public void Snap(float yaw) { Yaw = yaw; Pitch = 13f; Zoom = _zoom = 1f; _placed = false; }
 
@@ -90,6 +93,7 @@ namespace Kotd.Game
                 rotation *= Quaternion.Euler((Mathf.PerlinNoise(n, 0.1f) - 0.5f) * 5f * k, (Mathf.PerlinNoise(0.3f, n) - 0.5f) * 5f * k, 0f);
             }
             t.rotation = rotation;
+            Hero = new Vector4(_focus.x, _focus.y - 0.45f, _focus.z, Watch == null ? 1f : 0f);
             if (Watch == null) return;
             var (from, to) = Watch();
             t.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));

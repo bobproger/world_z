@@ -175,25 +175,6 @@ def build(kind):
     return counts
 
 
-def grass():
-    """Трава кустиком, а не одним пучком: травинки настоящие, краски из палитры карты."""
-    for name, blades, spread, tall in (("Grass_01", 46, 1.0, .34), ("Grass_02", 54, 1.15, .42), ("Grass_03", 60, 1.25, .52)):
-        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=ROOT + f"../Veyrholm/Nature/FBX/{name}.fbx")
-        old = next(o for o in bpy.context.scene.objects if o.type == "MESH"); paint = sorted({tuple(round(c, 4) for c in l.uv) for l in old.data.uv_layers[0].data})
-        rnd = np.random.default_rng(blades); v, n, uv = [], [], []
-        for i in range(blades):
-            w, r = rnd.random() * math.tau, spread * math.sqrt(rnd.random()); x, y = r * math.cos(w), r * math.sin(w); h = tall * rnd.uniform(.55, 1.15) * (1.1 - .4 * r / spread)
-            f = rnd.random() * math.tau; dx, dy = math.cos(f) * .021, math.sin(f) * .021; lean = h * rnd.uniform(.1, .5); g = rnd.random() * math.tau
-            v += [(x - dx, y - dy, -.12), (x + dx, y + dy, -.12), (x + lean * math.cos(g), y + lean * math.sin(g), h)]
-            q = Vector((math.cos(g) * .25, math.sin(g) * .25, 1)).normalized(); n += [q] * 3; uv += [paint[rnd.integers(len(paint))]] * 3
-        me = bpy.data.meshes.new(name); me.from_pydata(v, [], [(i, i + 1, i + 2) for i in range(0, len(v), 3)])
-        for l, q in zip(me.uv_layers.new(name="UVMap").data, uv): l.uv = q
-        me.normals_split_custom_set_from_vertices(n); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
-        bpy.ops.export_scene.fbx(filepath=f"{FBX}{name}.fbx", use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL", mesh_smooth_type="OFF", bake_anim=False, use_triangles=True)
-        yield name, blades
-
-
 atlas()
 path = ROOT + "Map/Asset_Catalog.json"
 text = open(path, encoding="utf-8").read(); data = json.loads(text)
@@ -202,6 +183,5 @@ for kind in KINDS:
     trees[kind]["triangles"] = build(kind)
     trees[kind]["fbx"] = [f"Assets/Kingdom/Realms/FBX/{kind}_LOD{i}.fbx" for i in range(3)]
     trees[kind]["texture"] = "Assets/Kingdom/Realms/Textures/Forest_Atlas.png"
-for name, blades in grass(): next(a for a in data if a['name'] == name).update(triangles=[blades], fbx=[f"Assets/Kingdom/Realms/FBX/{name}.fbx"])
 indent = 1
 open(path, "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=indent) + ("\n" if text.endswith("\n") else ""))

@@ -28,6 +28,7 @@ namespace Kotd.Game
         public bool Indoors;
         public LodProfile Profile { get; private set; } = LodProfile.Medium;
         readonly UnityEngine.Light _sun;
+        static readonly int HeroId = Shader.PropertyToID("_KotdHero");
         FilmLook _film;
         Vector3? _lamp;
         float _lampWait, _windWait;
@@ -123,6 +124,7 @@ namespace Kotd.Game
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }
             Meter.Lap("свет");
+            Shader.SetGlobalVector(HeroId, session != null ? Camera.Hero : Vector4.zero);
             Field.Render(Camera.Camera, Stream, Profile, dt);
             Meadow.Render(Camera.Camera, Profile, dt, Field.Detail);
             Meter.Lap("лес");
