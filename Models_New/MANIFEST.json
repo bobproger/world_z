@@ -4587,7 +4587,600 @@
           "bytes": 610114
         }
       ]
+    },
+    "Nature": {
+      "assets": [
+        {
+          "name": "Birch",
+          "preview": "Nature/Birch.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            7.6418,
+            7.3259,
+            13
+          ],
+          "lods": [
+            {
+              "file": "Nature/Birch_LOD0.fbx",
+              "lod": 0,
+              "triangles": 2181,
+              "triangle_limit": 2500,
+              "dimensions_m": [
+                7.6418,
+                7.3259,
+                13
+              ]
+            },
+            {
+              "file": "Nature/Birch_LOD1.fbx",
+              "lod": 1,
+              "triangles": 662,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                7.9399,
+                7.7929,
+                13
+              ]
+            },
+            {
+              "file": "Nature/Birch_LOD2.fbx",
+              "lod": 2,
+              "triangles": 189,
+              "triangle_limit": 240,
+              "dimensions_m": [
+                7.9463,
+                7.2308,
+                13
+              ]
+            }
+          ],
+          "nodes": [
+            "Birch_LOD0_Stump",
+            "Birch_LOD0_Fell"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "cut_height_m": 0.48,
+          "detachable_parts": {
+            "0": [
+              "Birch_LOD0_Fell",
+              "Birch_LOD0_Stump"
+            ],
+            "1": [
+              "Birch_LOD1_Fell",
+              "Birch_LOD1_Stump"
+            ],
+            "2": [
+              "Birch_LOD2_Fell",
+              "Birch_LOD2_Stump"
+            ]
+          }
+        },
+        {
+          "name": "MountainPine",
+          "preview": "Nature/MountainPine.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            7.5511,
+            7.838,
+            18
+          ],
+          "lods": [
+            {
+              "file": "Nature/MountainPine_LOD0.fbx",
+              "lod": 0,
+              "triangles": 2327,
+              "triangle_limit": 2500,
+              "dimensions_m": [
+                7.5511,
+                7.838,
+                18
+              ]
+            },
+            {
+              "file": "Nature/MountainPine_LOD1.fbx",
+              "lod": 1,
+              "triangles": 480,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                7.5601,
+                6.7795,
+                18
+              ]
+            },
+            {
+              "file": "Nature/MountainPine_LOD2.fbx",
+              "lod": 2,
+              "triangles": 231,
+              "triangle_limit": 240,
+              "dimensions_m": [
+                8.1194,
+                7.1337,
+                18
+              ]
+            }
+          ],
+          "nodes": [
+            "MountainPine_LOD0_Stump",
+            "MountainPine_LOD0_Fell"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "cut_height_m": 0.48,
+          "detachable_parts": {
+            "0": [
+              "MountainPine_LOD0_Fell",
+              "MountainPine_LOD0_Stump"
+            ],
+            "1": [
+              "MountainPine_LOD1_Fell",
+              "MountainPine_LOD1_Stump"
+            ],
+            "2": [
+              "MountainPine_LOD2_Fell",
+              "MountainPine_LOD2_Stump"
+            ]
+          }
+        },
+        {
+          "name": "Cliff_01",
+          "preview": "Nature/Cliff_01.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            9.8,
+            6.9,
+            7.4
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_01_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            },
+            {
+              "file": "Nature/Cliff_01_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            },
+            {
+              "file": "Nature/Cliff_01_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                9.8,
+                6.9,
+                7.4
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "Cliff_02",
+          "preview": "Nature/Cliff_02.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            13.5,
+            7.8,
+            8.5
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_02_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            },
+            {
+              "file": "Nature/Cliff_02_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            },
+            {
+              "file": "Nature/Cliff_02_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                13.5,
+                7.8,
+                8.5
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "Cliff_03",
+          "preview": "Nature/Cliff_03.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            11.4,
+            8.1,
+            11.2
+          ],
+          "lods": [
+            {
+              "file": "Nature/Cliff_03_LOD0.fbx",
+              "lod": 0,
+              "triangles": 442,
+              "triangle_limit": 1200,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            },
+            {
+              "file": "Nature/Cliff_03_LOD1.fbx",
+              "lod": 1,
+              "triangles": 161,
+              "triangle_limit": 350,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            },
+            {
+              "file": "Nature/Cliff_03_LOD2.fbx",
+              "lod": 2,
+              "triangles": 80,
+              "triangle_limit": 90,
+              "dimensions_m": [
+                11.4,
+                8.1,
+                11.2
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets"
+        },
+        {
+          "name": "KD_Bridge_Stone",
+          "preview": "Nature/KD_Bridge_Stone.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            4,
+            18,
+            4.66
+          ],
+          "lods": [
+            {
+              "file": "Nature/KD_Bridge_Stone_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1244,
+              "triangle_limit": 2200,
+              "dimensions_m": [
+                4,
+                18,
+                4.66
+              ]
+            },
+            {
+              "file": "Nature/KD_Bridge_Stone_LOD1.fbx",
+              "lod": 1,
+              "triangles": 344,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                4,
+                18,
+                4.66
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "deck_clear_width_verified_m": 2.26,
+          "deck_support_test": "3 lateral tracks x 27 samples along the span, max step 0.035 m at checked locations"
+        },
+        {
+          "name": "KD_Bridge_Wood",
+          "preview": "Nature/KD_Bridge_Wood.png",
+          "texture": "Nature/Nature_Atlas.png",
+          "dimensions_m": [
+            3.5,
+            12,
+            3.44
+          ],
+          "lods": [
+            {
+              "file": "Nature/KD_Bridge_Wood_LOD0.fbx",
+              "lod": 0,
+              "triangles": 1316,
+              "triangle_limit": 2200,
+              "dimensions_m": [
+                3.5,
+                12,
+                3.44
+              ]
+            },
+            {
+              "file": "Nature/KD_Bridge_Wood_LOD1.fbx",
+              "lod": 1,
+              "triangles": 536,
+              "triangle_limit": 700,
+              "dimensions_m": [
+                3.5,
+                12,
+                3.44
+              ]
+            }
+          ],
+          "nodes": [
+            "Body"
+          ],
+          "clips": [],
+          "source": "Original project artwork generated for this commission",
+          "license": "Original work; no third-party assets",
+          "deck_clear_width_verified_m": 2.26,
+          "deck_support_test": "3 lateral tracks x 27 samples along the span, max step 0.035 m at checked locations"
+        },
+        {
+          "name": "Bear",
+          "lods": [
+            {
+              "file": "Bear.fbx",
+              "triangles": 1736,
+              "dimensions_m": [
+                0.762,
+                2.3718,
+                1.3185
+              ],
+              "nodes": [
+                "Bear_Rig",
+                "Bear"
+              ]
+            }
+          ],
+          "texture": "Bear_BaseColor.png",
+          "preview": "Bear.png",
+          "clips": [
+            {
+              "name": "Attack",
+              "duration_s": 1,
+              "loop": false
+            },
+            {
+              "name": "Death",
+              "duration_s": 1.6,
+              "loop": false
+            },
+            {
+              "name": "Graze",
+              "duration_s": 3.2667,
+              "loop": true
+            },
+            {
+              "name": "Idle",
+              "duration_s": 2.3333,
+              "loop": true
+            },
+            {
+              "name": "Run",
+              "duration_s": 0.7,
+              "loop": true,
+              "recommended_speed_m_s": 1.87302
+            },
+            {
+              "name": "Walk",
+              "duration_s": 1.0667,
+              "loop": true,
+              "recommended_speed_m_s": 0.68044
+            }
+          ],
+          "source": "Original sculpted-profile bear mesh, fur atlas, 26-bone quadruped rig and authored animations. Clip names follow the project Boar.fbx.",
+          "license": "Original project asset, no third-party assets"
+        }
+      ],
+      "notes": "8 models, 20 FBX (19 tree/cliff/bridge LODs plus Bear), 8 previews, 2 textures. Trees 13/18m with separate stump and falling trunk pivot at 0.48m. Both bridges continuous wheelable deck; Bear 1736 tris, 26 bones, six clips, 305 frames checked and ≤4.54mm stance drift against matched locomotion speeds. All Blender, no Unity/Android run.",
+      "files": [
+        {
+          "file": "Models_New/Nature/Bear.fbx",
+          "sha": "edaa56588f4d0c66f759f750e8dfb59f6ac3dd15",
+          "bytes": 1197564
+        },
+        {
+          "file": "Models_New/Nature/Bear.png",
+          "sha": "c7def308fd04ce2661f7df50eb8066d4ebda41a5",
+          "bytes": 486207
+        },
+        {
+          "file": "Models_New/Nature/Bear_BaseColor.png",
+          "sha": "506880ff2c74e1241b9998d6e6ea39a40131202f",
+          "bytes": 143211
+        },
+        {
+          "file": "Models_New/Nature/Birch.png",
+          "sha": "e0a5c2cc0af5ae470d6818a9f8ccf7c217b2226d",
+          "bytes": 215078
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD0.fbx",
+          "sha": "a3e184eca3a127631e363dffce61870449e0a365",
+          "bytes": 120908
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD1.fbx",
+          "sha": "7721c535f8f03d51c3fe596e41abe64cd4f30a65",
+          "bytes": 51148
+        },
+        {
+          "file": "Models_New/Nature/Birch_LOD2.fbx",
+          "sha": "e72683a2bc1bf4fe435904ce2223306b3b9d390e",
+          "bytes": 29772
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01.png",
+          "sha": "e22f4ac0a66b4221b7207c9eb7ee02166982bafd",
+          "bytes": 224977
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD0.fbx",
+          "sha": "fa2380a154529ffb8873eb4ac20e9505ec66558a",
+          "bytes": 38764
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD1.fbx",
+          "sha": "0eab04ae1e361494a90cb02e3cf648314992c908",
+          "bytes": 26316
+        },
+        {
+          "file": "Models_New/Nature/Cliff_01_LOD2.fbx",
+          "sha": "7ac1b2a4c599ec02059ee09075d43ed65bffa726",
+          "bytes": 22700
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02.png",
+          "sha": "c41c771971e640198e10b23ef51f607d4b760778",
+          "bytes": 222735
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD0.fbx",
+          "sha": "c82cffa5ad302ab94dbfadf8666bf8d042046b05",
+          "bytes": 38764
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD1.fbx",
+          "sha": "e3f2730270173677f8699b71efeafc78bf4eb69e",
+          "bytes": 26364
+        },
+        {
+          "file": "Models_New/Nature/Cliff_02_LOD2.fbx",
+          "sha": "a714dd9b10206af7f245770aa506d4d3fc0c51d4",
+          "bytes": 22716
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03.png",
+          "sha": "a27cbec995cc3cdcb3df2f433d4ab5c1f9e3ff0f",
+          "bytes": 221715
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD0.fbx",
+          "sha": "d906a1766ec551f3d3343d278fca3e15f6fc6d0e",
+          "bytes": 38812
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD1.fbx",
+          "sha": "841c9752792ed890ec92be60c2fcb98190a03ce1",
+          "bytes": 26332
+        },
+        {
+          "file": "Models_New/Nature/Cliff_03_LOD2.fbx",
+          "sha": "7a81366f4dd8dc8d5e4d75d7dd74126ffb64a287",
+          "bytes": 22748
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone.png",
+          "sha": "3e0ac97c0f9359bf6fa569349578156ee0194a8a",
+          "bytes": 233874
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone_LOD0.fbx",
+          "sha": "7cf915fabaf29747de395ba913c982de6eabd69c",
+          "bytes": 43084
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Stone_LOD1.fbx",
+          "sha": "b9614bd80752d1fe4ce70515bf1f35efbb9f2bdf",
+          "bytes": 25324
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood.png",
+          "sha": "006671e262c66ee1e04a66ba9c354672c836db08",
+          "bytes": 234419
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood_LOD0.fbx",
+          "sha": "0ab5f0cf423e27fa5275a7701df29e1f2be99dae",
+          "bytes": 42668
+        },
+        {
+          "file": "Models_New/Nature/KD_Bridge_Wood_LOD1.fbx",
+          "sha": "21f53fe1df26ad4071c31ea865b3ef3c9a8a206a",
+          "bytes": 28220
+        },
+        {
+          "file": "Models_New/Nature/MountainPine.png",
+          "sha": "1cb7bd8e7d4fc3b6dd05c80b2c103118bc32adcb",
+          "bytes": 201744
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD0.fbx",
+          "sha": "882f62f5d94d7e2bfc747dd67e34ae7bc4426b00",
+          "bytes": 125196
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD1.fbx",
+          "sha": "cbc33bcd26cd2f6b2ac073f56fc30a0e69eb390e",
+          "bytes": 42300
+        },
+        {
+          "file": "Models_New/Nature/MountainPine_LOD2.fbx",
+          "sha": "b824920cbbd991068bc2c3b9a1c6c4152c888e2f",
+          "bytes": 31676
+        },
+        {
+          "file": "Models_New/Nature/Nature_Atlas.png",
+          "sha": "7099963de700b0f628443f58b23e4c3b5de6d3e6",
+          "bytes": 544203
+        }
+      ]
     }
   },
-  "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
+  "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested.",
+  "verification": {
+    "fbx_reimported": 132,
+    "import_errors": 0,
+    "png_files_verified": 93,
+    "actual_unity_test": false,
+    "actual_android_test": false,
+    "original_code_unchanged": true,
+    "notes": "Each section has detailed per-asset counts and checks; independent Blender reimport verified 132 FBX for readability, finite geometry, mesh/rig, UV, single material and no camera/lights. All 93 PNG decode. Keep access tests validate geometry only; install Unity colliders as noted."
+  }
 }
