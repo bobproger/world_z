@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Kotd.Game
 {
-    /// <summary>Visible medieval reinforcement for upgrades; all added triangles share the settlement atlas.
+    /// <summary>Visible medieval reinforcement for upgrades: masonry, iron and timber from the same atlas as the houses.
     /// Footprints and doorways remain exactly where players placed them. One combined mesh per type and level.</summary>
     sealed class SettlementTrim
     {
@@ -12,20 +12,33 @@ namespace Kotd.Game
         readonly List<Vector3> _vertices = new List<Vector3>();
         readonly List<Vector2> _uv = new List<Vector2>();
         readonly List<int> _triangles = new List<int>();
+        /// <summary>Что это за кусок и где на нём брать фактуру — то же, что редактор пишет моделям (SurfaceGrain).</summary>
+        readonly List<Vector2> _mark = new List<Vector2>(), _grain = new List<Vector2>();
 
-        // Color atlas: 8x8 tiles, four pigments per material. Warm stone, light stone, iron.
+        /// <summary>Клетка атласа Veyrholm_BuiltHeritage 4×4 — столбец и строка сверху; Kind: 1 дерево, 2 камень, 0 — гладкое.</summary>
+        readonly struct Paint { public readonly int X, Y, Kind; public Paint(int x, int y, int kind) { X = x; Y = y; Kind = kind; } }
+        static readonly Paint Masonry = new Paint(2, 1, 2), Slab = new Paint(0, 2, 2), Metal = new Paint(3, 1, 0), Beam = new Paint(2, 3, 1);
+        static Paint Of(int tile) => tile >= Iron ? Metal : tile >= Coping ? Slab : tile >= Stone ? Masonry : Beam;
+        /// <summary>Метров кладки в одной клетке, как у цоколя.</summary>
+        const float Course = 1.5f;
+
+        // Номера красок прежние: по ним же подобраны знамёна и факелы.
         const int Stone = 16, Coping = 20, Iron = 24, Wood = 4;
         /// <summary>top — верх модели: по нему ложатся скобы стены.</summary>
-        public Mesh For(Building b, float top)
+        public Mesh For(Building b, ModelEntry model)
         {
+            float top = model.Bounds.max.y;
             int look = Levels.Look(b.Level), extra = look - 3;
             bool own = GameContent.Tiered(b.Def.Type), wall = b.Def.Type == BuildingType.Palisade || b.Def.Type == BuildingType.StoneWall;
             // У стен, башен, хижин и лагеря первые уровни — отдельные модели; крепления появляются, когда модели кончились.
             if (b.Level <= 1 || own && look <= GameContent.Shapes(b.Def.Type) + (b.Def.Type == BuildingType.StoneWall ? 2 : 0)) return null;
             int key = 16 * (int)b.Def.Type + look;
             if (_levels.TryGetValue(key, out var cached)) return cached;
-            _vertices.Clear(); _uv.Clear(); _triangles.Clear();
+            Clear();
             float w = b.Def.Width, d = b.Def.Depth;
+            // Столбы дома и башни обнимают углы самих стен, а не углы участка: у тех бывает свес крыши и крыльцо.
+            var walls = (b.Def.Type == BuildingType.Hut || b.Def.Type == BuildingType.Storage || b.Def.Type == BuildingType.Tower) && model.Walls.width > 1.5f ? model.Walls : new Rect(-w * .5f, -d * .5f, w, d);
+            float hug = walls.width < w - .02f || walls.height < d - .02f ? .07f : 0f;
             bool high = look >= 3;
             void Box(float x, float y, float z, float a, float h, float c, int tile) => Add(new Vector3(x,y,z), new Vector3(a,h,c),tile);
             void CornerPosts(float h, float size, int tile)
@@ -34,10 +47,11 @@ namespace Kotd.Game
                 h *= 1f + 0.12f * Mathf.Max(0, extra);
                 for (int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
                 {
-                    Box(x*(w-size)*.5f,h*.5f,z*(d-size)*.5f,size,h,size,tile);
-                    Box(x*(w-size)*.5f,h+.07f,z*(d-size)*.5f,size+.04f,.14f,size+.04f,Coping);
-                    for (int i=0;i<Mathf.Min(extra,3);i++) Box(x*(w-size)*.5f,h*(.28f+.26f*i),z*(d-size)*.5f,size+.05f,.07f,size+.05f,Iron);
-                    if (extra>=3) Box(x*(w-size)*.5f,h+.26f,z*(d-size)*.5f,size*.62f,.26f,size*.62f,Stone);
+                    float px = walls.center.x + x*((walls.width-size)*.5f+hug), pz = walls.center.y + z*((walls.height-size)*.5f+hug);
+                    Box(px,h*.5f,pz,size,h,size,tile);
+                    Box(px,h+.07f,pz,size+.06f,.14f,size+.06f,Coping);
+                    for (int i=0;i<Mathf.Min(extra,3);i++) Box(px,h*(.28f+.26f*i),pz,size+.03f,.06f,size+.03f,Iron);
+                    if (extra>=3) Box(px,h+.26f,pz,size*.62f,.26f,size*.62f,Stone);
                 }
             }
             if (wall)
@@ -106,36 +120,63 @@ namespace Kotd.Game
         /// <summary>Одна сетка из брусков в красках общей палитры.</summary>
         public Mesh Boxes(string name, List<(Vector3 At, Vector3 Size, int Tile)> boxes)
         {
-            _vertices.Clear(); _uv.Clear(); _triangles.Clear();
+            Clear();
             foreach(var box in boxes) Add(box.At,box.Size,box.Tile);
             return Bake(name);
         }
 
+        void Clear() { _vertices.Clear(); _uv.Clear(); _triangles.Clear(); _mark.Clear(); _grain.Clear(); }
+
         Mesh Bake(string name)
         {
             var mesh=new Mesh {name=name};
-            mesh.SetVertices(_vertices); mesh.SetUVs(0,_uv); mesh.SetTriangles(_triangles,0);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.SetVertices(_vertices); mesh.SetUVs(0,_uv); mesh.SetUVs(1,_mark); mesh.SetUVs(2,_grain); mesh.SetTriangles(_triangles,0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds(); mesh.RecalculateTangents();
             return mesh;
         }
 
-        void Add(Vector3 c,Vector3 s,int tile)
+        static float Chance(float x) { x = Mathf.Sin(x) * 43758.547f; return x - Mathf.Floor(x); }
+
+        /// <summary>Брусок. Длинные стороны режутся по клеткам атласа, чтобы кладка и волокно не тянулись.</summary>
+        void Add(Vector3 c, Vector3 s, int tile)
         {
-            var h=s*.5f;
-            var v=new[] {
-                c+new Vector3(-h.x,-h.y,-h.z),c+new Vector3(h.x,-h.y,-h.z),
-                c+new Vector3(h.x,h.y,-h.z),c+new Vector3(-h.x,h.y,-h.z),
-                c+new Vector3(-h.x,-h.y,h.z),c+new Vector3(h.x,-h.y,h.z),
-                c+new Vector3(h.x,h.y,h.z),c+new Vector3(-h.x,h.y,h.z)};
-            int[,] faces={{0,3,2,1},{4,5,6,7},{0,4,7,3},{1,2,6,5},{3,7,6,2},{0,1,5,4}};
-            for(int f=0;f<6;f++)
+            var paint = Of(tile);
+            float seed = c.x * 12.99f + c.y * 78.23f + c.z * 37.72f + s.y;
+            // Дерево: волокно вдоль самой длинной стороны.
+            var along = s.y >= s.x && s.y >= s.z ? Vector3.up : s.x >= s.z ? Vector3.right : Vector3.forward;
+            foreach (var n in new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right, Vector3.up, Vector3.down })
             {
-                int start=_vertices.Count, color=tile+f%4;
-                float u=(color%8+.5f)/8f,w=(color/8+.5f)/8f;
-                for(int i=0;i<4;i++) _vertices.Add(v[faces[f,i]]);
-                _uv.Add(new Vector2(u-.02f,w-.02f));_uv.Add(new Vector2(u+.02f,w-.02f));
-                _uv.Add(new Vector2(u+.02f,w+.02f));_uv.Add(new Vector2(u-.02f,w+.02f));
-                _triangles.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+                if (n == Vector3.down && c.y - s.y * .5f < .3f) continue;
+                var up = n.y != 0f ? Vector3.forward : Vector3.up;
+                var right = Vector3.Cross(up, -n);
+                float a = Mathf.Abs(Vector3.Dot(right, s)), h = Mathf.Abs(Vector3.Dot(up, s)), deep = Mathf.Abs(Vector3.Dot(n, s)) * .5f;
+                bool turned = paint.Kind == 1 && Mathf.Abs(Vector3.Dot(up, along)) > .5f;
+                // Шесть рядов кладки из семи на картинке: ряд у стыка кусков остаётся целым.
+                const float piece = Course * 6f / 7f;
+                int nx = Mathf.Max(1, Mathf.CeilToInt(a / piece - .01f)), ny = Mathf.Max(1, Mathf.CeilToInt(h / piece - .01f));
+                for (int i = 0; i < nx; i++) for (int k = 0; k < ny; k++)
+                {
+                    float x0 = i * piece, x1 = Mathf.Min(a, x0 + piece), y0 = k * piece, y1 = Mathf.Min(h, y0 + piece);
+                    float u = Chance(seed + n.x * 3.1f + n.z * 5.3f + i * 1.9f + k * .7f) * Mathf.Max(0f, 1f - (x1 - x0) / Course);
+                    int start = _vertices.Count;
+                    Corner(x0, y1); Corner(x1, y1); Corner(x1, y0); Corner(x0, y0);
+                    _triangles.Add(start); _triangles.Add(start + 1); _triangles.Add(start + 2);
+                    _triangles.Add(start); _triangles.Add(start + 2); _triangles.Add(start + 3);
+
+                    void Corner(float x, float y)
+                    {
+                        var p = c + n * deep + right * (x - a * .5f) + up * (y - h * .5f);
+                        _vertices.Add(p);
+                        float su = u + (x - x0) / Course, sv = (y - y0) / Course;
+                        if (turned) (su, sv) = (sv, su);
+                        _uv.Add(new Vector2((paint.X + Mathf.Clamp(su, .02f, .98f)) * .25f, 1f - (paint.Y + 1f - Mathf.Clamp(sv, .02f, .98f)) * .25f));
+                        _mark.Add(new Vector2(0f, paint.Kind == 0 ? 0f : paint.Kind + .06f + .88f * Chance(seed)));
+                        var q = p - c;
+                        _grain.Add(paint.Kind == 1
+                            ? new Vector2(Vector3.Dot(q, along) / 2.6f + Chance(seed + 1.7f), (q.x + q.y + 1.3f * q.z - Vector3.Dot(q, along)) / .95f + Chance(seed + 4.1f))
+                            : new Vector2((p.x - p.z * .77f) / 1.7f, (p.y - .36f * p.x - .28f * p.z) / 1.7f));
+                    }
+                }
             }
         }
     }

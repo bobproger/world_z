@@ -142,9 +142,9 @@ namespace Kotd.Game
             Dress(v);
             if (v.Trim != null) { v.Trim.gameObject.SetActive(false); Object.Destroy(v.Trim.gameObject); v.Trim = null; }
             if (v.Building.Def.Type == BuildingType.Ballista) return;
-            var mesh = _trim.For(v.Building, v.Model.Entry.Bounds.max.y);
-            if (mesh != null && _content.SettlementDetails != null)
-                v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.SettlementDetails, Layers.Buildings);
+            var mesh = _trim.For(v.Building, v.Model.Entry);
+            if (mesh != null && _content.Masonry != null)
+                v.Trim = v.Model.Root.MeshChild("Крепления", mesh, _content.Masonry, Layers.Buildings);
         }
 
         void Hurt(Building b)
@@ -175,11 +175,11 @@ namespace Kotd.Game
             if (v.Dress != null) { v.Dress.gameObject.SetActive(false); Object.Destroy(v.Dress.gameObject); }
             v.Dress = null; v.Cloths = null; v.Flags = null;
             v.Set = _heraldry.For(v.Building);
-            if (v.Set == null || _content.Banner == null || _content.SettlementDetails == null) return;
+            if (v.Set == null || _content.Banner == null || _content.Masonry == null) return;
             v.Dress = v.Model.Root.Child("Убранство").transform;
             var cloths = new List<Renderer>();
             var flags = new List<Transform>();
-            if (v.Set.Frame != null) cloths.Add(v.Dress.MeshChild("Древки и скобы", v.Set.Frame, _content.SettlementDetails, Layers.Buildings));
+            if (v.Set.Frame != null) cloths.Add(v.Dress.MeshChild("Древки и скобы", v.Set.Frame, _content.Masonry, Layers.Buildings));
             int n = v.Building.Id;
             foreach (var c in v.Set.Cloths)
             {

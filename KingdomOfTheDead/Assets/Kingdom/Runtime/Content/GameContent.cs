@@ -31,6 +31,8 @@ namespace Kotd.Game
         public Bounds Bounds;
         /// <summary>Пятно опоры на земле: x вправо, y назад. Под ним кладётся цоколь.</summary>
         public Rect[] Base;
+        /// <summary>Стены на высоте груди, без свеса крыши и крыльца: x вправо, y назад.</summary>
+        public Rect Walls;
         /// <summary>Верх печной трубы жилого дома; ноль — трубы нет.</summary>
         public Vector3 Chimney;
         public ModelPart Part(string role)
@@ -139,7 +141,7 @@ namespace Kotd.Game
         public CharacterEntry[] Beasts;
         public CharacterEntry Dragon;
         [Header("Материалы")]
-        public Material GhostGood, SettlementDetails, Masonry, Banner, FireGlow, HeartFire;
+        public Material GhostGood, Masonry, Banner, FireGlow, HeartFire;
         public Material GhostBad, GhostPlan, Sky, Weather, Flutter, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;

@@ -125,7 +125,6 @@ namespace Kotd.EditorTools
             MapFiles(c);
             Interface(c);
             c.GhostGood = _materials.GhostGood;
-            c.SettlementDetails = _materials.SettlementPalette;
             c.Masonry = _materials.Heritage;
             c.Banner = _materials.Banner;
             c.FireGlow = _materials.FireGlow;
@@ -632,7 +631,7 @@ namespace Kotd.EditorTools
                 b.center += parts[i].Pivot;
                 if (bounds.size == Vector3.zero) bounds = b; else bounds.Encapsulate(b);
             }
-            return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds, Base = Footing(parts) };
+            return new ModelEntry { Name = name, Category = category, Parts = parts, Bounds = bounds, Base = Footing(parts), Walls = Chest(parts) };
         }
 
         /// <summary>Труба — самое высокое место дома, если наверху меньше полутора метров: конёк крыши длиннее.</summary>
@@ -643,6 +642,22 @@ namespace Kotd.EditorTools
             var box = new Bounds(); bool any = false;
             foreach (var v in mesh.vertices) if (v.y > top - 0.12f) { if (any) box.Encapsulate(v); else { box = new Bounds(v, Vector3.zero); any = true; } }
             return any && Mathf.Max(box.size.x, box.size.z) < 1.5f ? new Vector3(box.center.x, top, box.center.z) : Vector3.zero;
+        }
+
+        /// <summary>Стены на высоте груди. Ставни и ручки торчат из них единичными вершинами, поэтому крайние две сотых отбрасываются.</summary>
+        static Rect Chest(ModelPart[] parts)
+        {
+            var x = new List<float>(); var z = new List<float>();
+            foreach (var p in parts)
+            {
+                if (p.Role != "Body" || p.Lods[0] == null) continue;
+                foreach (var v in p.Lods[0].vertices)
+                    if (v.y + p.Pivot.y > 0.8f && v.y + p.Pivot.y < 1.7f) { x.Add(v.x + p.Pivot.x); z.Add(v.z + p.Pivot.z); }
+            }
+            if (x.Count < 40) return default;
+            x.Sort(); z.Sort();
+            int cut = x.Count / 50, last = x.Count - 1 - cut;
+            return Rect.MinMaxRect(x[cut], z[cut], x[last], z[last]);
         }
 
         /// <summary>Чем модель стоит на земле: всё тело ниже колена.</summary>
