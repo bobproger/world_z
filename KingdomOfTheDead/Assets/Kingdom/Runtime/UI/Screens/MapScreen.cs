@@ -15,7 +15,9 @@ namespace Kotd.Game
         readonly List<RectTransform> _pins = new List<RectTransform>();
         readonly List<(MapPoint Site, RectTransform Pin)> _exploration = new List<(MapPoint, RectTransform)>();
         readonly List<(Vector2 At, bool LabelAbove)> _spots = new List<(Vector2, bool)>();
-        readonly Image _hero, _heart, _steed;
+        readonly Image _hero, _heart;
+        /// <summary>Свои лошади светлые, дикие, которых уже видели, — бледные.</summary>
+        readonly Image[] _steeds = new Image[Stud.Count];
         readonly Image[] _sides = new Image[4];
         readonly Text _where, _siteInfo;
         readonly Color32[] _fogPixels = new Color32[ExplorationMap.Columns * ExplorationMap.Rows];
@@ -38,7 +40,7 @@ namespace Kotd.Game
             UiKit.Stretch(_marks);
             _heart = ui.Picture(_marks, "I_Heart", new Color32(255, 140, 70, 255));
             for (int i = 0; i < _sides.Length; i++) _sides[i] = ui.Picture(_marks, "I_Arrow", new Color32(232, 74, 58, 255));
-            _steed = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
+            for (int i = 0; i < _steeds.Length; i++) _steeds[i] = ui.Picture(_marks, "I_Horse", new Color32(236, 214, 176, 255));
             _hero = ui.Picture(_marks, "I_Arrow", Color.white);
             _where = UiKit.Top(ui.Label(Panel, "", 25, TextAnchor.MiddleCenter, UiKit.Dim), 45f, 744f, Width, 42f);
             _siteInfo=UiKit.Top(ui.Label(Panel,"",24,TextAnchor.MiddleCenter,UiKit.Ink),45f,790f,Width,80f);
@@ -76,7 +78,7 @@ namespace Kotd.Game
                 _exploration.Add((site, pin));
             }
             _heart.transform.SetAsLastSibling();
-            _steed.transform.SetAsLastSibling();
+            foreach (var x in _steeds) x.transform.SetAsLastSibling();
             _hero.transform.SetAsLastSibling();
         }
 
@@ -176,9 +178,16 @@ namespace Kotd.Game
                 _sides[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -(yaw + 180f));
             }
             // Своего коня видно всегда, чужого — только там, где герой уже был. Под седлом его метка легла бы под героя.
-            bool steed = !s.Steed.Ridden && (s.Steed.Owned || s.Explored.IsSeen(s.Steed.Position));
-            UiKit.Show(_steed, steed);
-            if (steed) { Place(_steed.rectTransform, s.Steed.Position, 48f); _steed.rectTransform.anchoredPosition = Aside(OnMap(s.Steed.Position), s); }
+            foreach (var h in s.Stud.All)
+            {
+                var mark = _steeds[h.Index];
+                bool shown = !h.Ridden && h.Rider == null && (h.Owned || (h.Index > 0 ? h.Seen : s.Explored.IsSeen(h.Position)));
+                UiKit.Show(mark, shown);
+                if (!shown) continue;
+                mark.color = h.Owned ? new Color32(236, 214, 176, 255) : new Color32(190, 170, 140, 170);
+                Place(mark.rectTransform, h.Position, h.Owned ? 48f : 38f);
+                mark.rectTransform.anchoredPosition = Aside(OnMap(h.Position), s);
+            }
             string where = s.Heart != null ? $"До сердца {Vec2.Distance(s.Heart.Position, s.Hero.Position):0} м. Разведано {s.Explored.SeenCount * 100 / (ExplorationMap.Columns * ExplorationMap.Rows)}% острова"
                 : "Кружки — удобные места для лагеря";
             

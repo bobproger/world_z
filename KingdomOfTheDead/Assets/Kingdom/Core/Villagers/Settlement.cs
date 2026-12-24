@@ -55,7 +55,7 @@ namespace Kotd.Core
 
         public Settlement(GameSession s) { _s = s; foreach (var d in VillagerDef.All) People.Add(new Villager(d)); }
 
-        public void Enter(MapData map) { Map = map; _springs = null; _surveyedAny = false; _s.Wild.Enter(map); _s.Lairs.Enter(map); }
+        public void Enter(MapData map) { Map = map; _springs = null; _surveyedAny = false; _s.Wild.Enter(map); _s.Stud.Enter(map); _s.Lairs.Enter(map); }
 
         // ---------------------------------------------------------------- люди
 

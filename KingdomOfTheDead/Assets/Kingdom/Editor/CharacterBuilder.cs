@@ -76,13 +76,13 @@ namespace Kotd.EditorTools
         public CharacterEntry Horse()
         {
             string file = Paths.Horse + "RidingHorse.fbx";
-            return Entry("Horse", file, 1f, Clips(file), _ => _materials.Horse);
+            return Entry("Horse", file, SteedMotion.Size, Clips(file), _ => _materials.Horse);
         }
 
         /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
         public CharacterEntry Tack(CharacterEntry horse)
         {
-            var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", 1f, new List<AnimationClip>(), _ => _materials.Villagers);
+            var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Villagers);
             tack.Yaw = horse.Yaw;
             return tack;
         }

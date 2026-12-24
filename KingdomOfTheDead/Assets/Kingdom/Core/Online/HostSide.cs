@@ -9,13 +9,13 @@ namespace Kotd.Core
         public const int Hello = 1, Welcome = 2, Refuse = 3, World = 4, Frame = 5, News = 6, Pose = 7, Deeds = 8, Own = 9, Voice = 10;
     }
     enum News { Worked = 1, Battered = 3, Blow = 4, Say = 5, Give = 6, Owe = 7, Unseat = 8, Armory = 9, Quiver = 10, Station = 11, Gore = 12 }
-    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28 }
+    enum Deed { Struck = 1, Worked = 2, Build = 3, Mark = 4, Cancel = 5, Repaired = 6, Demolish = 7, Door = 8, Toggled = 9, Looted = 10, Pile = 11, Dropped = 12, Call = 13, Assign = 14, Mounted = 15, CallSteed = 16, Stock = 17, Upgrade = 18, Study = 19, Armory = 20, Station = 21, Move = 22, Train = 23, CancelTraining = 24, Command = 25, Hunted = 26, Kindle = 27, Reap = 28, Treat = 29 }
 
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 14; // Troll, ogre, dragons, garden growth, lairs. Relay protocol is unchanged.
-        public const string ContentRevision = "vey-20261224-twelve"; // Increment whenever shared model/map assets change.
+        public const int Version = 15; // Raid calendar, seasons, bigger map, herd, kingdoms, carts. Relay protocol is unchanged.
+        public const string ContentRevision = "vey-20261224-kingdoms"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
         internal static float Time(WireReader r) => (float)(r.UInt() * 0.001);
@@ -50,6 +50,8 @@ namespace Kotd.Core
         readonly Dictionary<int, (Snap pose, float at)> _enemySent = new Dictionary<int, (Snap, float)>();
         readonly Dictionary<int, (Snap pose, float at)> _folkSent = new Dictionary<int, (Snap, float)>();
         readonly Dictionary<int, (Snap pose, float at)> _beastSent = new Dictionary<int, (Snap, float)>();
+        readonly Dictionary<int, (Snap pose, float at)> _horseSent = new Dictionary<int, (Snap, float)>();
+        readonly WireWriter _saddles = new WireWriter();
         readonly WireWriter _actorRows = new WireWriter();
 
         /// <summary>Кто пришёл и кто ушёл.</summary>
@@ -84,7 +86,7 @@ namespace Kotd.Core
             _s = s;
             _epoch = _epoch == 0 ? (uint)(DateTime.UtcNow.Ticks & 0x3FFFFFFF) | 1u : _epoch + 1;
             _sections.Reset();
-            _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear(); _nextFull = 0f;
+            _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear(); _horseSent.Clear(); _nextFull = 0f;
             if (s == null) return;
             s.Worked += OnWorked; s.Battered += OnBattered; s.BlowAtFriend += OnBlow; s.GoreAtFriend += OnGore; s.Told += OnTold; s.ArmoryLaunched += OnArmory;
             foreach (var g in _guests.Values) { g.Who.Track.Clear(); g.Who.Shown = default; g.Horse.Clear(); g.News.Clear(); g.Station = null; g.Quiver = Quiver(g.Who.Device); s.Friends.Add(g.Who); Welcome(g); }
@@ -105,8 +107,8 @@ namespace Kotd.Core
                 g.Who.Tick(_now, dt);
                 if (g.Station != null && (!g.Station.IsAlive || !g.Who.Alive)) LeaveStation(g, true);
 
-                var steed = _s.Steed;
-                if (steed.Rider != g.Who || !g.Horse.Any) continue;
+                var steed = _s.Stud.Of(g.Who);
+                if (steed == null || !g.Horse.Any) continue;
                 steed.Shown = g.Horse.At(g.Who.Shown.T);
                 steed.Position = steed.Shown.Position;
                 steed.Elevation = steed.Shown.Elevation;
@@ -175,7 +177,7 @@ namespace Kotd.Core
             if (full)
             {
                 _nextFull = _now + (Weak ? 2.5f : 1f) * PoseCadence.KeyframeSeconds;
-                _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear();
+                _enemySent.Clear(); _folkSent.Clear(); _beastSent.Clear(); _horseSent.Clear();
             }
             int players = 1;
             foreach (var g in _guests.Values) if (g.Who.Here) players++;
@@ -220,12 +222,20 @@ namespace Kotd.Core
                 _actorRows.UInt((uint)b.Id); _actorRows.Byte((int)b.Def.Kind); PoseDelta.Write(_actorRows, old, snap, absolute);
             }
             _w.UInt((uint)sent); _w.Append(_actorRows);
-            var steed = _s.Steed;
-            int rider = steed.Ridden ? 1 : steed.Rider != null ? steed.Rider.Number + 1 : 0;
-            _w.Byte(rider);
-            var horse = steed.Shown;
-            horse.Position = steed.Position; horse.Elevation = steed.Elevation; horse.Yaw = steed.Yaw;
-            horse.Write(_w);
+            sent = 0; _actorRows.Clear();
+            int saddled = 0;
+            _saddles.Clear();
+            foreach (var h in _s.Stud.All)
+            {
+                if (h.Ridden || h.Rider != null) { saddled++; _saddles.Byte(h.Index); _saddles.Byte(h.Ridden ? 0 : h.Rider.Number); }
+                var pose = h.Shown;
+                pose.Position = h.Position; pose.Elevation = h.Elevation; pose.Yaw = h.Yaw;
+                if (!ShouldSend(_horseSent, h.Index, pose, full, out var old, out bool absolute)) continue;
+                sent++;
+                _actorRows.UInt((uint)h.Index); PoseDelta.Write(_actorRows, old, pose, absolute);
+            }
+            _w.UInt((uint)saddled); _w.Append(_saddles);
+            _w.UInt((uint)sent); _w.Append(_actorRows);
             _w.UInt((uint)_s.Sky.Dragons.Count);
             foreach (var d in _s.Sky.Dragons) { _w.UInt((uint)d.Id); Skies.Pose(d).Write(_w); }
             _link.Send(_w.ToArray());
@@ -398,7 +408,7 @@ namespace Kotd.Core
             {
                 _s.ExitStation(g.Who.Device);
                 _s.Friends.Remove(g.Who);
-                if (_s.Steed.Rider == g.Who) _s.Steed.Return();
+                _s.Stud.Of(g.Who)?.Return();
                 foreach (var e in _s.Enemies) if (e.Quarry == g.Who) e.Quarry = null;
             }
             if (!quiet) Notice?.Invoke(g.Who.Name + ": связь пропала");
@@ -623,10 +633,16 @@ namespace Kotd.Core
                 case Deed.CancelTraining: { var v = _s.Folk.Get((int)r.UInt()); if (!_s.Folk.CancelTraining(v, out problem)) Tell(g, problem); break; }
                 case Deed.Command: { var camp = FindBuilding((int)r.UInt()); int order = r.Byte(); if (order <= (int)CampOrder.Follow) _s.Folk.Command(camp, (CampOrder)order); break; }
                 case Deed.Mounted:
-                    if (r.Bool()) { g.Horse.Clear(); if (!_s.Steed.Lend(g.Who)) g.News.Byte((int)News.Unseat); }
-                    else if (_s.Steed.Rider == g.Who) _s.Steed.Return();
+                {
+                    int seat = r.Byte();
+                    _s.Stud.Of(g.Who)?.Return();
+                    if (seat == 0) break;
+                    g.Horse.Clear();
+                    if (seat > _s.Stud.All.Count || !_s.Stud.All[seat - 1].Lend(g.Who)) g.News.Byte((int)News.Unseat);
                     break;
-                case Deed.CallSteed: Tell(g, _s.Steed.CallTo(g.Who, out problem) ? null : problem); break;
+                }
+                case Deed.CallSteed: { int i = r.Byte(); if (i < _s.Stud.All.Count) Tell(g, _s.Stud.All[i].CallTo(g.Who, out problem) ? null : problem); break; }
+                case Deed.Treat: { int i = r.Byte(); bool fed = r.Bool(); if (i < _s.Stud.All.Count && g.Who.Alive && Vec2.Distance(g.Who.Position, _s.Stud.All[i].Position) < 6f) _s.Stud.All[i].Soothe(g.Who, fed); break; }
                 case Deed.Stock:
                 {
                     var b = FindBuilding((int)r.UInt());

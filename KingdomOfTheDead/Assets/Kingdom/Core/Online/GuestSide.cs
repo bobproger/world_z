@@ -19,7 +19,9 @@ namespace Kotd.Core
         readonly Dictionary<int, Body> _bodies = new Dictionary<int, Body>();
         readonly Dictionary<int, Track> _folk = new Dictionary<int, Track>();
         readonly Dictionary<int,Snap> _enemyWire = new Dictionary<int,Snap>(), _folkWire = new Dictionary<int,Snap>();
-        readonly Track _horse = new Track();
+        readonly Track[] _horses = NewTracks();
+        readonly Dictionary<int, Snap> _horseWire = new Dictionary<int, Snap>();
+        static Track[] NewTracks() { var t = new Track[Stud.Count]; for (int i = 0; i < t.Length; i++) t[i] = new Track(); return t; }
         readonly Queue<(float t, WireReader body, bool world)> _news = new Queue<(float, WireReader, bool)>();
         readonly Dictionary<int, int[]> _stock = new Dictionary<int, int[]>();
         readonly WireWriter _deeds = new WireWriter();
@@ -89,10 +91,10 @@ namespace Kotd.Core
                 v.Elevation = v.Shown.Elevation;
                 v.Yaw = v.Shown.Yaw;
             }
-            if (!Session.Steed.Ridden && _horse.Any)
+            foreach (var steed in Session.Stud.All)
             {
-                var steed = Session.Steed;
-                steed.Shown = _horse.At(t);
+                if (steed.Ridden || !_horses[steed.Index].Any) continue;
+                steed.Shown = _horses[steed.Index].At(t);
                 steed.Position = steed.Shown.Position;
                 steed.Elevation = steed.Shown.Elevation;
                 steed.Yaw = steed.Shown.Yaw;
@@ -289,7 +291,8 @@ namespace Kotd.Core
             _folk.Clear();
             _enemyWire.Clear(); _folkWire.Clear();
             _beasts.Clear(); _beastWire.Clear();
-            _horse.Clear();
+            foreach (var h in _horses) h.Clear();
+            _horseWire.Clear();
             _coming = null;
             if (Session != null && epoch == _epoch) { foreach (var b in _bodies.Values) b.Track.Clear(); foreach (var f in Session.Friends) f.Track.Clear(); return; }
             _epoch = epoch;
@@ -328,7 +331,7 @@ namespace Kotd.Core
             _hostTime = t; _hostAt = _now;
             float phase = r.Cm();
             bool full = r.Bool();
-            if (full) { _enemyWire.Clear(); _folkWire.Clear(); _beastWire.Clear(); }
+            if (full) { _enemyWire.Clear(); _folkWire.Clear(); _beastWire.Clear(); _horseWire.Clear(); }
             var c = Session.Cycle;
             if (MathF.Abs(c.PhaseTime - phase) > 1f) c.Restore(c.Phase, c.Day, phase);
 
@@ -406,11 +409,22 @@ namespace Kotd.Core
                 _gone.Clear(); foreach (var kv in _beasts) if (!_heard.Contains(kv.Key)) _gone.Add(kv.Key);
                 foreach (int id in _gone) { _beasts.Remove(id); if (Session.Wild.Get(id) is Beast b) Session.Wild.Lose(b); }
             }
-            int rider = r.Byte();
-            _horse.Push(Snap.Read(r, t));
-            Companion who = null;
-            if (rider > 0 && rider - 1 != _link.Number) foreach (var x in Session.Friends) if (x.Number == rider - 1) who = x;
-            Session.Steed.Rider = Session.Steed.Ridden ? null : who;
+            foreach (var h in Session.Stud.All) h.Rider = null;
+            for (int n = r.Count(16); n > 0; n--)
+            {
+                int i = r.Byte(), rider = r.Byte();
+                if (i >= Session.Stud.All.Count || rider == _link.Number || Session.Stud.All[i].Ridden) continue;
+                foreach (var x in Session.Friends) if (x.Number == rider) Session.Stud.All[i].Rider = x;
+            }
+            for (int n = r.Count(16); n > 0; n--)
+            {
+                int i = (int)r.UInt();
+                bool have = _horseWire.TryGetValue(i, out var last);
+                var snap = PoseDelta.Read(r, last, t, have, out bool valid);
+                if (!valid || i >= _horses.Length) continue;
+                _horseWire[i] = snap;
+                _horses[i].Push(snap);
+            }
 
             _heard.Clear();
             for (int n = r.Count(8); n > 0; n--)
@@ -517,8 +531,9 @@ namespace Kotd.Core
         public void Train(Building camp, Villager v, Job trade) { Stock(); Do(Deed.Train); _deeds.UInt((uint)camp.Id); _deeds.UInt((uint)v.Def.Id); _deeds.Byte((int)trade); }
         public void CancelTraining(Villager v) { Do(Deed.CancelTraining); _deeds.UInt((uint)v.Def.Id); }
         public void Command(Building camp, CampOrder order) { Do(Deed.Command); _deeds.UInt((uint)camp.Id); _deeds.Byte((int)order); }
-        public void Mounted(bool on) { Do(Deed.Mounted); _deeds.Bool(on); }
+        public void Mounted(Steed h, bool on) { Do(Deed.Mounted); _deeds.Byte(on ? h.Index + 1 : 0); }
+        public void Treated(Steed h, bool fed) { Stock(); Do(Deed.Treat); _deeds.Byte(h.Index); _deeds.Bool(fed); }
         public void Study(string id) { Do(Deed.Study);_deeds.Text(id); }
-        public void CallSteed() => Do(Deed.CallSteed);
+        public void CallSteed(Steed h) { Do(Deed.CallSteed); _deeds.Byte(h.Index); }
     }
 }

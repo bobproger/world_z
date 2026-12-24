@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Чем конь занят без всадника. Числа в сохранениях: не менять.</summary>
-    public enum SteedErrand { Graze = 0, Come = 1, Home = 2, Stall = 3 }
+    public enum SteedErrand { Graze = 0, Come = 1, Home = 2, Stall = 3, Flee = 4, Tame = 5 }
 
     /// <summary>Чего хочет конь без всадника. Дорогу ищет тело, как у жителей.</summary>
     public struct SteedIntent
@@ -39,7 +39,7 @@ namespace Kotd.Core
     }
 
     /// <summary>
-    /// Верховой конь: где он, чей, что делает без всадника. Под седлом его ведёт игрок, а здесь остаются правила: кто на нём, кого он сбивает.
+    /// Верховой конь: где он, чей, что делает без всадника. Дикая лошадь — тоже он, пока её не приручили. Под седлом его ведёт игрок, а здесь остаются правила: кто на нём, кого он сбивает.
     /// Мертвецы его не трогают и убить его нельзя: потерять единственного коня в партии на двенадцать ночей было бы слишком дорого.
     /// </summary>
     public sealed class Steed
@@ -65,7 +65,20 @@ namespace Kotd.Core
 
         public Vec2 Position;
         public float Elevation, Yaw, Speed;
+        /// <summary>Номер в табуне: 0 — конь из деревни, дальше дикие. По нему же масть.</summary>
+        public readonly int Index;
+        public int Coat => Index % 6;
         public bool Owned { get; private set; }
+        /// <summary>Ещё ничья и к седлу не привыкла: сперва её приручают.</summary>
+        public bool Wild => Index > 0 && !Owned;
+        public string Name => Index == 0 ? "Конь" : Stud.CoatName(Coat) + " конь";
+        /// <summary>Доверие дикой лошади, от 0 до 1.</summary>
+        public float Trust { get; private set; }
+        /// <summary>Жуёт или нюхает руку: сейчас ей не до следующего угощения.</summary>
+        public bool Busy => Errand == SteedErrand.Tame || Errand == SteedErrand.Flee;
+        /// <summary>Луг, вокруг которого она ходит, и видел ли её кто-нибудь вблизи.</summary>
+        public Vec2 Meadow { get; private set; }
+        public bool Seen;
         public bool Ridden { get; private set; }
         public SteedErrand Errand { get; private set; }
 
@@ -74,7 +87,7 @@ namespace Kotd.Core
         /// <summary>Поза, присланная с телефона, который ведёт коня. У хозяина её пишет тело.</summary>
         public Snap Shown;
         /// <summary>Коня ведёт другой телефон: здесь он только показывается.</summary>
-        public bool Remote => !Ridden && (Rider != null || _s.Owner != null);
+        public bool Remote => !Ridden && (Rider != null || _s.Owner != null || Wild);
         /// <summary>Кто звал: друг или, если null, герой этого телефона.</summary>
         Companion _caller;
         Vec2 Master => _caller != null ? _caller.Position : _s.Hero.Position;
@@ -82,17 +95,18 @@ namespace Kotd.Core
         /// <summary>Сбил мертвеца грудью: для вспышки и тряски.</summary>
         public event Action<Enemy, HitReport> Trampled;
 
-        public Steed(GameSession s)
+        public Steed(GameSession s, int index)
         {
             _s = s;
-            _rng = Rng.For(s.Seed, "steed", 0);
+            Index = index;
+            _rng = Rng.For(s.Seed, "steed", index);
             Position = _anchor = Pasture;
             Yaw = PastureYaw;
             if (s.Grid != null) Elevation = s.Grid.Elevation(Position);
             _wait = 12f;
         }
 
-        public Building Stable { get { foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Stable) return b; return null; } }
+        public Building Stable => _s.Stud.StableOf(this);
 
         /// <summary>Одной строкой: чем занят. Показывается на карте.</summary>
         public string Status
@@ -114,14 +128,15 @@ namespace Kotd.Core
 
         public bool Mount()
         {
-            if (Ridden || Rider != null || !_s.Hero.Alive) return false;
+            if (Ridden || Rider != null || !_s.Hero.Alive || Wild || _s.Steed.Ridden) return false;
             if (!Owned) { Owned = true; _s.Say("Конь теперь твой"); }
+            _s.Stud.Choose(this);
             Ridden = true;
             Speed = 0f;
             _s.Hero.Tool = ItemId.None;
             _s.Hero.Blocking = false;
             Graze();
-            _s.Owner?.Mounted(true);
+            _s.Owner?.Mounted(this, true);
             return true;
         }
 
@@ -131,13 +146,13 @@ namespace Kotd.Core
             Ridden = false;
             Speed = 0f;
             Graze();
-            _s.Owner?.Mounted(false);
+            _s.Owner?.Mounted(this, false);
         }
 
         /// <summary>Друг сел в седло. false — оно занято.</summary>
         internal bool Lend(Companion rider)
         {
-            if (Ridden || Rider != null) return false;
+            if (Ridden || Rider != null || Wild) return false;
             Rider = rider;
             Owned = true;
             Speed = 0f;
@@ -171,8 +186,8 @@ namespace Kotd.Core
             if (Rider != null) { problem = "На коне сейчас друг"; return false; }
             if (!Owned || Ridden) { problem = "Коня пока нет"; return false; }
             float far = Vec2.Distance(Position, Master);
-            if (Stable == null && far > Hearing) { problem = $"Конь не слышит: до него {far:0} м. Из конюшни он придёт отовсюду"; return false; }
-            if (_s.Owner != null) { _s.Owner.CallSteed(); return true; }
+            if (!_s.Stud.AnyStable && far > Hearing) { problem = $"Конь не слышит: до него {far:0} м. Из конюшни он придёт отовсюду"; return false; }
+            if (_s.Owner != null) { _s.Owner.CallSteed(this); return true; }
             Errand = SteedErrand.Come;
             _goal = Master;
             _wait = 2f;
@@ -372,8 +387,171 @@ namespace Kotd.Core
             Owned = owned;
             Ridden = ridden && owned;
             Speed = 0f;
-            Errand = Ridden ? SteedErrand.Graze : errand;
+            Errand = Ridden || errand > SteedErrand.Stall ? SteedErrand.Graze : errand;
             _step = 0;
+            if (Index > 0) { _placed = true; if (!Owned) Meadow = position; }
+        }
+
+        // ---------------------------------------------------------------- дикая
+
+        static readonly float[] Ways = { 0f, 25f, -25f, 50f, -50f, 80f, -80f, 120f, -120f, 170f };
+        /// <summary>Идущего шагом подпускает, от бегущего уносится. Медленнее этого герой идёт тихо.</summary>
+        public const float Quiet = 0.75f;
+        const float Range = 22f;
+        readonly List<Obstacle> _near = new List<Obstacle>();
+        readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
+        Vec2 _gathered = new Vec2(1e6f, 1e6f);
+        bool _placed;
+        float _state, _heading, _look, _next;
+
+        /// <summary>Поставить на её луг. Загруженная из сохранения остаётся, где была.</summary>
+        internal void Settle(Vec2 home, float elevation, float yaw)
+        {
+            if (_placed) return;
+            _placed = true;
+            Meadow = Position = _anchor = _goal = home;
+            Elevation = elevation;
+            Yaw = yaw;
+            Show();
+        }
+
+        void Show() => Shown = new Snap { Position = Position, Elevation = Elevation, Yaw = Yaw, Speed = Speed, Part = _eat > 0f && Speed < 0.1f ? 1 : 0 };
+
+        void Turn(SteedErrand errand, float next) { Errand = errand; _state = 0f; _next = next; _strolling = false; }
+
+        /// <summary>Бежит прочь от того, что её напугало.</summary>
+        void Shy(Vec2 from, float time, float lost)
+        {
+            if (Errand != SteedErrand.Flee) Trust = MathF.Max(0f, Trust - lost);
+            Turn(SteedErrand.Flee, time);
+            _eat = 0f;
+            _heading = (Position - from).Yaw + _rng.Range(-20f, 20f);
+            _look = 0.5f;
+        }
+
+        internal void Soothe(Companion who, bool fed)
+        {
+            if (!Wild || Busy) return;
+            var hand = who != null ? who.Position : _s.Hero.Position;
+            if (!fed && _rng.Chance(0.35f)) { Shy(hand, 1.6f, 0f); return; }
+            Trust += fed ? 0.34f : 0.13f;
+            if (Trust < 1f) { Turn(SteedErrand.Tame, fed ? 3.2f : 1.6f); _eat = fed ? 3f : 0f; return; }
+            Trust = 1f;
+            Owned = true;
+            _eat = 4f;
+            Graze();
+            if (who == null) _s.Stud.Choose(this);
+            _s.Tell(Name + " теперь твой");
+        }
+
+        /// <summary>Дикой лошадью правит ядро целиком: тело только показывает, где она и как бежит.</summary>
+        internal void Roam(float dt, MapData map)
+        {
+            bool any = _s.NearestHero(Position, out var man, out var who);
+            float d = any ? Vec2.Distance(Position, man) : 1e6f;
+            if (d > Stud.Wake) { if (Speed != 0f) { Speed = 0f; Show(); } return; }
+            if (d < 45f) Seen = true;
+            _state += dt;
+            _wait -= dt;
+            _eat -= dt;
+            float noise = _s.Wild.Loudness(who), scare = noise <= Quiet ? 0f : noise > 1.2f ? 15f : 7.5f * (1f - Trust * 0.5f);
+            var dead = NearDead(9f);
+            if (dead != null) Shy(dead.Position, 3.5f, 0f);
+            else if (Errand != SteedErrand.Flee && d < scare) { Shy(man, _rng.Range(2.6f, 4f), 0.12f); Startled?.Invoke(this); }
+            switch (Errand)
+            {
+                case SteedErrand.Flee:
+                    _look -= dt;
+                    if (_look <= 0f)
+                    {
+                        _look = 0.5f;
+                        // Далеко от своего луга не уносится: забирает дугой обратно.
+                        var from = dead != null ? dead.Position : man;
+                        float away = (Position - from).Yaw, pull = Num.Clamp01((Vec2.Distance(Position, Meadow) - 45f) / 50f);
+                        _heading = away + Num.Clamp(Angles.Delta(away, (Meadow - Position).Yaw), -85f, 85f) * pull;
+                    }
+                    if (!Move(map, _heading, 9.2f, dt) || _state > _next) Turn(SteedErrand.Graze, 0f);
+                    break;
+                case SteedErrand.Tame:
+                    Slow(map, dt);
+                    Face((man - Position).Yaw, 60f, dt);
+                    if (_state > _next) Turn(SteedErrand.Graze, 0f);
+                    break;
+                default:
+                    if (d < 7f) { Slow(map, dt); _strolling = false; if (_eat <= 0f && MathF.Abs(Angles.Delta(Yaw, (man - Position).Yaw)) > 35f) Face((man - Position).Yaw, 70f, dt); break; }
+                    if (_strolling)
+                    {
+                        float left = Vec2.Distance(Position, _goal);
+                        if (left < 1f || _state > 26f || !Move(map, (_goal - Position).Yaw, left > 16f ? SteedMotion.Canter * 0.8f : SteedMotion.Walk, dt)) { _strolling = false; _wait = _rng.Range(5f, 14f); _eat = _rng.Range(4f, 9f); }
+                        break;
+                    }
+                    Slow(map, dt);
+                    if (_wait > 0f) break;
+                    // Иногда переходит на соседний луг, чаще бродит на своём.
+                    bool far = _rng.Chance(0.3f);
+                    _goal = (far ? Position : Meadow) + Vec2.FromYaw(_rng.Range(0f, 360f)) * (far ? _rng.Range(20f, 42f) : _rng.Range(3f, Range));
+                    if (Vec2.Distance(_goal, Meadow) > 60f || !Trail.Passable(map, _goal)) { _wait = 0.5f; break; }
+                    _strolling = true;
+                    _state = 0f;
+                    _eat = 0f;
+                    break;
+            }
+            Show();
+        }
+
+        /// <summary>Лошадь сорвалась с места: ржёт и бьёт копытом.</summary>
+        public event Action<Steed> Startled;
+        internal void MirrorWild(float trust) => Trust = trust;
+        internal void RestoreWild(float trust, Vec2 home, bool seen) { Trust = Num.Clamp01(trust); Meadow = home; Seen = seen; Show(); }
+
+        Enemy NearDead(float range)
+        {
+            Enemy best = null;
+            foreach (var e in _s.Enemies)
+                if (e.Alive && e.Brain.State != ZombieState.Asleep && Vec2.SqrDistance(e.Position, Position) < range * range) { best = e; range = Vec2.Distance(e.Position, Position); }
+            return best;
+        }
+
+        void Face(float yaw, float turn, float dt) => Yaw = Num.Repeat(Angles.MoveTowards(Yaw, yaw, turn * dt), 360f);
+
+        bool Move(MapData map, float yaw, float pace, float dt)
+        {
+            if (Vec2.Distance(Position, _gathered) > 6f) { _gathered = Position; Trail.Gather(map, Position, 16f, _trees, _near); }
+            float look = 1.2f + pace * 0.4f, best = float.NaN;
+            foreach (float way in Ways)
+            {
+                var dir = Vec2.FromYaw(yaw + way);
+                if (!Clear(map, Position + dir * look) || !Clear(map, Position + dir * (look * 0.5f))) continue;
+                best = yaw + way;
+                break;
+            }
+            if (float.IsNaN(best)) { Slow(map, dt); return false; }
+            Face(best, SteedMotion.TurnAt(Speed) * 1.4f, dt);
+            float swing = MathF.Abs(Angles.Delta(Yaw, best));
+            Speed = SteedMotion.Toward(Speed, pace * Num.Lerp(1f, 0.3f, (swing - 20f) / 70f), dt * (pace > 6f ? 1.8f : 1f));
+            var next = Position + Vec2.FromYaw(Yaw) * (Speed * dt);
+            if (!Clear(map, next)) { Speed = 0f; if (Clear(map, Position)) return true; }
+            Position = next;
+            Elevation = map.Elevation(next);
+            return true;
+        }
+
+        void Slow(MapData map, float dt)
+        {
+            if (Speed <= 0f) return;
+            Speed = SteedMotion.Toward(Speed, 0f, dt);
+            var next = Position + Vec2.FromYaw(Yaw) * (Speed * dt);
+            if (!Clear(map, next)) { Speed = 0f; return; }
+            Position = next;
+            Elevation = map.Elevation(next);
+        }
+
+        bool Clear(MapData map, Vec2 p)
+        {
+            if (!Trail.Passable(map, p)) return false;
+            foreach (var o in _near) if (Vec2.SqrDistance(o.Position, p) < (o.Radius + 0.45f) * (o.Radius + 0.45f)) return false;
+            foreach (var h in _s.Buildings) if (h.IsAlive && h.Def.Blocks && Vec2.SqrDistance(h.Position, p) < 90f && h.Footprint.Distance(p) < 0.5f) return false;
+            return true;
         }
     }
 

@@ -22,7 +22,8 @@ namespace Kotd.Game
         const float ApproachPace = 3.1f;
         const int RideStand = 4, RideWalk = 5, RideGallop = 6;
 
-        readonly SteedActor _horse;
+        readonly Horses _horses;
+        SteedActor _horse => _horses.Mine;
         readonly AnimationClip _mountLeft, _mountRight, _slashLeft, _slashRight;
         readonly Transform _palm;
         readonly List<Vec2> _way = new List<Vec2>();

@@ -8,7 +8,8 @@ namespace Kotd.Game
     {
         public readonly Companion Friend;
         public readonly Transform Transform;
-        readonly SteedActor _horse;
+        readonly Horses _horses;
+        SteedActor _horse => _horses.Of(Friend);
         readonly CharacterBody _body;
         readonly HeroLook _look;
         readonly CapsuleCollider _capsule;
@@ -19,10 +20,10 @@ namespace Kotd.Game
         /// <summary>Нога друга встала на землю: где и на какой скорости.</summary>
         public System.Action<Vector3, float> Stepped;
 
-        public FriendActor(GameContent content, Companion friend, SteedActor horse, Transform parent)
+        public FriendActor(GameContent content, Companion friend, Horses horses, Transform parent)
         {
             Friend = friend;
-            _horse = horse;
+            _horses = horses;
             var g = parent.Child("Друг");
             g.layer = Layers.Creatures;
             Transform = g.transform;

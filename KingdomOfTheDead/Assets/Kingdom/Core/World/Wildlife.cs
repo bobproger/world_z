@@ -194,10 +194,11 @@ namespace Kotd.Core
 
         internal void Tick(float dt)
         {
-            if (_map == null || Beasts.Count == 0 || !_s.Config.Wildlife) return;
+            if (_map == null) return;
+            Notice(dt);
+            if (Beasts.Count == 0 || !_s.Config.Wildlife) return;
             _wait -= dt;
             if (_wait <= 0f) { _wait = 0.5f; Rouse(); }
-            Notice(dt);
             foreach (var b in Beasts) if (b.Present) Live(b, dt);
         }
 
@@ -277,7 +278,8 @@ namespace Kotd.Core
             _pace[who] = (at, speed);
         }
 
-        float Loudness(Companion who)
+        /// <summary>0,5 — идёт шагом или стоит, 1 — трусцой, 1,55 — бежит.</summary>
+        internal float Loudness(Companion who)
         {
             float v = _pace.TryGetValue(who ?? (object)this, out var p) ? p.speed : 0f;
             return v < 2.4f ? 0.5f : v < 5.4f ? 1f : 1.55f;

@@ -82,6 +82,8 @@ namespace Kotd.Game
         public CharacterEntry Hero, Villager, Horse;
         /// <summary>Седло и уздечка в осях модели коня: отдельные детали без костей и клипов.</summary>
         public CharacterEntry Tack;
+        /// <summary>Масти диких лошадей: гнедая, вороная, серая, соловая, пегая.</summary>
+        public Material[] HorseCoats;
         public CharacterEntry[] Zombies;
         /// <summary>Звери по порядку BeastKind.</summary>
         public CharacterEntry[] Beasts;

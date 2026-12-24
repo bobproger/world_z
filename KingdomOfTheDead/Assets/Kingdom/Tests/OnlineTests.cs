@@ -92,7 +92,7 @@ namespace Kotd.Tests
                     Guest.Receive(dt);
                     if (G == null || !Guest.Ready) continue;
                     G.Tick(dt);
-                    Guest.Send(dt, Pose(G), default);
+                    Guest.Send(dt, Pose(G), new Snap { Position = G.Steed.Position, Elevation = G.Steed.Elevation, Yaw = G.Steed.Yaw, Speed = G.Steed.Speed });
                 }
             }
 
@@ -572,6 +572,39 @@ namespace Kotd.Tests
             p.Run(0.6f);
             Assert.AreSame(p.G.Friends[0], p.G.Steed.Rider);
             Assert.IsFalse(p.G.Steed.Mount());
+        }
+
+        [Test] public void EveryPlayerRidesTheirOwnHorse()
+        {
+            var p = new Pair();
+            p.Enter();
+            var wild = p.H.Stud.All[2];
+            p.G.Hero.Position = wild.Position + new Vec2(1.5f, 0f);
+            p.H.Hero.Position = p.H.Steed.Position;
+            p.G.Bag.Add(ItemId.Food, 5);
+            Assert.IsTrue(p.H.Steed.Mount());
+            p.Run(6f);
+            for (int i = 0; i < 1200 && p.G.Stud.All[2].Wild; i++)
+            {
+                // Подходит шагом: от рывка она унеслась бы.
+                var to = p.G.Stud.All[2].Position - p.G.Hero.Position;
+                if (to.Length > 1.7f) p.G.Hero.Position += to.Normalized * 0.17f;
+                else p.G.Stud.Treat(p.G.Stud.All[2]);
+                p.Run(0.1f);
+            }
+            Assert.IsTrue(wild.Owned && p.G.Stud.All[2].Owned, $"доверие {wild.Trust}");
+            Assert.IsTrue(p.G.Stud.All[2].Mount(), "друг едет на своей");
+            p.Run(0.8f);
+            Assert.AreSame(p.H.Friends[0], wild.Rider);
+            Assert.IsTrue(p.H.Steed.Ridden, "а хозяин на своей");
+            Assert.AreSame(p.G.Friends[0], p.G.Stud.All[0].Rider);
+            p.G.Steed.Carry(p.G.Steed.Position + new Vec2(3f, 0f), p.G.Steed.Elevation);
+            p.Run(0.6f);
+            Assert.That(Vec2.Distance(wild.Position, p.G.Steed.Position), Is.LessThan(1f));
+            p.G.Steed.Dismount();
+            p.Run(0.6f);
+            Assert.IsNull(wild.Rider);
+            Assert.IsTrue(p.H.Steed.Ridden);
         }
 
         [Test] public void PoseDeltasNeverAccumulateCentimetreError()

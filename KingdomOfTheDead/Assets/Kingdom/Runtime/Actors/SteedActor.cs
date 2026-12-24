@@ -13,7 +13,7 @@ namespace Kotd.Game
     /// </summary>
     public sealed class SteedActor
     {
-        public const float Height = 1.85f;
+        public const float Height = 1.85f * SteedMotion.Size;
         /// <summary>Деталь сбруи и кость, на которой она едет. Точки Rein — пустые, по ним тянется повод.</summary>
         public static readonly (string Piece, string Bone)[] Straps =
         {
@@ -40,6 +40,9 @@ namespace Kotd.Game
         readonly Transform _socket;
         readonly Quaternion _level;
         readonly Reins _reins;
+        /// <summary>Седло и уздечка: у дикой лошади их нет.</summary>
+        readonly List<Renderer> _tack;
+        bool _bare;
         readonly AnimationClip _eat, _rest, _low, _jump;
         readonly float _breath;
         readonly float[] _weight = { 1f, 0f, 0f }, _phase = new float[3];
@@ -62,12 +65,22 @@ namespace Kotd.Game
         /// <summary>Почему конь не послушался.</summary>
         public event Action<string> Refused;
 
-        public SteedActor(GameContent content, GameMap map, GameSession session, Transform parent)
+        /// <summary>Та же лошадь другой масти.</summary>
+        static CharacterEntry Coat(GameContent content, int coat)
+        {
+            var e = content.Horse;
+            if (coat <= 0 || content.HorseCoats == null || coat > content.HorseCoats.Length || content.HorseCoats[coat - 1] == null) return e;
+            var skins = new Material[e.MeshMaterials.Length];
+            for (int i = 0; i < skins.Length; i++) skins[i] = content.HorseCoats[coat - 1];
+            return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips, MeshNames = e.MeshNames, MeshMaterials = skins };
+        }
+
+        public SteedActor(GameContent content, GameMap map, GameSession session, Steed steed, Transform parent)
         {
             _map = map;
             _s = session;
-            Steed = session.Steed;
-            var g = parent.Child("Конь");
+            Steed = steed;
+            var g = parent.Child(steed.Name);
             Transform = g.transform;
             g.SetActive(false);
             _walker = new Walker(g, map, session, Steed.Radius, Height, 30, NavWorld.SteedAreas);
@@ -90,11 +103,14 @@ namespace Kotd.Game
             g.layer = Layers.Creatures;
             g.SetActive(true);
 
-            var entry = content.Horse;
+            var entry = Coat(content, steed.Coat);
+            int bare = 0;
             _body = new CharacterBody(entry, Transform);
             _socket = _body.Bone("RiderSocket");
             _level = Quaternion.Inverse(Transform.rotation) * _socket.rotation;
+            bare = _body.Renderers.Count;
             _reins = Harness(content.Tack);
+            _tack = _body.Renderers.GetRange(bare, _body.Renderers.Count - bare);
             _eat = entry.Clip("Eating");
             _rest = entry.Clip("Idle_2");
             _low = entry.Clip("Idle_Headlow");
@@ -220,6 +236,7 @@ namespace Kotd.Game
         {
             var s = Steed.Shown;
             _led = true;
+            // Луг далеко: пока лошадь никому не видна, её тело стоит там же, но ничего не считает.
             if (Steed.Rider != null && _capsule.enabled || Steed.Rider == null && !_capsule.enabled) _capsule.enabled = Steed.Rider == null;
             _walker.Follow(s.Position.ToWorld(s.Elevation));
             Transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
@@ -232,14 +249,14 @@ namespace Kotd.Game
             if (!leap && _leap >= 0f) { _phase[(int)SteedGait.Gallop] = 0f; _player.Stop(0.1f); }
             _leap = leap ? s.Time : -1f;
             _air = leap ? 1f : 0f;
-            if (leap) _player.Time = s.Time; else Idle(dt, Mathf.Abs(_speed) < 0.1f, false);
+            if (leap) _player.Time = s.Time; else Idle(dt, Mathf.Abs(_speed) < 0.1f, s.Part == 1);
             Lean(dt, 0f);
             Animate(dt);
         }
         bool _led;
 
         /// <summary>Поза для телефонов друзей.</summary>
-        public Snap Pose() => new Snap { Position = Steed.Position, Elevation = Transform.position.y, Yaw = Steed.Yaw, Speed = _speed, Act = _leap >= 0f ? 1 : 0, Time = Mathf.Max(0f, _leap) };
+        public Snap Pose() => new Snap { Position = Steed.Position, Elevation = Transform.position.y, Yaw = Steed.Yaw, Speed = _speed, Act = _leap >= 0f ? 1 : 0, Part = _act == _eat && _act != null ? 1 : 0, Time = Mathf.Max(0f, _leap) };
 
         // ---------------------------------------------------------------- под седлом
 
@@ -470,7 +487,7 @@ namespace Kotd.Game
         }
 
         /// <summary>После анимации: повод тянется за головой. held — насколько он уже в руке всадника.</summary>
-        public void Show(Vector3 hand, float held) { if (_shown) _reins.Show(hand, held); }
+        public void Show(Vector3 hand, float held) { if (_shown && !_bare) _reins.Show(hand, held); }
 
         /// <summary>Вдали не рисуется и не считает анимацию, но ходить продолжает. Под седлом виден всегда.</summary>
         public void Detail(float distance, LodProfile profile)
@@ -480,9 +497,11 @@ namespace Kotd.Game
             {
                 _shown = on;
                 foreach (var r in _body.Renderers) r.enabled = on;
+                _bare = false;
                 _reins.Renderer.enabled = on;
                 _player.Run(on);
             }
+            if (on && Steed.Wild != _bare) { _bare = Steed.Wild; foreach (var r in _tack) r.enabled = !_bare; _reins.Renderer.enabled = !_bare; }
             var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
         }

@@ -30,8 +30,9 @@ namespace Kotd.Core
         void Train(Building camp, Villager v, Job trade);
         void CancelTraining(Villager v);
         void Command(Building camp, CampOrder order);
-        void Mounted(bool on);
-        void CallSteed();
+        void Mounted(Steed h, bool on);
+        void CallSteed(Steed h);
+        void Treated(Steed h, bool fed);
         void Study(string id);
     }
 

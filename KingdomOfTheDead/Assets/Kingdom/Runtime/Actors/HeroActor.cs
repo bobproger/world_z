@@ -53,11 +53,11 @@ namespace Kotd.Game
         public event Action<string> Sound;
         public bool Footsteps => Grounded && _mode == Mode.Move && !_s.Steed.Ridden && _s.Hero.Alive;
 
-        public HeroActor(GameContent content, GameMap map, GameSession session, SteedActor horse, Wounds wounds, Transform parent)
+        public HeroActor(GameContent content, GameMap map, GameSession session, Horses horses, Wounds wounds, Transform parent)
         {
             _map = map;
             _s = session;
-            _horse = horse;
+            _horses = horses;
             _wounds = wounds;
             var entry = content.Hero;
             var g = parent.Child("Герой");

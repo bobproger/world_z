@@ -91,8 +91,10 @@ namespace Kotd.Core
         public readonly ExplorationMap Explored = new ExplorationMap();
         /// <summary>Жители и планы построек.</summary>
         public readonly Settlement Folk;
-        /// <summary>Верховой конь: один на весь остров.</summary>
-        public readonly Steed Steed;
+        /// <summary>Лошади острова: своя, приручённые и дикие.</summary>
+        public readonly Stud Stud;
+        /// <summary>Конь героя этого телефона.</summary>
+        public Steed Steed => Stud.Mine;
         /// <summary>Олени, кабаны, зайцы и куры.</summary>
         public readonly Wildlife Wild;
         /// <summary>Открытые двери домов и крышки на карте, по ID.</summary>
@@ -130,7 +132,7 @@ namespace Kotd.Core
             Bag = new Inventory(config.BagSlots);
             Loot = new LootLedger(seed);
             Folk = new Settlement(this);
-            Steed = new Steed(this);
+            Stud = new Stud(this);
             Wild = new Wildlife(this);
             Sky = new Skies(this);
             Lairs = new Lairs(this);
@@ -193,6 +195,7 @@ namespace Kotd.Core
             Sky.Tick(dt);
             Lairs.Tick(dt);
             GardenTick(dt);
+            Stud.Tick(dt);
             Steed.Charge(dt);
             RespawnTick(dt);
             StumpTick(dt);
@@ -633,7 +636,7 @@ namespace Kotd.Core
 
         void Built(Building b)
         {
-            if (b.Def.Type == BuildingType.Stable) Steed.OnStableBuilt();
+            if (b.Def.Type == BuildingType.Stable) foreach (var h in Stud.All) if (h.Stable == b) h.OnStableBuilt();
         }
 
         void Add(Building b)

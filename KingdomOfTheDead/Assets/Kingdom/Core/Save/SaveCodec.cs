@@ -68,7 +68,15 @@ namespace Kotd.Core
                 lairs.Add(entry);
             }
             var h = s.Hero;
-            var steed = s.Steed;
+            var steed = s.Stud.All[0];
+            var horses = new List<object>();
+            foreach (var x in s.Stud.All)
+                if (x.Index > 0)
+                    horses.Add(new Map
+                    {
+                        ["i"] = x.Index, ["x"] = x.Position.X, ["z"] = x.Position.Z, ["y"] = x.Elevation, ["yaw"] = x.Yaw, ["owned"] = x.Owned, ["ridden"] = x.Ridden, ["errand"] = (int)x.Errand,
+                        ["trust"] = x.Trust, ["hx"] = x.Meadow.X, ["hz"] = x.Meadow.Z, ["seen"] = x.Seen
+                    });
             return Json.Write(new Map
             {
                 ["version"] = Version, ["research"]=s.ResearchMask, ["seed"] = s.Seed, ["status"] = (int)s.Status, ["time"] = s.PlayTime, ["kills"] = s.Kills,
@@ -86,7 +94,7 @@ namespace Kotd.Core
                     ["x"] = steed.Position.X, ["z"] = steed.Position.Z, ["y"] = steed.Elevation, ["yaw"] = steed.Yaw, ["owned"] = steed.Owned, ["ridden"] = steed.Ridden, ["errand"] = (int)steed.Errand
                 },
                 ["buildings"] = buildings, ["enemies"] = enemies, ["harvest"] = harvest, ["loot"] = loot, ["piles"] = piles, ["folk"] = folk, ["plans"] = plans,
-                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s), ["lairs"] = lairs
+                ["opened"] = new List<string>(s.Opened), ["map"] = s.Explored.Encode(), ["guestQuivers"] = quivers, ["guests"] = guests, ["beasts"] = beasts, ["sky"] = Sky(s), ["lairs"] = lairs, ["horses"] = horses, ["mine"] = s.Steed.Index
             });
         }
 
@@ -183,7 +191,22 @@ namespace Kotd.Core
             // Конь появился в версии 0.3: в старых сохранениях он ещё ждёт в деревне.
             var steed = root["steed"];
             if (steed.Exists)
-                s.Steed.Restore(new Vec2(steed["x"].Float, steed["z"].Float), steed["y"].Float, steed["yaw"].Float, steed["owned"].Bool, steed["ridden"].Bool && s.Hero.Alive, (SteedErrand)Num.Clamp(steed["errand"].Int, 0, 3));
+                s.Stud.All[0].Restore(new Vec2(steed["x"].Float, steed["z"].Float), steed["y"].Float, steed["yaw"].Float, steed["owned"].Bool, steed["ridden"].Bool && s.Hero.Alive, (SteedErrand)Num.Clamp(steed["errand"].Int, 0, 3));
+
+            // Дикие лошади появились в 0.13: в старых сохранениях они заведутся сами.
+            if (root["horses"].Exists)
+            {
+                foreach (var n in root["horses"].Items)
+                {
+                    int i = n["i"].Int;
+                    if (i < 1 || i >= s.Stud.All.Count) continue;
+                    var h = s.Stud.All[i];
+                    h.Restore(new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["owned"].Bool, n["ridden"].Bool && s.Hero.Alive && !s.Steed.Ridden, (SteedErrand)Num.Clamp(n["errand"].Int, 0, 3));
+                    h.RestoreWild(n["trust"].FloatOr(0f), new Vec2(n["hx"].Float, n["hz"].Float), n["seen"].Bool);
+                    if (h.Ridden) s.Stud.Choose(h);
+                }
+                s.Stud.Choose(s.Stud.All[Num.Clamp(root["mine"].IntOr(0), 0, s.Stud.All.Count - 1)]);
+            }
 
             if (root["beasts"].Exists) foreach (var n in root["beasts"].Items) s.Wild.Restore(n["id"].Int, n["day"].IntOr(1), n["hp"].FloatOr(0f));
 

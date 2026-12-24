@@ -18,10 +18,11 @@ namespace Kotd.Core
         public readonly SettlementBuilding House;
         public readonly Villager Person;
         public readonly Plan Plan;
-        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null, Villager person = null, Plan plan = null)
-        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; Person = person; Plan = plan; }
+        public readonly Steed Horse;
+        public Interaction(InteractionKind kind, string title, string verb, Vec2 position, float elevation, PropPlacement prop = null, Pile pile = null, Building building = null, SettlementBuilding house = null, Villager person = null, Plan plan = null, Steed horse = null)
+        { Kind = kind; Title = title; Verb = verb; Position = position; Elevation = elevation; Prop = prop; Pile = pile; Building = building; House = house; Person = person; Plan = plan; Horse = horse; }
         public bool Exists => Kind != InteractionKind.None;
-        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House && Person == o.Person && Plan == o.Plan;
+        public bool SameTarget(in Interaction o) => Kind == o.Kind && Prop == o.Prop && Pile == o.Pile && Building == o.Building && House == o.House && Person == o.Person && Plan == o.Plan && Horse == o.Horse;
     }
 
     /// <summary>Выбирает ближайший осмысленный предмет перед героем и выполняет действие над состоянием партии.</summary>
@@ -100,9 +101,14 @@ namespace Kotd.Core
                                 Consider(new Interaction(InteractionKind.Loot, title, kind == PropKind.Container ? "Открыть" : "Взять", p.Position, p.Elevation, p), d, reach, 0f);
                         }
 
-            var steed = s.Steed;
-            // Под другом коня не займёшь.
-            if (steed.Rider == null) { float mountDistance=Vec2.Distance(steed.Position,hero); Consider(new Interaction(InteractionKind.Steed, "Конь", "Сесть верхом", steed.Position, steed.Elevation), mountDistance, Steed.MountReach, mountDistance<=1.35f ? -1.35f : -0.1f, lift: 0.8f); }
+            foreach (var h in s.Stud.All)
+            {
+                // Под другом коня не займёшь.
+                float d = Vec2.Distance(h.Position, hero);
+                if (d > Steed.MountReach + 0.3f || h.Rider != null) continue;
+                if (!h.Wild) Consider(new Interaction(InteractionKind.Steed, h.Name, "Сесть верхом", h.Position, h.Elevation, horse: h), d, Steed.MountReach, d <= 1.35f ? -1.35f : -0.1f, lift: 0.8f);
+                else if (!h.Busy) Consider(new Interaction(InteractionKind.Steed, h.Name + (h.Trust > 0f ? $", доверие {h.Trust * 100f:0}%" : ""), s.Bag.Count(ItemId.Food) > 0 ? "Угостить" : "Погладить", h.Position, h.Elevation, horse: h), d, Steed.MountReach + 0.3f, -0.3f, lift: 0.8f);
+            }
 
             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, Meat(p) ? "Добыча" : "Вещи", Meat(p) ? "Взять мясо" : "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
 

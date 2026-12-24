@@ -41,6 +41,7 @@ namespace Kotd.EditorTools
             c.Villager = characters.Villager();
             c.Horse = characters.Horse();
             c.Tack = characters.Tack(c.Horse);
+            c.HorseCoats = _materials.Coats;
             c.Beasts = characters.Beasts();
             c.Dragon = characters.Dragon();
             _report.Progress("Карта и интерфейс", 0.8f);

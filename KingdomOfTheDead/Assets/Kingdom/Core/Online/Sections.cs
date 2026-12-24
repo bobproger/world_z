@@ -308,8 +308,8 @@ namespace Kotd.Core
                 w.UInt((uint)s.Raids.NextDay);
                 w.Byte((int)s.Raids.Next.Kind);
                 w.Cm(s.Raids.Next.Strength);
-                w.Bool(s.Steed.Owned);
-                w.Byte((int)s.Steed.Errand);w.UInt((uint)s.ResearchMask);
+                foreach (var h in s.Stud.All) { w.Byte((h.Owned ? 1 : 0) | (h.Seen ? 2 : 0) | (int)h.Errand << 2); w.Byte((int)(h.Trust * 200f)); }
+                w.UInt((uint)s.ResearchMask);
                 w.UInt((uint)s.Lairs.Mask);
             }
             protected override void Take(GameSession s, int key, WireReader r)
@@ -323,8 +323,7 @@ namespace Kotd.Core
                 int total = (int)r.UInt(), spawned = (int)r.UInt(), killed = (int)r.UInt();
                 s.Raids.Restore((int)r.UInt(), (int)r.UInt(), 0, (RaidKind)Num.Clamp(r.Byte(), 0, 6), r.Cm());
                 if (active) s.Wave.Restore(raid, s.Seed, spawned, killed, total); else if (s.Wave.Active) s.Wave.End();
-                bool owned = r.Bool();
-                s.Steed.Mirror(owned, (SteedErrand)Num.Clamp(r.Byte(), 0, 3));
+                foreach (var h in s.Stud.All) { int bits = r.Byte(); h.Seen = (bits & 2) != 0; h.MirrorWild(r.Byte() / 200f); h.Mirror((bits & 1) != 0, (SteedErrand)Num.Clamp(bits >> 2, 0, 5)); }
                 s.RestoreResearch((int)r.UInt());s.Lairs.Mirror((int)r.UInt());s.MirrorCore(status, kills);
             }
             protected override void Drop(GameSession s, int key) { }

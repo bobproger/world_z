@@ -14,7 +14,9 @@ namespace Kotd.Game
         public readonly World World;
         public readonly GameSession Session;
         public readonly HeroActor Hero;
-        public readonly SteedActor Steed;
+        public readonly Horses Horses;
+        /// <summary>Конь героя.</summary>
+        public SteedActor Steed => Horses.Mine;
         public readonly Crowd Crowd;
         public readonly People People;
         /// <summary>Дикие звери рядом с героем.</summary>
@@ -75,11 +77,11 @@ namespace Kotd.Game
             _sound.Init(session, map);
             Nav = new NavWorld(map, world.Ground, world.Village, session);
             Settlement = new SettlementView(world.Content, map, session, world.Effects, root);
-            Steed = new SteedActor(world.Content, map, session, root);
-            Hero = new HeroActor(world.Content, map, session, Steed, world.Wounds, root);
+            Horses = new Horses(world.Content, map, session, root);
+            Hero = new HeroActor(world.Content, map, session, Horses, world.Wounds, root);
             Crowd = new Crowd(world.Content, map, session, Nav, root);
             People = new People(world.Content, map, session, Nav, root);
-            Settlement.Passing = b => { int side = People.Passing(b); return side != 0 ? side : Steed.Passing(b); };
+            Settlement.Passing = b => { int side = People.Passing(b); return side != 0 ? side : Horses.Passing(b); };
             Plans = new PlanView(world.Content, session.Folk, root);
             Build = new BuildMode(world.Content, map, session, world.Camera, root);
             Interactor = new Interactor(map);
@@ -94,9 +96,13 @@ namespace Kotd.Game
         {
             var fx = World.Effects;
             Hero.Hit += OnHit;
-            Session.Steed.Trampled += OnHit;
-            Steed.Hoof += at => { fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); fx.Mist(at, 0.8f, 1); };
-            Steed.Stepped += Hoofbeat;
+            foreach (var h in Horses.All)
+            {
+                h.Steed.Trampled += OnHit;
+                h.Hoof += at => { if (!Near(at, 40f)) return; fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); fx.Mist(at, 0.8f, 1); };
+                h.Stepped += (at, gallop) => { if (Near(at, 32f)) Hoofbeat(at, gallop); };
+                h.Steed.Startled += x => { if (Near(x.Position.ToWorld(0f), 40f)) _sound.Effect("Horse_Neigh", x.Position.ToWorld(x.Elevation + 1.4f), .8f); if (!_shied) { _shied = true; Notice?.Invoke("Дикая лошадь пугается бега. Подойди шагом"); } };
+            }
             Hero.Stepped += (at, speed) => Footstep(at, speed, .5f);
             People.Stepped = (actor, at) => { if (Near(at, 13f)) _sound.Effect(Underfoot(at), at, .3f, actor.Villager.Def.Woman ? 1.12f : 1f, 8); };
             Crowd.Stepped = Tread;
@@ -131,7 +137,7 @@ namespace Kotd.Game
                 fx.Mist(actor.Transform.position, 0.7f, 2);
             };
             Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); };
-            Steed.Refused += text => Notice?.Invoke(text);
+            foreach (var h in Horses.All) h.Refused += text => Notice?.Invoke(text);
             Hero.Refused += text => Notice?.Invoke(text);
             Hero.Chopped += (record, rock, r) =>
             {
@@ -333,7 +339,7 @@ namespace Kotd.Game
         void Gather(float dt)
         {
             for (int i = Friends.Count - 1; i >= 0; i--) if (!Session.Friends.Contains(Friends[i].Friend)) { Friends[i].Dispose(); Friends.RemoveAt(i); }
-            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Steed, _root.transform) { Stepped = (at, speed) => Footstep(at, speed, .42f) }); }
+            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Horses, _root.transform) { Stepped = (at, speed) => Footstep(at, speed, .42f) }); }
             foreach (var a in Friends) a.Tick(dt);
         }
 
@@ -398,7 +404,7 @@ namespace Kotd.Game
             if (Session.Hero.Tool != _held) { _held = Session.Hero.Tool; _sound.Effect(_held == ItemId.None ? "Sword_Draw" : "Equip", Hero.Chest, .45f); }
             if (!Guest) Nav.Tick(dt);
             Meter.Lap("дороги");
-            Steed.Tick(dt, Nav);
+            Horses.Tick(dt, Nav);
             _snort -= dt;
             if (_snort <= 0f) HorseBreath();
             Gather(dt);
@@ -445,7 +451,7 @@ namespace Kotd.Game
             Meter.Start();
             Hero.Settle(dt);
             foreach (var a in Friends) a.Settle(dt);
-            Steed.Show(Hero.Palm, Hero.Rein);
+            Horses.Show(Hero.Palm, Hero.Rein);
             var camera = World.Camera;
             var look = c.Look;
             if (Session.HeroStation?.Def.Type == BuildingType.Ballista) look.x = Angles.Delta(camera.Yaw, SiegeRules.Aim(Session.HeroStation, camera.Yaw + look.x));
@@ -458,7 +464,7 @@ namespace Kotd.Game
             if (Hero.Bowing) look *= .7f;
             camera.Tick(dt, Hero.Position, look, c.Move.x, follow && Session.HeroStation == null && !Hero.Bowing && !Build.Active && Session.Hero.Alive && c.Move.y > -0.6f, Hero.Mounted);
             var eye = camera.Camera.transform.position;
-            Steed.Detail(Vector3.Distance(Steed.Transform.position, eye), World.Profile);
+            Horses.Detail(eye, World.Profile);
             Meter.Lap("камера");
             Settlement.Tick(dt, eye, World.Profile, Time.time);
             Meter.Lap("постройки");
@@ -491,7 +497,13 @@ namespace Kotd.Game
                 return;
             }
             if (Hero.Busy || Session.HeroStation != null) return;
-            if (i.Kind == InteractionKind.Steed) { Hero.StartMount(); return; }
+            if (i.Kind == InteractionKind.Steed)
+            {
+                if (!i.Horse.Wild) { Session.Stud.Choose(i.Horse); Hero.StartMount(); return; }
+                // Рука протянута — лошадь тянется к ней, а не раньше.
+                Hero.StartUse(i.Position, false, () => { if (Session.Stud.Treat(i.Horse)) _sound.Effect(i.Horse.Owned ? "Horse_Neigh" : "Horse_Snort", i.Position.ToWorld(i.Elevation + 1.3f), .7f); _look = 0f; });
+                return;
+            }
             if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager) { if (i.Kind == InteractionKind.Storage) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
             Hero.StartUse(i.Position, pickUp, () => Apply(i));
@@ -621,7 +633,7 @@ namespace Kotd.Game
 
         public void CallSteed()
         {
-            if (Session.Steed.Call(out string problem)) _sound.Effect("Horse_Neigh", Steed.Transform.position, .9f);
+            if (Session.Stud.Call(out string problem)) _sound.Effect("Horse_Neigh", Steed.Transform.position, .9f);
             else Notice?.Invoke(problem);
         }
 
@@ -671,13 +683,15 @@ namespace Kotd.Game
         void HorseBreath()
         {
             _snort = 4f;
-            if (!Session.Steed.Owned) return;
-            float pace = Mathf.Abs(Steed.Speed);
-            if (pace > 5f) { _sound.Effect("Horse_Breath", Steed.Transform.position + Vector3.up * 1.4f, .5f); _snort = UnityEngine.Random.Range(3f, 5f); return; }
-            _sound.Effect(pace < 0.3f && UnityEngine.Random.value < 0.6f ? "Horse_Eat" : "Horse_Snort", Steed.Transform.position + Vector3.up, .55f);
+            var voice = Session.Steed.Ridden ? Steed : Horses.Near(Session.Hero.Position);
+            if (!Near(voice.Transform.position, 40f)) return;
+            float pace = Mathf.Abs(voice.Speed);
+            if (pace > 5f) { _sound.Effect("Horse_Breath", voice.Transform.position + Vector3.up * 1.4f, .5f); _snort = UnityEngine.Random.Range(3f, 5f); return; }
+            _sound.Effect(pace < 0.3f && UnityEngine.Random.value < 0.6f ? "Horse_Eat" : "Horse_Snort", voice.Transform.position + Vector3.up, .55f);
             _snort = UnityEngine.Random.Range(9f, 20f);
         }
 
+        bool _shied;
         float _stop, _slow, _snort = 9f;
         /// <summary>Киношное время одиночной игры: удар на миг застывает, а смерть последнего мертвеца ночи видна замедленно. С другом время общее, его не трогаем.</summary>
         public float Flow(float dt, bool together)
@@ -697,7 +711,7 @@ namespace Kotd.Game
             Hero.Dispose();
             foreach (var a in Friends) a.Dispose();
             Friends.Clear();
-            Steed.Dispose();
+            Horses.Dispose();
             Crowd.Dispose();
             People.Dispose();
             Herd.Dispose();

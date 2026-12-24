@@ -161,7 +161,7 @@ namespace Kotd.Tests
 
         sealed class Trip { public Journey Way; public List<Vec2> Path = new List<Vec2>(); public int Next; public Vec2 Goal = new Vec2(-9999, 0); public GridNav On; public bool Blocked, Arrived; public float Age; }
         readonly Dictionary<int, Trip> _trips = new Dictionary<int, Trip>();
-        Trip _steed;
+        readonly Trip[] _steeds = new Trip[Stud.Count];
         /// <summary>Наибольшая глубина, где побывал хоть один житель или конь, и наибольший шаг за тик сверх возможного: телепортов быть не должно.</summary>
         public float FolkDeepest, FolkJump;
         /// <summary>Хоть один житель перелез через стену.</summary>
@@ -238,10 +238,12 @@ namespace Kotd.Tests
         /// <summary>Конь без всадника. Под седлом его ведёт Ride.</summary>
         void MoveSteed(float dt)
         {
-            var h = S.Steed;
-            if (h.Ridden) return;
-            _steed ??= new Trip { Way = new Journey(Map, S.Buildings, Steed.Radius, false) };
-            var t = _steed;
+            foreach (var h in S.Stud.All) if (!h.Wild && !h.Ridden && h.Rider == null) MoveSteed(h, dt);
+        }
+
+        void MoveSteed(Steed h, float dt)
+        {
+            var t = _steeds[h.Index] ??= new Trip { Way = new Journey(Map, S.Buildings, Steed.Radius, false) };
             var intent = h.Tick(dt, t.Blocked, t.Arrived);
             t.Blocked = t.Arrived = false;
             if (intent.Turn) h.Yaw = Angles.MoveTowards(h.Yaw, intent.FaceYaw, 90f * dt);
