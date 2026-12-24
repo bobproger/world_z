@@ -2907,6 +2907,920 @@
           "bytes": 29212
         }
       ]
+    },
+    "Player": {
+      "assets": [
+        {
+          "name": "KD_Market_1",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_1.png",
+          "lods": [
+            {
+              "file": "KD_Market_1_LOD0.fbx",
+              "triangles": 1540,
+              "dimensions_m": [
+                6,
+                5,
+                3
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_1_LOD1.fbx",
+              "triangles": 638,
+              "dimensions_m": [
+                6,
+                5,
+                3
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            3
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_1_LOD0.fbx",
+            "Player/KD_Market_1_LOD1.fbx"
+          ],
+          "triangles": [
+            1540,
+            638
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Market_2",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_2.png",
+          "lods": [
+            {
+              "file": "KD_Market_2_LOD0.fbx",
+              "triangles": 2114,
+              "dimensions_m": [
+                6,
+                5,
+                3.4
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_2_LOD1.fbx",
+              "triangles": 804,
+              "dimensions_m": [
+                6,
+                5,
+                3.4
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            3.4
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_2_LOD0.fbx",
+            "Player/KD_Market_2_LOD1.fbx"
+          ],
+          "triangles": [
+            2114,
+            804
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Market_3",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Market_3.png",
+          "lods": [
+            {
+              "file": "KD_Market_3_LOD0.fbx",
+              "triangles": 1570,
+              "dimensions_m": [
+                6,
+                5,
+                4.445
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            },
+            {
+              "file": "KD_Market_3_LOD1.fbx",
+              "triangles": 894,
+              "dimensions_m": [
+                6,
+                5,
+                4.445
+              ],
+              "nodes": [
+                "Body",
+                "Buyer_1",
+                "Buyer_2",
+                "Buyer_3",
+                "Trader"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Buyer_1",
+            "Buyer_2",
+            "Buyer_3",
+            "Trader"
+          ],
+          "dimensions_m": [
+            6,
+            5,
+            4.445
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Market_3_LOD0.fbx",
+            "Player/KD_Market_3_LOD1.fbx"
+          ],
+          "triangles": [
+            1570,
+            894
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_1",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_1.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_1_LOD0.fbx",
+              "triangles": 934,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.335
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_1_LOD1.fbx",
+              "triangles": 718,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.335
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            4.335
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_1_LOD0.fbx",
+            "Player/KD_Treasury_1_LOD1.fbx"
+          ],
+          "triangles": [
+            934,
+            718
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_2",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_2.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_2_LOD0.fbx",
+              "triangles": 1126,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.515
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_2_LOD1.fbx",
+              "triangles": 766,
+              "dimensions_m": [
+                5,
+                4.5,
+                4.515
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            4.515
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_2_LOD0.fbx",
+            "Player/KD_Treasury_2_LOD1.fbx"
+          ],
+          "triangles": [
+            1126,
+            766
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Treasury_3",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Treasury_3.png",
+          "lods": [
+            {
+              "file": "KD_Treasury_3_LOD0.fbx",
+              "triangles": 1254,
+              "dimensions_m": [
+                5,
+                4.5,
+                5.98
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Treasury_3_LOD1.fbx",
+              "triangles": 882,
+              "dimensions_m": [
+                5,
+                4.5,
+                5.98
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            5,
+            4.5,
+            5.98
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Treasury_3_LOD0.fbx",
+            "Player/KD_Treasury_3_LOD1.fbx"
+          ],
+          "triangles": [
+            1254,
+            882
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_CartYard",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_CartYard.png",
+          "lods": [
+            {
+              "file": "KD_CartYard_LOD0.fbx",
+              "triangles": 1138,
+              "dimensions_m": [
+                7,
+                6,
+                4
+              ],
+              "nodes": [
+                "Body",
+                "CartSpot"
+              ]
+            },
+            {
+              "file": "KD_CartYard_LOD1.fbx",
+              "triangles": 856,
+              "dimensions_m": [
+                7,
+                6,
+                4
+              ],
+              "nodes": [
+                "Body",
+                "CartSpot"
+              ]
+            }
+          ],
+          "clips": [],
+          "nodes": [
+            "Body",
+            "CartSpot"
+          ],
+          "dimensions_m": [
+            7,
+            6,
+            4
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_CartYard_LOD0.fbx",
+            "Player/KD_CartYard_LOD1.fbx"
+          ],
+          "triangles": [
+            1138,
+            856
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Tower_Tier4",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Tower_Tier4.png",
+          "lods": [
+            {
+              "file": "KD_Tower_Tier4_LOD0.fbx",
+              "triangles": 1902,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            },
+            {
+              "file": "KD_Tower_Tier4_LOD1.fbx",
+              "triangles": 786,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            }
+          ],
+          "clips": [],
+          "walkway": {
+            "deck_m": 3.76,
+            "verified_standing_height_m": 2.4,
+            "ladder_centerline_x_m": 0,
+            "ladder_bottom_y_m": -1.4,
+            "ladder_top_y_m": -1.3
+          },
+          "nodes": [
+            "Body"
+          ],
+          "dimensions_m": [
+            3,
+            3,
+            7.15
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Tower_Tier4_LOD0.fbx",
+            "Player/KD_Tower_Tier4_LOD1.fbx"
+          ],
+          "triangles": [
+            1902,
+            786
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Tower_Tier5",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Tower_Tier5.png",
+          "lods": [
+            {
+              "file": "KD_Tower_Tier5_LOD0.fbx",
+              "triangles": 2070,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            },
+            {
+              "file": "KD_Tower_Tier5_LOD1.fbx",
+              "triangles": 942,
+              "dimensions_m": [
+                3,
+                3,
+                7.15
+              ],
+              "nodes": [
+                "Body"
+              ]
+            }
+          ],
+          "clips": [],
+          "walkway": {
+            "deck_m": 3.76,
+            "verified_standing_height_m": 2.4,
+            "ladder_centerline_x_m": 0,
+            "ladder_bottom_y_m": -1.4,
+            "ladder_top_y_m": -1.3
+          },
+          "nodes": [
+            "Body"
+          ],
+          "dimensions_m": [
+            3,
+            3,
+            7.15
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Tower_Tier5_LOD0.fbx",
+            "Player/KD_Tower_Tier5_LOD1.fbx"
+          ],
+          "triangles": [
+            2070,
+            942
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Hut_Tier4",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Hut_Tier4.png",
+          "lods": [
+            {
+              "file": "KD_Hut_Tier4_LOD0.fbx",
+              "triangles": 1548,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                5.7525
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Hut_Tier4_LOD1.fbx",
+              "triangles": 1260,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                5.7525
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "entrance": {
+            "floor_m": 0.34,
+            "center_x_m": 0,
+            "door_y_m": -2.38,
+            "opening_m": [
+              1.52,
+              2.32
+            ],
+            "note": "Same exterior footprint, floor and entry center as tier 3. Opening widened to meet global 1.3 × 2.2 m clearance."
+          },
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            6.6,
+            6.2,
+            5.7525
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Hut_Tier4_LOD0.fbx",
+            "Player/KD_Hut_Tier4_LOD1.fbx"
+          ],
+          "triangles": [
+            1548,
+            1260
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        },
+        {
+          "name": "KD_Hut_Tier5",
+          "category": "Player",
+          "source": "Original; created for KINGDOM OF THE DEAD. Scale and entrance alignment measured against project Tier3 sources.",
+          "license": "Original project asset; no third-party geometry or textures.",
+          "texture": "Player_Atlas.png",
+          "preview": "KD_Hut_Tier5.png",
+          "lods": [
+            {
+              "file": "KD_Hut_Tier5_LOD0.fbx",
+              "triangles": 1768,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                6.123
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            },
+            {
+              "file": "KD_Hut_Tier5_LOD1.fbx",
+              "triangles": 1468,
+              "dimensions_m": [
+                6.6,
+                6.2,
+                6.123
+              ],
+              "nodes": [
+                "Body",
+                "Door"
+              ]
+            }
+          ],
+          "clips": [],
+          "entrance": {
+            "floor_m": 0.34,
+            "center_x_m": 0,
+            "door_y_m": -2.38,
+            "opening_m": [
+              1.52,
+              2.32
+            ],
+            "note": "Same exterior footprint, floor and entry center as tier 3. Opening widened to meet global 1.3 × 2.2 m clearance."
+          },
+          "nodes": [
+            "Body",
+            "Door"
+          ],
+          "dimensions_m": [
+            6.6,
+            6.2,
+            6.123
+          ],
+          "base_color_texture": {
+            "path": "Player/Player_Atlas.png",
+            "size_px": [
+              1024,
+              1024
+            ]
+          },
+          "lod_files": [
+            "Player/KD_Hut_Tier5_LOD0.fbx",
+            "Player/KD_Hut_Tier5_LOD1.fbx"
+          ],
+          "triangles": [
+            1768,
+            1468
+          ],
+          "verification": "Binary FBX reimported individually in Blender 4.3.2. Bounds, triangle budgets, transforms, node names, UV and material references checked. Unity not run."
+        }
+      ],
+      "notes": "11 original structures, 22 FBX with two LOD each, 11 previews and 1024 atlas. Towers IV/V 3×3×7.15m, deck 3.76m, center headroom >2.4m. Hut IV/V door 1.52×2.32m, existing base dimensions and center preserved; old Tier3 entrance was narrower. Blender only.",
+      "files": [
+        {
+          "file": "Models_New/Player/KD_CartYard.png",
+          "sha": "bc32a6379e056c68117f775cd1e5bc5daeaa3ae0",
+          "bytes": 147940
+        },
+        {
+          "file": "Models_New/Player/KD_CartYard_LOD0.fbx",
+          "sha": "b4840a20733528e810fa6ac7d196878dae061fb1",
+          "bytes": 56588
+        },
+        {
+          "file": "Models_New/Player/KD_CartYard_LOD1.fbx",
+          "sha": "7a07025993567dbc1ac1290b9dad991f0385dee5",
+          "bytes": 46812
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4.png",
+          "sha": "7d5da66a68b259be96e76b107c3724143f1f064c",
+          "bytes": 147269
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4_LOD0.fbx",
+          "sha": "bf7671df5745e10744e5a5a9f19ab00e17600c46",
+          "bytes": 63724
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier4_LOD1.fbx",
+          "sha": "570e36746b1dbf34cb9db85800aae3c98715c976",
+          "bytes": 55964
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5.png",
+          "sha": "9485f47d7336af11ed6a34527d494776292843cd",
+          "bytes": 147995
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5_LOD0.fbx",
+          "sha": "62a979c69b7857845aeedb50b370f0d813b2af99",
+          "bytes": 70284
+        },
+        {
+          "file": "Models_New/Player/KD_Hut_Tier5_LOD1.fbx",
+          "sha": "515a6bada8a3ee04ad5bf664c8f4f1da7dd0eaef",
+          "bytes": 62156
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1.png",
+          "sha": "44052af9059dddacf934eeb2822b15edfa8bd3ae",
+          "bytes": 132972
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1_LOD0.fbx",
+          "sha": "2cc2c9d28a171c0282304d32720df735b3408088",
+          "bytes": 71980
+        },
+        {
+          "file": "Models_New/Player/KD_Market_1_LOD1.fbx",
+          "sha": "e59f152b5af3f5e47e0b361afec8271d1fbb45ae",
+          "bytes": 41756
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2.png",
+          "sha": "738a1789bcb60296e572c8854c7cd2c34680a404",
+          "bytes": 136323
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2_LOD0.fbx",
+          "sha": "73bc79777ed424c7c3bd6414ac4f081499adf873",
+          "bytes": 89292
+        },
+        {
+          "file": "Models_New/Player/KD_Market_2_LOD1.fbx",
+          "sha": "160eecc6f205ee84f7be4434aae6b7e01db1f5b6",
+          "bytes": 45836
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3.png",
+          "sha": "3ec917792c8dd8f912a1b8e7edbbd64dac4d9a5d",
+          "bytes": 141646
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3_LOD0.fbx",
+          "sha": "df0cf55c1a0735ea936314b996ebe9aec7f489b4",
+          "bytes": 70316
+        },
+        {
+          "file": "Models_New/Player/KD_Market_3_LOD1.fbx",
+          "sha": "f063b661858b3e8fa4f603eee6107334cf6a14cb",
+          "bytes": 48924
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4.png",
+          "sha": "14536c2eea9c45c0191ee6b8b7a44ae8fc48d5e7",
+          "bytes": 133214
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4_LOD0.fbx",
+          "sha": "2751b632353f7c4b143ee62c0d91114d3fab96f7",
+          "bytes": 73404
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier4_LOD1.fbx",
+          "sha": "0ebd5bd5d2f5767b1c2fe483187457b1826f0e1f",
+          "bytes": 40476
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5.png",
+          "sha": "50b603bffcaebd85202b624818f9cb9a927dbdde",
+          "bytes": 133365
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5_LOD0.fbx",
+          "sha": "92224340e1ba7c3f6ae3a1b6521f24595ed82066",
+          "bytes": 78188
+        },
+        {
+          "file": "Models_New/Player/KD_Tower_Tier5_LOD1.fbx",
+          "sha": "d9528a9367dcdedfd4d1c764b0770b039de63bc1",
+          "bytes": 44812
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1.png",
+          "sha": "1e211e5a0289f26a86b23a96c31bf6ae4a8c966f",
+          "bytes": 143591
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1_LOD0.fbx",
+          "sha": "1b0f7e943999ab6dc49cae1cc4d9f6c867e6a7f3",
+          "bytes": 45564
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_1_LOD1.fbx",
+          "sha": "88948193713ac0808376a819be97315330f66fd3",
+          "bytes": 39804
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2.png",
+          "sha": "b4b19c7b8bbe87ddfa5c5b02001768f38029ffeb",
+          "bytes": 144402
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2_LOD0.fbx",
+          "sha": "857a9bd83d0a1fc0bbf097873d3fcf582be902fb",
+          "bytes": 51196
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_2_LOD1.fbx",
+          "sha": "69963253a94d62b4f2614fb3c64fbedeb2bb00ac",
+          "bytes": 41404
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3.png",
+          "sha": "f913cf6e65bf0bcb613f755866a8966038303d4f",
+          "bytes": 137247
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3_LOD0.fbx",
+          "sha": "84a5b02a1cb5098dc6284a7bb9941c2b0394244d",
+          "bytes": 55788
+        },
+        {
+          "file": "Models_New/Player/KD_Treasury_3_LOD1.fbx",
+          "sha": "dbb637f259b0329a9a1a3365be2967d305ee2b38",
+          "bytes": 45692
+        },
+        {
+          "file": "Models_New/Player/Player_Atlas.png",
+          "sha": "5758fd79ec1cd672545444fbaa21327b4354f6aa",
+          "bytes": 679711
+        }
+      ]
     }
   },
   "note": "Original assets for Unity; Blender re-import checks. Unity import and Android not yet tested."
