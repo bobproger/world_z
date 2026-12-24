@@ -1,0 +1,235 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Flow/Interactions.cs
+@@ -3,7 +3,7 @@
+ 
+ namespace Kotd.Core
+ {
+-    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard }
++    public enum InteractionKind { None, Loot, Pile, Door, Storage, Craft, Water, Lamp, Heart, Survivor, Villager, Plan, Steed, Inspect, Blueprint, Station, Camp, Hearth, Catch, Cargo, Hitch, Trade, Vault, Yard, Audience }
+ 
+     /// <summary>То, что сделает кнопка взаимодействия прямо сейчас.</summary>
+     public readonly struct Interaction
+@@ -138,7 +138,7 @@
+                     if (d < 2.4f) Consider(new Interaction(InteractionKind.Trade, realm.Name, "Торговать", spot, realm.Town.Elevation, venue: new Venue(realm)), d, 2.4f, -0.2f, false);
+                 }
+                 float far = Vec2.Distance(realm.Town.Throne, hero);
+-                if (far < 3f) Consider(new Interaction(InteractionKind.Trade, realm.Def.Ruler, "Поговорить", realm.Town.Throne, realm.Town.Elevation, venue: new Venue(realm)), far, 3f, -0.2f, false);
++                if (far < 3f) Consider(new Interaction(InteractionKind.Audience, realm.Def.Ruler, "Поговорить", realm.Town.Throne, realm.Town.Elevation + Town.KeepFloor, venue: new Venue(realm)), far, 3f, -0.2f, lift: 1.05f);
+             }
+ 
+             foreach (var p in s.Piles) Consider(new Interaction(InteractionKind.Pile, Meat(p) ? "Добыча" : "Вещи", Meat(p) ? "Взять мясо" : "Подобрать", p.Position, p.Elevation, pile: p), Vec2.Distance(p.Position, hero), Reach + 0.3f, 0f);
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Realm.cs
+@@ -46,6 +46,32 @@
+                 }
+             }
+         };
++    }
++
++    /// <summary>Слова правителя только читают существующий мир; не выдают вещи и не раскрывают карту.</summary>
++    public static class AudienceAdvice
++    {
++        public static string Clue(GameSession s, Realm r)
++        {
++            bool north = r.Def.Key == "North";
++            if (north && !s.ResearchTaken("KD-BP-NW")) return "«Старая дозорная застава. Ищи там чертёж сигнального поста, пока мертвецы не вышли на дорогу».";
++            if (north && !s.ResearchTaken("KD-BP-BU")) return "«В сожжённом дворе жил кузнец. Его чертежи могли уцелеть».";
++            if (!north && !s.ResearchTaken("KD-BP-S")) return "«Наш лекарь оставил травник в часовне Последнего света. Хочешь открыть лазарет — ищи там».";
++            if (!north && !s.ResearchTaken("KD-BP-SE")) return "«У приюта Тихой воды рыбаки оставили промысловый чертёж».";
++            return "«Эти места ты уже знаешь. Лучше спроси, чего не хватает городу».";
++        }
++
++        public static string Supply(Realm r)
++        {
++            foreach (var g in r.Def.Goods)
++            {
++                if (g.Usual <= 0 || r.Count(g.Item) >= g.Usual * .65f || !Trade.Sells(g.Item)) continue;
++                int gold = r.Bid(g.Item);
++                if (gold <= 0 || r.Coins < gold) continue;
++                return $"«Нам нужен товар: {Items.Name(g.Item)}. На рынке сейчас дадут {gold} золотых за {Trade.Lot(g.Item)} шт. Цены меняются вместе с запасами».";
++            }
++            return "«Срочных закупок сейчас нет. На площади по-прежнему торгуют».";
++        }
+     }
+ 
+     /// <summary>Цены: сколько стоит вещь сама по себе и какими партиями её берут.</summary>
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
+@@ -265,6 +265,15 @@
+             eye.Yaw = keep.Yaw; eye.Pitch = 6f;
+             yield return Wait(0.8f);
+             yield return Shot(key + "hall_back");
++            yield return Until(() => Game.Play.Current.Kind == InteractionKind.Audience, 2f);
++            Check("Аудиенция у трона: " + town.Key, Game.Play.Current.Kind == InteractionKind.Audience, Game.Play.Current.Kind.ToString());
++            if (Game.Play.Current.Kind == InteractionKind.Audience)
++            {
++                C.Interact = true;
++                yield return Wait(.6f);
++                Check("У правителя не торговая лавка", Game.Top is AudienceScreen, Game.Top?.GetType().Name ?? "нет окна");
++                if (Game.Top is AudienceScreen) { yield return Shot(key + "audience"); Game.Back(); yield return Wait(.4f); }
++            }
+             var piece = town.Pieces.Find(p => p.Model == "Works");
+             Stand(piece.At + Vec2.FromYaw(piece.Yaw) * 12f);
+             eye.Yaw = piece.Yaw + 180f; eye.Pitch = 2f;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/GameRoot.cs
+@@ -42,6 +42,7 @@
+         FolkScreen _folk;
+         CampScreen _camp;
+         TradeScreen _trade;
++        AudienceScreen _audience;
+         VaultScreen _vault;
+         YardScreen _yard;
+         CartScreen _cargo;
+@@ -127,12 +128,13 @@
+                 Using = b => { Close(_card); if (Hearth.Is(b) || b.Def.Type == BuildingType.FishTrap || Garden.Is(b)) { Play.Tend(b); return; } OpenFor(new Interaction(b.Def.Type == BuildingType.Camp ? InteractionKind.Camp : b.Def.Type == BuildingType.Treasury ? InteractionKind.Vault : b.Def.Type == BuildingType.CartYard ? InteractionKind.Yard : b.Storage != null ? InteractionKind.Storage : InteractionKind.Craft, b.Name, "", b.Position, b.Elevation, building: b)); }
+             };
+             _trade = new TradeScreen(_ui);
++            _audience = new AudienceScreen(_ui) { MarketWanted = r => { _trade.Open(Play, new Venue(r)); Open(_trade); } };
+             _vault = new VaultScreen(_ui);
+             _yard = new YardScreen(_ui);
+             _cargo = new CartScreen(_ui);
+             _wait = new WaitScreen(_ui, LeaveToMenu);
+             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
+-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
++            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+             _loading.Show(true);
+ 
+             _world = new World(Content, Camera, Sun, transform);
+@@ -414,6 +416,7 @@
+                 case InteractionKind.Craft: _bag.OpenCraft(Play); Open(_bag); break;
+                 case InteractionKind.Heart: _heart.Open(Play); Open(_heart); break;
+                 case InteractionKind.Camp: OpenCamp(i.Building); break;
++                case InteractionKind.Audience: _audience.Open(Play, i.Venue.Realm); Open(_audience); break;
+                 case InteractionKind.Trade: _trade.Open(Play, i.Venue); Open(_trade); break;
+                 case InteractionKind.Vault: _vault.Open(Play); Open(_vault); break;
+                 case InteractionKind.Yard: _yard.Open(Play, i.Building); Open(_yard); break;
+@@ -457,6 +460,7 @@
+             if (Top == _card && Together) _card.Watch(real);
+             if (Top == _camp && Together) _camp.Watch(real);
+             if (Top == _trade && Together) _trade.Watch(real);
++            if (Top == _audience && Together) _audience.Watch(real);
+             if (Top == _vault && Together) _vault.Watch(real);
+             if (Top == _cargo && Together) _cargo.Watch(real);
+             if (Top != null) { Play.Hero.CancelArmory(); Controls.Clear(); if (!Together) { _host?.Send(real, Play.Hero.Pose()); return; } }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+@@ -513,7 +513,7 @@
+                 Hero.StartUse(i.Position, false, () => { if (Session.Stud.Treat(i.Horse)) _sound.Effect(i.Horse.Owned ? "Horse_Neigh" : "Horse_Snort", i.Position.ToWorld(i.Elevation + 1.3f), .7f); _look = 0f; });
+                 return;
+             }
+-            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Trade || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Yard || i.Kind == InteractionKind.Cargo) { if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Cargo) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
++            if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Craft || i.Kind == InteractionKind.Heart || i.Kind == InteractionKind.Camp || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Trade || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Yard || i.Kind == InteractionKind.Cargo) { if (i.Kind == InteractionKind.Storage || i.Kind == InteractionKind.Vault || i.Kind == InteractionKind.Cargo) _sound.Effect("Chest_Open", i.Position.ToWorld(i.Elevation), .6f); ScreenWanted?.Invoke(i); return; }
+             bool pickUp = i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Pile || i.Kind == InteractionKind.Loot && MapData.KindOf(i.Prop) == PropKind.Pickup;
+             Hero.StartUse(i.Position, pickUp, () => Apply(i));
+         }
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
+@@ -531,10 +531,10 @@
+             if (i.Exists)
+             {
+                 // Что делать, видно по картинке кнопки; имя нужно только людям и находкам.
+-                bool named = i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
++                bool named = i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager || i.Kind == InteractionKind.Blueprint || i.Kind == InteractionKind.Hearth;
+                 _prompt.Set(named ? i.Title : i.Verb);
+                 string sprite = i.Kind == InteractionKind.Door ? "I_Door" : i.Kind == InteractionKind.Water ? "I_Water" : i.Kind == InteractionKind.Craft ? "I_Craft" : i.Kind == InteractionKind.Storage ? "I_Bag" : i.Kind == InteractionKind.Heart ? "I_Heart" : i.Kind == InteractionKind.Trade ? "I_Trade" : i.Kind == InteractionKind.Vault ? "I_Coin" : i.Kind == InteractionKind.Cargo || i.Kind == InteractionKind.Hitch || i.Kind == InteractionKind.Yard ? "I_Cart" : i.Kind == InteractionKind.Camp ? "I_Block" :
+-                    i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
++                    i.Kind == InteractionKind.Audience || i.Kind == InteractionKind.Survivor || i.Kind == InteractionKind.Villager ? "I_Folk" : i.Kind == InteractionKind.Plan ? "I_Close" : i.Kind == InteractionKind.Steed ? "I_Horse" : "I_Hand";
+                 _interactIcon.sprite = _ui.Sprite(sprite);
+             }
+             else if (_play.Damaged != null) _prompt.Set(_play.Damaged.RepairCost.ToString());
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Screens/RealmScreens.cs
+@@ -7,7 +7,47 @@
+ 
+ namespace Kotd.Game
+ {
+-    /// <summary>Торговля: в городе другого королевства, у его правителя или с приезжим торговцем.</summary>
++    /// <summary>Исследование, снабжение, привычные сделки: разговор читает игровые данные, но ничего не выдаёт.</summary>
++    public sealed class AudienceScreen : Modal
++    {
++        readonly Text _words, _state;
++        readonly Button _market;
++        public Action<Realm> MarketWanted;
++        Play _play;
++        Realm _realm;
++        float _refresh;
++        int _topic;
++        public AudienceScreen(UiKit ui) : base(ui, "Аудиенция", 1220f, 670f)
++        {
++            _words = UiKit.Top(ui.Label(Panel, "", 35, TextAnchor.UpperLeft, UiKit.Ink), 52f, 130f, 1110f, 196f);
++            _state = UiKit.Top(ui.Label(Panel, "", 29, TextAnchor.UpperLeft, UiKit.Dim), 52f, 330f, 1110f, 106f);
++            _words.horizontalOverflow = _state.horizontalOverflow = HorizontalWrapMode.Wrap;
++            UiKit.Top(ui.TextButton(Panel, "Окрестности", () => Topic(1)), 52f, 477f, 323f, 100f);
++            UiKit.Top(ui.TextButton(Panel, "Снабжение", () => Topic(2)), 393f, 477f, 321f, 100f);
++            _market = UiKit.Top(ui.TextButton(Panel, "Торговля и люди", Market, "I_Folk"), 732f, 477f, 436f, 100f);
++        }
++
++        public void Open(Play play, Realm realm) { _play = play; _realm = realm; _topic = 0; _refresh = 0f; }
++        public void Watch(float dt) { _refresh -= dt; if (_refresh <= 0f) { _refresh = .5f; Refresh(); } }
++        void Topic(int topic) { _topic = topic; Refresh(); }
++        bool Here => _play != null && _realm != null && _play.Session.Hero.Alive && Vec2.Distance(_play.Session.Hero.Position, _realm.Town.Throne) < 3.2f;
++        void Market() { if (Here) MarketWanted?.Invoke(_realm); else Refresh(); }
++        public override void Refresh()
++        {
++            if (_realm == null || _play == null) return;
++            var s = _play.Session;
++            Title.text = _realm.Def.Ruler + " • " + _realm.Name;
++            _market.interactable = Here;
++            _words.text = !Here ? "Ты слишком далеко от трона." : _topic == 1 ? AudienceAdvice.Clue(s, _realm) : _topic == 2 ? AudienceAdvice.Supply(_realm) :
++                _realm.Def.Key == "North" ? "«Слышишь молоты за стеной? Пока горны горят, Стальгард не пуст. С чем пришёл, путник?»" :
++                "«Мельницу заметил ещё с дороги? Зерно у нас есть. Но кое-кто из моих людей хочет перебраться за стены. Чем могу помочь?»";
++            if (_realm.Def.Key == "Gold" && _topic == 0 && Here && _realm.Count(ItemId.Food) == 0)
++                _words.text = "«Мельница сегодня молчит. Мы ждём караваны. С чем ты пришёл, путник?»";
++            _state.text = $"Отношения: {_realm.Mood}   •   Готовы к переезду: {(int)_realm.Settlers}\nМест у тебя: {Mathf.Max(0, s.Folk.Beds - s.Folk.Count)}   •   Дорога на одного: {Realms.HirePrice} золотых";
++        }
++    }
++
++    /// <summary>Торговля на городской площади или с приезжим торговцем.</summary>
+     public sealed class TradeScreen : Modal
+     {
+         const float Width = 1400f, Inner = Width - 100f, RowHeight = 112f;
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
+@@ -43,6 +43,41 @@
+         }
+ 
+         // ---------------------------------------------------------------- города
++
++        [Test]
++        public void AudienceReadsActualProgressWithoutGrantingOrSpending()
++        {
++            var g = Fresh(heart: false);
++            var n = g.S.Realms.All[0];
++            var south = g.S.Realms.All[1];
++            var coins = n.Coins; int purse = g.S.Purse, visits = g.S.ResearchMask;
++            for (int k = 0; k < 100; k++) { AudienceAdvice.Supply(n); AudienceAdvice.Clue(g.S, n); }
++            Assert.AreEqual(visits, g.S.ResearchMask); Assert.AreEqual(coins, n.Coins); Assert.AreEqual(purse, g.S.Purse);
++            Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("застава"));
++            g.S.RestoreResearch(1); Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("кузнец"));
++            Assert.That(AudienceAdvice.Clue(g.S, south), Does.Contain("травник"));
++            g.S.RestoreResearch(ResearchDef.AllMask); Assert.That(AudienceAdvice.Clue(g.S, n), Does.Contain("уже знаешь"));
++            n.Coins = 0; Assert.That(AudienceAdvice.Supply(n), Does.Contain("нет"));
++        }
++
++        [Test]
++        public void ThroneRequiresSightAndOffersAudienceNotTrade()
++        {
++            var g = Fresh(heart: false);
++            var use = new Interactor(g.Map);
++            foreach (var r in g.S.Realms.All)
++            {
++                var t = r.Town;
++                Put(g, t.Throne + new Vec2(0f, 1.5f));
++                g.S.Hero.Elevation = t.Elevation + Town.KeepFloor;
++                var visible = use.Find(g.S, (p, y) => true);
++                Assert.AreEqual(InteractionKind.Audience, visible.Kind, r.Name);
++                Assert.AreSame(r, visible.Venue.Realm);
++                Assert.AreNotEqual(InteractionKind.Audience, use.Find(g.S, (p, y) => false).Kind);
++                Put(g, t.Counters[0]);
++                Assert.AreEqual(InteractionKind.Trade, use.Find(g.S).Kind);
++            }
++        }
+ 
+         [Test]
+         public void TownsAreWalledAndTheStreetsAreFree()

@@ -1,0 +1,181 @@
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Controls.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/Controls.cs
+@@ -12,6 +12,8 @@
+         public Vector2 Move;
+         /// <summary>Поворот камеры за кадр, градусы.</summary>
+         public Vector2 Look;
++        /// <summary>Pinch separation delta in screen heights. Positive = move closer.</summary>
++        public float ZoomDelta;
+         public bool Sprint, AttackHeld, Block;
+         /// <summary>Нажатия живут один кадр.</summary>
+         public bool Attack, AttackReleased, AttackCancelled, Jump, Dismount, Interact, Heal, Repair, CallSteed;
+@@ -19,6 +21,7 @@
+         public void EndFrame()
+         {
+             Look = Vector2.zero;
++            ZoomDelta = 0f;
+             Attack = AttackReleased = AttackCancelled = Jump = Dismount = Interact = Heal = Repair = CallSteed = false;
+         }
+ 
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/OrbitCamera.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Actors/OrbitCamera.cs
+@@ -5,7 +5,7 @@
+     /// <summary>Камера третьего лица: вращается вокруг героя и не проходит сквозь стены, дома и рельеф.</summary>
+     public sealed class OrbitCamera
+     {
+-        const float Distance = 4.7f, Shoulder = 0.35f, AimShoulder = 0.86f, AimNear = 0.56f, AimAngle = 0.8f, DrawAngle = 0.7f, Radius = 0.2f, Highest = -32f, AimHighest = -54f;
++        const float CloseWalk = 3.85f, LegacyDistance = 4.7f, Shoulder = 0.35f, AimShoulder = 0.86f, AimNear = 0.56f, AimAngle = 0.8f, DrawAngle = 0.7f, Radius = 0.2f, Highest = -32f, AimHighest = -54f;
+         /// <summary>Верхом: взгляд выше, камера дальше и быстрее доворачивает вслед.</summary>
+         const float SaddleRise = 0.55f, SaddleFar = 0.36f, FollowOnFoot = 38f, FollowOnHorse = 54f;
+         public readonly Camera Camera;
+@@ -26,14 +26,21 @@
+         public bool Above;
+         /// <summary>Съёмка для протокола: камера стоит, где скажут, а не за спиной героя. В обычной игре пусто.</summary>
+         public System.Func<(Vector3 From, Vector3 To)> Watch;
+-        float _distance = Distance, _zoom = 1f, _shake, _sinceLook = 10f, _aim;
++        float _walk = CloseWalk, _distance = CloseWalk, _zoom = 1f, _shake, _sinceLook = 10f, _aim;
+         Vector3 _focus;
+         bool _placed;
+ 
+         public OrbitCamera(Camera camera) { Camera = camera; _angle = camera.fieldOfView; Sight = new Ray(camera.transform.position, camera.transform.forward); }
+ 
+         /// <summary>Поставить сразу на место: новая партия, загрузка, возвращение к жизни.</summary>
+-        public void Snap(float yaw) { Yaw = yaw; Pitch = 13f; Zoom = 1f; _placed = false; }
++        public void Snap(float yaw) { Yaw = yaw; Pitch = 13f; Zoom = _zoom = 1f; _placed = false; }
++
++        // The user controls only the free on-foot camera. Mounted/aim/build keep their own framing.
++        public float WalkDistance => _walk;
++        public void ZoomOnFoot(float delta)
++        {
++            _walk = Mathf.Clamp(_walk - 4f * delta, 3.45f, 5.4f);
++        }
+ 
+         public void Shake(float power) => _shake = Mathf.Max(_shake, power);
+ 
+@@ -53,7 +60,7 @@
+             _lift = Mathf.MoveTowards(_lift, Above ? 1f : 0f, dt * 2f);
+             var focus = feet + Vector3.up * (1.52f + SaddleRise * mounted + .62f * _lift);
+             // По горизонтали камера идёт точно за героем, по высоте сглаживает ступени и прыжки.
+-            if (!_placed) { _focus = focus; _distance = Distance; _placed = true; }
++            if (!_placed) { _focus = focus; _distance = _walk; _placed = true; }
+             else _focus = new Vector3(focus.x, Mathf.Lerp(_focus.y, focus.y, 1f - Mathf.Exp(-9f * dt)), focus.z);
+ 
+             _zoom = Mathf.Lerp(_zoom, Zoom, 1f - Mathf.Exp(-5f * dt));
+@@ -64,13 +71,17 @@
+             if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.SolidMask, QueryTriggerInteraction.Ignore)) origin += side;
+ 
+             var back = rotation * Vector3.back;
+-            float want = Distance * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, Roomy ? .85f : AimNear, Mathf.SmoothStep(0f, 1f, _aim)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, Highest, Pitch)) * Mathf.Lerp(1f, 0.75f, Mathf.InverseLerp(Highest, AimHighest, Pitch));
+-            float free = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? hit.distance : want;
++            // Keep the original boom in aim, mounted, building, station and menu views.
++            float wide = Mathf.Max(Mathf.Clamp01(mounted), Mathf.SmoothStep(0f, 1f, _aim));
++            wide = Roomy ? 1f : Mathf.Max(wide, Mathf.InverseLerp(1f, 1.5f, _zoom));
++            float want = Mathf.Lerp(_walk, LegacyDistance, wide) * (1f + SaddleFar * mounted) * _zoom * Mathf.Lerp(1f, Roomy ? .85f : AimNear, Mathf.SmoothStep(0f, 1f, _aim)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(5f, Highest, Pitch)) * Mathf.Lerp(1f, 0.75f, Mathf.InverseLerp(Highest, AimHighest, Pitch));
++            bool blocked = Physics.SphereCast(origin, Radius, back, out var hit, want, Layers.SolidMask, QueryTriggerInteraction.Ignore);
++            float free = blocked ? Mathf.Max(0f, hit.distance - .015f) : want;
+             // К стене камера прижимается мгновенно, к прицелу — вместе с плечом, назад отходит плавно.
+-            _distance = free < want - .01f && free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp((Aiming ? -11f : -6f) * dt));
++            _distance = blocked && free < _distance ? free : Mathf.Lerp(_distance, free, 1f - Mathf.Exp((Aiming ? -11f : -6f) * dt));
+ 
+             var t = Camera.transform;
+-            t.position = origin + back * Mathf.Max(0.35f, _distance);
++            t.position = origin + back * _distance;
+             Sight = new Ray(t.position, rotation * Vector3.forward);
+             if (_shake > 0f)
+             {
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/AutoPilotRealm.cs
+@@ -208,6 +208,26 @@
+             eye.Yaw = town.GateYaw + 180f; eye.Pitch = 6f;
+             yield return Wait(3f);
+             yield return Shot(key + "gate");
++            // Fixed-condition framing comparison: the same hero, transform, pitch, FOV and HUD.
++            float initialWalk = eye.WalkDistance;
++            eye.ZoomOnFoot((initialWalk - 4.7f) / 4f);
++            yield return Wait(1.6f);
++            float FramedHeight()
++            {
++                Vector3 feet = Game.Play.Hero.Position;
++                var cam = eye.Camera;
++                return (cam.WorldToScreenPoint(feet + Vector3.up * 1.8f).y - cam.WorldToScreenPoint(feet).y) / Screen.height;
++            }
++            float oldHeight = FramedHeight();
++            yield return Shot(key + "walk_470");
++            eye.ZoomOnFoot((eye.WalkDistance - 3.85f) / 4f);
++            yield return Wait(1.6f);
++            float height = FramedHeight();
++            Check("Герой крупнее, без смены перспективы: " + town.Key,
++                height > oldHeight * 1.14f && height < oldHeight * 1.32f,
++                $"проекция от стоп до 1,8 м: {oldHeight:P0} → {height:P0}");
++            yield return Shot(key + "walk_385");
++            eye.ZoomOnFoot((eye.WalkDistance - initialWalk) / 4f);
+             yield return Look(key + "above", (town.Center + forward * 95f + side * 40f).ToWorld(town.Elevation + 55f), town.Center.ToWorld(town.Elevation), 1.5f);
+             // Пешком через ворота на площадь: стены не держат, земля ровная.
+             yield return Go(town.Gate, 1.5f, 25f, true);
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/Flow/Play.cs
+@@ -466,6 +466,8 @@
+             camera.Draw = Hero.AimCharge;
+             camera.Roomy = Session.HeroStation != null;
+             camera.Above = Hero.AtBallista;
++            if (!Build.Active && !camera.Roomy && !camera.Aiming && Hero.Mounted < .01f && Session.Hero.Alive && c.ZoomDelta != 0f)
++                camera.ZoomOnFoot(c.ZoomDelta);
+             _loosedFor -= dt;
+             // Прицел ведут точнее, чем просто смотрят.
+             if (Hero.Bowing) look *= .7f;
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Hud.cs
+@@ -79,6 +79,7 @@
+             var look = pad.gameObject.AddComponent<LookPad>();
+             look.Look = d => Look(d, 1f);
+             look.Tapped = at => _play?.Tap(at);
++            look.Pinched = delta => _controls.ZoomDelta += delta;
+ 
+             _stick = MakeStick();
+ 
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Touch.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/UI/Touch.cs
+@@ -75,14 +75,40 @@
+         public Action<Vector2> Look;
+         /// <summary>Короткое нажатие без поворота камеры: точка экрана в пикселях.</summary>
+         public Action<Vector2> Tapped;
++        public Action<float> Pinched;
++        const int None = int.MinValue;
++        int _a = None, _b = None;
++        Vector2 _pa, _pb;
+         float _since;
++        bool _suppressTap;
+         public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+-        public void OnPointerDown(PointerEventData e) => _since = Time.unscaledTime;
+-        public void OnDrag(PointerEventData e) => Look?.Invoke(e.delta);
++
++        public void OnPointerDown(PointerEventData e)
++        {
++            if (_a == None) { _a = e.pointerId; _pa = e.position; _since = Time.unscaledTime; _suppressTap = false; }
++            else if (_a >= 0 && e.pointerId >= 0 && e.pointerId != _a && _b == None)
++            { _b = e.pointerId; _pb = e.position; _suppressTap = true; }
++        }
++
++        public void OnDrag(PointerEventData e)
++        {
++            if (e.pointerId != _a && e.pointerId != _b) return;
++            if (_b == None) { _pa = e.position; Look?.Invoke(e.delta); return; }
++            float before = Vector2.Distance(_pa, _pb);
++            if (e.pointerId == _a) _pa = e.position; else _pb = e.position;
++            Pinched?.Invoke((Vector2.Distance(_pa, _pb) - before) / Mathf.Max(1f, Screen.height));
++        }
++
+         public void OnPointerUp(PointerEventData e)
+         {
+-            if (Time.unscaledTime - _since < 0.35f && (e.position - e.pressPosition).magnitude < Screen.height * 0.025f) Tapped?.Invoke(e.position);
++            if (e.pointerId == _b) { _b = None; return; }
++            if (e.pointerId != _a) return;
++            bool tap = !_suppressTap && Time.unscaledTime - _since < .35f && (e.position - e.pressPosition).magnitude < Screen.height * .025f;
++            _a = _b; _pa = _pb; _b = None;
++            if (tap) Tapped?.Invoke(e.position);
+         }
++
++        void OnDisable() { _a = _b = None; _suppressTap = false; }
+     }
+ 
+     /// <summary>Игровая кнопка: действует в момент касания, а не отпускания, и позволяет тем же пальцем вести камеру.</summary>

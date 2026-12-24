@@ -1,0 +1,68 @@
+{
+  "title": "OFFLINE MATERIAL TEST - not a Unity screenshot",
+  "distance_m": 42,
+  "same_fixed_light": true,
+  "fixed_test_mip": 4,
+  "weights": {
+    "0": [
+      1.0,
+      1.0
+    ],
+    "5": [
+      1.0,
+      1.0
+    ],
+    "9": [
+      1.0,
+      1.0
+    ],
+    "15": [
+      0.9128,
+      0.976
+    ],
+    "24": [
+      0.568,
+      0.8648
+    ],
+    "32": [
+      0.2198,
+      0.713
+    ],
+    "42": [
+      0.0,
+      0.4885
+    ],
+    "54": [
+      0.0,
+      0.2258
+    ],
+    "64": [
+      0.0,
+      0.0637
+    ],
+    "74": [
+      0.0,
+      0.0
+    ],
+    "80": [
+      0.0,
+      0.0
+    ],
+    "110": [
+      0.0,
+      0.0
+    ],
+    "300": [
+      0.0,
+      0.0
+    ]
+  },
+  "source_texture_blob_sha1": {
+    "Meadow": "b20c4fdba5958553534e95de0a6e1232a07f92eb",
+    "ForestFloor": "c8dab85d45ab819b0d3d447ad45ac682076c69a4",
+    "Slate": "35ffd03e0dc427ba3bf040b29b0937437089a9d9",
+    "Riverbank": "b93f750c75acebd1ab2edabbb704bca01d0e8f49",
+    "BeachSand": "a27e5f04346349393e1e9185be21bd059790b2a2"
+  },
+  "terrain_forward_texture_sample_expressions": 6
+}

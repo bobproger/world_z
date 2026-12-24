@@ -1,0 +1,23 @@
+PASS default walking boom: 3.850
+PASS unmodified walk vertical FOV: 56.000
+PASS pinch far clamp: 5.400
+PASS pinch near clamp: 3.450
+PASS bow retains old distance: 2.632
+PASS bow retains old FOV: 39.200
+PASS station retains old distance: 3.995
+PASS station FOV: 42.560
+PASS build retains old boom: 7.050
+PASS menu retains old boom: 7.990
+PASS horse retains old boom: 6.392
+PASS recovered preferred walk: 3.450
+PASS camera cannot extend 0.35m through near wall
+PASS retreat after wall is smoothed
+PASS orbit yaw: 33.000
+PASS orbit pitch: 6.000
+PASS 108 pixel spread on 1080px screen: 0.100
+PASS pinch creates no tap: 0.000
+PASS pinch creates no orbit: 0.000
+PASS after secondary finger lifts normal orbit resumes: 1.000
+PASS no accidental tap when primary finger releases: 0.000
+PASS single tap still works: 1.000
+22 real-source checks passed (math / input / mock casts; NOT Unity playtest).

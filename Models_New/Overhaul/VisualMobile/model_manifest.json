@@ -1,0 +1,488 @@
+[
+ {
+  "file": "KD_Gold_Gatehouse_LOD0.fbx",
+  "source_git_blob": "5a41127f649716450197d396d17d47a27f6b14d5",
+  "tris": 732,
+  "verts": 1522,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Gatehouse_LOD1.fbx",
+  "source_git_blob": "1ad39b4f592b458807660f20281409c5d2e66d74",
+  "tris": 252,
+  "verts": 512,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Gatehouse_LOD2.fbx",
+  "source_git_blob": "33bee3fd838bba7fef41b755e3c59995d18808e5",
+  "tris": 84,
+  "verts": 174,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_A_LOD0.fbx",
+  "source_git_blob": "7e2fdb0f15cc6ba49c50b53e41d05a93b31c5ab5",
+  "tris": 1264,
+  "verts": 2674,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_A_LOD1.fbx",
+  "source_git_blob": "b04e4c45e53040213bf8f4053baa223b9d9d0913",
+  "tris": 752,
+  "verts": 1506,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_A_LOD2.fbx",
+  "source_git_blob": "5ee42953ba251aeb9fec9148986e5467593ca0c3",
+  "tris": 246,
+  "verts": 606,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_B_LOD0.fbx",
+  "source_git_blob": "c74787caac2e0ed5390f4dd89aec637ab0c65bbd",
+  "tris": 1564,
+  "verts": 3234,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_B_LOD1.fbx",
+  "source_git_blob": "2489b1f2fa8d8701f23a7906550b80b629dd2ec9",
+  "tris": 852,
+  "verts": 1710,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_House_B_LOD2.fbx",
+  "source_git_blob": "6f124e9e2afe1757b71fe4b1765de97601ffdf44",
+  "tris": 245,
+  "verts": 611,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_Keep_LOD0.fbx",
+  "source_git_blob": "84b89eb95ae68b84deeed565d461254fa4d157d5",
+  "tris": 5800,
+  "verts": 12095,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Keep_LOD1.fbx",
+  "source_git_blob": "058f6f8ade8bad2dafff8d7a7e2a9d268435d75c",
+  "tris": 2872,
+  "verts": 6084,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Keep_LOD2.fbx",
+  "source_git_blob": "39ad642b7b06d2d596eb0f65a8a3ed70f2e268b8",
+  "tris": 772,
+  "verts": 1620,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Stall_LOD0.fbx",
+  "source_git_blob": "7891c9adf3318bb33e0e331af88e701e03fd9af3",
+  "tris": 398,
+  "verts": 788,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Stall_LOD1.fbx",
+  "source_git_blob": "45574505e3b17e0cbac451e1db067907a02b3707",
+  "tris": 298,
+  "verts": 610,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Tower_LOD0.fbx",
+  "source_git_blob": "a1f1eb84f367b9cca03739032543a12cf3a53d19",
+  "tris": 952,
+  "verts": 1992,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Tower_LOD1.fbx",
+  "source_git_blob": "254ee11d18f662c70bd2cde7e9e10d9c16178579",
+  "tris": 384,
+  "verts": 847,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Tower_LOD2.fbx",
+  "source_git_blob": "29a284677f044d34da1d850c159d8c9b83105897",
+  "tris": 152,
+  "verts": 328,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Trade_LOD0.fbx",
+  "source_git_blob": "08d4b590bc16466269ca90f78d708c52c3e58dfe",
+  "tris": 1322,
+  "verts": 2646,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_Trade_LOD1.fbx",
+  "source_git_blob": "217c57bcb520f8e9df5b3a747971d818e4b13314",
+  "tris": 996,
+  "verts": 2054,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_Trade_LOD2.fbx",
+  "source_git_blob": "79d7019b957f4ca93f681cee3ddefc5c78713bb9",
+  "tris": 296,
+  "verts": 730,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_Gold_Wall_LOD0.fbx",
+  "source_git_blob": "d523d4a4755bc692502377b11f3b41d33ca0fdac",
+  "tris": 252,
+  "verts": 536,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Wall_LOD1.fbx",
+  "source_git_blob": "9bec397bc542b139956f6cf1796cab7595cca101",
+  "tris": 96,
+  "verts": 192,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Wall_LOD2.fbx",
+  "source_git_blob": "523bc44642d76e4efa289b13e3625b54014ef045",
+  "tris": 58,
+  "verts": 134,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Works_LOD0.fbx",
+  "source_git_blob": "29e5b0eef6ae07da6a48024d43cd93b3f09de32c",
+  "tris": 236,
+  "verts": 474,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Works_LOD1.fbx",
+  "source_git_blob": "e46b18928e01e4c79bb648495ce729c707733681",
+  "tris": 236,
+  "verts": 474,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_Gold_Works_LOD2.fbx",
+  "source_git_blob": "c6c9917328c443c59116c9f93a8eabbe512ab306",
+  "tris": 148,
+  "verts": 322,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Gatehouse_LOD0.fbx",
+  "source_git_blob": "d29db61b5ea1902007ef30f8063c4583472af0ea",
+  "tris": 796,
+  "verts": 1496,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Gatehouse_LOD1.fbx",
+  "source_git_blob": "0b477df499bab90f8e9285a20ddc73814ffdc014",
+  "tris": 384,
+  "verts": 756,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Gatehouse_LOD2.fbx",
+  "source_git_blob": "699b0486a5677463e782c1162c43c3d663fac6ca",
+  "tris": 116,
+  "verts": 240,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_House_A_LOD0.fbx",
+  "source_git_blob": "796f88a5a158ce41390cbd79cf8d9148d4660dec",
+  "tris": 948,
+  "verts": 1793,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_House_A_LOD1.fbx",
+  "source_git_blob": "c5949bbf9bef8775141d63dbb597d0865ebad487",
+  "tris": 322,
+  "verts": 624,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_House_A_LOD2.fbx",
+  "source_git_blob": "ee5777815f82162b1328b3b511cd6786d76fbab2",
+  "tris": 154,
+  "verts": 292,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_House_B_LOD0.fbx",
+  "source_git_blob": "f58262b65fff5be5fba127bf02ec2390e5dcf392",
+  "tris": 898,
+  "verts": 1723,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_House_B_LOD1.fbx",
+  "source_git_blob": "82f03acb1b0d6e9fe105b77bd0b3a69f650dc65c",
+  "tris": 392,
+  "verts": 764,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_House_B_LOD2.fbx",
+  "source_git_blob": "6d63811d770d64457a74ea17774e0ea04767c5ec",
+  "tris": 224,
+  "verts": 432,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_Keep_LOD0.fbx",
+  "source_git_blob": "f82e5e104fe6ee4cc1d96a5c9629bbbe48eb5963",
+  "tris": 4502,
+  "verts": 8063,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Keep_LOD1.fbx",
+  "source_git_blob": "1676bd7f9f491fcb914c8f6b80b55d981c7c7ad4",
+  "tris": 1974,
+  "verts": 3615,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Keep_LOD2.fbx",
+  "source_git_blob": "73e713abd1fb38851bcf89cc6a45b41a69df985e",
+  "tris": 452,
+  "verts": 874,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Stall_LOD0.fbx",
+  "source_git_blob": "462daa1fe529f3b5d7ec7b15b42ebd38e9aade76",
+  "tris": 356,
+  "verts": 692,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Stall_LOD1.fbx",
+  "source_git_blob": "0f5f719bad7597283f07aa6e5d2343cc618ca8de",
+  "tris": 76,
+  "verts": 152,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Tower_LOD0.fbx",
+  "source_git_blob": "3b333e6535e352441dd4e1649a65d88a071d3d35",
+  "tris": 572,
+  "verts": 1007,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Tower_LOD1.fbx",
+  "source_git_blob": "f05cd90d2630846ea72d9a67491d43104f6ffe35",
+  "tris": 180,
+  "verts": 358,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Tower_LOD2.fbx",
+  "source_git_blob": "92cf06a7b3394ae53161002c8213633db5e1bc73",
+  "tris": 106,
+  "verts": 212,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Trade_LOD0.fbx",
+  "source_git_blob": "87e55bdcb1853579531a5d12db81256f18033bfb",
+  "tris": 1070,
+  "verts": 1971,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_Trade_LOD1.fbx",
+  "source_git_blob": "c807e9c97f2eb9645625d9d80735d0ad32a8c2cb",
+  "tris": 422,
+  "verts": 814,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_Trade_LOD2.fbx",
+  "source_git_blob": "8eb44873d31ec3ae78e2b4f20f46ad3247508c13",
+  "tris": 180,
+  "verts": 342,
+  "bodies": [
+   "Body",
+   "Door"
+  ]
+ },
+ {
+  "file": "KD_North_Wall_LOD0.fbx",
+  "source_git_blob": "d89e4fd7f2d8aff872761557f6d83bf3b5a32035",
+  "tris": 260,
+  "verts": 482,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Wall_LOD1.fbx",
+  "source_git_blob": "66454785e47869aa57dc090927886bd08fd3c27c",
+  "tris": 118,
+  "verts": 236,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Wall_LOD2.fbx",
+  "source_git_blob": "5926e9b40c75223d21d1e55f2cc1f0d51acc1245",
+  "tris": 54,
+  "verts": 92,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Works_LOD0.fbx",
+  "source_git_blob": "ef06ac2d41cd7f5971d0d202491713837d0f8b9d",
+  "tris": 768,
+  "verts": 1451,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Works_LOD1.fbx",
+  "source_git_blob": "15ff21d9e3e63a223d8845ce758c6ccc8d40e27c",
+  "tris": 340,
+  "verts": 658,
+  "bodies": [
+   "Body"
+  ]
+ },
+ {
+  "file": "KD_North_Works_LOD2.fbx",
+  "source_git_blob": "9a8f7783b97aaad215270196c96ed8d2c41655a1",
+  "tris": 196,
+  "verts": 374,
+  "bodies": [
+   "Body"
+  ]
+ }
+]

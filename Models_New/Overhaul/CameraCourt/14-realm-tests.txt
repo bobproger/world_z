@@ -1,0 +1,56 @@
+Build started 12/24/2026 22:23:03.
+Test run for KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+   NUnit3TestExecutor discovered 14 of 14 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed AudienceReadsActualProgressWithoutGrantingOrSpending [458 ms]
+  Passed BoughtGoodsGoToTheCartNearby [117 ms]
+  Passed CaravanStandsOnTheRoadAndTheHeroTradesWithIt [3 s]
+сцепка 0.000 м, излом 72°, колёса прошли 160 м
+
+1 -30 Взято из казны
+1 4 Продано: еда
+1 -10 Куплено: железо
+1 80 Вклад
+
+День 1. Стальгард → Златополье: камень 80, болты 50, топор 2 за 78
+День 1. Златополье → Стальгард: еда 80, ткань 80, дерево 80 за 110
+День 1. Стальгард → Златополье: камень 80, железо 80, болты 50 за 122
+День 1. Златополье → Стальгард: еда 80, ткань 80, дерево 80 за 120
+День 1. Стальгард → Златополье: камень 80, железо 80, болты 50 за 122
+День 1. Златополье → Стальгард: еда 80, дерево 80, вода 49 за 77
+Стальгард: монет 2678, Stone 630, Iron 380, Wood 20, Food 40, Cloth 138, RawMeat 0, Arrow 140, Bolt 119, Axe 5, Pickaxe 7, SteelSword 5, KnightSword 2, IronShield 5, Mail 4, Plate 2, Crossbow 4, RepairKit 8, Crystal 7, Water 283, Bow 2
+Златополье: монет 2522, Food 750, Cloth 348, Wood 780, Water 157, Stone 100, Iron 112, Arrow 280, Bow 5, Gambeson 6, Bandage 26, Stew 18, Ration 26, HealPotion 11, VigorPotion 10, WrathPotion 4, StonePotion 4, RawMeat 0, Bolt 301, Axe 6, Pickaxe 4
+
+North: до старого острова 2890 м, шаг до 8.3
+Gold: до старого острова 3532 м, шаг до 8.3
+
+  Passed CartIsMadeHitchedLoadedAndFollowsTheHorse [239 ms]
+  Passed EverythingSurvivesSaving [391 ms]
+  Passed LedgerMatchesTheTreasuryToTheCoin [70 ms]
+  Passed MissingMaterialsAreBoughtForGoldWhenThereIsAMarket [73 ms]
+  Passed PricesFollowStockAndNeverPrintMoney [59 ms]
+  Passed RealmsLiveAndTradeWithoutTheHero [114 ms]
+  Passed RoadsLeadFromBothTownsToEveryCorner [53 ms]
+  Passed SettlersRideHomeAndVillagersMoveToAnotherKingdom [1 s]
+  Passed ThroneRequiresSightAndOffersAudienceNotTrade [35 ms]
+  Passed TownsAreWalledAndTheStreetsAreFree [2 s]
+приехал на 358 с, уехал на 528 с, казна 26, в книге: 26 Рынок: Стальгард
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed TraderComesBuysAtTheMarketPaysAndLeavesBeforeNight [3 s]
+
+Test Run Successful.
+Total tests: 14
+     Passed: 14
+ Total time: 14.4359 Seconds
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:16.01
