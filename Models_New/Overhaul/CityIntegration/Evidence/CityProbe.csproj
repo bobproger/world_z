@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>disable</ImplicitUsings><DefineConstants>UNITY_2021_3_OR_NEWER</DefineConstants><NoWarn>CS0649;CS0660;CS0661;CS0114;CS0108;CS0169;CS0414;CS0067</NoWarn></PropertyGroup>
+<ItemGroup><Compile Include="Engine/*.cs;CityLivingProbe.cs;CityProbeMain.cs" /><Compile Include="../Editor/UrpStubs.cs" /><Compile Include="../../../Assets/Kingdom/Editor/MeshBaker.cs;../../../Assets/Kingdom/Editor/Paths.cs;../../../Assets/Kingdom/Editor/Report.cs" /><ProjectReference Include="../Core/Kotd.Core.csproj" /></ItemGroup>
+</Project>

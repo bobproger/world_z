@@ -1,0 +1,10 @@
+  Kotd.Core -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Core/Kotd.Core.dll
+KingdomOfTheDead/Assets/Kingdom/Tests/FieldTests.cs(46,42): warning CS0649: Field 'FieldTests.Counter.Shadowed' is never assigned to, and will always have its default value 0 [KingdomOfTheDead/Tools/verify/Tests/Kotd.Tests.csproj]
+  Kotd.Tests -> KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll
+Test run for KingdomOfTheDead/Tools/verify/.build/bin/Kotd.Tests/Kotd.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3, Duration: 30 s - Kotd.Tests.dll (net8.0)

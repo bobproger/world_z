@@ -1,0 +1,420 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/Town.cs
+@@ -11,7 +11,9 @@
+         public readonly float Yaw;
+         /// <summary>Пятно, через которое не пройти. У ворот и прилавков его нет или оно своё.</summary>
+         public readonly Obb[] Solid;
+-        public TownPiece(string model, Vec2 at, float yaw, Obb[] solid) { Model = model; At = at; Yaw = yaw; Solid = solid; }
++        /// <summary>Постоянный ID добавленного объекта двора; null у прежней застройки.</summary>
++        public readonly string Id;
++        public TownPiece(string model, Vec2 at, float yaw, Obb[] solid, string id = null) { Model = model; At = at; Yaw = yaw; Solid = solid; Id = id; }
+     }
+ 
+     public enum ResidentRole { Guard, Trader, Ruler, Folk }
+@@ -137,6 +139,7 @@
+                 : new[] { new[] { P(0f, -52f), P(0f, -18f) }, new[] { P(-16f, -22f), P(-34f, -20f), P(-44f, 0f), P(-36f, 20f) }, new[] { P(16f, -22f), P(34f, -20f), P(44f, 0f), P(36f, 20f) }, new[] { P(-4f, 2f), P(-4f, 17f) } };
+             for (int i = 0; i < 8; i++) People.Add(new Resident(People.Count, ResidentRole.Folk, streets[i % 4][0], front, streets[i % 4], i * 17.3f));
+             for (int i = 0; i < 2; i++) People.Add(new Resident(People.Count, ResidentRole.Guard, streets[i + 1][0], front, streets[i + 1], 31f + i * 23f));
++            CityLivingLayout.Append(this);
+         }
+ 
+         static Obb Box(Vec2 at, float yaw, float right, float forward, float width, float depth) => new Obb(at + Vec2.FromYaw(yaw + 90f) * right + Vec2.FromYaw(yaw) * forward, width, depth, yaw);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/Realms/CityLivingLayout.cs
+@@ -0,0 +1,190 @@
++using System;
++using System.Collections.Generic;
++
++namespace Kotd.Core
++{
++    /// <summary>Gate-local static town dressing generated from CityLivingPlacements/Solids/Manifest.json v1.0.
++    /// No economy, resources, quests, or changes to existing town citizens. Same data in client/host and editor.</summary>
++    public sealed class CityLivingLayout
++    {
++        public readonly struct Spot
++        {
++            public readonly Town Town;
++            public readonly string Id, Action;
++            public readonly Vec2 Approach;
++            public readonly bool Player;
++            public Spot(Town town, string id, string action, Vec2 approach, bool player)
++            { Town = town; Id = id; Action = action; Approach = approach; Player = player; }
++        }
++
++        readonly struct Hull
++        {
++            public readonly float X, Y, Width, Depth, Height;
++            public Hull(float x, float y, float w, float d, float h) { X = x; Y = y; Width = w; Depth = d; Height = h; }
++        }
++        readonly struct Marker
++        {
++            public readonly string Action;
++            public readonly float X, Y;
++            public readonly bool Player;
++            public Marker(string action, float x, float y, bool player) { Action = action; X = x; Y = y; Player = player; }
++        }
++        sealed class Module
++        {
++            public readonly Hull[] Hulls;
++            public readonly Marker[] Markers;
++            public Module(Hull[] hulls, Marker[] markers) { Hulls = hulls; Markers = markers; }
++        }
++        readonly struct Placement
++        {
++            public readonly string Id, Asset;
++            public readonly float U, V, Heading;
++            public Placement(string id, string asset, float u, float v, float heading)
++            { Id = id; Asset = asset; U = u; V = v; Heading = heading; }
++        }
++
++        static readonly Dictionary<string, Module> Modules = new Dictionary<string, Module>
++        {
++            ["KD_CL_ApothecaryBed"] = new Module(new Hull[] { new Hull(0f, 0f, 2.3f, 0.96f, 0.91f) }, new Marker[] { new Marker("At_HerbPlot", 0f, -0.95f, true) }),
++            ["KD_CL_CourtRowan"] = new Module(new Hull[] { new Hull(0f, 0f, 1.65f, 1.65f, 2.3f) }, new Marker[] {  }),
++            ["KD_CL_GoldBakeCourt"] = new Module(new Hull[] { new Hull(-0.45f, 0f, 2.67f, 2.18f, 2.7f), new Hull(1.92f, 0.6f, 1.85f, 0.75f, 1.05f), new Hull(1.42f, -0.51f, 0.59f, 0.58f, 0.7f), new Hull(2.37f, -0.53f, 0.85f, 0.75f, 0.78f), new Hull(1f, -1.01f, 0.17f, 0.22f, 2.5f), new Hull(1f, 0.91f, 0.17f, 0.22f, 2.5f), new Hull(2.81f, -1.01f, 0.17f, 0.22f, 2.5f), new Hull(2.81f, 0.91f, 0.17f, 0.22f, 2.5f) }, new Marker[] { new Marker("At_Baker", 1.91f, -1.78f, false), new Marker("At_BreadOven", -0.38f, -1.68f, true) }),
++            ["KD_CL_GoldClothDyer"] = new Module(new Hull[] { new Hull(-2.37f, -1.15f, 0.2f, 0.22f, 2.8f), new Hull(-2.37f, 1.15f, 0.2f, 0.22f, 2.8f), new Hull(2.37f, -1.15f, 0.2f, 0.22f, 2.8f), new Hull(2.37f, 1.15f, 0.2f, 0.22f, 2.8f), new Hull(-0.91f, -0.43f, 2.33f, 1.02f, 1.12f), new Hull(1.5f, -0.28f, 1.7f, 0.96f, 1.2f), new Hull(0.75f, 0.81f, 2.05f, 0.23f, 1.2f), new Hull(-1.18f, 0.77f, 0.96f, 0.65f, 1.1f) }, new Marker[] { new Marker("At_Dyer", -0.8f, -1.58f, false), new Marker("At_TradeTextile", 0f, -2.2f, true) }),
++            ["KD_CL_GoldGuildArch"] = new Module(new Hull[] { new Hull(-1.96f, 0f, 0.47f, 0.49f, 3f), new Hull(1.96f, 0f, 0.47f, 0.49f, 3f) }, new Marker[] { new Marker("At_DistrictEntry", 0f, -1.3f, false) }),
++            ["KD_CL_GuildNotice"] = new Module(new Hull[] { new Hull(0f, 0f, 1.69f, 0.32f, 2.1f) }, new Marker[] { new Marker("At_ReadNotice", 0f, -0.9f, true) }),
++            ["KD_CL_MarketCargo"] = new Module(new Hull[] { new Hull(-0.05f, -0.05f, 1.7f, 0.91f, 0.83f) }, new Marker[] { new Marker("At_Cargo", 0f, -1.3f, true) }),
++            ["KD_CL_MarketHandbarrow"] = new Module(new Hull[] { new Hull(0f, -0.07f, 1.03f, 1.61f, 0.94f), new Hull(0f, -0.88f, 0.91f, 0.52f, 0.94f) }, new Marker[] { new Marker("At_LoadBarrow", 0f, -1.95f, true) }),
++            ["KD_CL_NorthGuildArch"] = new Module(new Hull[] { new Hull(-1.96f, 0f, 0.47f, 0.49f, 3f), new Hull(1.96f, 0f, 0.47f, 0.49f, 3f) }, new Marker[] { new Marker("At_DistrictEntry", 0f, -1.3f, false) }),
++            ["KD_CL_NorthTimberRick"] = new Module(new Hull[] { new Hull(0f, 0.01f, 4.82f, 2.2f, 2.2f) }, new Marker[] { new Marker("At_TimberDispatch", 0f, -1.91f, true) }),
++            ["KD_CL_NorthWheelwright"] = new Module(new Hull[] { new Hull(-2.37f, -1.15f, 0.2f, 0.22f, 2.8f), new Hull(-2.37f, 1.15f, 0.2f, 0.22f, 2.8f), new Hull(2.37f, -1.15f, 0.2f, 0.22f, 2.8f), new Hull(2.37f, 1.15f, 0.2f, 0.22f, 2.8f), new Hull(-0.75f, -0.14f, 2.95f, 1.03f, 1.32f), new Hull(1.37f, 0f, 1.19f, 1.03f, 1.32f), new Hull(-0.5f, 0.94f, 3.31f, 0.44f, 1.3f), new Hull(1.82f, 0.72f, 0.82f, 0.74f, 1.1f) }, new Marker[] { new Marker("At_Repair", 1.23f, -1.8f, true), new Marker("At_Wheelwright", -0.72f, -1.34f, false) }),
++            ["KD_CL_StreetSettle"] = new Module(new Hull[] { new Hull(0f, 0.025f, 1.91f, 0.59f, 0.88f) }, new Marker[] { new Marker("At_Sit", 0f, -0.96f, true) }),
++            ["KD_CL_WaterCourtWell"] = new Module(new Hull[] { new Hull(0f, 0f, 1.9f, 1.75f, 1.12f) }, new Marker[] { new Marker("At_DrawWater", -1.7f, -0.5f, true) }),
++            ["KD_CL_WattleBoundary"] = new Module(new Hull[] { new Hull(0f, 0f, 2.82f, 0.2f, 0.95f) }, new Marker[] {  }),
++            ["KD_CL_WornPaving"] = new Module(new Hull[] {  }, new Marker[] {  }),
++        };
++
++        static readonly Placement[] North =
++        {
++            new Placement("north.guild", "KD_CL_NorthWheelwright", 23f, 3.9f, -25f),
++            new Placement("north.guild.goods", "KD_CL_MarketCargo", 26.15f, 3.1f, 25f),
++            new Placement("north.guild.handbarrow", "KD_CL_MarketHandbarrow", 19f, 3.6f, 18f),
++            new Placement("north.guild.notice", "KD_CL_GuildNotice", 16.7f, -0.8f, -44f),
++            new Placement("north.guild.arch", "KD_CL_NorthGuildArch", 15.3f, 4.9f, -86f),
++            new Placement("north.guild.seat", "KD_CL_StreetSettle", 26.9f, 6.7f, -25f),
++            new Placement("north.guild.fence0", "KD_CL_WattleBoundary", 24.1f, 7.2f, -8f),
++            new Placement("north.guild.fence1", "KD_CL_WattleBoundary", 21.12f, 7.62f, -8f),
++            new Placement("north.guild.setts.0", "KD_CL_WornPaving", 21.8f, 0.2f, 0f),
++            new Placement("north.guild.setts.1", "KD_CL_WornPaving", 24.7f, -0.8f, 0f),
++            new Placement("north.guild.setts.2", "KD_CL_WornPaving", 19.4f, -1.6f, 0f),
++            new Placement("north.well", "KD_CL_WaterCourtWell", -18.5f, 4.4f, 22f),
++            new Placement("north.well.seat", "KD_CL_StreetSettle", -21.5f, 7.9f, -12f),
++            new Placement("north.well.herbs1", "KD_CL_ApothecaryBed", -16.1f, 8.65f, 8f),
++            new Placement("north.well.herbs2", "KD_CL_ApothecaryBed", -22.5f, 4.25f, -54f),
++            new Placement("north.well.setts.0", "KD_CL_WornPaving", -17.1f, 1.7f, 0f),
++            new Placement("north.well.setts.1", "KD_CL_WornPaving", -20f, 0.4f, 0f),
++            new Placement("north.guild.supplyYard", "KD_CL_NorthTimberRick", 30.5f, 10.5f, -37f),
++            new Placement("north.guild.rowan", "KD_CL_CourtRowan", 33.4f, 5.6f, 18f),
++            new Placement("north.well.rowan", "KD_CL_CourtRowan", -26.4f, 11.2f, 87f),
++            new Placement("north.guild.dispatch", "KD_CL_MarketCargo", 29.4f, 7.6f, 20f),
++            new Placement("north.west.bench", "KD_CL_StreetSettle", -15f, -38.35f, -44f),
++            new Placement("north.west.garden", "KD_CL_ApothecaryBed", -17.9f, -38.1f, -72f),
++            new Placement("north.west.fence", "KD_CL_WattleBoundary", -20.1f, -39.4f, -82f),
++            new Placement("north.west.tradeStock", "KD_CL_MarketCargo", -19.02f, -9.45f, -70f),
++            new Placement("north.east.bench", "KD_CL_StreetSettle", 15f, -38.35f, 44f),
++            new Placement("north.east.garden", "KD_CL_ApothecaryBed", 17.9f, -38.1f, 72f),
++            new Placement("north.east.fence", "KD_CL_WattleBoundary", 20.1f, -39.4f, 82f),
++            new Placement("north.east.tradeStock", "KD_CL_MarketCargo", 19.02f, -9.45f, 70f),
++        };
++
++        static readonly Placement[] Gold =
++        {
++            new Placement("gold.guild", "KD_CL_GoldClothDyer", -23f, 3.9f, 25f),
++            new Placement("gold.guild.goods", "KD_CL_MarketCargo", -26.15f, 3.1f, -25f),
++            new Placement("gold.guild.handbarrow", "KD_CL_MarketHandbarrow", -19f, 3.6f, -18f),
++            new Placement("gold.guild.notice", "KD_CL_GuildNotice", -16.7f, -0.8f, 44f),
++            new Placement("gold.guild.arch", "KD_CL_GoldGuildArch", -15.3f, 4.9f, 86f),
++            new Placement("gold.guild.seat", "KD_CL_StreetSettle", -26.9f, 6.7f, 25f),
++            new Placement("gold.guild.fence0", "KD_CL_WattleBoundary", -24.1f, 7.2f, 8f),
++            new Placement("gold.guild.fence1", "KD_CL_WattleBoundary", -21.12f, 7.62f, 8f),
++            new Placement("gold.guild.setts.0", "KD_CL_WornPaving", -21.8f, 0.2f, 0f),
++            new Placement("gold.guild.setts.1", "KD_CL_WornPaving", -24.7f, -0.8f, 0f),
++            new Placement("gold.guild.setts.2", "KD_CL_WornPaving", -19.4f, -1.6f, 0f),
++            new Placement("gold.well", "KD_CL_WaterCourtWell", 18.5f, 4.4f, -22f),
++            new Placement("gold.well.seat", "KD_CL_StreetSettle", 21.5f, 7.9f, 12f),
++            new Placement("gold.well.herbs1", "KD_CL_ApothecaryBed", 16.1f, 8.65f, -8f),
++            new Placement("gold.well.herbs2", "KD_CL_ApothecaryBed", 22.5f, 4.25f, 54f),
++            new Placement("gold.well.setts.0", "KD_CL_WornPaving", 17.1f, 1.7f, 0f),
++            new Placement("gold.well.setts.1", "KD_CL_WornPaving", 20f, 0.4f, 0f),
++            new Placement("gold.guild.supplyYard", "KD_CL_GoldBakeCourt", -30.5f, 10.5f, 37f),
++            new Placement("gold.guild.rowan", "KD_CL_CourtRowan", -33.4f, 5.6f, -18f),
++            new Placement("gold.well.rowan", "KD_CL_CourtRowan", 26.4f, 11.2f, -87f),
++            new Placement("gold.guild.dispatch", "KD_CL_MarketCargo", -29.4f, 7.6f, -20f),
++            new Placement("gold.west.bench", "KD_CL_StreetSettle", -15f, -38.35f, -44f),
++            new Placement("gold.west.garden", "KD_CL_ApothecaryBed", -17.9f, -38.1f, -72f),
++            new Placement("gold.west.fence", "KD_CL_WattleBoundary", -20.1f, -39.4f, -82f),
++            new Placement("gold.west.tradeStock", "KD_CL_MarketCargo", -19.02f, -9.45f, -70f),
++            new Placement("gold.east.bench", "KD_CL_StreetSettle", 15f, -38.35f, 44f),
++            new Placement("gold.east.garden", "KD_CL_ApothecaryBed", 17.9f, -38.1f, 72f),
++            new Placement("gold.east.fence", "KD_CL_WattleBoundary", 20.1f, -39.4f, 82f),
++            new Placement("gold.east.tradeStock", "KD_CL_MarketCargo", 19.02f, -9.45f, 70f),
++        };
++
++        static Placement[] For(Town t) => t.Key == "North" ? North : t.Key == "Gold" ? Gold : Array.Empty<Placement>();
++
++        public static bool IsPiece(string model) => model != null && Modules.ContainsKey(model);
++        public static float Height(string model, int box) => Modules[model].Hulls[box].Height;
++
++        static Vec2 World(Town t, Placement p, float x, float y)
++        {
++            float a = p.Heading * Angles.Deg2Rad;
++            float u = p.U + x * MathF.Cos(a) - y * MathF.Sin(a);
++            float v = p.V + x * MathF.Sin(a) + y * MathF.Cos(a);
++            return t.Center + Vec2.FromYaw(t.GateYaw - 90f) * u + Vec2.FromYaw(t.GateYaw + 180f) * v;
++        }
++
++        /// <summary>Append to the normal Town.Pieces exactly once, so pure-core placement/solid queries
++        /// use this layout too, independent of runtime culling, platform or loading order.</summary>
++        public static void Append(Town t)
++        {
++            foreach (var existing in t.Pieces) if (IsPiece(existing.Model)) return;
++            foreach (var p in For(t))
++            {
++                var m = Modules[p.Asset];
++                float yaw = t.GateYaw - p.Heading;
++                var boxes = new Obb[m.Hulls.Length];
++                for (int i = 0; i < boxes.Length; i++)
++                {
++                    var b = m.Hulls[i];
++                    boxes[i] = new Obb(World(t, p, b.X, b.Y), b.Width, b.Depth, yaw);
++                }
++                t.Pieces.Add(new TownPiece(p.Asset, World(t, p, 0f, 0f), yaw, boxes, p.Id));
++            }
++        }
++
++        readonly List<Spot> _spots = new List<Spot>();
++        public IReadOnlyList<Spot> Spots => _spots;
++        public CityLivingLayout(IEnumerable<Town> towns)
++        {
++            foreach (var town in towns)
++                foreach (var p in For(town))
++                    foreach (var m in Modules[p.Asset].Markers)
++                        _spots.Add(new Spot(town, p.Id + "/" + m.Action, m.Action, World(town, p, m.X, m.Y), m.Player));
++            _spots.Sort((a,b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
++        }
++
++        /// <summary>Nearest authored player approach. The caller owns all action validation, text and economy.</summary>
++        public bool TryNearestSpot(Vec2 p, float max, out Town town, out string stableId, out string action, out Vec2 approach)
++        {
++            town = null; stableId = action = null; approach = default;
++            if (max < 0f || float.IsNaN(max) || float.IsInfinity(max)) return false;
++            float best = max * max;
++            foreach (var s in _spots)
++            {
++                if (!s.Player) continue;
++                float d = Vec2.SqrDistance(s.Approach, p);
++                if (d > best || (d == best && town != null) || float.IsNaN(d)) continue;
++                best = d; town = s.Town; stableId = s.Id; action = s.Action; approach = s.Approach;
++            }
++            return town != null;
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Towns.cs
+@@ -27,6 +27,8 @@
+         }
+ 
+         readonly List<City> _cities = new List<City>();
++        /// <summary>Не зависит от загрузки моделей или LOD; только проверенные координаты и ID.</summary>
++        public readonly CityLivingLayout Living;
+         /// <summary>Огни города: площадь, ворота, зал замка. Ночью у ближайшего горит свет.</summary>
+         public readonly List<Vector3> Lamps = new List<Vector3>();
+         float _wait;
+@@ -35,6 +37,7 @@
+ 
+         public Towns(GameContent content, GameMap map, Transform parent)
+         {
++            Living = new CityLivingLayout(map.Towns);
+             foreach (var town in map.Towns) _cities.Add(Raise(content, town, parent));
+         }
+ 
+@@ -52,6 +55,11 @@
+                     group.Add((p.Model == "Wall" ? wall : tower, p));
+                     foreach (var b in p.Solid) Box(root, b, town.Elevation, p.Model == "Wall" ? 6f : 11f);
+                     if (p.Model == "Tower") { city.Walls.Add(Merge(group, town, root)); group.Clear(); }
++                    continue;
++                }
++                if (CityLivingLayout.IsPiece(p.Model))
++                {
++                    RaiseLiving(city, content, p);
+                     continue;
+                 }
+                 var t = root.Child(p.Model).transform;
+@@ -74,6 +82,25 @@
+             return city;
+         }
+ 
++        static void RaiseLiving(City city, GameContent content, TownPiece p)
++        {
++            var root = city.Root.transform;
++            var t = root.Child(p.Id).transform;
++            t.SetPositionAndRotation(p.At.ToWorld(city.Town.Elevation), Space3.Facade(p.Yaw));
++            var view = new ModelView(content.Realm(p.Model), t, Layers.Static);
++            // Keep all box colliders independent of render LOD; do not block an entire roof or arch span.
++            for (int i = 0; i < p.Solid.Length; i++)
++            {
++                var b = p.Solid[i];
++                float h = CityLivingLayout.Height(p.Model, i);
++                var collider = t.Child("Solid_" + i);
++                collider.layer = Layers.Static;
++                collider.transform.SetPositionAndRotation(b.Center.ToWorld(city.Town.Elevation + h * 0.5f), Quaternion.Euler(0f, b.Yaw, 0f));
++                collider.AddComponent<BoxCollider>().size = new Vector3(b.HalfWidth * 2f, h, b.HalfDepth * 2f);
++            }
++            city.Pieces.Add(new Piece { Data = p, View = view, Center = t.TransformPoint(view.Entry.Bounds.center) });
++        }
++
+         static Side Merge(List<(ModelEntry Model, TownPiece Piece)> group, Town town, Transform root)
+         {
+             var middle = new Vec2(0f, 0f);
+@@ -130,6 +157,16 @@
+                 foreach (var p in c.Pieces)
+                 {
+                     float q = Vector3.Distance(p.Center, camera), size = p.High ? 14f : 5f;
++                    if (CityLivingLayout.IsPiece(p.Data.Model))
++                    {
++                        bool large = p.Data.Model == "KD_CL_CourtRowan" || p.Data.Model.EndsWith("GuildArch");
++                        float near = Mathf.Min(20f, profile.BuildingLod);
++                        float middle = Mathf.Min(42f, near * 2.3f);
++                        float cutoff = Mathf.Min(large ? 75f : 60f, profile.BuildingFar);
++                        p.View.SetLod(q > cutoff ? -1 : q < near ? 0 : q < middle ? 1 : 2,
++                            q < Mathf.Min(profile.ShadowDistance, 28f));
++                        continue;
++                    }
+                     p.View.SetLod(q > (p.High ? far : profile.BuildingFar) ? -1 : q < profile.BuildingLod + size ? 0 : q < profile.BuildingLod * 2.6f + size ? 1 : 2, q < profile.ShadowDistance + size);
+                 }
+                 foreach (var s in c.Walls)
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/MaterialKit.cs
+@@ -19,6 +19,7 @@
+         public readonly Material[] Coats;
+         /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
+         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
++        public readonly Material CityLiving;
+         public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
+         public readonly Material[] Zombies;
+         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, UndergrowthGreen;
+@@ -83,6 +84,7 @@
+             Horse = Coats[0];
+             Bear = Painted("Bear", Paths.Animals + "Textures/Bear_BaseColor.png");
+             Royals = Painted("Royals", Paths.Royals + "Textures/People_Atlas.png");
++            CityLiving = World("CityLiving", Paths.RealmArt + "KD_CityLiving_Atlas.png", from: 1.9f);
+             Carts = World("Carts", Paths.RealmArt + "Carts_Atlas.png", from: 1.9f);
+             North = World("North", Paths.RealmArt + "North_Atlas.png", from: 2.6f);
+             Gold = World("Gold", Paths.RealmArt + "Gold_Atlas.png", from: 2.6f);
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Editor/ContentBuilder.cs
+@@ -341,6 +341,21 @@
+                 foreach (string node in moving) parts.Add(Part(model, node, material, node, true, Array.FindAll(files, f => Has(f, node))));
+                 list.Add(Finish(model, "realm", parts.ToArray()));
+             }
++            Whole("KD_CL_ApothecaryBed", _materials.CityLiving);
++            Whole("KD_CL_CourtRowan", _materials.CityLiving);
++            Whole("KD_CL_GoldBakeCourt", _materials.CityLiving);
++            Whole("KD_CL_GoldClothDyer", _materials.CityLiving);
++            Whole("KD_CL_GoldGuildArch", _materials.CityLiving);
++            Whole("KD_CL_GuildNotice", _materials.CityLiving);
++            Whole("KD_CL_MarketCargo", _materials.CityLiving);
++            Whole("KD_CL_MarketHandbarrow", _materials.CityLiving, "Wheel");
++            Whole("KD_CL_NorthGuildArch", _materials.CityLiving);
++            Whole("KD_CL_NorthTimberRick", _materials.CityLiving);
++            Whole("KD_CL_NorthWheelwright", _materials.CityLiving, "Grindstone", "Wheel_Truing");
++            Whole("KD_CL_StreetSettle", _materials.CityLiving);
++            Whole("KD_CL_WaterCourtWell", _materials.CityLiving, "Bucket", "LiftRope", "Winch");
++            Whole("KD_CL_WattleBoundary", _materials.CityLiving);
++            Whole("KD_CL_WornPaving", _materials.CityLiving);
+             Whole("KD_Cart_Small", _materials.Carts, "Shafts", "Wheel_L", "Wheel_R");
+             Whole("KD_Cart_Large", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
+             Whole("KD_Cart_People", _materials.Carts, "Shafts", "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR");
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/RealmTests.cs
+@@ -52,11 +52,13 @@
+             foreach (var r in g.S.Realms.All)
+             {
+                 var t = r.Town;
+-                var solid = t.Pieces.SelectMany(p => p.Solid.Select(b => (p.Model, Box: b))).ToList();
++                var solid = t.Pieces.SelectMany(p => p.Solid.Select(b => (p.Model, p.Id, Box: b))).ToList();
+                 for (int i = 0; i < solid.Count; i++)
+                     for (int k = i + 1; k < solid.Count; k++)
+                     {
+                         string a = solid[i].Model, b = solid[k].Model;
++                        // Части одной составной модели двора могут стыковаться или пересекаться.
++                        if (solid[i].Id != null && solid[i].Id == solid[k].Id) continue;
+                         // Стена входит в башню и в надвратную, стены замка сходятся в углах.
+                         if (a == b && (a == "Keep" || a == "Wall" || a == "Gatehouse") || a == "Wall" && (b == "Tower" || b == "Gatehouse") || b == "Wall" && (a == "Tower" || a == "Gatehouse")) continue;
+                         Assert.IsFalse(solid[i].Box.Grow(-0.05f).Overlaps(solid[k].Box), $"{r.Name}: {a} {solid[i].Box.Center} и {b} {solid[k].Box.Center}");
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/CityLivingTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/CityLivingTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/CityLivingTests.cs
+@@ -0,0 +1,61 @@
++using System;
++using System.Linq;
++using System.Collections.Generic;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    public sealed class CityLivingTests
++    {
++        [Test]
++        public void CityLivingStableAcrossGateAnglesAndRebuilds()
++        {
++            var ids = new HashSet<string>();
++            foreach (string key in new[] {"North","Gold"})
++            {
++                foreach(float yaw in new[] {0f, 90f,180f,-90f,37f})
++                {
++                    var center=new Vec2(381f,470f);
++                    var t = new Town(key, center, 2f, center + Vec2.FromYaw(yaw) * Town.Apothem, key=="Gold");
++                    var pieces = t.Pieces.Where(p => CityLivingLayout.IsPiece(p.Model)).ToArray();
++                    Assert.AreEqual(29, pieces.Length);
++                    Assert.AreEqual(29, pieces.Select(p=>p.Id).Distinct().Count());
++                    CityLivingLayout.Append(t);
++                    Assert.AreEqual(29, t.Pieces.Count(p=>CityLivingLayout.IsPiece(p.Model)));
++                    var l = new CityLivingLayout(new [] {t});
++                    var well = l.Spots.Single(s=>s.Action=="At_DrawWater");
++                    Assert.AreEqual(key.ToLowerInvariant()+".well/At_DrawWater", well.Id);
++                    var again = new CityLivingLayout(new[] {new Town(key,center,2f,center+Vec2.FromYaw(yaw)*Town.Apothem,key=="Gold")});
++                    Assert.AreEqual(well.Approach, again.Spots.Single(s=>s.Action=="At_DrawWater").Approach);
++                    // Exact approach within the anchor itself, not guessed from a model bound or FBX renderer.
++                    Assert.IsTrue(l.TryNearestSpot(well.Approach,.25f,out var town,out var id,out var action,out var at));
++                    Assert.AreSame(t,town);
++                    Assert.AreEqual(well.Id,id); Assert.AreEqual("At_DrawWater",action); Assert.AreEqual(well.Approach,at);
++                    Assert.IsFalse(l.TryNearestSpot(center+new Vec2(300f,300f),5f,out _,out _,out _,out _));
++                    Assert.IsFalse(l.TryNearestSpot(center,-5f,out _,out _,out _,out _));
++                    if(yaw==0f) foreach(var p in pieces) Assert.IsTrue(ids.Add(p.Id),p.Id);
++                }
++            }
++            Assert.AreEqual(58,ids.Count);
++        }
++
++        [Test]
++        public void CityLivingAllAnchorsAndExistingTownRoutesAccessible()
++        {
++            var map=TestMap.Fresh();
++            var living=new CityLivingLayout(map.Towns);
++            Assert.AreEqual(58,map.Towns.SelectMany(t=>t.Pieces).Count(p=>CityLivingLayout.IsPiece(p.Model)));
++            foreach(var t in map.Towns)
++            {
++                var nav=new GridNav(t.Center,90f,.25f,p=>!t.Solid(p,.38f));
++                foreach(var s in living.Spots.Where(s=>s.Town==t))
++                {
++                    Assert.IsFalse(t.Solid(s.Approach,.38f), s.Id+" inside blocker");
++                    Assert.IsNotNull(nav.Find(t.Gate+(t.Gate-t.Center).Normalized*10f,s.Approach,out bool complete,.5f),s.Id);
++                    Assert.IsTrue(complete,s.Id+" inaccessible");
++                }
++            }
++        }
++    }
++}

@@ -1,0 +1,6 @@
+CityEditorCheck: использованы исходные MaterialKit, ContentBuilder, CharacterBuilder, Paths, MeshBaker, Report на C#9 / .NET Standard 2.1, reference DLL UnityEditor 2021.1.14f1 и UnityEngine.Modules 2021.3.33.
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+Time Elapsed 00:00:09.25
+No real Unity editor or Android target run; compiled types only.
