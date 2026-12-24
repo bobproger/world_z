@@ -57,7 +57,9 @@ namespace Kotd.Game
         void Place(float dt)
         {
             var b = Beast;
-            Transform.SetPositionAndRotation(b.Position.ToWorld(b.Elevation - Mathf.Max(0f, _sink) * 0.45f), Quaternion.Euler(_pitch, b.Yaw, 0f));
+            // Клип гибели медведя кладёт его на бок на высоте подогнутых лап: туша опускается до земли здесь.
+            float settle = _def.Kind == BeastKind.Bear && b.State == BeastState.Dead ? Mathf.SmoothStep(0f, 0.5f, (b.StateTime - 0.6f) / 0.7f) : 0f;
+            Transform.SetPositionAndRotation(b.Position.ToWorld(b.Elevation - settle - Mathf.Max(0f, _sink) * 0.45f), Quaternion.Euler(_pitch, b.Yaw, 0f));
         }
 
         public void Tick(float dt, GameMap map, Vector3 eye)
