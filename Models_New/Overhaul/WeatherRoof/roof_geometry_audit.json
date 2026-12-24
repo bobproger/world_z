@@ -1,0 +1,250 @@
+{
+  "axis_calibration": {
+    "east": "Blender +X",
+    "north": "Blender +Y",
+    "up": "Blender +Z",
+    "fixture_reflect_Z": true
+  },
+  "card_margin_xz": 0.12,
+  "card_margin_y": 0.42,
+  "keeps": {
+    "North": {
+      "triangles": 4502,
+      "mask_tests": [
+        {
+          "mask": "hall",
+          "margin": 0,
+          "sampled_vertical_rays": 8930,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 2.4072,
+          "min_highest_roof": 18.5635
+        },
+        {
+          "mask": "hall",
+          "margin": 0.12,
+          "sampled_vertical_rays": 9312,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 2.4072,
+          "min_highest_roof": 18.4156
+        },
+        {
+          "mask": "entry",
+          "margin": 0,
+          "sampled_vertical_rays": 1536,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 3.4322,
+          "min_highest_roof": 6.2973
+        },
+        {
+          "mask": "entry",
+          "margin": 0.12,
+          "sampled_vertical_rays": 1700,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 3.4322,
+          "min_highest_roof": 6.227
+        }
+      ],
+      "sampled_shader_centres": [
+        {
+          "camera": "inside",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 604,
+            "masked_padded": 758,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 5608,
+            "above_rooms": 1835
+          }
+        },
+        {
+          "camera": "inside",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 623,
+            "masked_padded": 760,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 5555,
+            "above_rooms": 1815
+          }
+        },
+        {
+          "camera": "outside",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 266,
+            "masked_padded": 338,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 6028,
+            "above_rooms": 1835
+          }
+        },
+        {
+          "camera": "outside",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 276,
+            "masked_padded": 345,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 5970,
+            "above_rooms": 1815
+          }
+        },
+        {
+          "camera": "roof",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 0,
+            "masked_padded": 0,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 6366,
+            "above_rooms": 6366
+          }
+        },
+        {
+          "camera": "roof",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 0,
+            "masked_padded": 0,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 6315,
+            "above_rooms": 6315
+          }
+        }
+      ],
+      "rain_max_xz_footprint": 0.10360761884896158,
+      "rain_max_y_footprint": 0.40800000000000003
+    },
+    "Gold": {
+      "triangles": 5800,
+      "mask_tests": [
+        {
+          "mask": "hall",
+          "margin": 0,
+          "sampled_vertical_rays": 14070,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 2.3,
+          "min_highest_roof": 11.4268
+        },
+        {
+          "mask": "hall",
+          "margin": 0.12,
+          "sampled_vertical_rays": 14552,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 2.3,
+          "min_highest_roof": 11.3729
+        },
+        {
+          "mask": "entry",
+          "margin": 0,
+          "sampled_vertical_rays": 432,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 4.95,
+          "min_highest_roof": 6.32
+        },
+        {
+          "mask": "entry",
+          "margin": 0.12,
+          "sampled_vertical_rays": 532,
+          "open_sky_samples": 0,
+          "min_surface_above_head": 4.95,
+          "min_highest_roof": 6.32
+        }
+      ],
+      "sampled_shader_centres": [
+        {
+          "camera": "inside",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 1465,
+            "masked_padded": 1642,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 4724,
+            "above_rooms": 341
+          }
+        },
+        {
+          "camera": "inside",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 1499,
+            "masked_padded": 1696,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 4619,
+            "above_rooms": 347
+          }
+        },
+        {
+          "camera": "outside",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 745,
+            "masked_padded": 852,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 5514,
+            "above_rooms": 341
+          }
+        },
+        {
+          "camera": "outside",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 731,
+            "masked_padded": 814,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 5501,
+            "above_rooms": 347
+          }
+        },
+        {
+          "camera": "roof",
+          "weather": "rain",
+          "samples": {
+            "old": 6366,
+            "inside_baseline": 0,
+            "masked_padded": 0,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 6366,
+            "above_rooms": 6366
+          }
+        },
+        {
+          "camera": "roof",
+          "weather": "snow",
+          "samples": {
+            "old": 6315,
+            "inside_baseline": 0,
+            "masked_padded": 0,
+            "inside_after": 0,
+            "after_card_corners_in_core": 0,
+            "outside_still_shown": 6315,
+            "above_rooms": 6315
+          }
+        }
+      ],
+      "rain_max_xz_footprint": 0.10360761884896158,
+      "rain_max_y_footprint": 0.40800000000000003
+    }
+  }
+}

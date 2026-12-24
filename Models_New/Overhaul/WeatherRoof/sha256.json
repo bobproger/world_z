@@ -1,0 +1,30 @@
+{
+  "KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs": {
+    "base_sha256": "01e6f86a98e9afcd05812f12c58743c794ecc2ee26fd88bfd31f73c9e82dd83a",
+    "deliver_sha256": "e02863a5560976d7ee4386bda528c0dae5719081b9a67424605ea3853f6ac0ee"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs": {
+    "base_sha256": "d9b1c3c40a76a485e8f7d60dc2276c86a9b99ed91717e1f2cc22d2dbace5284a",
+    "deliver_sha256": "33fd78473946dc71d9f7b811af4e3dec032cbdb6587c9aff95d762658eb7db85"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Shaders/KingdomWeather.shader": {
+    "base_sha256": "cc4cfafa854d08e68fbd4fec598d33dd3eeabf2511cad7d72bb17cf37af6a4d5",
+    "deliver_sha256": "018bbfd4bc0c5369dfd4a7baf8ce53137c2edd07b27debaed736aa708f6075fc"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs": {
+    "base_sha256": null,
+    "deliver_sha256": "4732fd4bd35e5d83934f2fbbccd1330841d9029cdb874db39e31c5b51ab33b34"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs.meta": {
+    "base_sha256": null,
+    "deliver_sha256": "c781fbcb8a1bb47e82000951079ce1e4c978fbe6c482b967dcac5ef3350240bc"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs": {
+    "base_sha256": null,
+    "deliver_sha256": "2e31f99fea0170cbfd98713ae4b4ae2e319d0d42f01a0890149e4c08457a0b4b"
+  },
+  "KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs.meta": {
+    "base_sha256": null,
+    "deliver_sha256": "cbf3688e598103ab699c246697ad54bfe6dcc8493431ac769412c3c99b70b3fb"
+  }
+}

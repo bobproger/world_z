@@ -1,0 +1,359 @@
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/World.cs
+@@ -64,7 +64,7 @@
+             Light = new DayLight(_sun, Camera.Camera, Content, Map, Root);
+             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
+             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
+-            _skyfall = new Skyfall(Content.Weather);
++            _skyfall = new Skyfall(Content.Weather, Map.Towns);
+             Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
+             Near.Shape = Wounds.Shape;
+             progress(0.9f, "Сажаю лес");
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs
+--- a/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs
++++ b/KingdomOfTheDead/Assets/Kingdom/Runtime/World/Skyfall.cs
+@@ -1,3 +1,4 @@
++using System.Collections.Generic;
+ using Kotd.Core;
+ using UnityEngine;
+ using UnityEngine.Rendering;
+@@ -8,17 +9,23 @@
+     public sealed class Skyfall
+     {
+         static readonly int Color1 = Shader.PropertyToID("_Color"), Box = Shader.PropertyToID("_Box"), Drift = Shader.PropertyToID("_Drift"), Fall = Shader.PropertyToID("_Fall");
++        static readonly int DryCount = Shader.PropertyToID("_DryCount"), DryBox0 = Shader.PropertyToID("_DryBox0"), DryAxes0 = Shader.PropertyToID("_DryAxes0"),
++            DryBox1 = Shader.PropertyToID("_DryBox1"), DryAxes1 = Shader.PropertyToID("_DryAxes1");
+         static readonly Vector3 Size = new Vector3(26f, 15f, 26f);
+         readonly Mesh _mesh;
+         readonly Material _rain, _snow;
++        readonly List<WeatherRoofVolume> _roofs = new List<WeatherRoofVolume>(4);
++        int _dryCount;
++        Vector4 _dryBox0, _dryAxes0, _dryBox1, _dryAxes1;
+         Vector3 _rainAt, _snowAt;
+         float _open = 1f;
+ 
+-        public Skyfall(Material source)
++        public Skyfall(Material source, IReadOnlyList<Town> towns = null)
+         {
+             _mesh = Drops(1500);
+             _rain = new Material(source);
+             _snow = new Material(source);
++            if (towns != null) foreach (var town in towns) KeepWeatherRoof.Append(town, _roofs);
+         }
+ 
+         static Mesh Drops(int count)
+@@ -43,13 +50,42 @@
+             return m;
+         }
+ 
+-        /// <summary>indoors — камера или герой под крышей. thrift — доля капель на слабом телефоне.</summary>
++        /// <summary>
++        /// indoors — прежний признак старых домов/своих построек.
++        /// Для двух Keep действуют только локальные 3D-маски: дождь за открытым проёмом не выключается целиком.
++        /// thrift — доля капель на слабом телефоне.
++        /// </summary>
+         public void Draw(float dt, Camera camera, in Climate air, float daylight, bool indoors, float thrift)
+         {
+             _open = Mathf.MoveTowards(_open, indoors ? 0f : 1f, dt * 2.5f);
++            if (air.Rain <= 0.02f && air.Snowfall <= 0.02f) return;
++            FindRoofs(camera.transform.position);
+             var wind = Breeze(air.Wind);
+             if (air.Rain > 0.02f) Show(dt, camera, _rain, ref _rainAt, new Vector3(wind.x * 3.2f, -13f, wind.y * 3.2f), 0f, air.Rain * thrift, new Color(0.72f, 0.80f, 0.88f) * Mathf.Lerp(0.45f, 1f, daylight), 0.34f);
+             if (air.Snowfall > 0.02f) Show(dt, camera, _snow, ref _snowAt, new Vector3(wind.x * 1.6f, -1.55f, wind.y * 1.6f), 1f, air.Snowfall * thrift, Color.white * Mathf.Lerp(0.5f, 1f, daylight), 0.85f);
++        }
++
++        void FindRoofs(Vector3 eye)
++        {
++            // Четыре постоянных объёма на два удалённых замка; в поле осадков помещается
++            // максимум один замок (проверено тестом карты), поэтому только два shader uniforms.
++            _dryCount = 0;
++            foreach (var roof in _roofs)
++            {
++                if (!roof.NearCamera(eye.ToMap(), eye.y)) continue;
++                var f = roof.Footprint;
++                var box = new Vector4(f.Center.X, roof.Bottom, f.Center.Z, roof.Top);
++                var axes = new Vector4(f.Right.X, f.Right.Z, f.HalfWidth, f.HalfDepth);
++                if (_dryCount++ == 0) { _dryBox0 = box; _dryAxes0 = axes; }
++                else { _dryBox1 = box; _dryAxes1 = axes; break; }
++            }
++        }
++
++        void ApplyRoofs(Material m)
++        {
++            m.SetFloat(DryCount, _dryCount);
++            if (_dryCount > 0) { m.SetVector(DryBox0, _dryBox0); m.SetVector(DryAxes0, _dryAxes0); }
++            if (_dryCount > 1) { m.SetVector(DryBox1, _dryBox1); m.SetVector(DryAxes1, _dryAxes1); }
+         }
+ 
+         /// <summary>Куда и как сильно дует, м/с в долях.</summary>
+@@ -66,6 +102,7 @@
+             tint.a = alpha * _open;
+             m.SetColor(Color1, tint);
+             if (_open <= 0f) return;
++            ApplyRoofs(m);
+             var rp = new RenderParams(m) { worldBounds = new Bounds(p, Vector3.one * 60f), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, camera = camera };
+             Graphics.RenderMesh(rp, _mesh, 0, Matrix4x4.identity);
+         }
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Shaders/KingdomWeather.shader b/KingdomOfTheDead/Assets/Kingdom/Shaders/KingdomWeather.shader
+--- a/KingdomOfTheDead/Assets/Kingdom/Shaders/KingdomWeather.shader
++++ b/KingdomOfTheDead/Assets/Kingdom/Shaders/KingdomWeather.shader
+@@ -21,9 +21,19 @@
+                 float4 _Box;      // размер куба, доля капель
+                 float4 _Drift;    // сдвиг узора, время
+                 float4 _Fall;     // скорость капли, 0 дождь — 1 снег
++                float _DryCount;
++                float4 _DryBox0, _DryBox1;   // центр XZ, нижняя Y и верхняя W границы
++                float4 _DryAxes0, _DryAxes1; // right.xz, полуширина, полуглубина
+             CBUFFER_END
+             struct Attributes { float3 cell : POSITION; float4 corner : TEXCOORD0; }; // угол, порядковая доля, своё число
+             struct Varyings { float4 positionCS : SV_POSITION; half3 uv : TEXCOORD0; };
++
++            float UnderRoof(float3 at, float4 box, float4 axes)
++            {
++                float2 d = at.xz - box.xz;
++                float2 local = float2(dot(d, axes.xy), dot(d, float2(-axes.y, axes.x)));
++                return step(abs(local.x), axes.z) * step(abs(local.y), axes.w) * step(box.y, at.y) * step(at.y, box.w);
++            }
+ 
+             Varyings Vert(Attributes v)
+             {
+@@ -35,6 +45,13 @@
+                 float3 at = cam + p * _Box.xyz;
+                 float far = length(p.xz) * 2.0;
+                 float show = step(v.corner.z, _Box.w) * saturate((1.0 - far) * 5.0);
++                // Один центр на четыре вершины капли: скрываем целую карточку, не отдельные углы.
++                // В комнате сухо, но дождь в открытом дворе за проёмом остаётся.
++                if (show > 0.0 && _DryCount > 0.0)
++                {
++                    show *= 1.0 - UnderRoof(at, _DryBox0, _DryAxes0);
++                    if (_DryCount > 1.0) show *= 1.0 - UnderRoof(at, _DryBox1, _DryAxes1);
++                }
+                 float3 view = normalize(cam - at);
+                 float3 along = normalize(_Fall.xyz), side = normalize(cross(along, view));
+                 float3 up = snow > 0.5 ? cross(view, side) : along;
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs b/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs
+@@ -0,0 +1,68 @@
++using System.Collections.Generic;
++
++namespace Kotd.Core
++{
++    /// <summary>
++    /// Локальные объёмы осадков под известной крышей. Только изображение дождя/снега.
++    /// Никогда не участвуют в Skies.Covered (урон), правилах поселения, сохранении или сетевых данных.
++    /// </summary>
++    public readonly struct WeatherRoofVolume
++    {
++        // Максимальная капля rain billboard: .4м вдоль падения, до .1м поперёк XZ.
++        // Малый запас скрывает целую каплю, если она пересекает границу, без растянутого треугольника.
++        public const float CardMarginXZ = .12f, CardMarginY = .42f;
++        public readonly Obb Footprint;
++        public readonly float Bottom, Top;
++        internal WeatherRoofVolume(Obb footprint, float bottom, float top)
++        {
++            Footprint = footprint.Grow(CardMarginXZ);
++            Bottom = bottom - CardMarginY;
++            Top = top + CardMarginY;
++        }
++
++        public bool HidesCenter(Vec2 at, float elevation) => elevation >= Bottom && elevation <= Top && Footprint.Contains(at);
++
++        /// <summary>Объём может пересечь прохладное поле осадков вокруг камеры (радиус 13 м, высота 15 м).</summary>
++        public bool NearCamera(Vec2 eye, float height)
++        {
++            const float radius = 13.5f, halfHeight = 8f;
++            return height + halfHeight >= Bottom && height - halfHeight <= Top && Footprint.Distance(eye) <= radius;
++        }
++    }
++
++    public static class KeepWeatherRoof
++    {
++        /// <summary>
++        /// Два небольших объёма на каждый существующий Keep: полезный зал и крытый вход.
++        /// Размеры проверены по исходным Body FBX, e5aff74. Маски не распространяются на весь город.
++        /// Для других крытых построек прежнее поведение сохраняется.
++        /// </summary>
++        public static void Append(Town town, List<WeatherRoofVolume> result)
++        {
++            bool north = town.Key == "North";
++            if (!north && town.Key != "Gold") return;
++            foreach (var piece in town.Pieces)
++            {
++                if (piece.Model != "Keep") continue;
++                // Space3.Facade(yaw): +180°. Фасад исходной модели смотрит вдоль её локального -Z.
++                float yaw = piece.Yaw + 180f;
++                var forward = Vec2.FromYaw(yaw);
++                void Local(float halfWidth, float z0, float z1, float roof)
++                {
++                    var centre = piece.At + forward * ((z0 + z1) * .5f);
++                    result.Add(new WeatherRoofVolume(new Obb(centre, halfWidth * 2f, z1 - z0, yaw), town.Elevation, town.Elevation + roof));
++                }
++                if (north)
++                {
++                    Local(5.64f, -3.91f, 7.33f, 5.39f); // основной зал; потолок 5.388 м
++                    Local(1.90f, -9.32f, -3.65f, 4.984f); // крытый портик/дверной проход
++                }
++                else
++                {
++                    Local(8.03f, -6.285f, 6.285f, 8.85f); // основной зал
++                    Local(2.15f, -7.40f, -6.05f, 6.31f); // крытый узкий вход, не широкая открытая площадка
++                }
++            }
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Core/World/KeepWeatherRoof.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: e6c845baa4145f779f512081d2e65063
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs b/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs
+@@ -0,0 +1,133 @@
++using System;
++using System.Collections.Generic;
++using Kotd.Core;
++using NUnit.Framework;
++
++namespace Kotd.Tests
++{
++    [TestFixture]
++    public sealed class KeepWeatherRoofTests
++    {
++        static TownPiece Keep(Town town) => town.Pieces.Find(p => p.Model == "Keep");
++
++        // Same model-to-world orientation as Space3.Facade (local -Z points out of door).
++        static Vec2 At(Town town, float localX, float localZ)
++        {
++            var p = Keep(town);
++            return p.At + Vec2.FromYaw(p.Yaw - 90f) * localX + Vec2.FromYaw(p.Yaw + 180f) * localZ;
++        }
++
++        static bool Dry(List<WeatherRoofVolume> volumes, Vec2 p, float y)
++        {
++            foreach (var v in volumes) if (v.HidesCenter(p, y)) return true;
++            return false;
++        }
++
++        static bool ShaderRule(in WeatherRoofVolume r, Vec2 p, float y)
++        {
++            // Exact float scalar structure of KingdomWeather.UnderRoof, without Unity APIs.
++            var f = r.Footprint;
++            var d = p - f.Center;
++            float lx = d.X * f.Right.X + d.Z * f.Right.Z;
++            float lz = d.X * -f.Right.Z + d.Z * f.Right.X;
++            return MathF.Abs(lx) <= f.HalfWidth && MathF.Abs(lz) <= f.HalfDepth
++                && y >= r.Bottom && y <= r.Top;
++        }
++
++        [Test]
++        public void ActualKeepsAreDryInsideButOpenForecourtStillWet()
++        {
++            var map = TestMap.Fresh();
++            var session = GameSession.Begin(new GameConfig(), 7, map);
++            Assert.AreEqual(2, map.Towns.Count);
++            var all = new List<WeatherRoofVolume>();
++            var groups = new List<List<WeatherRoofVolume>>();
++            foreach (var town in map.Towns)
++            {
++                var volumes = new List<WeatherRoofVolume>();
++                groups.Add(volumes);
++                KeepWeatherRoof.Append(town, volumes);
++                all.AddRange(volumes);
++                Assert.AreEqual(2, volumes.Count, town.Key + " hall + roofed doorway");
++                bool north = town.Key == "North";
++                float foot = town.Elevation, head = foot + 1.7f;
++
++                // Reproduces the previous visual bug, but deliberately leaves actual combat protection unchanged.
++                Assert.False(session.Sky.Covered(town.Throne), town.Key + " original combat-shelter predicate");
++                Assert.True(Dry(volumes, town.Throne, head), town.Key + " ruler hall weather cover");
++                for (float x = -4f; x <= 4f; x += .5f)
++                    for (float z = -3f; z <= 6f; z += .5f)
++                        foreach (float height in new[] { .3f, 1.7f, 3.6f })
++                            Assert.True(Dry(volumes, At(town, x,z), foot + height), $"{town.Key} interior ({x},{z},{height})");
++
++                float threshold = north ? -8.6f : -7.2f;
++                Assert.True(Dry(volumes, At(town, 0f, threshold), head), town.Key + " threshold under real roof");
++                // Open approach and the space visible beyond the door from inside.
++                var outside = At(town, 0f, north ? -10.3f : -8.3f);
++                Assert.False(Dry(volumes, outside, head), town.Key + " outside door still rains");
++                Assert.False(Dry(volumes, town.Square, head), town.Key + " market square not covered by castle");
++                Assert.False(Dry(volumes, At(town,0f,0f), foot + 16f), town.Key + " roof/sky above rooms still rains");
++
++                // Both camera cases: outside looking in and inside looking out.
++                Assert.True(volumes[0].NearCamera(outside, foot + 2.2f));
++                Assert.True(volumes[0].NearCamera(town.Throne, foot + 2.2f));
++                Assert.False(volumes[0].NearCamera(town.Throne, foot + 30f));
++                Assert.False(volumes[0].NearCamera(town.Square, foot + 2.2f));
++            }
++            Assert.AreEqual(4, all.Count);
++            // Actual world spacing is why only two volumes are sent to the shader near a camera.
++            foreach (var a in groups[0])
++                foreach (var b in groups[1])
++                    Assert.Greater(Vec2.Distance(a.Footprint.Center,b.Footprint.Center),
++                        a.Footprint.Radius+b.Footprint.Radius+27f,
++                        "The two keeps cannot overlap a single precipitation field.");
++        }
++
++        [Test]
++        public void RotationAndShaderPackingAgreeAtActualWorldScale()
++        {
++            var rng = new Rng(6183);
++            foreach (string key in new[] { "North", "Gold" })
++                foreach (float yaw in new[] { 0f, 31f, 90f, 170f, 270f, 325f })
++                {
++                    var centre = new Vec2(3500f, -700f);
++                    var town = new Town(key, centre, 12f, centre + Vec2.FromYaw(yaw) * 64f, key == "Gold");
++                    var volumes = new List<WeatherRoofVolume>();
++                    KeepWeatherRoof.Append(town, volumes);
++                    Assert.AreEqual(2, volumes.Count);
++                    Assert.True(Dry(volumes, At(town, 1f, 2f),14f));
++                    Assert.False(Dry(volumes, At(town, 0f, -11f),14f));
++                    Assert.False(Dry(volumes, At(town,0f,0f),30f));
++                    for (int i = 0; i < 1500; i++)
++                    {
++                        var point = At(town,rng.Range(-12f,12f),rng.Range(-13f,10f));
++                        float y = rng.Range(11f,25f);
++                        foreach (var v in volumes)
++                            Assert.AreEqual(v.HidesCenter(point,y), ShaderRule(v,point,y), $"{key} yaw {yaw}");
++                    }
++                }
++        }
++
++        [Test]
++        public void CameraCullIncludesAllPotentiallyIntersectingCards()
++        {
++            var map = TestMap.Fresh();
++            var rng = new Rng(1236);
++            foreach (var town in map.Towns)
++            {
++                var roofs = new List<WeatherRoofVolume>();
++                KeepWeatherRoof.Append(town,roofs);
++                foreach (var roof in roofs)
++                    for (int i = 0; i < 1000; i++)
++                    {
++                        var card = roof.Footprint.Point(rng.Range(-1f,1f),rng.Range(-1f,1f));
++                        float cardY = rng.Range(roof.Bottom,roof.Top);
++                        // A card within the 13m radial × 15m vertical precipitation cube.
++                        var camera = card + Vec2.FromYaw(rng.Range(0f,360f))*rng.Range(0f,13f);
++                        float cameraY = cardY+rng.Range(-7.9f,7.9f);
++                        Assert.True(roof.NearCamera(camera,cameraY));
++                    }
++            }
++        }
++    }
++}
+diff --git a/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs.meta b/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/KingdomOfTheDead/Assets/Kingdom/Tests/KeepWeatherRoofTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: a1bd084fc154557b83627f2996115dce
