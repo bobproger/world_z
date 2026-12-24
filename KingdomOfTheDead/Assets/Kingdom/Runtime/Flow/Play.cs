@@ -836,6 +836,8 @@ namespace Kotd.Game
             World.Effects.Clear();
             World.Effects.TreeLanded = null;
             World.Wounds.Clear();
+            World.Meadow.Bind(null);
+            World.Yard.Bind(null);
             World.Light.Extinguish();
             UnityEngine.Object.Destroy(_root);
         }

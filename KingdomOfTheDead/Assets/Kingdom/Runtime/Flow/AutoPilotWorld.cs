@@ -266,6 +266,10 @@ namespace Kotd.Game
                     eye.Yaw = 200f; eye.Pitch = 5f;
                     yield return Wait(1.6f);
                     yield return Shot("season_" + name + "_wood");
+                    Stand(new Vec2(2570f, 20f));
+                    eye.Yaw = 270f; eye.Pitch = 9f; H.Yaw = 270f;
+                    yield return Wait(2.6f);
+                    yield return Shot("season_" + name + "_lake");
                 }
                 Note($"Дождь растит огород в {S.Climate.Growth:0.00} раза");
             }

@@ -38,7 +38,13 @@ namespace Kotd.Game
         public int Ways => _land?.Ways.Count ?? 0;
         public float Worn(Vec2 p) => _land?.At(p) ?? 0f;
 
-        public void Bind(GameSession session) { _session = session; _mark = -1; _wait = 0f; _heights.Clear(); }
+        /// <summary>session null — партия окончена, в меню поляна снова нетронута.</summary>
+        public void Bind(GameSession session)
+        {
+            _session = session; _mark = -1; _wait = 0f; _heights.Clear();
+            _land = null; _skin.enabled = false;
+            Changed?.Invoke();
+        }
 
         public void Tick(float dt)
         {

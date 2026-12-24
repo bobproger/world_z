@@ -122,7 +122,8 @@ Shader "Kingdom/Water"
                 // Река и озеро лежат выше моря: в них у берега отражается лес, а не горизонт.
                 half inland=(half)smoothstep(0.6,1.6,i.positionWS.y);
                 half bank=inland*(1.0h-smoothstep(0.05h,0.27h,R.y+(swell.a-0.5h)*0.08h));
-                sky=lerp(sky,half3(.115h,.15h,.085h)*(ambient*1.5h+sun.color*0.16h),bank*0.72h);
+                half3 trees=lerp(lerp(half3(.115h,.15h,.085h),half3(.30h,.165h,.05h),(half)_KotdSeason.y*0.8h),half3(.40h,.45h,.50h),(half)_KotdSeason.x*0.8h);
+                sky=lerp(sky,trees*(ambient*1.5h+sun.color*0.16h),bank*0.72h);
 
                 half3 H=SafeNormalize(sun.direction+V);
                 half ndh=saturate(dot(N,H));
@@ -138,8 +139,8 @@ Shader "Kingdom/Water"
                 premul=lerp(premul,_FoamTint.rgb*lit,foamy); a=lerp(a,1.0h,foamy);
 
                 // Лёд от берега: только на пресной воде, на море кромка чистая.
-                half ice=saturate((half)_KotdSeason.x*1.5h-0.35h)*inland*(1.0h-smoothstep(.22h,.62h,d+(swell.a-0.5h)*0.35h))*smoothstep(0.0h,.03h,d);
-                premul=lerp(premul,half3(.62h,.70h,.78h)*lit,ice*0.92h); a=lerp(a,1.0h,ice*0.92h);
+                half ice=saturate((half)_KotdSeason.x*1.5h-0.35h)*inland*(1.0h-smoothstep(.10h,.24h,d+(swell.a-0.5h)*0.16h+(packed.a-0.5h)*0.05h))*smoothstep(0.0h,.03h,d);
+                premul=lerp(premul,half3(.62h,.70h,.78h)*lit,ice*0.86h); a=lerp(a,1.0h,ice*0.86h);
 
                 half3 straight=premul/max(a,.001h);
                 return half4(MixFog(straight,i.fog)*a,a);

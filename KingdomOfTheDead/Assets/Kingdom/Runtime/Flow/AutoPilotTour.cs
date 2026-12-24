@@ -93,7 +93,7 @@ namespace Kotd.Game
             {
                 S.RestoreResearch(ResearchDef.AllMask);
                 for (int i = 0; i < S.Bag.SlotCount; i++) S.Bag.ClearSlot(i);
-                foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 200), (ItemId.Iron, 90), (ItemId.Cloth, 20), (ItemId.Food, 4), (ItemId.Water, 6), (ItemId.Crystal, 12) }) S.Bag.Add(item, count);
+                foreach (var (item, count) in new[] { (ItemId.Wood, 200), (ItemId.Stone, 260), (ItemId.Iron, 90), (ItemId.Cloth, 20), (ItemId.Food, 4), (ItemId.Water, 30), (ItemId.Crystal, 12) }) S.Bag.Add(item, count);
             }
             var heart = BuildingDef.Get(BuildingType.Heart);
             Fill();
