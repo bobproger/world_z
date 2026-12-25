@@ -11,6 +11,7 @@ namespace Kotd.Game
         sealed class Bolt { public MeshRenderer Skin; public MeshFilter Model; public Transform Host; public Vector3 From, To, At; public float Time, Duration, Arc, Stay, Length; public bool Active; public Quaternion Turn; }
         /// <summary>Стрела никого не нашла и воткнулась.</summary>
         public System.Action<Vector3> Stuck;
+        public Trunks Trunks;
         readonly Collider[] _met = new Collider[12];
         readonly List<Transform> _bones = new List<Transform>();
         /// <summary>Куда может войти стрела: туловище, голова, плечи и бёдра.</summary>
@@ -499,6 +500,9 @@ namespace Kotd.Game
             });
         }
 
+        /// <summary>Последняя пущенная стрела: для показа вблизи.</summary>
+        public Transform LastArrow { get; private set; }
+
         public void Arrow(Vector3 from, Vector3 to, float duration = .22f, ItemId weapon = ItemId.None, bool siege = false)
         {
             Bolt bolt = null;
@@ -512,6 +516,7 @@ namespace Kotd.Game
             }
             var part = weapon == ItemId.Crossbow || siege ? _boltModel : _arrowModel;
             var way = to - from;
+            LastArrow = bolt.Skin.transform;
             bolt.Active = part != null && way.sqrMagnitude > .001f;
             bolt.Skin.gameObject.SetActive(bolt.Active);
             bolt.Stay = 0f;
@@ -563,6 +568,7 @@ namespace Kotd.Game
                 return;
             }
             if (Physics.Raycast(b.To - way * .8f, way, out var hit, 1.4f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) t.position = hit.point - way * (b.Length - deep);
+            else if (Trunks != null && Trunks.Near(b.To - way * 1.2f, b.To + way * .9f, out var bark)) t.position = bark - way * (b.Length - deep);
             else if (Physics.CheckSphere(b.To, .3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) t.position = b.To - way * (b.Length - deep);
             else { t.gameObject.SetActive(false); return; }
             b.Stay = 14f;

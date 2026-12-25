@@ -90,6 +90,25 @@ namespace Kotd.Tests
             Assert.Less(zombie.Health, oldHealth);
         }
 
+        [Test]
+        public void TrunkCatchesTheArrowInsteadOfTheEnemyBehindIt()
+        {
+            var (s, e) = Range(20f);
+            s.ArmoryObstructed = (_, _, _, _) => false;
+            var h = s.Hero;
+            var shots = new System.Collections.Generic.List<ArmoryShot>();
+            s.ArmoryLaunched += shots.Add;
+            float yaw = (e.Position - h.Position).Yaw, health = e.Health, trunk = 8f;
+            s.ArmoryTrunk = (a, h1, b, h2) => { float all = Vec2.Distance(a, b); return all > trunk ? trunk / all : 1f; };
+            Assert.AreEqual(ArmoryResult.Started, s.UseArmory(ArmoryAction.Begin, ItemId.Bow, e.Id, yaw, 0f));
+            for (int i = 0; i < 80; i++) s.Tick(1f / 60f);
+            e.Position = h.Position + Vec2.FromYaw(yaw) * 20f;
+            Assert.AreEqual(ArmoryResult.Fired, s.UseArmory(ArmoryAction.Release, ItemId.Bow, e.Id, yaw, 0f));
+            Assert.AreEqual(8f, Vec2.Distance(shots[0].From, shots[0].To), 0.05f, "стрела осталась в стволе");
+            for (int i = 0; i < 60; i++) s.Tick(1f / 60f);
+            Assert.AreEqual(health, e.Health, "мертвец за деревом цел");
+        }
+
         static (GameSession s, Enemy e) Range(float distance, ZombieType type = ZombieType.Ordinary)
         {
             var s = Game.New();

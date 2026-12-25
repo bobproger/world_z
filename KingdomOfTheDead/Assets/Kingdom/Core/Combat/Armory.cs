@@ -149,12 +149,12 @@ namespace Kotd.Core
             float ease = state == Armory ? 0.1f : 1.1f;
             Vec2 to = origin + Vec2.FromYaw(yaw) * reach;
             float toHeight = fromHeight + MathF.Tan(Num.Clamp(pitch, -80f, 80f) * Angles.Deg2Rad) * reach;
-            if (wyrm != null && AimsAt(origin, height, yaw, pitch, reach, wyrm, ease) && !ArmoryBlocked(origin, fromHeight, wyrm.Position, wyrm.Elevation))
+            if (wyrm != null && AimsAt(origin, height, yaw, pitch, reach, wyrm, ease) && !ArmoryBlocked(origin, fromHeight, wyrm.Position, wyrm.Elevation) && Free(origin, fromHeight, wyrm.Position, wyrm.Elevation) >= 1f)
             {
                 Loose(origin, fromHeight, wyrm, damage, Shooter(state), weapon, siege);
                 return result;
             }
-            if (target != null && AimsAt(origin, height, yaw, pitch, reach, target, ease) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f))
+            if (target != null && AimsAt(origin, height, yaw, pitch, reach, target, ease) && !ArmoryBlocked(origin, fromHeight, target.Position, target.Elevation + .95f) && Free(origin, fromHeight, target.Position, target.Elevation + .95f) >= 1f)
             {
                 bool head = InHead(origin, height, yaw, pitch, target);
                 if (head) damage *= ArmoryRules.HeadShot;
@@ -162,7 +162,7 @@ namespace Kotd.Core
                 toHeight = head ? target.Elevation + target.Def.Height * 0.9f
                     : Num.Clamp(Line(fromHeight, pitch, Vec2.Distance(origin, to)), target.Elevation + 0.4f, target.Elevation + target.Def.Height * 0.8f);
             }
-            else if (game != null && AimsAt(origin, height, yaw, pitch, reach, game, ease) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim))
+            else if (game != null && AimsAt(origin, height, yaw, pitch, reach, game, ease) && !ArmoryBlocked(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim) && Free(origin, fromHeight, game.Position, game.Elevation + game.Def.Aim) >= 1f)
             { to = game.Position; toHeight = game.Elevation + game.Def.Aim; }
             else
             {
@@ -176,6 +176,9 @@ namespace Kotd.Core
                     if (!ArmoryBlocked(origin, fromHeight, p, h)) continue;
                     to = p; toHeight = h; break;
                 }
+                // Ствол на пути ловит стрелу: она остаётся в дереве, а не пролетает лес насквозь.
+                float k = Free(origin, fromHeight, to, toHeight);
+                if (k < 1f) { toHeight = Num.Lerp(fromHeight, toHeight, k); to = origin + (to - origin) * k; }
             }
             var shot = new ArmoryShot(weapon, origin, fromHeight, to, toHeight, ArmoryRules.Travel(Vec2.Distance(origin, to)), siege);
             if (target != null || game != null) _armoryShots.Add(new PendingArmory { By = Shooter(state), Target = target, Game = game, Shot = shot, Left = shot.Duration, Damage = damage,
@@ -245,6 +248,10 @@ namespace Kotd.Core
             float d = offset.Length, side = MathF.Abs(MathF.Sin(Angles.Delta(yaw, offset.Yaw) * Angles.Deg2Rad)) * d;
             return side <= e.Def.Radius * 0.8f + 0.004f * d && MathF.Abs(Line(height + 1.2f, pitch, d) - (e.Elevation + e.Def.Height * 0.92f)) <= e.Def.Height * 0.1f + 0.004f * d;
         }
+
+        /// <summary>Докуда стрела героя летит между стволами: 1 — путь свободен, меньше — доля пути до дерева.</summary>
+        public Func<Vec2, float, Vec2, float, float> ArmoryTrunk;
+        float Free(Vec2 a, float h1, Vec2 b, float h2) => ArmoryTrunk?.Invoke(a, h1, b, h2) ?? 1f;
 
         bool ArmoryBlocked(Vec2 a, float h1, Vec2 b, float h2)
         {

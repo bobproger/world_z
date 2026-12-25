@@ -132,6 +132,20 @@ namespace Kotd.EditorTools
             Entries(c.Buildings, "постройки");
             if (c.Ground == null || c.Ground.Length == 0) report.Fail("Нет рельефа");
             else foreach (var g in c.Ground) { Need(g.Mesh, g.Name); Need(g.Material, "материал " + g.Name); }
+            // Лук, арбалет и стрелы смотрят в +Z: иначе их держат задом наперёд, а стрела летит перьями вперёд.
+            foreach (var (model, back, front) in new[] { (c.WarArrow, 0f, 0.78f), (c.WarBolt, 0f, 0.34f), (c.WarCrossbow, -0.418f, 0.422f) })
+            {
+                if (model?.Part("Body") == null) { report.Fail("Нет модели лука, арбалета или стрелы"); continue; }
+                var b = model.Part("Body").Lod(0).bounds;
+                if (Mathf.Abs(b.min.z - back) > 0.02f || Mathf.Abs(b.max.z - front) > 0.02f) report.Fail($"{model.Name}: смотрит не вперёд, от {b.min.z:0.00} до {b.max.z:0.00} м");
+            }
+            // Дуги арбалета впереди, у стремени.
+            if (c.WarCrossbow?.Part("Body") != null)
+            {
+                float reach = 0f, at = 0f;
+                foreach (var v in c.WarCrossbow.Part("Body").Lod(0).vertices) if (Mathf.Abs(v.x) > reach) { reach = Mathf.Abs(v.x); at = v.z; }
+                if (at < 0.1f) report.Fail($"Арбалет задом наперёд: дуги на {at:0.00} м");
+            }
             foreach (var m in new[] { c.GhostGood, c.GhostBad, c.GhostPlan, c.Sky, c.Particle, c.Chip, c.Line, c.Glow, c.Mist, c.FreshWood, c.FreshRock }) Need(m, "общий материал");
             Need(c.UiAtlas, "атлас интерфейса");
             Need(c.UiSprites, "таблица атласа");

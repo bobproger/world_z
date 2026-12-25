@@ -101,6 +101,9 @@ namespace Kotd.Game
             _velocity = to.Length <= grip ? course * want : _velocity + to.Normalized * grip;
         }
 
+        /// <summary>Дальний лес: стволы, у которых нет коллайдеров, стрелу тоже останавливают.</summary>
+        public Trunks Trunks;
+
         /// <summary>
         /// Что под крестиком. Луч идёт из камеры, а стрела — от плеча героя, поэтому сперва находится точка в мире,
         /// и уже к ней считается поворот. Чуть мимо тела прощается: на телефоне палец закрывает цель.
@@ -118,6 +121,8 @@ namespace Kotd.Game
             float skip = Mathf.Max(0f, Vector3.Dot(from - ray.origin, ray.direction)) + .3f;
             float range = siege ? SiegeRules.Range : ArmoryRules.Range(_armed);
             float far = Physics.Raycast(ray.origin + ray.direction * skip, ray.direction, out var wall, range + 25f, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? wall.distance + skip : range + skip;
+            Trunks?.Around(h.Position, range + 25f);
+            if (Trunks != null && Trunks.Hit(ray.origin + ray.direction * skip, ray.origin + ray.direction * far, out var bark)) far = Vector3.Distance(ray.origin, bark);
 
             float best = float.MaxValue;
             int id = 0;
@@ -142,7 +147,7 @@ namespace Kotd.Game
                 float score = miss * 4f + gap * .05f + worth;
                 if (score >= best) return;
                 var hit = new Vector3(foot.x, Mathf.Clamp(p.y, bottom + .15f, top), foot.z);
-                if (Physics.Linecast(from, hit, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return;
+                if (Physics.Linecast(from, hit, Layers.SolidMask, QueryTriggerInteraction.Ignore) || Trunks != null && Trunks.Hit(from, hit, out _)) return;
                 best = score;
                 id = number;
                 head = person && over <= .02f && side <= .02f && p.y > bottom + (top - bottom) * .82f;

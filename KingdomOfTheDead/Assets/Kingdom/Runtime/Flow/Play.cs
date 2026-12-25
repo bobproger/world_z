@@ -11,6 +11,7 @@ namespace Kotd.Game
     /// </summary>
     public sealed class Play
     {
+        readonly PileViews _piles;
         public readonly World World;
         public readonly GameSession Session;
         public readonly LocalSiteRoute SiteRoute = new LocalSiteRoute();
@@ -101,7 +102,7 @@ namespace Kotd.Game
             Interactor = new Interactor(map);
             _districtLedger = new DistrictLedger(world.Village.Towns.Living);
             _districtSight = Hero.Sees;
-            new PileViews(world.Content, world.Field, map, session, root);
+            _piles = new PileViews(world.Content, world.Field, map, session, root);
             Herd = new Herd(world.Content, map, session, root);
             Flock = new Flock(world.Content, map, session, world.Effects, root);
             Wire();
@@ -300,6 +301,8 @@ namespace Kotd.Game
                 fx.Arrow(at, shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
                 _sound.Effect("Arrow_Shot", at, own ? .85f : .5f, shot.Siege ? .72f : shot.Weapon == ItemId.Crossbow ? .86f : 1f);
             };
+            Hero.Trunks = fx.Trunks = new Trunks(World.Map, Session);
+            Session.ArmoryTrunk = fx.Trunks.Free;
             fx.Stuck = at => _sound.Effect("Arrow_Stuck", at, .4f, 1.25f);
             Hero.Eye = () => World.Camera.Sight;
             Hero.Loosed += (id, head) => { _loosed = id; _loosedHead = head; _loosedFor = 1.4f; World.Camera.Shake(.12f); };
@@ -520,6 +523,7 @@ namespace Kotd.Game
             People.Show(eye, World.Profile, dt);
             Folk.Show(eye, World.Profile);
             Herd.Tick(dt, eye);
+            _piles.Tick();
             Meter.Lap("вид людей");
             Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);

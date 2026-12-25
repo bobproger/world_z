@@ -194,6 +194,23 @@ namespace Kotd.Tests
         }
 
         [Test]
+        public void MeatWaitsWhereARunningBeastFalls()
+        {
+            var g = Fresh();
+            var deer = First(g, BeastKind.Deer);
+            Approach(g, deer, 20f);
+            g.S.Hero.Position = deer.Position + new Vec2(3f, 0f);
+            Run(g, 6f, () => deer.Speed > 5f);
+            Assert.That(deer.Speed, Is.GreaterThan(5f), "олень разбежался");
+            var at = deer.Position;
+            g.S.HeroStrike(deer, 999f, at + new Vec2(1f, 0f));
+            Assert.AreEqual(1, g.S.Piles.Count);
+            float ahead = Vec2.Dot(g.S.Piles[0].Position - at, Vec2.FromYaw(deer.Yaw));
+            Assert.That(ahead, Is.InRange(-0.01f, 2.4f), "добыча впереди, у туши, а не за спиной");
+            Assert.That(MathF.Abs(g.S.Piles[0].Elevation - g.Map.Elevation(g.S.Piles[0].Position)), Is.LessThan(0.3f), "и лежит на земле");
+        }
+
+        [Test]
         public void KilledBeastLeavesMeatOnce()
         {
             var g = Fresh();

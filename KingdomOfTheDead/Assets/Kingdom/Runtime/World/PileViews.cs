@@ -21,8 +21,24 @@ namespace Kotd.Game
             _map = map;
             _root = parent.Child("Вещи на земле").transform;
             foreach (var p in session.Piles) Add(p);
-            session.PileAdded += Add;
+            session.PileAdded += p =>
+            {
+                Add(p);
+                // Добыча появляется, когда туша уже легла, а не пока зверь ещё падает.
+                if (p.Items.Count > 0 && p.Items[0].Item == ItemId.RawMeat && _views.TryGetValue(p.Id, out var g)) { g.SetActive(false); _late.Add((g, Time.time + 1.6f)); }
+            };
             session.PileRemoved += p => { if (_views.TryGetValue(p.Id, out var g)) { Object.Destroy(g); _views.Remove(p.Id); } };
+        }
+
+        readonly List<(GameObject view, float at)> _late = new List<(GameObject, float)>();
+        public void Tick()
+        {
+            for (int i = _late.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < _late[i].at) continue;
+                if (_late[i].view != null) _late[i].view.SetActive(true);
+                _late.RemoveAt(i);
+            }
         }
 
         void Add(Pile p)

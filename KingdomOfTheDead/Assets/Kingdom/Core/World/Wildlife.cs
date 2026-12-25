@@ -496,8 +496,18 @@ namespace Kotd.Core
                 b.Left = BodyLife;
                 b.Back = Return;
                 b.Turn(BeastState.Dead);
-                _s.Drop(new ItemStack(ItemId.RawMeat, b.Def.Meat), b.Position, b.Elevation);
-                _s.Drop(new ItemStack(ItemId.Cloth, b.Def.Cloth), b.Position, b.Elevation);
+                // С разбега туша уезжает вперёд: добыча ждёт там, где она ляжет, а не где её догнали.
+                Vec2 lies = b.Position;
+                float ground = b.Elevation;
+                for (float go = 0.6f; go <= MathF.Min(b.Speed, 5.5f) * 0.42f; go += 0.4f)
+                {
+                    var next = b.Position + Vec2.FromYaw(b.Yaw) * go;
+                    if (!Clear(b, next)) break;
+                    lies = next;
+                    ground = _map.Elevation(next);
+                }
+                _s.Drop(new ItemStack(ItemId.RawMeat, b.Def.Meat), lies, ground);
+                _s.Drop(new ItemStack(ItemId.Cloth, b.Def.Cloth), lies, ground);
                 r = new HitReport(true, dealt, true, false);
             }
             else

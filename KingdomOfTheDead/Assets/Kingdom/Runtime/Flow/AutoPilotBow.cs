@@ -93,18 +93,57 @@ namespace Kotd.Game
             yield return Let();
             Check("Короткое касание — слабый выстрел", shots.Count == before + 1, $"{shots.Count - before}");
 
+            // Стрела и болт вблизи: в полёте и в стволе.
+            var trees = new List<VhmpRecord>();
+            Map.Nearby(H.Position, 42f, trees, null);
+            trees.Sort((a, b) => Vec2.Distance(a.Position, H.Position).CompareTo(Vec2.Distance(b.Position, H.Position)));
+            var fx = Game.World.Effects;
+            foreach (var weapon in new[] { ItemId.Bow, ItemId.Crossbow })
+            {
+                if (trees.Count == 0) break;
+                Vector3 bark = trees[0].Position.ToWorld(Map.Elevation(trees[0].Position) + 1.4f), start = H.Position.ToWorld(H.Elevation + 1.5f);
+                if (Physics.Linecast(start, bark, out var hit, Layers.SolidMask, QueryTriggerInteraction.Ignore)) bark = hit.point;
+                var side = Vector3.Cross(Vector3.up, (bark - start).normalized);
+                fx.Arrow(start, bark, 2.5f, weapon);
+                yield return Film("arrow_" + weapon + "_fly", 3, 6, () => (fx.LastArrow.position + side * 1.1f + Vector3.up * 0.25f, fx.LastArrow.position + fx.LastArrow.forward * 0.35f));
+                yield return Wait(3f);
+                yield return Film("arrow_" + weapon + "_stuck", 1, 10, () => (fx.LastArrow.position + side * 1.0f + Vector3.up * 0.3f, fx.LastArrow.position + fx.LastArrow.forward * 0.4f));
+            }
+            eye.Watch = null;
+
+            // Настоящий выстрел в дальнее дерево: стволы дальше пятнадцати метров коллайдеров не имеют, но стрелу ловят.
+            Vec2 stand = H.Position;
+            int far = trees.FindIndex(t => Vec2.Distance(t.Position, stand) > 18f && Game.World.Effects.Trunks.Free(stand, H.Elevation + 1.3f, t.Position, Map.Elevation(t.Position) + 1.5f) > 0.9f
+                && !Physics.Linecast(stand.ToWorld(H.Elevation + 1.3f), t.Position.ToWorld(Map.Elevation(t.Position) + 1.5f), Layers.SolidMask, QueryTriggerInteraction.Ignore));
+            if (far >= 0)
+            {
+                var oak = trees[far];
+                yield return Hold(1.6f, () => oak.Position.ToWorld(Map.Elevation(oak.Position) + 1.5f));
+                before = shots.Count;
+                yield return Let();
+                float gap = shots.Count > before ? Vec2.Distance(shots[before].To, oak.Position) : 99f;
+                Check("Стрела осталась в дальнем дереве", gap < 1.2f && fx.LastArrow.gameObject.activeSelf, $"до дерева {Vec2.Distance(oak.Position, stand):0} м, от ствола {gap:0.00} м");
+                var across = Vec2.FromYaw((oak.Position - stand).Yaw + 90f).ToWorld(0f);
+                yield return Film("arrow_far_tree", 1, 10, () => (fx.LastArrow.position + across * 1.3f + Vector3.up * 0.3f, fx.LastArrow.position + fx.LastArrow.forward * 0.4f));
+                eye.Watch = null;
+            }
+            else Note("  дальнего дерева на открытой линии нет");
+
             // Мертвецы стоят на своих местах, чтобы проверялся прицел, а не их бег.
             Dusk(2f);
             yield return Until(() => S.Enemies.Count >= 3, 40f);
             Check("Мертвецы вышли", S.Enemies.Count >= 3, S.Enemies.Count.ToString());
             Stand(camp + new Vec2(-4f, -3f));
             var spots = new Dictionary<int, Vec2>();
+            // Ни стрелку, ни камере за его плечом ствол не мешает.
+            bool Open(Vec2 a, Vec2 b) => Game.World.Effects.Trunks.Free(a, H.Elevation + 1.5f, b, Map.Elevation(b) + 1.2f) >= 1f;
             Vec2 Clear(float away, float from)
             {
                 for (int k = 0; k < 36; k++)
                 {
                     var p = H.Position + Vec2.FromYaw(from + (k % 2 == 0 ? k : -k) * 3f) * away;
-                    if (!Physics.Linecast(H.Position.ToWorld(H.Elevation + 1.3f), p.ToWorld(Map.Elevation(p) + 1.2f), Layers.SolidMask, QueryTriggerInteraction.Ignore)) return p;
+                    if (!Physics.Linecast(H.Position.ToWorld(H.Elevation + 1.3f), p.ToWorld(Map.Elevation(p) + 1.2f), Layers.SolidMask, QueryTriggerInteraction.Ignore)
+                        && Open(H.Position, p) && Open(H.Position + Vec2.FromYaw((p - H.Position).Yaw + 90f) * 0.9f, p)) return p;
                 }
                 return H.Position + Vec2.FromYaw(from) * away;
             }

@@ -75,6 +75,8 @@ def export(name, bm, shift=(0.0, 1.0), lods=(1.0,)):
     for i, share in enumerate(lods):
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
+        # Сборка разворачивает неживые модели так, что +Z игры — это +Y Blender (на карте это север). Всё выше считано полётом в −Y.
+        mesh.transform(Matrix.Rotation(math.pi, 4, 'Z'))
         o = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(o)
         for uv in mesh.uv_layers[0].data:
