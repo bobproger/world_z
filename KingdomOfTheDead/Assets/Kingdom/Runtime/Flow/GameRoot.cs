@@ -223,11 +223,13 @@ namespace Kotd.Game
             _eveningDay = session.Cycle.IsDusk ? session.Cycle.Day : 0;
             Hud.Visible(true);
             Hud.Layout();
-            _loading.Show(false);
             _stage = Stage.Playing;
             _stuck = 0f;
             if (Trial) Hud.Say("Проба: припасы бесконечны, ночь через минуту");
             else if (fresh) SaveNow();
+            // Кнопки узнают, кому из них быть на экране, в первом кадре игры: до него видны все сразу.
+            yield return null;
+            _loading.Show(false);
         }
 
         public void LeaveToMenu()
