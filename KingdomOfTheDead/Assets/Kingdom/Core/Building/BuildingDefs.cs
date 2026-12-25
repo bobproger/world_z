@@ -172,7 +172,7 @@ namespace Kotd.Core
         public Building(int id, BuildingDef def, Vec2 position, float elevation, float yaw, int level = 1)
         {
             Id = id; Def = def; Position = position; Elevation = elevation; Yaw = yaw; Health = def.MaxHealth;
-            Storage = def.StorageSlots > 0 ? new Inventory(def.StorageSlots) : null;
+            Storage = def.StorageSlots > 0 ? new Inventory(def.StorageSlots) { Accepts = Stores.Filter(def.Type) } : null;
             SetLevel(level, false); Health = MaxHealth;
         }
 

@@ -29,6 +29,10 @@ namespace Kotd.Game
         public readonly string Uniform;
         readonly Renderer _near, _far;
         bool _distant;
+        /// <summary>Лук в руках лучника.</summary>
+        readonly Archery _archery;
+        bool _bowInHand, _bowOnBack;
+        float _pitch;
         public readonly Transform Transform;
         readonly CharacterBody _body;
         readonly ClipPlayer _player;
@@ -66,8 +70,9 @@ namespace Kotd.Game
         public Vector3 Chest => Transform.position + Vector3.up * 1.1f;
         public float Speed => _speed;
 
-        public VillagerActor(CharacterEntry entry, Villager v, GameMap map, GameSession session, Transform parent, FolkLook look = null)
+        public VillagerActor(GameContent content, Villager v, GameMap map, GameSession session, Transform parent, FolkLook look = null)
         {
+            var entry = content.Villager;
             Villager = v;
             _map = map;
             var g = parent.Child(v.Name);
@@ -97,6 +102,7 @@ namespace Kotd.Game
                 Object.Destroy(r.gameObject);
             }
             _body.Wear(_near, _far, look);
+            if (v.Job == Job.Archer || v.Trade == Job.Archer) _archery = Archery.Try(content, _body);
             _strap = Quaternion.Inverse(_body.Bone("UpperChest").rotation) * Transform.rotation;
             _left = _body.Bone("Left_Hand");
             _right = _body.Bone("Right_Hand");
@@ -420,12 +426,9 @@ namespace Kotd.Game
             var v = Villager;
             var trade = v.Training ? v.Trade : v.Job;
             bool ladder = intent.Act == VillagerAct.ClimbUp || intent.Act == VillagerAct.ClimbDown, bow = trade == Job.Archer && ready && !ladder;
-            bool drawn = bow && intent.Act == VillagerAct.Shoot && intent.Beat < 0.5f && intent.Beat > 0.06f;
-            Wear("Tool_Bow", bow);
-            Wear("Tool_StringLoose", bow && !drawn);
-            Wear("Tool_String", drawn);
-            Wear("Tool_Arrow", drawn);
-            Wear("Tool_BowBack", trade == Job.Archer && !bow && !v.Wounded);
+            _bowInHand = bow;
+            _bowOnBack = trade == Job.Archer && !bow && !v.Wounded;
+            _pitch = intent.Pitch;
             Wear("Tool_Sword", trade == Job.Swordsman && ready);
             Wear("Tool_Kite", trade == Job.Swordsman && ready);
         }
@@ -433,9 +436,9 @@ namespace Kotd.Game
         /// <summary>Через стену лезут двумя руками: лук уходит за спину.</summary>
         void Sling()
         {
-            if (!_gear["Tool_Bow"].enabled) return;
-            foreach (string part in new[] { "Tool_Bow", "Tool_StringLoose", "Tool_String", "Tool_Arrow" }) Wear(part, false);
-            Wear("Tool_BowBack", true);
+            if (!_bowInHand) return;
+            _bowInHand = false;
+            _bowOnBack = true;
         }
 
         void Wear(string name, bool on) { var r = _gear[name]; bool show = on && _shown; if (r.enabled != show) r.enabled = show; }
@@ -443,6 +446,7 @@ namespace Kotd.Game
         /// <summary>После анимации: ноша лежит между ладонями и не наклоняется вместе с грудью, ведро висит отвесно.</summary>
         public void Show()
         {
+            Bow(Time.deltaTime);
             if (!_shown) return;
             foreach (var kv in _gear)
             {
@@ -455,6 +459,20 @@ namespace Kotd.Game
                     t.SetPositionAndRotation((_left.position + _right.position) * 0.5f + Transform.forward * 0.03f + Vector3.up * 0.048f, Transform.rotation * _level[kv.Key]);
                 else if (kv.Key == "Load_Water" || kv.Key == "Tool_Bucket") t.rotation = Transform.rotation * _level[kv.Key];
             }
+        }
+
+        /// <summary>Лук ложится в ладони после анимации. До середины движения тетива тянется, на середине — выстрел.</summary>
+        void Bow(float dt)
+        {
+            if (_archery == null) return;
+            if (!_shown || !_bowInHand && !_bowOnBack) { _archery.Hide(); return; }
+            bool shoots = _bowInHand && _act == VillagerAct.Shoot;
+            _archery.Lod(_distant);
+            _archery.Pose(dt, new Archery.Order
+            {
+                Weapon = ItemId.Bow, On = shoots, Loosed = shoots && _beat >= 0.5f && _beat < 0.82f, Slung = _bowOnBack, Busy = !shoots && _player.Playing,
+                Draw = _beat < 0.5f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.42f, _beat)) : 0f, Yaw = Transform.eulerAngles.y, Pitch = _pitch
+            });
         }
 
         /// <summary>Вдали тело не рисуется и не считает анимацию, но ходить и работать продолжает.</summary>

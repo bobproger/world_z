@@ -80,7 +80,7 @@ namespace Kotd.EditorTools
         static bool Loops(string clip) => clip == "Idle" || clip == "Idle_relaxed" || clip == "Walk" || clip == "Fly" || clip == "Glide" || clip == "Jog" || clip == "Run" || clip == "Sprint" ||
             clip == "Chop" || clip == "Hammer" || clip == "Dig" || clip == "Carry" || clip == "Sit" || clip == "Warm" || clip == "Talk" ||
             clip == "Gallop" || clip == "Idle_2" || clip == "Idle_Headlow" || clip == "Ride" || clip == "Ride_Walk" || clip == "Ride_Gallop" ||
-            clip == "Trot" || clip == "Pull_Walk" || clip == "Turn_Left" || clip == "Turn_Right";
+            clip == "Trot" || clip == "Canter" || clip == "Pull_Walk" || clip == "Turn_Left" || clip == "Turn_Right";
 
         // ---------------------------------------------------------------- картинки
 

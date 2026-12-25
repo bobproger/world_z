@@ -72,7 +72,8 @@ namespace Kotd.Core
         public readonly MapPoint Start;
         public readonly Vec2 StartLook, VillageCenter;
         /// <summary>Состояние вырубки: срубленное дерево оставляет пень, убранное место свободно. Подключает партия.</summary>
-        public HarvestLedger Harvest;
+        public HarvestLedger Harvest { get => _harvest; set { _harvest = value; if (value != null) value.Where = TreePlace; } }
+        HarvestLedger _harvest;
         public Func<string, bool> IsPropTaken;
 
         readonly IMapFiles _files;
@@ -269,9 +270,17 @@ namespace Kotd.Core
                 {
                     var chunk = Chunk(e, n);
                     if (chunk == null) continue;
-                    if (trees != null) foreach (var t in chunk.Trees) if (Vec2.SqrDistance(t.Position, center) <= sqr) trees.Add(t);
+                    if (trees != null) foreach (var t in chunk.Trees) if (Vec2.SqrDistance(t.Position, center) <= sqr) trees.Add(Harvest != null && Harvest.AnySmall ? t.Sized(Harvest.SizeOf(t.Id)) : t);
                     if (rocks != null) foreach (var r in chunk.Rocks) if (Vec2.SqrDistance(r.Position, center) <= sqr) rocks.Add(r);
                 }
+        }
+
+        /// <summary>Где на карте дерево с этим номером. null — его кусок карты сейчас не загружен.</summary>
+        public Vec2? TreePlace(EntityId id)
+        {
+            foreach (var chunk in _chunks.Values)
+                if (chunk != null) foreach (var t in chunk.Trees) if (t.Id.Key == id.Key) return t.Position;
+            return null;
         }
 
         public string NameOf(in VhmpRecord r) => AssetNames[r.Asset];

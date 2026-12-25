@@ -109,6 +109,7 @@ namespace Kotd.Game
                 return H.Position + Vec2.FromYaw(from) * away;
             }
             int placed = 0;
+            bool posed = false;
             foreach (var e in S.Enemies) if (placed < 3) { spots[e.Id] = Clear(new[] { 9f, 17f, 27f }[placed], 200f + placed * 40f); placed++; }
             _always = () =>
             {
@@ -138,6 +139,26 @@ namespace Kotd.Game
                 if (foe == null) continue;
                 foe.Health = foe.Def.Health;
                 Game.Play.Arm(ItemId.Crossbow);
+                if (!posed)
+                {
+                    posed = true;
+                    IEnumerator Look(string name, float side, float away)
+                    {
+                        eye.Watch = () => ((H.Position + Vec2.FromYaw(H.Yaw + side) * away).ToWorld(H.Elevation + 1.5f), H.Position.ToWorld(H.Elevation + 1.15f));
+                        yield return Hold(0.12f);
+                        yield return Shot(name);
+                    }
+                    eye.Watch = () => ((H.Position + Vec2.FromYaw(H.Yaw + 40f) * 2.6f).ToWorld(H.Elevation + 1.5f), H.Position.ToWorld(H.Elevation + 1.15f));
+                    yield return Wait(0.6f);
+                    yield return Shot("crossbow_ready");
+                    yield return Look("crossbow_span", 60f, 2.6f);
+                    yield return Hold(1.2f);
+                    yield return Look("crossbow_side", 80f, 2.6f);
+                    yield return Look("crossbow_left", -70f, 2.6f);
+                    yield return Look("crossbow_front", 12f, 2.8f);
+                    eye.Watch = null;
+                    yield return Let();
+                }
                 yield return Wait(0.5f);
                 headed = false;
                 yield return Hold(1.3f, () => foe.Position.ToWorld(foe.Elevation + foe.Def.Height * .93f));

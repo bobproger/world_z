@@ -22,6 +22,8 @@ namespace Kotd.Core
         public float Near, Slack;
         public bool Turn;
         public float FaceYaw;
+        /// <summary>Насколько выше или ниже себя стреляет, градусы: с башни бьют вниз.</summary>
+        public float Pitch;
         /// <summary>Идёт сам, но место ему считают правила: площадка башни и подход к её лестнице.</summary>
         public bool Paced;
         public VillagerAct Act;

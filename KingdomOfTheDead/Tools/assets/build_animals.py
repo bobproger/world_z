@@ -7,7 +7,11 @@
 """
 import math, os, sys
 import bpy, bmesh
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import animal_fur
 
 OUT = (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])[0]
 os.makedirs(OUT, exist_ok=True)
@@ -35,23 +39,14 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def palette(path):
-    cell = 16
-    img = bpy.data.images.new('Animals_Palette', 16 * cell, ROWS * cell, alpha=False)
-    px = [1.0] * (16 * cell * ROWS * cell * 4)
-    for row, name in enumerate(NAMES):
-        for col in range(16):
-            h = PAINT[name].get(col, '808080')
-            r, g, b = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-            for y in range(cell):
-                k = 0.70 + 0.42 * y / (cell - 1)
-                for x in range(cell):
-                    i = ((row * cell + y) * 16 * cell + col * cell + x) * 4
-                    px[i:i + 3] = [min(1, r * k), min(1, g * k), min(1, b * k)]
-    img.pixels = px
-    img.filepath_raw = path
-    img.file_format = 'PNG'
-    img.save()
+def coats(path):
+    """Четыре шкуры на одной картинке: одна картинка — один вызов отрисовки на всех зверей."""
+    n = animal_fur.SIZE
+    whole = np.zeros((n * 2, n * 2, 3), np.uint8)
+    for (x, y), a in COATS.items():
+        whole[y * n:(y + 1) * n, x * n:(x + 1) * n] = a.astype(np.uint8)
+    from PIL import Image
+    Image.fromarray(whole[::-1]).save(path, optimize=True)
 
 
 # ---------------------------------------------------------------- сетка
@@ -59,6 +54,7 @@ class Mesh:
     def __init__(self, name):
         self.name, self.row = name, NAMES.index(name)
         self.verts, self.weights, self.faces = [], [], []
+        self.sharp = set()    # грани мелких деталей (уши, перья): их не скругляем, иначе они расплывутся
 
     def vert(self, p, w):
         total = sum(w.values())
@@ -101,32 +97,22 @@ class Mesh:
         low, high = min(v.co.z for v in bm.verts), max(v.co.z for v in bm.verts)
         ids = {v: self.vert(v.co, w) for v in bm.verts}
         for f in bm.faces:
+            self.sharp.add(len(self.faces))
             self.face([ids[v] for v in f.verts], cell, centre, low, high)
         bm.free()
 
+    # зверь: шаг сетки при сращивании, треугольников, густота шерсти, угол общей картинки
+    LOOK = {'Deer': (0.014, 3000, 1.0, (0, 1)), 'Boar': (0.013, 2600, 1.15, (1, 1)), 'Hare': (0.0055, 1500, 0.42, (0, 0)), 'Hen': (0.0055, 1700, 0.45, (1, 0))}
+
     def build(self, material, rig):
-        me = bpy.data.meshes.new(self.name)
-        me.from_pydata(self.verts, [], [f[0] for f in self.faces])
-        uv = me.uv_layers.new(name='UVMap')
-        for poly, (ids, cell, low, high) in zip(me.polygons, self.faces):
-            poly.use_smooth = False
-            for li, vi in zip(poly.loop_indices, ids):
-                shade = clamp((self.verts[vi].z - low) / max(1e-4, high - low))
-                uv.data[li].uv = ((cell + 0.5) / 16, (self.row + 0.08 + 0.84 * shade) / ROWS)
-        me.materials.append(material)
-        o = bpy.data.objects.new(self.name, me)
-        bpy.context.scene.collection.objects.link(o)
-        groups = {}
-        for i, w in enumerate(self.weights):
-            for name, value in w.items():
-                if name not in groups:
-                    groups[name] = o.vertex_groups.new(name=name)
-                groups[name].add([i], value, 'REPLACE')
-        o.parent = rig
-        o.modifiers.new('Armature', 'ARMATURE').object = rig
-        me.calc_loop_triangles()
-        print(f'  {self.name}: {len(me.loop_triangles)} треугольников, {len(rig.data.bones)} костей')
+        voxel, budget, fur, corner = self.LOOK[self.name]
+        paint = [[int(PAINT[self.name].get(c, '808080')[i:i + 2], 16) for i in (0, 2, 4)] for c in range(16)]
+        o, picture = animal_fur.finish(self, self.name, material, rig, (EYE, HORN), voxel, budget, fur, paint, (HOOF, NOSE, BEAK, COMB), corner)
+        COATS[corner] = picture
         return o
+
+
+COATS = {}
 
 
 def at(f, s, u):
@@ -336,7 +322,8 @@ class Beast:
 def eyes(m, f, s, u, r, lean=0.0):
     for q in (-1, 1):
         c = at(f, s * q, u)
-        m.hull([c + AHEAD * (r * a) + UP * (r * b) + SIDE * (q * r * 0.5 * d) for a, b, d in ((1.1, 0, 0), (-1.1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1.2), (0, 0, -1.5))], EYE, {'Head': 1})
+        ring = [(math.cos(w) * math.cos(h), math.sin(w) * math.cos(h), math.sin(h)) for h in (-0.9, -0.3, 0.3, 0.9) for w in [math.tau * i / 8 for i in range(8)]]
+        m.hull([c + AHEAD * (r * a) + UP * (r * b) + SIDE * (q * r * 0.62 * d) for a, b, d in ring], EYE, {'Head': 1})
 
 
 def legs(m, g, cells, widths, wide=None):
@@ -461,9 +448,13 @@ def boar():
         tube(m, [(q, w, w, H) for q, w in zip(p, (0.017, 0.016, 0.012, 0.003))], HORN, 5, 1.0, False, True, 0.4, 0.6)
     # Щетина гребнем от лба до поясницы.
     crest = [(0.58, 0.80, 'Head'), (0.42, 0.93, 'Neck'), (0.24, 0.985, 'Chest'), (0.04, 0.955, 'Spine'), (-0.16, 0.90, 'Spine'), (-0.34, 0.86, 'Hips')]
-    for i, (f, u, owner) in enumerate(crest):
-        h = (0.07, 0.11, 0.12, 0.10, 0.08, 0.05)[i]
-        m.hull([at(f + 0.10, 0.022, u - 0.09), at(f + 0.10, -0.022, u - 0.09), at(f - 0.10, 0.022, u - 0.10), at(f - 0.10, -0.022, u - 0.10), at(f - 0.11, 0, u + h * 0.55), at(f + 0.03, 0, u + h * 0.30)], MANE, {owner: 1})
+    # Пучки частые и низкие, зачёсаны назад: грива щетины, а не зубья.
+    for i in range(16):
+        x = i / 15 * (len(crest) - 1)
+        j = min(int(x), len(crest) - 2)
+        f, u = (crest[j][q] + (crest[j + 1][q] - crest[j][q]) * (x - j) for q in (0, 1))
+        h = (0.045 + 0.03 * math.sin(math.pi * (i / 15) ** 0.7)) * (1.12 if i % 2 else 0.9)
+        m.hull([at(f + 0.07, 0.016, u - 0.09), at(f + 0.07, -0.016, u - 0.09), at(f - 0.07, 0.016, u - 0.10), at(f - 0.07, -0.016, u - 0.10), at(f - 0.13, 0, u + h * 0.25), at(f + 0.01, 0, u + h * 0.16)], MANE, {crest[round(x)][2]: 1})
     T = {'Tail1': 1}
     tube(m, [(at(-0.69, 0, 0.69), 0.018, 0.018, T), (at(-0.745, 0, 0.62), 0.012, 0.012, T), (at(-0.75, 0, 0.53), 0.010, 0.010, T), (at(-0.76, 0, 0.46), 0.022, 0.022, T), (at(-0.76, 0, 0.42), 0.004, 0.004, T)], [COAT, COAT, MANE, MANE], 4, 1.0)
     legs(m, g, (COAT, LEG), {'F': (0.105, 0.070, 0.043, 0.034, 0.045), 'B': (0.130, 0.085, 0.044, 0.035, 0.045)})
@@ -629,8 +620,6 @@ def main():
     for make in (deer, boar, hare, hen):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS
-        if make is deer:
-            palette(f'{OUT}/Animals_Palette.png')
         material = bpy.data.materials.new('Animals')
         mesh, beast, gaits = make()
         mesh.build(material, beast.rig.object)
@@ -642,6 +631,7 @@ def main():
                                  bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.2, mesh_smooth_type='OFF', use_tspace=False, path_mode='STRIP', embed_textures=False)
         bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{name}.blend')
         notes.append(f"  {name}: " + ', '.join(f'{c} {s:.2f} м за {t:.2f} с = {s / t:.2f} м/с' for c, (s, t) in gaits.items()))
+    coats(f'{OUT}/Animals_Coat.png')
     print('Длина шага:\n' + '\n'.join(notes))
 
 

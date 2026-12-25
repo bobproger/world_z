@@ -186,6 +186,21 @@ namespace Kotd.Core
             list[(int)(at & 0xFFFFFF)] = item; Revision++;
         }
 
+        /// <summary>Дерево подросло: тот же объект, другой масштаб.</summary>
+        public bool Resize(ulong key, float times)
+        {
+            if (!_where.TryGetValue(key, out long at)) return false;
+            var list = _cells[(int)(at >> 32)].Classes[(int)(at >> 24 & 0xFF)];
+            var item = list[(int)(at & 0xFFFFFF)];
+            item.Scale *= times; item.Cos *= times; item.Sin *= times;
+            list[(int)(at & 0xFFFFFF)] = item; Revision++;
+            return true;
+        }
+
+        const float Clear = 1.2f;
+        /// <summary>На сколько метров вокруг постройки расчищают место: куст шире травинки, его убирают дальше от стены.</summary>
+        public static float Gap(FieldClass kind) => kind == FieldClass.Bush || kind == FieldClass.Shrub ? Clear : kind == FieldClass.Fern || kind == FieldClass.Reed ? 0.8f : kind == FieldClass.Grass ? 0.55f : 0.25f;
+
         /// <summary>Прячет мелкую растительность под постройками. Деревья и камни не трогает: стройка на них и так запрещена.</summary>
         public void Cover(Vec2 center, float radius, IReadOnlyList<Building> buildings)
         {
@@ -202,7 +217,7 @@ namespace Kotd.Core
                         var b = buildings[j];
                         if (!b.IsAlive) continue;
                         Obb footprint = b.Footprint;
-                        const float margin = .251f; // исходный зазор .25 м + запас для округления
+                        const float margin = Clear + .001f; // самый широкий зазор + запас для округления
                         float x = System.MathF.Abs(footprint.Right.X) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.X) * footprint.HalfDepth + margin;
                         float z = System.MathF.Abs(footprint.Right.Z) * footprint.HalfWidth + System.MathF.Abs(footprint.Forward.Z) * footprint.HalfDepth + margin;
                         var p = footprint.Center;
@@ -213,12 +228,13 @@ namespace Kotd.Core
                     {
                         if (k == (int)FieldClass.Rock || cell.Classes[k] == null) continue;
                         var list = cell.Classes[k];
+                        float gap = Gap((FieldClass)k);
                         for (int i = 0; i < list.Count; i++)
                         {
                             var item = list[i];
                             bool covered = false;
                             // Точный исходный предикат сохраняется для всех кандидатов.
-                            foreach (var footprint in _coverCandidates) if (footprint.Distance(item.Position) < 0.25f) { covered = true; break; }
+                            foreach (var footprint in _coverCandidates) if (footprint.Distance(item.Position) < gap) { covered = true; break; }
                             if (covered == item.Covered) continue;
                             item.Covered = covered;
                             list[i] = item; Revision++;

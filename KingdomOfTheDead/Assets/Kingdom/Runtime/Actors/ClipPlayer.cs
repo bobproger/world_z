@@ -133,6 +133,8 @@ namespace Kotd.Game
 
         /// <summary>Номер разового клипа с единицы, 0 — нет. По нему тот же клип играет герой на телефоне друга.</summary>
         public int Action => _body.Active >= 0 ? _body.Active - _moves + 1 : 0;
+        /// <summary>Клип верхней половины тела по его номеру.</summary>
+        public AnimationClip UpperClip(int upper) => _upper != null && upper > 0 && upper <= _upper.Clips.Length ? _upper.Clips[upper - 1] : null;
         public int Upper => _upper != null && _upper.Active >= 0 ? _upper.Active + 1 : 0;
         public float UpperTime { get => Upper > 0 ? _upper.Time[_upper.Active] : 0f; set { if (Upper > 0) _upper.Time[_upper.Active] = Mathf.Clamp(value, 0f, _upper.Clips[_upper.Active].length); } }
         public void PlayAction(int action, float fade) { int i = action - 1 + _moves; if (i >= _moves && i < _body.Clips.Length) Play(_body.Clips[i], fade, 0f); }

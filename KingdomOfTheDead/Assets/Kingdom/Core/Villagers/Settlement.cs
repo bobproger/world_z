@@ -21,6 +21,8 @@ namespace Kotd.Core
         public const float HideBefore = 50f;
         /// <summary>Ближе этого к сердцу пришедший считается дошедшим.</summary>
         public const float ArriveDistance = 12f;
+        /// <summary>Моложе этой доли дерево не рубят: пусть подрастёт.</summary>
+        public const float Grown = 0.72f;
         public const float WaterRadius = 400f, PileRadius = 60f;
         /// <summary>Дерево и камень ищут кругами: сначала рядом, потом всё дальше, и не дальше последнего круга, м.</summary>
         public static readonly float[] Rings = { 55f, 90f, 140f, 200f, 280f };
@@ -264,7 +266,7 @@ namespace Kotd.Core
                 if (found != null || n.share >= 1f) break;
                 found = n.item == ItemId.Water ? Water(v) : n.item == ItemId.Food ? Farmer(v) : n.item == ItemId.Wood ? Woodcutter(v) : Quarry(v);
             }
-            found ??= Tidy(v);
+            found ??= Tidy(v) ?? Sort(v, false);
             v.Brain.TakeExcuse();
             return found;
         }
@@ -477,7 +479,7 @@ namespace Kotd.Core
                 foreach (var t in (rocks ? _rocks : _trees)[ring])
                 {
                     float there = Vec2.Distance(t.Position, v.Position), back = Vec2.Distance(t.Position, home), score = there + back * 0.7f;
-                    if (score >= best || _s.Harvest.StateOf(t.Id) != HarvestState.Intact || v.Brain.Refuses(t.Id) || Taken(t.Id, v)) continue;
+                    if (score >= best || _s.Harvest.StateOf(t.Id) != HarvestState.Intact || _s.Harvest.SizeOf(t.Id) < Grown || v.Brain.Refuses(t.Id) || Taken(t.Id, v)) continue;
                     if (ring > 0 && !InTime(there + back, 30f)) { late = true; continue; }
                     best = score;
                     found = t;
@@ -572,7 +574,8 @@ namespace Kotd.Core
                 if (d < best) { best = d; mine = b; }
             }
             if (mine != null && v.Carried.IsEmpty) return new DigMine(_s, v, mine);
-            return Quarry(v);
+            // Вагонетка полна: шахтёр сам относит руду на склад, а не ждёт героя.
+            return Sort(v, true) ?? Quarry(v);
         }
 
         Errand Water(Villager v)
@@ -636,19 +639,19 @@ namespace Kotd.Core
             return depot != null ? new Deliver(_s, v, depot) : v.Brain.Excuse("Не подойти ни к сердцу, ни к складу");
         }
 
-        /// <summary>Куда нести: ближайшее хранилище со свободным местом, иначе само сердце.</summary>
+        /// <summary>Навести порядок в хранилищах: руду из рудника и раскиданные запасы — в амбар или в свой сундук.</summary>
+        Errand Sort(Villager v, bool minesOnly)
+        {
+            if (!v.Carried.IsEmpty) return null;
+            if (!Stores.Misplaced(_s.Buildings, b => v.Brain.Refuses(b) || Taken(Carry.Key(b), v), out var from, out var item, minesOnly)) return null;
+            return new Carry(_s, v, from, item, item == ItemId.Wood ? WoodLoad : StoneLoad);
+        }
+
+        /// <summary>Куда нести: место для этой вещи, одно на всех носильщиков, иначе само сердце.</summary>
         Building Depot(Villager v, ItemId item)
         {
-            Building best = null;
-            float nearest = float.MaxValue;
-            foreach (var b in _s.Buildings)
-            {
-                // Сундук и полка внутри хижины — домашние: снаружи до них только сквозь стену.
-                if (!b.IsAlive || b.Storage == null || b.Host != null || ResearchDef.ReservedStorage(b.Def.Type) || b.Def.Type == BuildingType.FishTrap || v.Brain.Refuses(b) || b.Storage.SpaceFor(item) == 0) continue;
-                float d = Vec2.Distance(b.Position, v.Position);
-                if (d < nearest) { nearest = d; best = b; }
-            }
-            return best ?? (v.Brain.Refuses(_s.Heart) ? null : _s.Heart);
+            // Сундук и полка внутри хижины — домашние: снаружи до них только сквозь стену.
+            return Stores.Best(_s.Buildings, item, _s.Heart.Position, b => v.Brain.Refuses(b)) ?? (v.Brain.Refuses(_s.Heart) ? null : _s.Heart);
         }
 
         /// <summary>Место у сердца, куда складывают, пока нет сундука или амбара.</summary>

@@ -316,7 +316,7 @@ namespace Kotd.Tests
                     buildings.Add(b);
                 }
             }
-            // У самого края клеток и ровно на допустимой границе .25 м.
+            // У самого края клеток и ровно на границе расчистки.
             var edge = new Building(id++, BuildingDef.Get(BuildingType.Hut), new Vec2(32.01f, -32.01f), 0f, 33f);
             buildings.Add(edge);
             void Add(Vec2 p, int model)
@@ -326,13 +326,13 @@ namespace Kotd.Tests
                 field.Add(item); items.Add(item);
             }
             for (int i = 0; i < 12000; i++) Add(new Vec2(rng.Range(-92f, 92f), rng.Range(-92f, 92f)), i % models.Count);
-            foreach (float margin in new[] { -.0001f, 0f, .2499f, .25f, .2501f, .251f })
+            foreach (float margin in new[] { -.0001f, 0f, .25f, .5499f, .55f, .5501f, .551f, 1.2f, 1.201f })
                 Add(edge.Footprint.Point(1f, .17f) + edge.Footprint.Right * margin, (int)FieldClass.Grass);
             bool Expected(FieldItem item)
             {
                 var cls = models[item.Model].Class;
                 return cls >= FieldClass.Grass && cls <= FieldClass.SmallProp && cls != FieldClass.Rock &&
-                    buildings.Any(b => b.IsAlive && b.Footprint.Distance(item.Position) < .25f);
+                    buildings.Any(b => b.IsAlive && b.Footprint.Distance(item.Position) < Field.Gap(cls));
             }
             void Verify()
             {

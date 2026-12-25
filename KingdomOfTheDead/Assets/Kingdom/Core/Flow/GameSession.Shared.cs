@@ -198,6 +198,7 @@ namespace Kotd.Core
         internal HarvestResult WorkSeenAt(in VhmpRecord r, bool rock, float size, float damage, Vec2 from)
         {
             var result = rock ? Harvest.HitRock(r.Id, size, damage) : Harvest.HitTree(r.Id, size, damage);
+            if (!rock && result.Finished) Harvest.Root(r.Id, r.Position);
             if (result.Hit) WorkSeen?.Invoke(r, rock, result, from);
             return result;
         }

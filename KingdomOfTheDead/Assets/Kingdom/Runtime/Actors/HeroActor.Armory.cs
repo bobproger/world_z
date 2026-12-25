@@ -212,12 +212,15 @@ namespace Kotd.Game
         /// <summary>Идёт ли герой спиной вперёд, целясь.</summary>
         bool Backing => (_mode == Mode.Aim || _mode == Mode.RangedRelease) && _velocity.Length > .25f && Mathf.Abs(Angles.Delta(_s.Hero.Yaw, _velocity.Yaw)) > 100f;
 
-        /// <summary>После анимации корпус доворачивается к крестику.</summary>
+        /// <summary>После анимации оружие ложится в руки, а корпус доворачивается к крестику.</summary>
         void Brace(float dt)
         {
-            bool on = (_mode == Mode.Aim || _mode == Mode.RangedRelease) && !UsingBallista;
-            _look.Brace(dt, on, _mode == Mode.Aim && AimCharge > .3f, _s.Hero.Yaw, _aimPitch, -_stance);
+            if (_mode == Mode.Dead) { _look.Limp(); return; }
+            bool bowing = Bowing && !UsingBallista;
+            _look.Arms(dt, bowing, _mode == Mode.RangedRelease, _player.Playing, AimCharge, _s.Hero.Yaw, _aimPitch);
         }
+        /// <summary>Откуда вылетает стрела; null — в руках не лук и не арбалет.</summary>
+        public Vector3? Muzzle => UsingBallista ? null : _look.Muzzle;
         float _aimPitch;
     }
 }

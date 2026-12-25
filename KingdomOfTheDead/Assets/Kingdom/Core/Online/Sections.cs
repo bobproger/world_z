@@ -202,21 +202,31 @@ namespace Kotd.Core
 
         sealed class HarvestSection : Section<ulong, (EntityId id, HarvestState state, float damage, float age, float yaw)>
         {
-            protected override IEnumerable<(EntityId id, HarvestState state, float damage, float age, float yaw)> All(GameSession s) => s.Harvest.Entries();
+            protected override IEnumerable<(EntityId id, HarvestState state, float damage, float age, float yaw)> All(GameSession s) { Seen = s.Harvest; return s.Harvest.Entries(); }
             protected override ulong Key((EntityId id, HarvestState state, float damage, float age, float yaw) e) => e.id.Key;
             protected override void PutKey(WireWriter w, ulong key) => w.UInt(key);
             protected override ulong TakeKey(WireReader r) => r.UInt();
-            protected override void Put(WireWriter w, (EntityId id, HarvestState state, float damage, float age, float yaw) e) { w.Byte((int)e.state); w.Cm(e.damage); w.Angle(e.yaw); }
+            protected override void Put(WireWriter w, (EntityId id, HarvestState state, float damage, float age, float yaw) e) { _size = Seen == null ? 1f : Seen.SizeOf(e.id); w.Byte((int)e.state); w.Cm(e.damage); w.Angle(e.yaw); w.Byte((int)MathF.Round(_size * 100f)); }
+            float _size;
+            HarvestLedger Seen;
             protected override void Take(GameSession s, ulong key, WireReader r)
             {
                 var id = new EntityId((byte)(key >> 32), (uint)key);
-                var state = (HarvestState)Num.Clamp(r.Byte(), 0, 2);
-                float damage = r.Cm(), yaw = r.Angle();
-                var was = s.Harvest.StateOf(id);
-                // Свой удар виден раньше, чем о нём узнал хозяин: назад дерево не срастается.
-                if (state < was || state == was && damage <= s.Harvest.DamageOf(id)) return;
-                s.Harvest.Restore(id, state, damage, 0f, yaw);
-                if (state != was) s.MirrorHarvest(id, state);
+                var state = (HarvestState)Num.Clamp(r.Byte(), 0, 3);
+                float damage = r.Cm(), yaw = r.Angle(), size = Num.Clamp(r.Byte() * 0.01f, 0.05f, 1f);
+                var (was, had, _) = s.Harvest.Raw(id);
+                // Свой удар виден раньше, чем о нём узнал хозяин: назад дерево не срастается, вырасти может только новое.
+                if (s.Harvest.HasChanges(id))
+                    switch (was)
+                    {
+                        case HarvestState.Intact: if (state == HarvestState.Growing || state == was && damage <= s.Harvest.DamageOf(id)) return; break;
+                        case HarvestState.Felled: if (state != HarvestState.Removed && (state != was || damage <= s.Harvest.DamageOf(id))) return; break;
+                        case HarvestState.Removed: if (state != HarvestState.Growing) return; break;
+                        default: if (state == was && size <= had && damage <= s.Harvest.DamageOf(id)) return; break;
+                    }
+                s.Harvest.Restore(id, state, damage, 0f, yaw, size);
+                if (was == HarvestState.Growing ? state != HarvestState.Felled : state == HarvestState.Growing) s.OnTreeGrown(id);
+                else if (state != was) s.MirrorHarvest(id, state);
             }
             protected override void Drop(GameSession s, ulong key) { }
         }

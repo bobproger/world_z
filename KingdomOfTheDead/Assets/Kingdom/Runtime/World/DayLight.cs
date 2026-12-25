@@ -10,9 +10,9 @@ namespace Kotd.Game
     /// </summary>
     public sealed class DayLight
     {
-        static readonly Color Sun = Hex(0xFFE5B4), LowSun = Hex(0xFF9C58), Moon = Hex(0x8BABFF);
-        static readonly Color DaySky = Hex(0x91B6C8), DuskSky = Hex(0x8E7C96), NightSky = Hex(0x34496C);
-        static readonly Color DayGround = Hex(0x4D5B48), DuskGround = Hex(0x5A4A42), NightGround = Hex(0x202D3C);
+        static readonly Color Sun = Hex(0xFFE5B4), LowSun = Hex(0xFFB374), Moon = Hex(0x8BABFF);
+        static readonly Color DaySky = Hex(0x91B6C8), DuskSky = Hex(0xB2A6B8), NightSky = Hex(0x34496C);
+        static readonly Color DayGround = Hex(0x4D5B48), DuskGround = Hex(0x6C6250), NightGround = Hex(0x202D3C);
         static readonly Color DayFog = Hex(0x8FA9AB), DuskFog = Hex(0xB98F74), NightFog = Hex(0x23384B);
         // Купол неба: зенит, горизонт, облака на свету и в тени.
         static readonly Color DayZenith = Hex(0x4E86B8), DuskZenith = Hex(0x56608F), NightZenith = Hex(0x0C1730);

@@ -63,7 +63,7 @@ namespace Kotd.EditorTools
             foreach (var d in BeastDef.All)
             {
                 string file = Paths.Animals + d.Kind + ".fbx";
-                var material = d.Kind == BeastKind.Bear ? _materials.Bear : _materials.Animals;
+                var material = d.Kind == BeastKind.Bear ? _materials.Bear : d.Kind == BeastKind.Deer ? _materials.Deer : d.Kind == BeastKind.Boar ? _materials.Boar : _materials.Animals;
                 list.Add(Entry(d.Kind.ToString(), file, 1f, Clips(file), _ => material));
             }
             return list.ToArray();
@@ -77,9 +77,11 @@ namespace Kotd.EditorTools
 
         public CharacterEntry Horse()
         {
-            // Тело новое, скелет прежний: шаг, галоп и прыжок берутся из первой модели, остальное сделано заново.
-            var clips = Clips(Paths.Horse + "RidingHorse_Clips.fbx");
-            clips.AddRange(Clips(Paths.Horse + "KD_Horse_Clips.fbx"));
+            // Скелет прежний. Шаг, рысь и галоп сняты с живого движения, остальные клипы берутся из первых наборов.
+            var clips = Clips(Paths.Horse + "KD_Horse_Gaits.fbx");
+            foreach (string set in new[] { "RidingHorse_Clips.fbx", "KD_Horse_Clips.fbx" })
+                foreach (var c in Clips(Paths.Horse + set))
+                    if (!clips.Exists(x => x.name == c.name)) clips.Add(c);
             var detailed = ApprovedActorBuilder.Horse(clips.ToArray(), _report, out _detailTack);
             if (detailed != null) return detailed;
             var horse = Entry("Horse", Paths.Horse + "KD_Horse_LOD0.fbx", SteedMotion.Size, clips, _ => _materials.Horse);

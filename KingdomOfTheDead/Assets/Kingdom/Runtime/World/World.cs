@@ -100,6 +100,7 @@ namespace Kotd.Game
         public void Show(float dt, GameSession session, Vec2 focus, float daylight, float sun)
         {
             var eye = Camera.Camera.transform.position;
+            Falling.Eye = eye;
             Stream.Update(eye.ToMap(), Profile.MaxRange + 24f, 1);
             Meter.Lap("участки");
             Ground.Cull(eye, Profile.Land, Profile.BuildingFar);

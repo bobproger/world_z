@@ -11,7 +11,9 @@ namespace Kotd.Game
         public readonly ClipPlayer Player;
         readonly Dictionary<string, AnimationClip> _armory = new Dictionary<string, AnimationClip>();
         readonly int _climbAction, _descendAction;
-        readonly Renderer _bow, _string, _relaxedString, _crossbow, _arrow, _bolt;
+        readonly Archery _archery;
+        ItemId _tool;
+        bool _full;
         readonly CharacterBody _body;
         readonly Renderer _skin;
         ItemId _blade, _armor;
@@ -28,8 +30,9 @@ namespace Kotd.Game
         {
             var entry = content.Hero;
             _content = content;
-            _bow = body.Find("Hero_Bow"); _string = body.Find("Hero_BowString"); _relaxedString = body.Find("Hero_BowStringRelaxed"); _crossbow = body.Find("Hero_Crossbow");
-            _arrow = body.Find("Hero_Arrow"); _bolt = body.Find("Hero_Bolt");
+            // Лук и арбалет из файла героя нарисованы кистью вместе с телом и держатся неверно: их место заняли настоящие.
+            foreach (string old in new[] { "Hero_Bow", "Hero_BowString", "Hero_BowStringRelaxed", "Hero_Crossbow", "Hero_Arrow", "Hero_Bolt" }) Set(body.Find(old), false);
+            _archery = Archery.Try(content, body);
             _body = body;
             _skin = body.Find("Hero_Body");
             _sword = body.Find("Hero_Sword");
@@ -39,6 +42,8 @@ namespace Kotd.Game
             _stonePickaxe = body.Find("Hero_StonePickaxe");
             _shieldHand = body.Find("Hero_Shield");
             _shieldBack = body.Find("Hero_ShieldBack");
+            // За спиной щит висит на ремне вплотную, а не на вытянутых рукоятях.
+            if (_shieldBack != null) _shieldBack.transform.position += body.Pivot.forward * 0.075f;
             var actions = new List<AnimationClip>();
             foreach (var a in HeroAttack.All) actions.Add(entry.Clip(a.Clip));
             foreach (string name in new[] { "Jump_Up", "Leap_Left", "Leap_Right", "Action_pick_up_from_a_table", "Action_interact", "Mount_Left", "Mount_Right", "Shield_Hit_Front", "Shield_Hit_Left", "Shield_Hit_Right", "Shield_Hit_Back" })
@@ -59,36 +64,38 @@ namespace Kotd.Game
             foreach (var item in new[] { ItemId.Bow, ItemId.Crossbow })
                 foreach (string phase in new[] { "Aim", "Release" })
                     if (ArmoryClip(item, phase) is AnimationClip more) upper.Add(more);
-            _spine = body.Bone("Spine");
-            _handLeft = body.Bone("Left_Hand");
-            _handRight = body.Bone("Right_Hand");
             Player = new ClipPlayer(body.Animator,
                 new[] { entry.Clip("Idle_relaxed"), entry.Clip("Walk"), entry.Clip("Jog"), entry.Clip("Sprint"), entry.Clip("Ride"), entry.Clip("Ride_Walk"), entry.Clip("Ride_Gallop") }, actions.ToArray(),
                 upper.ToArray(), ClipPlayer.UpperBody(body.Animator.transform, body.Bone("Spine")));
         }
 
-        readonly Transform _spine, _handLeft, _handRight;
-        float _brace, _swing, _tilt;
-
         /// <summary>
-        /// После анимации корпус доворачивается так, чтобы линия от правой ладони к левой, то есть сама стрела, смотрела туда, куда целятся:
-        /// по сторонам и вверх-вниз. Ладони известны только теперь, поэтому поправка берётся с готовой позы. drawn — тетива уже у щеки.
+        /// После анимации: оружие ложится в ладони, а руки и плечи доворачиваются туда, куда смотрит крестик.
+        /// draw — натяжение 0…1, loosed — тетива уже спущена, busy — правая рука занята другим.
         /// </summary>
-        public void Brace(float dt, bool on, bool drawn, float yaw, float pitch, float rest)
+        public void Arms(float dt, bool on, bool loosed, bool busy, float draw, float yaw, float pitch)
         {
-            _brace = Mathf.MoveTowards(_brace, on ? 1f : 0f, dt * (on ? 5f : 7f));
-            if (_brace <= 0f || _spine == null || _handLeft == null || _handRight == null) return;
-            if (drawn)
+            _archery?.Pose(dt, new Archery.Order { Weapon = ArmoryRules.Ranged(_tool) ? _tool : ItemId.None, On = on, Loosed = loosed, Busy = busy, Slung = _full, Draw = draw, Yaw = yaw, Pitch = pitch });
+        }
+
+        /// <summary>Упал: стойки нет, оружие остаётся в кисти.</summary>
+        public void Limp() => _archery?.Limp(ArmoryRules.Ranged(_tool) && !_full ? _tool : ItemId.None);
+
+        /// <summary>Откуда сейчас вылетит стрела.</summary>
+        public Vector3? Muzzle => _archery?.Muzzle;
+
+        /// <summary>Натянута ли тетива на экране друга: по сети приходит только номер клипа и его время.</summary>
+        public float Pull(int upper, float time, out bool loosed)
+        {
+            loosed = false;
+            foreach (var item in new[] { ItemId.Bow, ItemId.Crossbow })
             {
-                var arrow = _handLeft.position - _handRight.position;
-                float swing = Angles.Delta(Mathf.Atan2(arrow.x, arrow.z) * Mathf.Rad2Deg, yaw);
-                float rise = Mathf.Atan2(arrow.y, new Vector2(arrow.x, arrow.z).magnitude) * Mathf.Rad2Deg;
-                float k = 1f - Mathf.Exp(-16f * dt);
-                _swing = Mathf.Lerp(_swing, Mathf.Clamp(swing, -95f, 95f), k);
-                _tilt = Mathf.Lerp(_tilt, Mathf.Clamp(pitch - rise, -60f, 60f), k);
+                if (Player.UpperClip(upper) is not { } clip) return 0f;
+                if (clip == ArmoryClip(item, "Charge")) return Mathf.Clamp01(time / Mathf.Max(.01f, clip.length));
+                if (clip == ArmoryClip(item, "Aim")) return 1f;
+                if (clip == ArmoryClip(item, "Release")) { loosed = true; return 0f; }
             }
-            else if (_brace < 1f) { _swing = rest; _tilt = pitch * .6f; }
-            _spine.rotation = Quaternion.AngleAxis(-_tilt * _brace, Quaternion.Euler(0f, yaw, 0f) * Vector3.right) * Quaternion.AngleAxis(_swing * _brace, Vector3.up) * _spine.rotation;
+            return 0f;
         }
 
         TrailRenderer _trail;
@@ -184,14 +191,14 @@ namespace Kotd.Game
         }
         Mesh _blazing;
 
-        public void Hold(ItemId tool, bool aiming = false, bool handsEmpty = false)
+        public void Hold(ItemId tool, bool handsEmpty = false)
         {
+            _tool = tool;
+            _full = handsEmpty;
             if (handsEmpty) tool = ItemId.None;
             bool axe = tool == ItemId.Axe, pickaxe = tool == ItemId.Pickaxe, stoneAxe = tool == ItemId.StoneAxe, stonePickaxe = tool == ItemId.StonePickaxe;
             // Топор и кирку держат двумя руками, щит в это время за спиной.
             bool both = axe || pickaxe || stoneAxe || stonePickaxe || ArmoryRules.Ranged(tool);
-            Set(_bow, tool == ItemId.Bow); Set(_string, tool == ItemId.Bow && (aiming || _relaxedString == null)); Set(_relaxedString, tool == ItemId.Bow && !aiming); Set(_crossbow, tool == ItemId.Crossbow);
-            Set(_arrow, aiming && tool == ItemId.Bow); Set(_bolt, aiming && tool == ItemId.Crossbow);
             Set(_sword, !both && !handsEmpty);
             Set(_fire, !both && !handsEmpty);
             Set(_axe, axe);

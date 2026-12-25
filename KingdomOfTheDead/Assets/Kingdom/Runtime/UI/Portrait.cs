@@ -92,6 +92,11 @@ namespace Kotd.Game
             _body.Pivot.localRotation = Quaternion.Euler(0f, _turn, 0f);
         }
 
+        void LateUpdate()
+        {
+            if (_stage != null && _session != null) _look.Arms(Mathf.Min(.05f, Time.unscaledDeltaTime), false, false, false, 0f, _body.Pivot.eulerAngles.y, 0f);
+        }
+
         void OnDestroy()
         {
             if (_stage == null) return;

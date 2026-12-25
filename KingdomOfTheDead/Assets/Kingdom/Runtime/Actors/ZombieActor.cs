@@ -92,6 +92,7 @@ namespace Kotd.Game
             _prey = null;
             _nest = null;
             _revision = -1;
+            _falling?.Restore();
             _player.Run(true);
             _player.Stop(0.01f);
         }
@@ -103,7 +104,18 @@ namespace Kotd.Game
         public Vector3 Head => Transform.position + Vector3.up * Mathf.Lerp(Def.Height + 0.25f, 0.75f, _low);
         /// <summary>1 — лежит, 0 — стоит.</summary>
         float _low;
+        /// <summary>Убит лёжа: падать ему уже некуда.</summary>
+        bool _lay;
         public void Flash() => _body.Flash();
+        Falling _falling;
+        Vector3 _blow;
+        float _blowAt = -9f;
+        /// <summary>Откуда и как сильно ударили: если удар последний, тело полетит туда.</summary>
+        public void Shove(Vec2 way, in HitReport r)
+        {
+            _blow = way.ToWorld(0.15f) * (Mathf.Clamp(1.3f + 2.4f * r.Dealt / Mathf.Max(40f, Def.Health), 1.5f, 3.4f) / Mathf.Clamp(Def.Radius / 0.36f, 0.8f, 1.8f));
+            _blowAt = Time.time;
+        }
 
         /// <summary>true — тело доиграло смерть и его можно убрать.</summary>
         public bool Tick(float dt, GameSession s, NavWorld nav, out ZombieIntent intent)
@@ -317,11 +329,34 @@ namespace Kotd.Game
                 _collider.enabled = false;
                 // Лежащий и недовставший не вскакивает, чтобы упасть: доигрывает с той же позы.
                 _dead = _low > 0f && _player.Playing ? Mathf.Max(0.001f, _player.Time) : 0f;
-                _player.Play(_death, _dead > 0f ? 0.001f : 0.1f, 1f, _dead);
+                _lay = _dead > 0f;
+                _player.Play(_death, _lay ? 0.001f : 0.08f, 1f, _dead);
                 Cry?.Invoke(this, "Zombie_Death");
             }
             float was = _dead;
             _dead += dt;
+            if (!_lay && Falling.Near(Transform.position))
+            {
+                // Рывок от удара — клипом, а дальше тело падает само: туда, куда его ударили, и на то, что под ним.
+                _falling ??= Falling.Human(_body, Transform, _map, Mathf.Clamp(Def.Radius / 0.36f, 0.9f, 1.9f));
+                if (_falling != null && !_falling.Active && was < 0.6f)
+                {
+                    _falling.Watch(dt);
+                    if (_dead > 0.15f)
+                    {
+                        bool struck = Time.time - _blowAt < 0.6f;
+                        _falling.Drop(Transform.forward * _speed, struck ? _blow : Transform.forward * 0.6f, Transform.position + Vector3.up * Def.Height * 0.74f, Enemy.Id);
+                    }
+                }
+            }
+            if (_falling != null && _falling.Active)
+            {
+                _falling.Tick(dt);
+                if (_falling.Thud) Cry?.Invoke(this, "Body_Fall");
+                float down = _dead - _death.length - CorpseTime;
+                if (down > 0f) _body.Pivot.localPosition = Vector3.up * (_lift - down * 0.45f);
+                return down > SinkTime;
+            }
             // Тело легло на землю.
             float lands = _death.length * 0.7f;
             if (was < lands && _dead >= lands) Cry?.Invoke(this, "Body_Fall");

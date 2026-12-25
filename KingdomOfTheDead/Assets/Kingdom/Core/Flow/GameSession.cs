@@ -211,12 +211,41 @@ namespace Kotd.Core
         {
             _stumpWait += dt;
             if (_stumpWait < 1f) return;
-            _rotten.Clear();
-            Harvest.Tick(_stumpWait, _rotten);
+            float step = _stumpWait;
             _stumpWait = 0f;
-            foreach (var id in _rotten) StumpGone?.Invoke(id);
+            Forest(step);
         }
-        readonly List<EntityId> _rotten = new List<EntityId>();
+
+        /// <summary>Шаг леса: пни истлевают, на их месте поднимаются новые деревья.</summary>
+        internal void Forest(float dt)
+        {
+            _rotten.Clear();
+            _grown.Clear();
+            // У гостя деревья не растут сами: их растит хозяин.
+            Harvest.Tick(dt, _rotten, Owner == null ? _grown : null, _rooted ??= Rooted, _someone ??= p => Someone(p, 1.6f));
+            foreach (var id in _rotten) StumpGone?.Invoke(id);
+            foreach (var id in _grown) TreeGrown?.Invoke(id);
+        }
+        readonly List<EntityId> _rotten = new List<EntityId>(), _grown = new List<EntityId>();
+        Func<Vec2, bool> _rooted, _someone;
+        /// <summary>Дерево подросло на ступеньку: росток, молодое, взрослое.</summary>
+        public event Action<EntityId> TreeGrown;
+        internal void OnTreeGrown(EntityId id) => TreeGrown?.Invoke(id);
+        /// <summary>Стоит ли здесь кто-нибудь живой: герой, друг или житель.</summary>
+        bool Someone(Vec2 p, float near)
+        {
+            if (Vec2.Distance(Hero.Position, p) < near) return true;
+            foreach (var f in Friends) if (Vec2.Distance(f.Position, p) < near) return true;
+            if (Folk != null) foreach (var v in Folk.People) if (Vec2.Distance(v.Position, p) < near) return true;
+            return false;
+        }
+        /// <summary>Лес не возвращается на обжитое место: ни под стены, ни во двор у сердца.</summary>
+        bool Rooted(Vec2 p)
+        {
+            foreach (var b in Buildings) if (b.IsAlive && b.Host == null && b.Footprint.Distance(p) < (b.Def.Type == BuildingType.Heart ? 11f : 3.5f)) return true;
+            if (Folk != null) foreach (var plan in Folk.Plans) if (plan.Site.Footprint.Distance(p) < 2f) return true;
+            return false;
+        }
         float _stumpWait;
 
         /// <summary>За столько до ночи её можно позвать самому, с.</summary>
@@ -947,6 +976,7 @@ namespace Kotd.Core
             float damage = HarvestLedger.DamageTo(rock, Hero.Tool);
             var result = rock ? HitRock(r.Id, name, r.Scale) : HitTree(r.Id, name, r.Scale);
             if (!result.Hit) return result;
+            if (!rock && result.Finished) Harvest.Root(r.Id, r.Position);
             var extra = default(ItemStack);
             if (!rock && result.Finished && result.State == HarvestState.Felled && HasOperatingNear(BuildingType.LumberCamp, r.Position, 35f))
             {
@@ -999,7 +1029,7 @@ namespace Kotd.Core
             if (Receiver != null) { Receiver(s); return; }
             int left = Bag.Add(s.Item, s.Count);
             // То, что не влезло в сумку, уходит в хранилища поселения.
-            foreach (var b in Buildings) if (left > 0 && b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) left = b.Storage.Add(s.Item, left);
+            left = Stores.Stow(Buildings, s.Item, left, Hero.Position);
             if (s.Count - left > 0) ItemGained?.Invoke(new ItemStack(s.Item, s.Count - left));
             if (left <= 0) return;
             Drop(new ItemStack(s.Item, left), Hero.Position, Hero.Elevation);

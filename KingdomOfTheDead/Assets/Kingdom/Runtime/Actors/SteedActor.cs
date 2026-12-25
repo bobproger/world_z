@@ -49,8 +49,8 @@ namespace Kotd.Game
         bool _towing;
         readonly float _breath;
         /// <summary>Стоит, шаг, галоп, рысь — как в SteedGait; дальше тянет телегу шагом и переступает на месте влево и вправо.</summary>
-        const int Pull = 4, Left = 5, Right = 6, Moves = 7;
-        readonly float[] _weight = { 1f, 0f, 0f, 0f, 0f, 0f, 0f }, _phase = new float[Moves];
+        const int Pull = 4, Left = 5, Right = 6, Canter = 7, Moves = 8;
+        readonly float[] _weight = { 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f }, _phase = new float[Moves];
         float _turning, _faced;
         readonly List<Obstacle> _near = new List<Obstacle>();
         readonly List<VhmpRecord> _trees = new List<VhmpRecord>();
@@ -133,7 +133,7 @@ namespace Kotd.Game
             foreach (var r in _harness) r.enabled = false;
             var idle = entry.Clip("Idle");
             _breath = idle.length;
-            _player = new ClipPlayer(_body.Animator, new[] { idle, entry.Clip("Walk"), entry.Clip("Gallop"), entry.Clip("Trot"), entry.Clip("Pull_Walk"), entry.Clip("Turn_Left"), entry.Clip("Turn_Right") },
+            _player = new ClipPlayer(_body.Animator, new[] { idle, entry.Clip("Walk"), entry.Clip("Gallop"), entry.Clip("Trot"), entry.Clip("Pull_Walk"), entry.Clip("Turn_Left"), entry.Clip("Turn_Right"), entry.Clip("Canter") },
                 new[] { _eat, _rest, _low, _jump, _stop, _spook, _rear, _sniff, _calm, _shake });
             Place();
         }
@@ -510,7 +510,10 @@ namespace Kotd.Game
             _phase[0] = Mathf.Repeat(_phase[0] + dt / _breath, 1f);
             _phase[1] = Mathf.Repeat(_phase[1] + SteedMotion.Cycles(SteedGait.Walk, pace) * Mathf.Sign(_speed) * dt, 1f);
             if (_leap < 0f) _phase[2] = Mathf.Repeat(_phase[2] + SteedMotion.Cycles(SteedGait.Gallop, Mathf.Max(pace, 2.4f)) * dt, 1f);
-            for (int i = 0; i < Moves; i++) _player.Move(i, _weight[i], _phase[i]);
+            // Лёгкий галоп переходит в карьер плавно: скачок становится длиннее, шея вытягивается.
+            float flat = SteedMotion.Flat(pace);
+            for (int i = 0; i < Canter; i++) _player.Move(i, i == 2 ? _weight[2] * flat : _weight[i], _phase[i]);
+            _player.Move(Canter, _weight[2] * (1f - flat), _phase[2]);
             _player.Tick(dt);
             // Шагом четыре удара копыт на круг, на скаку три.
             int beat = _gait == SteedGait.Walk ? (int)(_phase[1] * 4f) : _gait == SteedGait.Trot ? 8 + (int)(_phase[3] * 2f) : _gait == SteedGait.Gallop ? 4 + (int)(_phase[2] * 3f) : -1;

@@ -69,11 +69,12 @@ namespace Kotd.Core
             _session = session;
             _complete = false;
             _detached.Clear();
+            _sizes.Clear();
             foreach (int key in new List<int>(_loaded)) Drop(key);
             Props.ResetCoverage();
             for (int i = 0; i < PropTable.Count; i++) RefreshProp(i);
             if(session!=null) foreach(var b in session.Buildings)
-                Props.Cover(b.Position,b.Footprint.Radius+1f,session.Buildings);
+                Props.Cover(b.Position,b.Footprint.Radius+1.5f,session.Buildings);
         }
 
         /// <summary>
@@ -136,7 +137,7 @@ namespace Kotd.Core
                 }
             }
             if (_session != null && _session.Buildings.Count > 0)
-                foreach (var b in _session.Buildings) Nature.Cover(b.Position, b.Footprint.Radius + 1f, _session.Buildings);
+                foreach (var b in _session.Buildings) Nature.Cover(b.Position, b.Footprint.Radius + 1.5f, _session.Buildings);
         }
 
         void Add(VhmpRecord[] records)
@@ -145,7 +146,9 @@ namespace Kotd.Core
             {
                 int model = _model(_map.NameOf(r));
                 if (model < 0) continue;
-                var item = FieldItem.Place((ushort)model, r.East, r.North, r.Elevation, r.YawDeg, r.Scale, r.Id.Key);
+                float size = _session != null && r.Id.IsTree && _session.Harvest.AnySmall ? _session.Harvest.SizeOf(r.Id) : 1f;
+                if (size < 1f) _sizes[r.Id.Key] = size; else if (_sizes.Count > 0) _sizes.Remove(r.Id.Key);
+                var item = FieldItem.Place((ushort)model, r.East, r.North, r.Elevation, r.YawDeg, r.Scale * size, r.Id.Key);
                 if (_session != null) item.State = StateOf(r.Id, _session.Harvest.StateOf(r.Id));
                 item.StaticCovered=StoryCover(item.Position,Nature.Models[model].Class);
                 Nature.Add(item);
@@ -161,9 +164,20 @@ namespace Kotd.Core
         }
 
         byte StateOf(EntityId id, HarvestState state) =>
-            state == HarvestState.Removed || _detached.Contains(id.Key) ? FieldItem.Hidden : state == HarvestState.Felled && id.IsTree ? FieldItem.Changed : FieldItem.Normal;
+            _detached.Contains(id.Key) ? FieldItem.Hidden : _session != null && _session.Harvest.Growing(id) ? FieldItem.Normal : state == HarvestState.Removed ? FieldItem.Hidden : state == HarvestState.Felled && id.IsTree ? FieldItem.Changed : FieldItem.Normal;
 
-        public void OnHarvest(EntityId id, HarvestState state) => Nature.SetState(id.Key, StateOf(id, state));
+        /// <summary>Какой величины сейчас нарисовано каждое невзрослое дерево.</summary>
+        readonly Dictionary<ulong, float> _sizes = new Dictionary<ulong, float>();
+
+        public void OnHarvest(EntityId id, HarvestState state)
+        {
+            if (id.IsTree && _session != null && (_session.Harvest.AnySmall || _sizes.Count > 0))
+            {
+                float size = _session.Harvest.SizeOf(id), drawn = _sizes.TryGetValue(id.Key, out float d) ? d : 1f;
+                if (MathF.Abs(size - drawn) > 1e-4f && Nature.Resize(id.Key, size / drawn)) { if (size < 1f) _sizes[id.Key] = size; else _sizes.Remove(id.Key); }
+            }
+            Nature.SetState(id.Key, StateOf(id, state));
+        }
 
         /// <summary>Поле перестаёт рисовать этот объект или берёт его обратно.</summary>
         public void Detach(EntityId id, bool on)
@@ -176,8 +190,8 @@ namespace Kotd.Core
 
         public void OnBuildingsChanged(Obb site)
         {
-            Nature.Cover(site.Center, site.Radius + 1f, _session.Buildings);
-            Props.Cover(site.Center, site.Radius + 1f, _session.Buildings);
+            Nature.Cover(site.Center, site.Radius + 1.5f, _session.Buildings);
+            Props.Cover(site.Center, site.Radius + 1.5f, _session.Buildings);
         }
 
         /// <summary>Взятый предмет исчезает, открытый сундук остаётся с поднятой крышкой.</summary>

@@ -126,6 +126,8 @@ namespace Kotd.Game
         public GameObject[] PublicRoomLayers;
         public Quaternion[] PublicRoomFrames;
         public ModelEntry ArrowModel, BoltModel, MeatModel;
+        /// <summary>Лук и арбалет в руках, стрела и болт к ним; в полёте — те же стрелы.</summary>
+        public ModelEntry WarBow, WarCrossbow, WarArrow, WarBolt;
         [Header("Персонажи")]
         public CharacterEntry Hero, Villager, Horse;
         /// <summary>Седло и уздечка в осях модели коня: отдельные детали без костей и клипов.</summary>

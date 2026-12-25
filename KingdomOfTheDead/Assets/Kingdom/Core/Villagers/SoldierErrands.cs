@@ -215,6 +215,8 @@ namespace Kotd.Core
             _beat += dt;
             intent.FaceYaw = ((_wyrm != null ? _wyrm.Position : _mark2.Position) - seat).Yaw;
             intent.Act = VillagerAct.Shoot;
+            float gap = Vec2.Distance(seat, _wyrm != null ? _wyrm.Position : _mark2.Position), rise = (_wyrm != null ? _wyrm.Elevation : _mark2.Elevation + _mark2.Def.Height * .6f) - a.Deck - Volley.Shoulder;
+            intent.Pitch = MathF.Atan2(rise, MathF.Max(1f, gap)) * 57.29578f;
             intent.Beat = MathF.Min(1f, _beat / pace);
             intent.BeatTime = pace;
             if (!_struck && _beat >= pace * 0.5f)

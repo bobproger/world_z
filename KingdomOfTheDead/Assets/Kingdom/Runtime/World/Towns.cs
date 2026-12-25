@@ -182,7 +182,7 @@ namespace Kotd.Game
             if (c.Hens == null)
             {
                 c.Hens = new List<BeastActor>();
-                foreach (var hen in c.Yard.Hens) { var actor = new BeastActor(_content, BeastKind.Hen, c.Root.transform); actor.Take(hen); c.Hens.Add(actor); }
+                foreach (var hen in c.Yard.Hens) { var actor = new BeastActor(_content, BeastKind.Hen, c.Root.transform, _map); actor.Take(hen); c.Hens.Add(actor); }
             }
             c.Yard.Tick(dt, _interactingHero ?? new Vec2(1e6f, 1e6f));
             foreach (var h in c.Hens)

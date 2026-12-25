@@ -110,6 +110,7 @@ namespace Kotd.Game
         /// <summary>Ставит героя туда, где он по состоянию партии: новая игра, загрузка, возвращение к жизни.</summary>
         public void Place()
         {
+            _fallen?.Restore();
             CancelArmory();
             var h = _s.Hero;
             for (int i = RideStand; i <= RideGallop; i++) _player.Move(i, 0f, 0f);
@@ -447,6 +448,8 @@ namespace Kotd.Game
         public void OnStruck(HitReport r, Vec2 from)
         {
             CancelArmory();
+            _blow = (_s.Hero.Position - from).Normalized.ToWorld(0.12f);
+            _blowAt = Time.time;
             if (!_s.Hero.Alive) return;
             if (!r.Blocked) _visual.Flash();
             // В седле не шатается: держат стремена.
@@ -479,7 +482,11 @@ namespace Kotd.Game
             _player.Stop(fade);
         }
 
-        /// <summary>Клипа смерти у героя в комплекте нет: тело падает на спину целиком, экран темнеет.</summary>
+        Falling _fallen;
+        Vector3 _blow;
+        float _blowAt = -9f;
+
+        /// <summary>Рывок от последнего удара, потом подкашиваются ноги, и тело падает туда, куда его толкнули.</summary>
         void Fall(float dt)
         {
             if (_mode != Mode.Dead)
@@ -488,24 +495,25 @@ namespace Kotd.Game
                 if (_mode == Mode.Saddle) Thrown();
                 _mode = Mode.Dead;
                 _fall = 0f;
+                if (_falling) _visual.Pivot.position = _thrown;
                 _run.Cancel();
                 _useAction = null;
                 _controller.enabled = false;
                 _player.Play(_shield[(int)ShieldSide.Front], 0.08f, 0.6f);
                 _player.StopUpper(0.1f);
             }
-            _fall = Mathf.Min(1f, _fall + dt / 0.75f);
-            float a = _fall * _fall * (1f + 0.12f * Mathf.Sin(_fall * Mathf.PI));
-            _visual.Pivot.localRotation = Quaternion.Euler(-87f * Mathf.Min(1.02f, a), _s.Hero.Yaw, 0f);
-            _visual.Pivot.localPosition = Vector3.up * 0.12f * a;
-            if (_falling)
+            _fall += dt;
+            _fallen ??= Falling.Human(_visual, Transform, _map);
+            if (!_fallen.Active)
             {
-                // Из седла сперва съезжает вбок, потом летит вниз.
-                float k = Mathf.Min(1f, _fall * 1.25f);
-                var low = Transform.position + Vector3.up * 0.12f * a;
-                _visual.Pivot.position = new Vector3(Mathf.Lerp(_thrown.x, low.x, k), Mathf.Lerp(_thrown.y, low.y, k * k), Mathf.Lerp(_thrown.z, low.z, k));
+                _player.Tick(dt);
+                _fallen.Watch(dt);
+                if (_fall < 0.12f) return;
+                bool struck = Time.time - _blowAt < 1f;
+                var ride = _s.Hero.Yaw;
+                _fallen.Drop(_velocity.ToWorld(0f) + (_falling ? Vec2.FromYaw(ride).ToWorld(0f) * 2f : Vector3.zero), struck ? _blow * 2.3f : Vec2.FromYaw(ride).ToWorld(0f) * -0.5f, _visual.Pivot.position + Vector3.up * 1.35f, (int)(Time.time * 97f));
             }
-            _player.Tick(dt);
+            _fallen.Tick(dt);
         }
 
         // ---------------------------------------------------------------- показ
@@ -548,7 +556,7 @@ namespace Kotd.Game
         /// <summary>Остриё огненного меча, если он в руке.</summary>
         public Vector3? Fire => _look.Burning && _look.Tip != null ? _look.Tip.position : (Vector3?)null;
 
-        void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, Aiming, UsingBallista || StationTransition); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
+        void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, UsingBallista || StationTransition || _mode == Mode.Saddle || Mounted > .5f); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()

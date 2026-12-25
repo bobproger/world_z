@@ -339,7 +339,7 @@ namespace Kotd.Game
             var from = toStorage ? _play.Session.Bag : _storage.Storage;
             var to = toStorage ? _storage.Storage : _play.Session.Bag;
             if (from[slot].IsEmpty) return;
-            if (from.MoveSlotTo(slot, to) == 0) _note.text = "Нет места";
+            if (from.MoveSlotTo(slot, to) == 0) _note.text = to.Accepts != null && !to.Accepts(from[slot].Item) ? "Здесь этому не место: неси в сундук или амбар" : "Нет места";
             Refresh();
         }
     }

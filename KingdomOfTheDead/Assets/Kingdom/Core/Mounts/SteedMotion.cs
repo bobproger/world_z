@@ -17,7 +17,7 @@ namespace Kotd.Core
         /// <summary>Во сколько раз конь крупнее своей модели.</summary>
         public const float Size = 1.1f;
         /// <summary>Замеры по модели: путь за один цикл шага и галопа без скольжения копыт, м.</summary>
-        public const float WalkStride = 0.957f * Size, GallopStride = 2.68f * Size;
+        public const float WalkStride = 1.614f * Size, TrotStride = 1.714f * Size, CanterStride = 3.067f * Size, GallopStride = 3.995f * Size;
         /// <summary>Границы ходов: вверх и вниз разные, иначе ход мигал бы.</summary>
         const float ToTrot = 1.95f, FromTrot = 1.65f;
         /// <summary>Быстрее этого рысь сменяется галопом, медленнее второго числа — обратно. Между ними ход прежний, иначе он бы дёргался.</summary>
@@ -59,17 +59,23 @@ namespace Kotd.Core
             return speed > (now == SteedGait.Trot || now == SteedGait.Gallop ? FromTrot : ToTrot) ? SteedGait.Trot : SteedGait.Walk;
         }
 
+        /// <summary>Сколько в скачке карьера: 0 — лёгкий галоп, 1 — во весь опор. По этому числу смешиваются оба движения.</summary>
+        public static float Flat(float speed)
+        {
+            float t = Num.Clamp((speed - Canter) / (Gallop * 0.92f - Canter), 0f, 1f);
+            return t * t * (3f - 2f * t);
+        }
+
         /// <summary>
-        /// Циклов в секунду. До лёгкого галопа копыта не скользят вовсе. Во весь опор ноги не успели бы за такой скоростью ни у одного коня,
-        /// поэтому частота растёт медленнее: копыто касается земли на миг, и это не видно.
+        /// Циклов в секунду: копыто в опоре едет назад ровно со скоростью земли. Только на самом медленном галопе и рыси ноги не ходят
+        /// реже, чем может живой конь.
         /// </summary>
         public static float Cycles(SteedGait gait, float speed)
         {
             if (gait == SteedGait.Stand) return 0f;
-            if (gait == SteedGait.Walk) return MathF.Min(speed / WalkStride, 2.3f);
-            // На рыси между толчками тело летит: ноги ходят реже, чем просит скорость.
-            if (gait == SteedGait.Trot) return Num.Clamp(speed * 0.55f, 1.15f, 1.8f);
-            return speed <= Canter ? speed / GallopStride : Canter / GallopStride + (speed - Canter) * 0.13f;
+            if (gait == SteedGait.Walk) return MathF.Min(speed / WalkStride, 1.6f);
+            if (gait == SteedGait.Trot) return Num.Clamp(speed / TrotStride, 1.15f, 1.9f);
+            return MathF.Max(1.3f, speed / Num.Lerp(CanterStride, GallopStride, Flat(speed)));
         }
 
         /// <summary>

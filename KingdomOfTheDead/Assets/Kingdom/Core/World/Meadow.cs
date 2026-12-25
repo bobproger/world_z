@@ -120,7 +120,7 @@ namespace Kotd.Core
             if (meadow + wood < 0.2f || cover.Road(column, row) || grid.NearWater(p)) return m;
             float free = 1f - busy(p);
             // Лоскут шириной 2 м: у самой кромки его карточки стояли бы на голом песке ровными рядами.
-            if (free < 0.68f) return m;
+            if (free < 0.82f) return m;
             m.Chance = (h >> 16 & 255) / 255f;
             // Луг то гуще, то реже: у края и на вытоптанном лоскуты пропадают через один.
             float rough = 0.5f + 0.5f * MathF.Sin(p.X * 0.071f + 1.7f * MathF.Sin(p.Z * 0.043f)) * MathF.Cos(p.Z * 0.083f - 1.1f * MathF.Sin(p.X * 0.037f));

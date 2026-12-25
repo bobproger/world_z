@@ -68,8 +68,12 @@ namespace Kotd.EditorTools
             c.Ground = Ground();
             _report.Progress("Лес, камни и предметы", 0.35f);
             c.Models = Models();
-            c.ArrowModel = Ammunition("KD_Arrow");
-            c.BoltModel = Ammunition("KD_Bolt");
+            c.WarArrow = Armament("War_Arrow", _materials.Arrows);
+            c.WarBolt = Armament("War_Bolt", _materials.Arrows);
+            c.WarBow = Armament("War_Bow", _materials.Archery, "_LOD1");
+            c.WarCrossbow = Armament("War_Crossbow", _materials.Archery, "_LOD1");
+            c.ArrowModel = c.WarArrow ?? Ammunition("KD_Arrow");
+            c.BoltModel = c.WarBolt ?? Ammunition("KD_Bolt");
             c.MeatModel = Simple("KD_Meat", "item", _materials.Heritage, Paths.Structures + "KD_Meat.fbx");
             _report.Progress("Дома и постройки", 0.6f);
             c.Houses = Houses();
@@ -333,6 +337,15 @@ namespace Kotd.EditorTools
             foreach (string f in Assets.Files(Paths.Map + "Textiles/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "interior", _materials.Textile, f));
             foreach (string f in Assets.Files(Paths.Map + "StoryStains/FBX", ".fbx")) list.Add(Simple(Path.GetFileNameWithoutExtension(f), "stain", _materials.Stains, f));
             return list.ToArray();
+        }
+
+        /// <summary>Лук, арбалет и стрелы (Tools/assets/build_archery.py): вблизи целиком, издали — сетка попроще.</summary>
+        ModelEntry Armament(string name, Material material, params string[] far)
+        {
+            string stem = Paths.Hero + "Equipment/" + name;
+            var files = new List<string> { stem + ".fbx" };
+            foreach (string f in far) files.Add(stem + f + ".fbx");
+            return File.Exists(files[0]) ? Simple(name, "ammunition", material, files.ToArray()) : null;
         }
 
         ModelEntry Ammunition(string name)

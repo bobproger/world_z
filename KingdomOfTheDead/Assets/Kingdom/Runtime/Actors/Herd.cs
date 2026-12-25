@@ -25,12 +25,16 @@ namespace Kotd.Game
         /// <summary>Когда зверь подаст голос сам.</summary>
         public float Voice;
 
-        public BeastActor(GameContent content, BeastKind kind, Transform parent)
+        readonly GameMap _map;
+        public BeastActor(GameContent content, BeastKind kind, Transform parent, GameMap map)
         {
+            _map = map;
             _def = BeastDef.Get(kind);
             Transform = parent.Child(_def.Name).transform;
             var entry = content.Beasts[(int)kind - 1];
             _body = new CharacterBody(entry, Transform);
+            // Пока поза покоя цела: по ней видно, где у ноги копыто.
+            if (map != null) Body();
             _graze = entry.Clip("Graze");
             _death = entry.Clip("Death");
             _attack = _def.Fights ? entry.Clip("Attack") : null;
@@ -40,6 +44,7 @@ namespace Kotd.Game
         public void Take(Beast b)
         {
             Beast = b;
+            _falling?.Restore();
             _shown = BeastState.Idle;
             _sink = _speed = _pitch = 0f;
             _idle = b.Id * 0.37f % 1f;
@@ -50,7 +55,35 @@ namespace Kotd.Game
             Place(1f);
         }
 
-        public void Leave() { _player.Run(false); Transform.gameObject.SetActive(false); Beast = null; }
+        Falling _falling;
+        bool _canFall = true;
+        Vector3 _blow;
+        float _blowAt = -9f;
+        public void Shove(Vec2 way) { _blow = way.ToWorld(0.1f); _blowAt = Time.time; }
+
+        static readonly string[] Trunk = { "Hips", "Spine", "Chest", "Neck", "Head" }, BearTrunk = { "hips", "spine2", "chest", "neck_01", "head" };
+        static readonly bool[] Hind = { false, true }, Fore = { true, false };
+
+        Falling Body()
+        {
+            if (_falling != null || !_canFall) return _falling;
+            string[] Leg(string side) => new[] { side + "_Upper", side + "_Lower", side + "_Foot" };
+            switch (_def.Kind)
+            {
+                case BeastKind.Hen: break;
+                case BeastKind.Bear:
+                    _falling = Falling.Beast(_body, Transform, _map, new[] { new[] { "rearUpr.L", "rearLwr.L", "rearFoot.L" }, new[] { "rearUpr.R", "rearLwr.R", "rearFoot.R" }, new[] { "frontLwr.L", "frontHorselink.L", "frontFoot.L" }, new[] { "frontLwr.R", "frontHorselink.R", "frontFoot.R" } }, BearTrunk, Hind, Fore, 0.36f, 220f);
+                    break;
+                default:
+                    float girth = _def.Kind == BeastKind.Deer ? 0.19f : _def.Kind == BeastKind.Boar ? 0.21f : 0.07f, mass = _def.Kind == BeastKind.Deer ? 90f : _def.Kind == BeastKind.Boar ? 110f : 4f;
+                    _falling = Falling.Beast(_body, Transform, _map, new[] { Leg("BL"), Leg("BR"), Leg("FL"), Leg("FR") }, Trunk, Hind, Fore, girth, mass);
+                    break;
+            }
+            _canFall = _falling != null;
+            return _falling;
+        }
+
+        public void Leave() { _falling?.Restore(); _player.Run(false); Transform.gameObject.SetActive(false); Beast = null; }
         public void Dispose() { _player.Dispose(); }
         public void Flash() => _body.Flash();
 
@@ -58,7 +91,7 @@ namespace Kotd.Game
         {
             var b = Beast;
             // Клип гибели медведя кладёт его на бок на высоте подогнутых лап: туша опускается до земли здесь.
-            float settle = _def.Kind == BeastKind.Bear && b.State == BeastState.Dead ? Mathf.SmoothStep(0f, 0.5f, (b.StateTime - 0.6f) / 0.7f) : 0f;
+            float settle = _def.Kind == BeastKind.Bear && (_falling == null || !_falling.Active) && b.State == BeastState.Dead ? Mathf.SmoothStep(0f, 0.5f, (b.StateTime - 0.6f) / 0.7f) : 0f;
             Transform.SetPositionAndRotation(b.Position.ToWorld(b.Elevation - settle - Mathf.Max(0f, _sink) * 0.45f), Quaternion.Euler(_pitch, b.Yaw, 0f));
         }
 
@@ -73,7 +106,7 @@ namespace Kotd.Game
             _speed = Mathf.Lerp(_speed, b.Speed, 1f - Mathf.Exp(-12f * dt));
             var along = Vec2.FromYaw(b.Yaw) * (_def.Radius * 1.4f);
             float slope = Mathf.Atan2(map.Grid.Elevation(b.Position - along) - map.Grid.Elevation(b.Position + along), _def.Radius * 2.8f) * Mathf.Rad2Deg;
-            _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(slope, -30f, 30f), 1f - Mathf.Exp(-6f * dt));
+            if (b.State != BeastState.Dead) _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(slope, -30f, 30f), 1f - Mathf.Exp(-6f * dt));
             Place(dt);
             _body.Tick(dt);
             // Издали поза обновляется через кадр: разницы не видно, а телефону легче.
@@ -93,10 +126,19 @@ namespace Kotd.Game
                 {
                     case BeastState.Graze: _player.Play(_graze, 0.35f); break;
                     case BeastState.Attack: if (_attack != null) _player.Play(_attack, 0.1f, 1f, Mathf.Min(b.StateTime, 0.2f)); break;
+                    case BeastState.Dead when b.StateTime < 0.8f && Falling.Near(Transform.position) && Body() != null:
+                    {
+                        // Подстреленный на бегу летит кувырком вперёд, стоявший заваливается набок от удара.
+                        var way = Time.time - _blowAt < 0.6f ? _blow : Transform.right * ((b.Id & 1) == 0 ? 1f : -1f);
+                        var side = Vector3.Dot(way, Transform.right) < 0f ? -Transform.right : Transform.right;
+                        _falling.Drop(Transform.forward * Mathf.Min(_speed, 5.5f), way * 0.7f + side * 1.3f, Transform.position + Vector3.up * _def.Aim, b.Id);
+                        break;
+                    }
                     case BeastState.Dead: _player.Play(_death, 0.08f, 1f, b.StateTime > 1.5f ? _death.length : 0f); break;
                     default: _player.Stop(b.State == BeastState.Flee || b.State == BeastState.Charge ? 0.12f : 0.3f); break;
                 }
             }
+            if (_falling != null && _falling.Active) { _falling.Tick(dt); if (_falling.Thud) Thud = true; return; }
             float run = Mathf.InverseLerp(_def.Walk * 1.3f, Mathf.Max(_def.Walk * 1.9f, _def.Run * 0.45f), _speed), move = Mathf.InverseLerp(0.04f, _def.Walk * 0.6f, _speed);
             _idle = Mathf.Repeat(_idle + dt / 3f, 1f);
             _walk = Mathf.Repeat(_walk + _speed * dt / _def.WalkStride, 1f);
@@ -142,7 +184,7 @@ namespace Kotd.Game
                 if (!b.Present || _actors.ContainsKey(b)) continue;
                 var spare = _spare[b.Def.Kind];
                 // Новое тело собирается не больше одного за кадр: иначе у стада был бы рывок.
-                if (spare.Count == 0) { if (made) continue; made = true; spare.Push(new BeastActor(_content, b.Def.Kind, _root)); }
+                if (spare.Count == 0) { if (made) continue; made = true; spare.Push(new BeastActor(_content, b.Def.Kind, _root, _map)); }
                 var a = spare.Pop();
                 a.Take(b);
                 _actors[b] = a;

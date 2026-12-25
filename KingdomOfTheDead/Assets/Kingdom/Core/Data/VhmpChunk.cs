@@ -15,6 +15,8 @@ namespace Kotd.Core
         public bool IsHarvestableTree => (Flags & 1) != 0;
         public bool IsInteractiveNature => (Flags & 2) != 0;
         public Vec2 Position => new Vec2(East, North);
+        /// <summary>То же дерево, но ещё не выросшее.</summary>
+        public VhmpRecord Sized(float size) => new VhmpRecord(Asset, Flags, Id, East, North, Elevation, YawDeg, Scale * size);
     }
 
     /// <summary>Чанк 256 м формата VHMP v1 (little endian), 28 байт на запись.</summary>

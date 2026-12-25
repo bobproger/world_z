@@ -22,7 +22,9 @@ namespace Kotd.EditorTools
         /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
         public readonly Material CityLiving;
-        public readonly Material Hero, Equipment, Villagers, Horse, Animals, Dragon;
+        public readonly Material Hero, Equipment, Villagers, Horse, Animals, Deer, Boar, Dragon;
+        /// <summary>Лук с арбалетом и стрелы.</summary>
+        public readonly Material Archery, Arrows;
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, Flutter, UndergrowthGreen;
         /// <summary>Подлесок из живых веток, папоротник и валуны.</summary>
@@ -76,6 +78,10 @@ namespace Kotd.EditorTools
             Hero = Metal("Hero", hero + "Hero_BaseColor.jpg", hero + "Hero_MetallicSmoothness.png", hero + "Hero_Normal.png", hero + "Hero_Occlusion.jpg");
             Equipment = Metal("Equipment", hero + "Equipment_BaseColor.jpg", hero + "Equipment_MetallicSmoothness.png", null, null);
 
+            const string war = Paths.Hero + "Equipment/";
+            Archery = Metal("Archery", war + "War_Archery.png", war + "War_Archery_MetallicSmoothness.png", null, null);
+            Arrows = Painted("Arrows", war + "War_Arrow.png", true);
+
             Villagers = Painted("Villagers", Paths.Villagers + "Textures/Villagers_Palette.png");
             // Ночью он летит на тёмном небе: слабое собственное свечение той же картинкой, чтобы стрелку было видно, куда целиться.
             var dragon = Create("Simple Lit", "Dragon", Paths.Dragon + "Textures/Dragon_BaseColor.png");
@@ -85,7 +91,9 @@ namespace Kotd.EditorTools
             dragon.SetTexture("_EmissionMap", dragon.GetTexture("_BaseMap"));
             Emission(dragon, new Color(1.25f, 1.2f, 1.45f));
             Dragon = Store(dragon);
-            Animals = Painted("Animals", Paths.Animals + "Textures/Animals_Palette.png");
+            Animals = Painted("Animals", Paths.Animals + "Textures/Animals_Coat.png");
+            Deer = Painted("Deer", Paths.Animals + "Textures/Deer_Coat.png");
+            Boar = Painted("Boar", Paths.Animals + "Textures/Boar_Coat.png");
             string[] coats = { "Bay", "Black", "Grey", "Palomino", "Pinto" };
             Coats = new Material[coats.Length];
             for (int i = 0; i < coats.Length; i++) Coats[i] = Painted("Horse_" + coats[i], Paths.Horse + "Textures/Horse_" + coats[i] + ".png");

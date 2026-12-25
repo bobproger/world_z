@@ -8,6 +8,8 @@ namespace Kotd.Core
     {
         ItemStack[] _slots;
         public event Action Changed;
+        /// <summary>Что сюда можно класть; null — что угодно. Уже лежащего это не касается.</summary>
+        public Func<ItemId, bool> Accepts;
 
         public Inventory(int slots) { _slots = new ItemStack[slots]; }
         public int SlotCount => _slots.Length;
@@ -30,6 +32,7 @@ namespace Kotd.Core
 
         public int SpaceFor(ItemId item)
         {
+            if (Accepts != null && !Accepts(item)) return 0;
             int max = Items.MaxStack(item), n = 0;
             foreach (var s in _slots) n += s.IsEmpty ? max : s.Item == item ? max - s.Count : 0;
             return n;
@@ -39,6 +42,7 @@ namespace Kotd.Core
         public int Add(ItemId item, int count)
         {
             if (item == ItemId.None || count <= 0) return 0;
+            if (Accepts != null && !Accepts(item)) return count;
             int max = Items.MaxStack(item), left = count;
             for (int i = 0; i < _slots.Length && left > 0; i++)
                 if (_slots[i].Item == item && _slots[i].Count < max)

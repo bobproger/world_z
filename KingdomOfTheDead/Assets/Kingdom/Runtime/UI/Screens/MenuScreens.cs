@@ -147,7 +147,10 @@ namespace Kotd.Game
             "Quaternius, Universal Animation Library 1 и 2: все движения героя, удары и гибель мертвецов, шаг короля. CC0 1.0, https://quaternius.com/\n" +
             "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n" +
             "AFK.ai, Dragon: полёт дракона. CC0 1.0. Огонь, рёв и падение доделаны для этой игры.\n" +
-            "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n\n" +
+            "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n" +
+            "creatureanimator, «Horse Walk», «Horse Trot», «Horse Run Cycle On Place»: шаг, рысь и галоп коня, бег оленя и кабана. Лицензия CC BY 4.0, https://sketchfab.com/creatureanimator. Перенесены на модели игры, длина шага изменена.\n\n" +
+            "<b>Звери и оружие</b>\nEseyeyo, «Walk Deer»: олень и его шаг, https://sketchfab.com/3d-models/7d988ce63dae499297bc2c46007240f0. bokadigimon, «Pig»: основа кабана, https://sketchfab.com/3d-models/6d78fe9cec03483ba6d3e4ff30dc6265. " +
+            "makivic, «Medieval Bow (Game Model)» и «Medieval Crossbow (Game Model)»: лук и арбалет, https://sketchfab.com/makivic. Лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Форма, окраска и скелет переделаны для игры.\n\n" +
             "<b>Природа</b>\nPoly Haven: земля, кора и хвоя (Leafy Grass, Forest Ground 04, River Small Rocks, Rock Ground 02, Damp Beach Sand, Pine Bark, Pine Sapling). CC0 1.0, https://polyhaven.com/\n" +
             "Grab3D: медведь (Grizzly Bear) и конь. CC0 1.0, https://grab3d.com/\n\n" +
             "<b>Люди</b>\nMakeHuman Community: основа лиц, рук, глаз и причёсок короля, королевы, стражи и горожан. CC0 1.0, https://static.makehumancommunity.org/\n\n" +

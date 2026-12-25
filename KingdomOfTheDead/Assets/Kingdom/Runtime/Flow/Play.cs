@@ -170,6 +170,15 @@ namespace Kotd.Game
                 World.Near.Dirty = true;
                 Nav.MarkDirty();
             };
+            Session.TreeGrown += id =>
+            {
+                World.Stream.OnHarvest(id, Session.Harvest.StateOf(id));
+                // Ростку столкновения не нужны; ствол появляется, когда дерево окрепло, и уточняется у взрослого.
+                float size = Session.Harvest.SizeOf(id);
+                if (size < HarvestLedger.Firm || size > HarvestLedger.Firm + 0.05f && size < 1f) return;
+                World.Near.Dirty = true;
+                Nav.MarkDirty();
+            };
             Hero.Tired += () => Weary?.Invoke();
             Crowd.BuildingStruck += (actor, building) => Splinters(actor.Enemy, building);
             Session.Battered += (enemy, building) => { if (Guest) Splinters(enemy, building); };
@@ -180,6 +189,7 @@ namespace Kotd.Game
                 var actor = Crowd.Find(enemy);
                 if (actor == null || !r.Landed) return;
                 actor.Flash();
+                actor.Shove((enemy.Position - from).Normalized, r);
                 fx.Hit(actor.Chest, (enemy.Position - from).Normalized.ToWorld(0.2f));
                 EnemyHurt?.Invoke(actor);
                 _sound.Effect("Arrow_Hit", actor.Chest, .7f);
@@ -244,6 +254,7 @@ namespace Kotd.Game
                 var actor = Herd.Find(beast);
                 if (actor == null || !r.Landed) return;
                 actor.Flash();
+                actor.Shove((beast.Position - from).Normalized);
                 _sound.Effect("Flesh_Hit", actor.Chest, .8f);
                 if (beast.Def.Fierce) _sound.Effect(r.Killed ? "Boar_Death" : "Boar_Hurt", actor.Chest, .85f);
                 if (beast.Def.Kind == BeastKind.Hen) _sound.Effect("Hen_Alarm", actor.Chest, .8f);
@@ -276,8 +287,8 @@ namespace Kotd.Game
             {
                 var at = shot.From.ToWorld(shot.FromHeight);
                 bool own = Vec2.Distance(shot.From, Session.Hero.Position) < 2.6f;
-                // Своя стрела видна от лука, а не из груди.
-                if (own && !shot.Siege) at += Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * .55f + Vector3.up * .12f;
+                // Стрела сходит с тетивы, а не вылетает из груди.
+                if (own && !shot.Siege) at = Hero.Muzzle ?? at + Vec2.FromYaw(Session.Hero.Yaw).ToWorld(0f) * .55f + Vector3.up * .12f;
                 fx.Arrow(at, shot.To.ToWorld(shot.ToHeight), shot.Duration, shot.Weapon, shot.Siege);
                 _sound.Effect("Arrow_Shot", at, own ? .85f : .5f, shot.Siege ? .72f : shot.Weapon == ItemId.Crossbow ? .86f : 1f);
             };
@@ -297,6 +308,7 @@ namespace Kotd.Game
                 var actor = Crowd.Find(enemy);
                 if (actor == null || !r.Landed) return;
                 actor.Flash();
+                actor.Shove((enemy.Position - v.Position).Normalized, r);
                 fx.Hit(actor.Chest, (enemy.Position - v.Position).Normalized.ToWorld(0.2f));
                 EnemyHurt?.Invoke(actor);
             };
@@ -357,7 +369,7 @@ namespace Kotd.Game
         void Gather(float dt)
         {
             for (int i = Friends.Count - 1; i >= 0; i--) if (!Session.Friends.Contains(Friends[i].Friend)) { Friends[i].Dispose(); Friends.RemoveAt(i); }
-            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Horses, _root.transform) { Stepped = (at, speed) => Footstep(at, speed, .42f) }); }
+            foreach (var f in Session.Friends) { bool known = false; foreach (var a in Friends) known |= a.Friend == f; if (!known) Friends.Add(new FriendActor(World.Content, f, Horses, _root.transform, World.Map) { Stepped = (at, speed) => Footstep(at, speed, .42f) }); }
             foreach (var a in Friends) a.Tick(dt);
         }
 
@@ -369,6 +381,7 @@ namespace Kotd.Game
             var actor = Crowd.Find(enemy);
             if (actor == null || !r.Landed) return;
             actor.Flash();
+            actor.Shove((enemy.Position - Session.Hero.Position).Normalized, r);
             _sound.Effect(enemy.Def.Armor > 0.2f ? "Sword_Hit" : "Flesh_Hit", actor.Chest, .8f);
             World.Effects.Bleed(actor.Chest, (enemy.Position - Session.Hero.Position).Normalized.ToWorld(0.2f), Effects.Rotten, r.Killed ? 1f : 0.5f);
             // Удар на миг «вязнет» в теле.

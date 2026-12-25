@@ -239,7 +239,7 @@ namespace Kotd.Core
         void Present(Caravan c)
         {
             var item = c.From.Index == 0 ? new ItemStack(ItemId.Iron, 15) : new ItemStack(ItemId.Food, 25);
-            foreach (var b in _s.Buildings) if (item.Count > 0 && b.IsAlive && b.Storage != null && !ResearchDef.ReservedStorage(b.Def.Type)) item = new ItemStack(item.Item, b.Storage.Add(item.Item, item.Count));
+            item = new ItemStack(item.Item, Stores.Stow(_s.Buildings, item.Item, item.Count, c.Trader));
             if (item.Count > 0) _s.Drop(item, c.Trader, c.Elevation);
             _s.Tell($"{c.From.Def.Ruler}: дар другу");
             c.Gift = false;

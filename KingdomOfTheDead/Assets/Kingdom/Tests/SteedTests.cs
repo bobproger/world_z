@@ -96,7 +96,12 @@ namespace Kotd.Tests
             Assert.AreEqual(SteedGait.Gallop, SteedMotion.GaitFor(SteedMotion.Canter, SteedGait.Walk));
             Assert.AreEqual(SteedGait.Walk, SteedMotion.GaitFor(SteedMotion.Walk, SteedGait.Gallop));
             // До лёгкого галопа копыта не скользят: путь за цикл равен длине скока.
-            Assert.That(SteedMotion.Canter / SteedMotion.Cycles(SteedGait.Gallop, SteedMotion.Canter), Is.EqualTo(SteedMotion.GallopStride).Within(0.01f));
+            Assert.That(SteedMotion.Canter / SteedMotion.Cycles(SteedGait.Gallop, SteedMotion.Canter), Is.EqualTo(SteedMotion.CanterStride).Within(0.01f));
+            Assert.That(SteedMotion.Gallop / SteedMotion.Cycles(SteedGait.Gallop, SteedMotion.Gallop), Is.EqualTo(SteedMotion.GallopStride).Within(0.01f));
+            Assert.That(SteedMotion.Trot / SteedMotion.Cycles(SteedGait.Trot, SteedMotion.Trot), Is.EqualTo(SteedMotion.TrotStride).Within(0.01f));
+            // Живой конь идёт шагом меньше одного круга в секунду, а во весь опор — около двух с третью.
+            Assert.That(SteedMotion.Cycles(SteedGait.Walk, SteedMotion.Walk), Is.InRange(0.7f, 1f));
+            Assert.That(SteedMotion.Cycles(SteedGait.Gallop, SteedMotion.Gallop), Is.InRange(2f, 2.5f));
             Assert.That(SteedMotion.Walk / SteedMotion.Cycles(SteedGait.Walk, SteedMotion.Walk), Is.EqualTo(SteedMotion.WalkStride).Within(0.01f));
         }
 

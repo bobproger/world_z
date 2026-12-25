@@ -72,6 +72,7 @@ namespace Kotd.Core
         public override bool Strike()
         {
             var r = S.Harvest.HitTree(_tree.Id, _species.Trunk * _tree.Scale, Damage);
+            if (r.Finished) S.Harvest.Root(_tree.Id, _tree.Position);
             Folk.OnTreeStruck(V, _tree, r, Damage);
             // Ledger уже выдал эту щепу. Она должна стать частью мира сейчас, а не исчезнуть вместе с поручением.
             if (!r.Yield.IsEmpty) S.Drop(r.Yield, V.Position, V.Elevation);
@@ -286,6 +287,32 @@ namespace Kotd.Core
         {
             int have = V.Carried.Item == ItemId.Food ? V.Carried.Count : 0, n = Math.Min(Math.Max(0, Load - have), _trap.Storage.Count(ItemId.Food));
             if (n > 0 && _trap.Storage.Remove(ItemId.Food, n)) V.Carried = new ItemStack(ItemId.Food, have + n);
+            return true;
+        }
+    }
+
+    /// <summary>Взять из хранилища то, чему там не место. Дальше груз уходит обычным порядком: туда, где ему лежать.</summary>
+    public sealed class Carry : Errand
+    {
+        readonly Building _from;
+        readonly ItemId _item;
+        readonly int _load;
+        public Carry(GameSession s, Villager v, Building from, ItemId item, int load) : base(s, v) { _from = from; _item = item; _load = load; Target = Key(from); }
+        /// <summary>Свой ключ, а не сама постройка: пока один копает, другой может выносить.</summary>
+        public static object Key(Building b) => "haul" + b.Id;
+        public override object Target { get; }
+        public override bool Valid => _from.IsAlive && V.Carried.IsEmpty && _from.Storage.Count(_item) > 0;
+        public override Vec2 Spot => _from.Def.Type == BuildingType.Mine ? _from.Position + Vec2.FromYaw(_from.Yaw) * (_from.Def.Depth * 0.5f + 0.55f) : Edge(_from.Footprint, V.Position, 0.55f);
+        public override float Near => 0.9f;
+        public override Vec2 Face => _from.Position;
+        public override VillagerAct Act => VillagerAct.Take;
+        public override float Beat => 1.4f;
+        public override string Going => _from.Def.Type == BuildingType.Mine ? "Идёт в рудник за добычей" : "Наводит порядок на складе";
+        public override string Doing => "Берёт: " + Items.Name(_item).ToLowerInvariant();
+        public override bool Strike()
+        {
+            int n = Math.Min(_load, _from.Storage.Count(_item));
+            if (n > 0 && _from.Storage.Remove(_item, n)) V.Carried = new ItemStack(_item, n);
             return true;
         }
     }

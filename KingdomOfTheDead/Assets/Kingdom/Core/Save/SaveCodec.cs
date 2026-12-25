@@ -29,7 +29,11 @@ namespace Kotd.Core
             var harvest = new List<object>();
             foreach (var (id, state, damage, age, yaw) in s.Harvest.Entries())
             {
+                if (state == HarvestState.Intact && damage <= 0f) continue;
                 var entry = new Map { ["id"] = id.ToString(), ["s"] = (int)state, ["d"] = damage };
+                var (_, size, at) = s.Harvest.Raw(id);
+                if (size < 1f) entry["size"] = size;
+                if (at != null) { entry["x"] = at.Value.X; entry["z"] = at.Value.Z; }
                 if (age > 0f) entry["age"] = age;
                 if (damage > 0f) entry["yaw"] = yaw;
                 harvest.Add(entry);
@@ -171,7 +175,8 @@ namespace Kotd.Core
             foreach (var n in root["harvest"].Items)
             {
                 if (!EntityId.TryParse(n["id"].Str, out var id)) throw new FormatException("Неизвестный объект карты " + n["id"].Str);
-                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 2), n["d"].Float, MathF.Max(0f, n["age"].FloatOr(0f)), n["yaw"].FloatOr(0f));
+                s.Harvest.Restore(id, (HarvestState)Num.Clamp(n["s"].Int, 0, 3), n["d"].Float, MathF.Max(0f, n["age"].FloatOr(0f)), n["yaw"].FloatOr(0f),
+                    Num.Clamp(n["size"].FloatOr(1f), 0.05f, 1f), n["x"].Exists ? new Vec2(n["x"].Float, n["z"].Float) : (Vec2?)null);
             }
             foreach (var n in root["loot"].Items) s.Loot.Restore(n["id"].Str, ReadStacks(n["left"]));
             foreach (var n in root["piles"].Items)

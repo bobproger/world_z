@@ -8,15 +8,18 @@ namespace Kotd.Game
     public sealed class Effects
     {
         sealed class Falling { public Transform Body; public Mesh Mesh; public Vector3 Axis, Hinge, Lip, Side; public float Time, Speed, Angle, Rest, Length; public bool Landed; public string Species; }
-        sealed class Bolt { public LineRenderer Line; public MeshFilter Model; public Vector3 From, To; public float Time, Duration, Arc, Stay; public bool Active, MeshShown; public Quaternion Turn; }
+        sealed class Bolt { public MeshRenderer Skin; public MeshFilter Model; public Transform Host; public Vector3 From, To, At; public float Time, Duration, Arc, Stay, Length; public bool Active; public Quaternion Turn; }
         /// <summary>Стрела никого не нашла и воткнулась.</summary>
         public System.Action<Vector3> Stuck;
+        readonly Collider[] _met = new Collider[12];
+        readonly List<Transform> _bones = new List<Transform>();
+        /// <summary>Куда может войти стрела: туловище, голова, плечи и бёдра.</summary>
+        static readonly HashSet<string> Flesh = new HashSet<string> { "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "Left_UpperArm", "Right_UpperArm", "Left_UpperLeg", "Right_UpperLeg" };
 
         readonly Transform _root;
         readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _plume, _flame, _breath;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
-        readonly Material _line;
         /// <summary>Что слышно: имя звука, где, громкость.</summary>
         public System.Action<string, Vector3, float> Heard;
         readonly ModelPart _arrowModel, _boltModel;
@@ -34,7 +37,6 @@ namespace Kotd.Game
         public Effects(GameContent content, Transform parent)
         {
             _root = parent.Child("Эффекты").transform;
-            _line = content.Line;
             if (content.ArrowModel?.Parts != null) _arrowModel = content.ArrowModel.Part("Body");
             if (content.BoltModel?.Parts != null) _boltModel = content.BoltModel.Part("Body");
             _debris = Particles("Щепа", content.Chip, 1.4f, Splinter(), true);
@@ -458,40 +460,85 @@ namespace Kotd.Game
             if (bolt == null && _bolts.Count >= 40) foreach (var b in _bolts) if (!b.Active && (bolt == null || b.Stay < bolt.Stay)) bolt = b;
             if (bolt == null)
             {
-                var line = _root.Child("Стрела").AddComponent<LineRenderer>();
-                line.sharedMaterial = _line;
-                line.positionCount = 2;
-                line.startWidth = 0.025f;
-                line.endWidth = 0.045f;
-                line.startColor = line.endColor = new Color(0.86f, 0.78f, 0.62f);
-                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var model = _root.Child("Модель снаряда");
-                model.AddComponent<MeshRenderer>();
-                _bolts.Add(bolt = new Bolt { Line = line, Model = model.AddComponent<MeshFilter>() });
+                var skin = _root.MeshChild("Стрела", null, null, 0);
+                _bolts.Add(bolt = new Bolt { Skin = skin, Model = skin.GetComponent<MeshFilter>() });
             }
+            var part = weapon == ItemId.Crossbow || siege ? _boltModel : _arrowModel;
+            var way = to - from;
+            bolt.Active = part != null && way.sqrMagnitude > .001f;
+            bolt.Skin.gameObject.SetActive(bolt.Active);
+            bolt.Stay = 0f;
+            bolt.Host = null;
+            if (!bolt.Active) return;
             bolt.From = from;
             bolt.To = to;
-            bolt.Time = 0f; bolt.Duration = Mathf.Max(.02f, duration); bolt.Line.SetPosition(0, from); bolt.Line.SetPosition(1, from);
-            bolt.Active = true;
-            bolt.Stay = 0f;
+            bolt.Time = 0f; bolt.Duration = Mathf.Max(.02f, duration);
             // Летит чуть дугой: издалека видно, что это стрела, а не луч.
-            bolt.Arc = Mathf.Min(1.1f, (to - from).magnitude * .022f);
-            var part = weapon == ItemId.Bow ? _arrowModel : weapon == ItemId.Crossbow ? _boltModel : null;
-            bolt.MeshShown = part?.Lods != null && part.Lods.Length > 0 && part.Lod(0) != null && (to - from).sqrMagnitude > .001f;
-            bolt.Model.gameObject.SetActive(bolt.MeshShown);
-            bolt.Line.enabled = true;
-            bolt.Line.startColor = bolt.MeshShown ? new Color(1f, .96f, .86f, 0f) : new Color(0.86f, 0.78f, 0.62f);
-            bolt.Line.endColor = bolt.MeshShown ? new Color(1f, .96f, .86f, .5f) : new Color(0.86f, 0.78f, 0.62f);
-            if (bolt.MeshShown)
+            bolt.Arc = Mathf.Min(1.1f, way.magnitude * .022f);
+            float size = siege ? 2.6f : 1f;
+            bolt.Model.sharedMesh = part.Lod(0);
+            bolt.Skin.sharedMaterial = part.Material;
+            bolt.Skin.transform.localScale = Vector3.one * size;
+            // Начало сетки — пятка стрелы, остриё — впереди неё.
+            bolt.Length = bolt.Model.sharedMesh.bounds.max.z * size;
+            Fly(bolt);
+        }
+
+        /// <summary>Остриё идёт по дуге, древко — следом за ним.</summary>
+        static void Fly(Bolt b)
+        {
+            var head = Along(b, b.Time);
+            var next = Along(b, b.Time + .02f) - head;
+            var turn = Quaternion.LookRotation(next.sqrMagnitude > 1e-6f ? next : b.To - b.From);
+            // Первый миг стрела ещё у лука: дальше своей пятки назад она не торчит.
+            float back = Mathf.Min(b.Length, Vector3.Distance(b.From, head) + b.Length * .15f);
+            b.Skin.transform.SetPositionAndRotation(head - turn * Vector3.forward * back, turn);
+        }
+
+        /// <summary>Долетела: торчит в стене, доске, земле или в том, в кого попала, и ходит вместе с ним.</summary>
+        void Lodge(Bolt b)
+        {
+            b.Active = false;
+            Fly(b);
+            var t = b.Skin.transform;
+            var way = t.forward;
+            // Наконечник уходит внутрь, наружу торчит древко с оперением.
+            float deep = b.Length * .22f;
+            b.Host = Body(b.To);
+            if (b.Host != null)
             {
-                bolt.Model.sharedMesh = part.Lod(0);
-                bolt.Model.transform.localScale = Vector3.one * (siege ? 1.65f : 1f);
-                bolt.Model.GetComponent<MeshRenderer>().sharedMaterial = part.Material;
-                var size = bolt.Model.sharedMesh.bounds.size;
-                var axis = size.x > size.y && size.x > size.z ? Vector3.right : size.y > size.z ? Vector3.up : Vector3.forward;
-                bolt.Turn = Quaternion.FromToRotation(axis, Vector3.forward);
-                bolt.Model.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from) * bolt.Turn);
+                // Кость внутри тела: остриё ставится к ней ближе, чтобы стрела не висела рядом.
+                var core = b.Host.position + Vector3.ClampMagnitude(b.To - b.Host.position, .16f);
+                t.position = core - way * (b.Length - deep * .5f);
+                b.At = Quaternion.Inverse(b.Host.rotation) * (t.position - b.Host.position);
+                b.Turn = Quaternion.Inverse(b.Host.rotation) * t.rotation;
+                b.Stay = 12f;
+                return;
             }
+            if (Physics.Raycast(b.To - way * .8f, way, out var hit, 1.4f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) t.position = hit.point - way * (b.Length - deep);
+            else if (Physics.CheckSphere(b.To, .3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) t.position = b.To - way * (b.Length - deep);
+            else { t.gameObject.SetActive(false); return; }
+            b.Stay = 14f;
+            Stuck?.Invoke(b.To);
+        }
+
+        Transform Body(Vector3 at)
+        {
+            int n = Physics.OverlapSphereNonAlloc(at, .45f, _met, 1 << Layers.Creatures, QueryTriggerInteraction.Collide);
+            Transform best = null;
+            float near = .85f * .85f;
+            for (int i = 0; i < n; i++)
+            {
+                if (_met[i] is CharacterController) continue;
+                _met[i].GetComponentsInChildren(false, _bones);
+                foreach (var bone in _bones)
+                {
+                    if (!Flesh.Contains(bone.name)) continue;
+                    float d = (bone.position - at).sqrMagnitude;
+                    if (d < near) { near = d; best = bone; }
+                }
+            }
+            return best;
         }
 
         public void Tick(float dt)
@@ -529,26 +576,17 @@ namespace Kotd.Game
             }
             foreach (var b in _bolts)
             {
-                if (b.Stay > 0f && (b.Stay -= dt) <= 0f) b.Model.gameObject.SetActive(false);
+                if (b.Stay > 0f)
+                {
+                    b.Stay -= dt;
+                    bool alone = !ReferenceEquals(b.Host, null) && (b.Host == null || !b.Host.gameObject.activeInHierarchy);
+                    if (b.Stay <= 0f || alone) { b.Stay = 0f; b.Host = null; b.Skin.gameObject.SetActive(false); }
+                    else if (!ReferenceEquals(b.Host, null)) b.Skin.transform.SetPositionAndRotation(b.Host.position + b.Host.rotation * b.At, b.Host.rotation * b.Turn);
+                }
                 if (!b.Active) continue;
                 b.Time += dt / b.Duration;
-                if (b.Time >= 1f)
-                {
-                    b.Active = b.Line.enabled = false;
-                    // В стене, доске или земле стрела остаётся торчать.
-                    if (b.MeshShown && Physics.CheckSphere(b.To, .3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) { b.Stay = 9f; b.Model.transform.position = b.To; Stuck?.Invoke(b.To); }
-                    else b.Model.gameObject.SetActive(false);
-                    continue;
-                }
-                var head = Along(b, b.Time);
-                float streak = Mathf.Max(0f, b.Time - (b.MeshShown ? 2.4f / Mathf.Max(2.4f, (b.To - b.From).magnitude) : .12f));
-                if (b.MeshShown)
-                {
-                    var next = Along(b, b.Time + .02f) - head;
-                    b.Model.transform.SetPositionAndRotation(head, Quaternion.LookRotation(next.sqrMagnitude > 1e-6f ? next : b.To - b.From) * b.Turn);
-                }
-                b.Line.SetPosition(0, Along(b, streak));
-                b.Line.SetPosition(1, head);
+                if (b.Time >= 1f) { b.Time = 1f; Lodge(b); }
+                else Fly(b);
             }
         }
 
@@ -565,7 +603,7 @@ namespace Kotd.Game
         {
             foreach (var f in _falling) Remove(f);
             _falling.Clear();
-            foreach (var b in _bolts) { b.Line.enabled = b.Active = false; b.Stay = 0f; b.Model.gameObject.SetActive(false); }
+            foreach (var b in _bolts) { b.Active = false; b.Stay = 0f; b.Host = null; b.Skin.gameObject.SetActive(false); }
             _debris.Clear();
             _sparks.Clear();
             _leaves.Clear();
