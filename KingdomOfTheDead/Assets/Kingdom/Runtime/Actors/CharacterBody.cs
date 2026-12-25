@@ -225,7 +225,7 @@ namespace Kotd.Game
             r.SetPropertyBlock(p.Block);
         }
 
-        /// <summary>Короткая вспышка при попадании.</summary>
+        /// <summary>Едва заметный отблеск при попадании: тело вздрагивает и кровит само, красить его целиком незачем.</summary>
         public void Flash() { _flash = 1f; }
 
         public void Tick(float dt)
@@ -235,7 +235,7 @@ namespace Kotd.Game
             _block ??= new MaterialPropertyBlock();
             foreach (var r in Renderers)
             {
-                var hot = Color.Lerp(Color.white, new Color(2.2f, 1.1f, 0.9f), _flash);
+                var hot = Color.Lerp(Color.white, new Color(1.32f, 1.04f, 0.98f), _flash);
                 if (_paint.TryGetValue(r, out var p)) { p.Block.SetColor(BaseColor, p.Tint * hot); r.SetPropertyBlock(p.Block); }
                 else if (_flash > 0f) { _block.SetColor(BaseColor, hot); r.SetPropertyBlock(_block); }
                 else r.SetPropertyBlock(null);

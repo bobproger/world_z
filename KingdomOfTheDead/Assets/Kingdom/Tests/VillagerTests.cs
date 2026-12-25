@@ -60,6 +60,36 @@ namespace Kotd.Tests
             return n;
         }
 
+        /// <summary>Прежний бардак: еда и дрова в руднике, в сундуках всё вперемешку. Жители сами наводят порядок и больше не путают.</summary>
+        [Test]
+        public void VillagersKeepEveryKindInItsOwnPlace()
+        {
+            var g = Camp(0, new GameConfig { DayLength = 5000f, Refugees = false });
+            for (int i = 0; i < 2; i++) Put(g, BuildingType.Hut, g.S.Heart.Position + Vec2.FromYaw(i * 90f + 45f) * 16f);
+            var mine = Put(g, BuildingType.Mine, g.S.Heart.Position + new Vec2(-14f, 0f));
+            var one = Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(6f, 0f));
+            var two = Put(g, BuildingType.Chest, g.S.Heart.Position + new Vec2(0f, 6f));
+            Put(g, BuildingType.Farm, g.S.Heart.Position + new Vec2(9f, -9f));
+            mine.Storage.Add(ItemId.Food, 8); mine.Storage.Add(ItemId.Wood, 12);
+            one.Storage.Add(ItemId.Wood, 20); one.Storage.Add(ItemId.Food, 5);
+            two.Storage.Add(ItemId.Food, 14); two.Storage.Add(ItemId.Wood, 6);
+            Settle(g, 1, Job.Woodcutter); Settle(g, 2, Job.Farmer); Settle(g, 3, Job.WaterCarrier); Settle(g, 4, Job.Builder);
+            string Show(Building b) => b.Def.Name + ": " + string.Join(", ", b.Storage.Snapshot().Where(s => !s.IsEmpty).Select(s => s.Item + " " + s.Count));
+            float tidy = Run(g, 900f, () => mine.Storage.Count(ItemId.Food) + mine.Storage.Count(ItemId.Wood) == 0);
+            TestContext.WriteLine($"рудник разобрали за {tidy:0} с");
+            Assert.That(tidy, Is.LessThan(890f), Show(mine));
+            int dirty = 0;
+            for (int i = 0; i < 60; i++) { Run(g, 10f); if (mine.Storage.Count(ItemId.Food) + mine.Storage.Count(ItemId.Water) + mine.Storage.Count(ItemId.Wood) > 0) dirty++; }
+            string all = Show(mine) + "; " + Show(one) + "; " + Show(two);
+            TestContext.WriteLine(all);
+            Assert.AreEqual(0, dirty, "в рудник снова носят не то: " + all);
+            foreach (var b in new[] { one, two })
+            {
+                int food = b.Storage.Count(ItemId.Food) + b.Storage.Count(ItemId.Water), wood = b.Storage.Count(ItemId.Wood);
+                Assert.That(Math.Min(food, wood), Is.EqualTo(0), "дрова и еда вперемешку: " + all);
+            }
+        }
+
         [Test]
         public void EveryHiddenSurvivorHasRoomAndHouse()
         {

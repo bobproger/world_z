@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Kotd.Core;
 using NUnit.Framework;
 
@@ -103,15 +104,15 @@ namespace Kotd.Tests
             Assert.AreEqual(0, Stores.Stow(s.Buildings, ItemId.Wood, 10, default(Vec2)));
             Assert.AreEqual(0, Stores.Stow(s.Buildings, ItemId.Food, 10, default(Vec2)));
             Assert.AreEqual(0, Stores.Stow(s.Buildings, ItemId.Wood, 10, new Vec2(6f, 0f)));
-            Assert.AreEqual(20, a.Storage.Count(ItemId.Wood));
-            Assert.AreEqual(10, b.Storage.Count(ItemId.Food));
+            Assert.AreEqual(10, a.Storage.Count(ItemId.Food));
+            Assert.AreEqual(20, b.Storage.Count(ItemId.Wood));
             Assert.IsFalse(Stores.Misplaced(s.Buildings, null, out _, out _), "без амбара всё уже на местах");
             var barn = Put(s, BuildingType.Storage, 20f, 903);
             Stores.Stow(s.Buildings, ItemId.Stone, 7, default(Vec2));
             Assert.AreEqual(7, barn.Storage.Count(ItemId.Stone));
             Assert.IsTrue(Stores.Misplaced(s.Buildings, null, out var from, out var item), "запасы из сундуков переносят в амбар");
             Assert.AreEqual(a, from);
-            Assert.AreEqual(ItemId.Wood, item);
+            Assert.AreEqual(ItemId.Food, item);
             // Порядок наводится за конечное число ходок.
             int trips = 0;
             while (Stores.Misplaced(s.Buildings, null, out from, out item))
@@ -123,6 +124,32 @@ namespace Kotd.Tests
             }
             Assert.AreEqual(20, barn.Storage.Count(ItemId.Wood));
             Assert.AreEqual(10, barn.Storage.Count(ItemId.Food));
+        }
+
+        [Test]
+        public void Три_и_больше_сундуков_делят_запасы_и_не_меняются_ролями()
+        {
+            var s = Game.New();
+            var chests = new List<Building>();
+            for (int i = 0; i < 5; i++) chests.Add(Put(s, BuildingType.Chest, 2f + i * 4f, 901 + i));
+            var rng = new System.Random(3);
+            var goods = new[] { ItemId.Food, ItemId.Wood, ItemId.Stone, ItemId.Water, ItemId.Iron, ItemId.RawMeat };
+            foreach (var c in chests) for (int i = 0; i < 5; i++) c.Storage.Add(goods[rng.Next(goods.Length)], 3 + rng.Next(20));
+            int before = chests.Sum(c => goods.Sum(g => c.Storage.Count(g)));
+            int trips = 0;
+            while (Stores.Misplaced(s.Buildings, null, out var from, out var item))
+            {
+                int n = System.Math.Min(12, from.Storage.Count(item));
+                from.Storage.Remove(item, n);
+                Assert.AreEqual(0, Stores.Stow(s.Buildings, item, n, from.Position));
+                Assert.That(++trips, Is.LessThan(120), "порядок наводится за конечное число ходок");
+            }
+            Assert.AreEqual(before, chests.Sum(c => goods.Sum(g => c.Storage.Count(g))), "ничего не пропало");
+            foreach (var c in chests)
+            {
+                bool food = c.Storage.Count(ItemId.Food) + c.Storage.Count(ItemId.Water) + c.Storage.Count(ItemId.RawMeat) > 0, wood = c.Storage.Count(ItemId.Wood) > 0, ore = c.Storage.Count(ItemId.Stone) + c.Storage.Count(ItemId.Iron) > 0;
+                Assert.That((food ? 1 : 0) + (wood ? 1 : 0) + (ore ? 1 : 0), Is.LessThan(2), "в сундуке один род вещей");
+            }
         }
 
         [Test]

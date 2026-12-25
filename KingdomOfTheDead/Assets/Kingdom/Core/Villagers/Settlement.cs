@@ -227,6 +227,12 @@ namespace Kotd.Core
             if (v.Training) return Study(v);
             var home = Homely(v);
             if (home != null) return home;
+            // Освободился у складов, а в сундуке лежит чужое — сперва переложит на место. Иначе бардак так и остался бы: у каждого всегда есть своя работа.
+            if (v.Job != Job.Guard && Vec2.Distance(v.Position, _s.Heart.Position) < 20f)
+            {
+                var order = Sort(v, false, true);
+                if (order != null) return order;
+            }
             var own = Own(v);
             if (own != null) return own;
             // Своего дела сейчас нет. Причину видит игрок, а человек пока помогает там, где нужнее.
@@ -640,10 +646,10 @@ namespace Kotd.Core
         }
 
         /// <summary>Навести порядок в хранилищах: руду из рудника и раскиданные запасы — в амбар или в свой сундук.</summary>
-        Errand Sort(Villager v, bool minesOnly)
+        Errand Sort(Villager v, bool minesOnly, bool chestsOnly = false)
         {
             if (!v.Carried.IsEmpty) return null;
-            if (!Stores.Misplaced(_s.Buildings, b => v.Brain.Refuses(b) || Taken(Carry.Key(b), v), out var from, out var item, minesOnly)) return null;
+            if (!Stores.Misplaced(_s.Buildings, b => v.Brain.Refuses(b) || Taken(Carry.Key(b), v), out var from, out var item, minesOnly, chestsOnly)) return null;
             return new Carry(_s, v, from, item, item == ItemId.Wood ? WoodLoad : StoneLoad);
         }
 
