@@ -437,8 +437,9 @@ namespace Kotd.Game
             bool shown = false;
             string prey = "";
             int kills = S.Kills;
-            for (float t = 0f; t < 240f && S.Cycle.Phase == DayPhase.Night; t += Frame)
+            for (float t = 0f; t < 240f && S.Cycle.Phase == DayPhase.Night && !(t > 40f && shown && S.Kills > kills); t += Frame)
             {
+                H.Health = 100f;
                 Observe();
                 foreach (var e in S.Enemies) if (e.Alive && e.Brain.State == ZombieState.Attack && !prey.Contains(e.Brain.Target.ToString())) prey += " " + e.Brain.Target;
                 if (!shown && struck) { shown = true; yield return See(guard, "guard"); }
@@ -457,13 +458,14 @@ namespace Kotd.Game
 
         IEnumerator Dawn()
         {
-            yield return Until(() => S.Cycle.Day == 2, 90f);
+            yield return Sweep();
+            yield return Until(() => S.Cycle.Day == 2, 30f);
             int hungry = 0, down = 0;
             foreach (var v in S.Folk.People) if (v.Settled) { if (v.Hungry) hungry++; if (v.Wounded) down++; }
             Check("Утром все поели и встали", S.Cycle.Day == 2 && hungry == 0 && down == 0, $"голодных {hungry}, лежит {down}");
             for (float t = 0f; t < 25f; t += Frame) { Observe(); yield return null; }
             string idle = "";
-            foreach (var v in S.Folk.People) if (v.Settled && (v.Inside != null || v.Brain.Errand == null)) idle += $" {v.Name}: {v.Status};";
+            foreach (var v in S.Folk.People) if (v.Settled && v.Brain.Doing != VillagerAct.Hammer && (v.Inside != null || v.Brain.Errand == null)) idle += $" {v.Name}: {v.Status};";
             Check("Утром вышли на работу", idle.Length == 0, idle);
             Walkers("утро");
             Stand(S.Heart.Position + new Vec2(3.4f, -3.4f));

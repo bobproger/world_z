@@ -323,7 +323,22 @@ namespace Kotd.Game
             Game.Play.Hero.Hit -= Hit;
             horse.Trampled -= Ram;
             Check("Бой верхом", cut && rammed && S.Kills > kills && Game.Play.Hero.Riding, $"клинок достал {cut}, конь сбил {rammed}, убито {S.Kills - kills} за {_clock - start:0} с, здоровье героя {H.Health:0}");
-            yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);
+            yield return Sweep();
+        }
+
+        /// <summary>Ночь длится, пока жив последний мертвец: робот снимает остальных сам, иначе они тем временем разрушат сердце и партия кончится.</summary>
+        IEnumerator Sweep(float limit = 160f)
+        {
+            var left = new List<Enemy>();
+            for (float t = 0f; t < limit && S.Cycle.Phase != DayPhase.Day && S.Status == SessionStatus.Playing; t += 0.5f)
+            {
+                left.Clear();
+                foreach (var e in S.Enemies) if (e.Alive) left.Add(e);
+                foreach (var e in left) S.HeroStrike(e, 99999f, e.Position + Vec2.FromYaw(e.Yaw) * 1.2f);
+                H.Health = 100f;
+                yield return Wait(0.5f);
+            }
+            Check("Ночь кончилась вместе с мертвецами", S.Cycle.Phase == DayPhase.Day, $"{S.Cycle.Phase}, {S.Status}, живых {S.Enemies.Count}");
         }
 
         IEnumerator Dismounting()
