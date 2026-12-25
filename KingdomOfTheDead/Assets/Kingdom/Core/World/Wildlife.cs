@@ -390,7 +390,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Столько длится движение «щиплет траву» у каждого.</summary>
-        public static float GrazeTime(BeastKind kind) => kind == BeastKind.Deer ? 4.4f : kind == BeastKind.Boar ? 4f : kind == BeastKind.Bear ? 3.267f : kind == BeastKind.Hare ? 3.4f : 3f;
+        public static float GrazeTime(BeastKind kind) => kind == BeastKind.Deer ? 5f : kind == BeastKind.Boar ? 5.667f : kind == BeastKind.Bear ? 3.267f : kind == BeastKind.Hare ? 3.4f : 3f;
 
         void Strike(Beast b, Vec2 foe, float d, Companion who, float dt)
         {

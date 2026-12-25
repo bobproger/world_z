@@ -124,6 +124,15 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 - Свечение материалов: `MaterialKit.Emission` ставит флаг `BakedEmissive`, иначе URP снимает `_EMISSION` и сердце гаснет. Сборка это проверяет (`ProjectCheck.Glows`).
 - Проверки в игре: `-kotdWorld -kotdLife`, `-kotdWorld -kotdRealm -kotdTowns`, `-kotdHome -kotdArmy`; `-kotdNights` снимает крупно каждый вид зомби (`face_*`).
 
+## Живое тело (0.14.0)
+- Олень и кабан: `Tools/assets/build_beasts.py deer|boar <модель.glb> <папка Animals>` — тело, шерсть, скелет и клипы. Шаг печатается в конце и записан в `BeastDef.WalkStride/RunStride`. Исходные модели (CC BY) в репозитории не лежат, ссылки в `Docs/LICENSES_RU.md`. Заяц и курица — `build_animals.py` с шерстью из `animal_fur.py`.
+- Конь: шаг, рысь, лёгкий галоп и карьер — `Tools/assets/build_horse_gaits.py` из точек `Tools/assets/motion/horse_gaits.json`; клипы в `KD_Horse_Gaits.fbx` главнее одноимённых старых (`CharacterBuilder.Horse`). Галоп смешивается по `SteedMotion.Flat`.
+- Падения: правила тела — `Core/World/Tumble.cs` (точки, звенья, пределы суставов, трение), показ — `Runtime/Actors/Falling.cs`. Вблизи падает само тело, вдали играет клип смерти.
+- Лук и арбалет: `Runtime/Actors/Archery.cs` ставит руки, гнёт плечи, тянет тетиву; модели — `Tools/assets/build_archery.py`. Стрела летит сеткой и торчит в том, во что попала (`Effects.Fly`, `Lodge`).
+- Лес отрастает: `HarvestLedger` (росток через `SproutAfter`, взрослое через `GrowTime`), под постройкой не растёт. По сети идёт размер дерева (`Online.Version` 17).
+- Растения постройке не мешают: `Field.Gap` — сколько убирается вокруг. Склад жителей: `Core/Building/Stores.cs` — что куда носить, лишнее из чужих сундуков уносят на склад (`Errands.Carry`).
+- Проверка в игре: `-kotdHome -kotdFalls` (звери, падения, конь, дерево, стройка на траве; части — `-kotdOnly` и `-kotdBeasts`, `-kotdZombies`, `-kotdHorse`, `-kotdGrass`), `-kotdHome -kotdBow`.
+
 ## Что проверено
 - Тест `WeakNetworkKeepsTheFriendMovingAndTalking`: 7 КБ/с, полсекунды туда и обратно, обрывы по секунде. Друг не телепортируется, голос пропадает только в обрывах, трафик около 2,3 и 1,5 КБ/с.
 - Две настоящие настольные сборки играют вместе через локальную копию сервера, в том числе после обрыва.

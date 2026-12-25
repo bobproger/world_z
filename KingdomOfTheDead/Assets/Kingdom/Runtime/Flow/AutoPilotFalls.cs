@@ -1,0 +1,169 @@
+using System.Collections;
+using System.Collections.Generic;
+using Kotd.Core;
+using UnityEngine;
+
+namespace Kotd.Game
+{
+    /// <summary>
+    /// Живое вблизи на настоящей сборке, ключ -kotdHome -kotdFalls: шаг и бег зверей, падения зверей, мертвецов и героя, ходы коня,
+    /// рост дерева и дом поверх травы и кустов. Каждое движение снимается несколькими кадрами подряд.
+    /// </summary>
+    public sealed partial class AutoPilot
+    {
+        IEnumerator FallsStory(Vec2 camp)
+        {
+            _always = () => { H.Health = 100f; H.Stamina = 100f; };
+            bool only = Has("-kotdOnly");
+            if (!only || Has("-kotdBeasts")) foreach (var kind in new[] { BeastKind.Deer, BeastKind.Boar }) yield return BeastFilm(kind, camp);
+            if (!only || Has("-kotdZombies")) yield return ZombieFilm(camp);
+            if (!only || Has("-kotdGrass")) { yield return Overgrown(camp); yield return Sapling(camp); }
+            if (!only || Has("-kotdHorse")) yield return HorseFilm(camp);
+            _always = null;
+            if (!only || Has("-kotdZombies")) yield return HeroFalls(camp);
+        }
+
+        /// <summary>Камера сбоку от движущегося тела, на постоянном расстоянии.</summary>
+        static System.Func<(Vector3, Vector3)> Beside(Transform t, float turn, float away, float up, float aim)
+            => () => (t.position + Quaternion.Euler(0f, t.eulerAngles.y + turn, 0f) * new Vector3(0f, up, away), t.position + Vector3.up * aim);
+
+        IEnumerator BeastFilm(BeastKind kind, Vec2 camp)
+        {
+            var b = Closest(kind, camp);
+            if (b == null) { Check($"{kind} найден", false); yield break; }
+            Stand(b.Position + Vec2.FromYaw(40f) * 12f);
+            yield return Until(() => b.Present && Game.Play.Herd.Find(b) != null, 6f);
+            var actor = Game.Play.Herd.Find(b);
+            if (actor == null) { Check($"{kind} на экране", false); yield break; }
+            float size = b.Def.Aim, away = 1.6f + size * 2.9f;
+            yield return Wait(0.6f);
+            yield return Film(kind + "_stand", 2, 20, Beside(actor.Transform, 62f, away * 0.9f, 0.5f + size * 0.8f, size * 0.8f));
+            yield return Until(() => b.State == BeastState.Walk && b.Speed > b.Def.Walk * 0.7f, 25f);
+            yield return Film(kind + "_walk", 8, 4, Beside(actor.Transform, 88f, away, 0.4f + size * 0.5f, size * 0.75f));
+            Stand(b.Position + Vec2.FromYaw(b.Yaw + 180f) * (b.Def.Radius + 2f));
+            for (float t = 0f; t < 6f && b.Speed < b.Def.Run * 0.75f; t += Frame) { Steer((b.Position - H.Position).Yaw, 1f, true); yield return null; }
+            Halt();
+            Note($"  {b.Def.Name}: {b.State}, скорость {b.Speed:0.0} м/с");
+            yield return Film(kind + "_run", 10, 1, Beside(actor.Transform, 88f, away * 1.15f, 0.4f + size * 0.5f, size * 0.75f));
+            // Удар сбоку на бегу: тело должно полететь дальше своим ходом.
+            var from = b.Position + Vec2.FromYaw(b.Yaw + 90f) * 2f;
+            var still = actor.Transform.position; float yaw = actor.Transform.eulerAngles.y;
+            S.HeroStrike(b, 999f, from);
+            Check($"{b.Def.Name} убит", !b.Alive);
+            yield return Film(kind + "_fall", 12, 3, () => (actor.Transform.position + Quaternion.Euler(0f, yaw + 80f, 0f) * new Vector3(0f, 0.9f + size * 0.5f, away * 1.1f), actor.Transform.position + Vector3.up * size * 0.4f));
+            yield return Film(kind + "_lies", 1, 40, () => (actor.Transform.position + Quaternion.Euler(0f, yaw + 120f, 0f) * new Vector3(0f, 2.2f, away), actor.Transform.position + Vector3.up * 0.2f));
+            Game.World.Camera.Watch = null;
+        }
+
+        IEnumerator ZombieFilm(Vec2 camp)
+        {
+            if (!Corridor(camp, 14f, out var middle, out float along)) middle = camp + new Vec2(0f, 9f);
+            int turn = 0;
+            foreach (var type in new[] { ZombieType.Ordinary, ZombieType.Fast, ZombieType.Armored, ZombieType.Ogre })
+            {
+                float facing = along + turn * 90f;
+                var at = middle + Vec2.FromYaw(along) * (turn * 2f - 3f);
+                Stand(at + Vec2.FromYaw(facing) * 6f);
+                var e = S.Summon(type, at, facing);
+                yield return Until(() => Vec2.Distance(e.Position, H.Position) < 3.4f || !e.Alive, 6f);
+                float big = type == ZombieType.Ogre ? 2f : 1f;
+                // Клинок спереди, сзади, сбоку; великан — от болта в грудь.
+                var from = e.Position + Vec2.FromYaw(e.Yaw + turn * 75f) * 1.4f;
+                float yaw = e.Yaw;
+                S.HeroStrike(e, 9999f, from);
+                Check($"{e.Def.Name} упал", !e.Alive);
+                yield return Film("zombie_" + type, 12, 3, () => ((e.Position + Vec2.FromYaw(yaw + 85f) * (3.6f * big)).ToWorld(e.Elevation + 1.3f * big), e.Position.ToWorld(e.Elevation + 0.6f * big)));
+                turn++;
+            }
+            Game.World.Camera.Watch = null;
+        }
+
+        IEnumerator HorseFilm(Vec2 camp)
+        {
+            Stand(Approach(S.Steed.Position, S.Steed.Yaw, 4.5f));
+            yield return Wait(1f);
+            yield return Mounting("falls");
+            if (!Game.Play.Hero.Riding) { Check("Герой в седле", false); yield break; }
+            float yaw = -1f;
+            for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = OpenWay(S.Steed.Position, 60f); }
+            Check("Открытое место для скачки найдено", yaw >= 0f);
+            foreach (var (tilt, sprint, name, warm, every) in new[] { (0.35f, false, "walk", 2f, 5), (0.6f, false, "trot", 1.6f, 3), (0.95f, false, "canter", 1.6f, 3), (1f, true, "gallop", 1.8f, 2) })
+            {
+                for (float t = 0f; t < warm; t += Frame) { Steer(yaw, tilt, sprint); yield return null; }
+                Note($"  {name}: {Horse.Speed:0.0} м/с, кругов в секунду {SteedMotion.Cycles(name == "walk" ? SteedGait.Walk : name == "trot" ? SteedGait.Trot : SteedGait.Gallop, Horse.Speed):0.00}");
+                yield return Film("horse_" + name, 8, every, Beside(Horse.Transform, 88f, 5.2f, 1.2f, 1.1f), () => Steer(yaw, tilt, sprint));
+            }
+            Halt();
+            Game.World.Camera.Watch = null;
+            yield return Wait(2f);
+        }
+
+        /// <summary>Дом ставится поверх травы, папоротника и кустов, и вокруг него становится чисто.</summary>
+        IEnumerator Overgrown(Vec2 camp)
+        {
+            var def = BuildingDef.Get(BuildingType.Workbench);
+            Vec2 best = camp;
+            int most = -1;
+            for (int a = 0; a < 360; a += 12)
+                for (float r = 7f; r < 24f; r += 1.5f)
+                {
+                    var p = camp + Vec2.FromYaw(a) * r;
+                    if (S.CheckPlacement(def, p, 0f, Map).Ok == false) continue;
+                    int plants = Plants(p, 2f);
+                    if (plants > most) { most = plants; best = p; }
+                }
+            Check("Заросшее место для стройки найдено", most > 0, $"растений вокруг {most}");
+            Stand(best + new Vec2(4f, 3f));
+            System.Func<(Vector3, Vector3)> view = () => ((best + new Vec2(4.2f, -3.4f)).ToWorld(Map.Elevation(best) + 2.6f), best.ToWorld(Map.Elevation(best) + 0.3f));
+            yield return Film("grass_before", 1, 60, view);
+            var built = Raise(BuildingType.Workbench, best, 0f);
+            Check("Постройка встала поверх растений", built != null);
+            yield return Film("grass_after", 1, 60, view);
+            Game.World.Camera.Watch = null;
+        }
+
+        /// <summary>Сколько растений карты растёт вокруг точки.</summary>
+        int Plants(Vec2 p, float radius)
+        {
+            var chunk = Map.Chunk(VhmpChunk.IndexEast(p.X), VhmpChunk.IndexNorth(p.Z));
+            int n = 0;
+            if (chunk != null) foreach (var r in chunk.Plants) if (Vec2.Distance(r.Position, p) < radius) n++;
+            return n;
+        }
+
+        /// <summary>Одно дерево: пень, росток, молодое, взрослое.</summary>
+        IEnumerator Sapling(Vec2 camp)
+        {
+            var near = new List<VhmpRecord>();
+            Map.Nearby(camp, 40f, near, null);
+            near.Sort((x, y) => Vec2.Distance(x.Position, camp).CompareTo(Vec2.Distance(y.Position, camp)));
+            if (near.Count == 0) { Check("Дерево рядом есть", false); yield break; }
+            var tree = near[0];
+            Stand(tree.Position + new Vec2(3f, 1f));
+            System.Func<(Vector3, Vector3)> view = () => ((tree.Position + new Vec2(9f, 5f)).ToWorld(Map.Elevation(tree.Position) + 3f), tree.Position.ToWorld(Map.Elevation(tree.Position) + 2.6f));
+            yield return Film("tree_0_grown", 1, 40, view);
+            foreach (var (step, name) in new[] { (1, "sprout"), (4, "sapling"), (11, "young"), (18, "tall") })
+            {
+                S.Harvest.Restore(tree.Id, HarvestState.Removed, 0f, HarvestLedger.SproutAfter + HarvestLedger.GrowTime * (step + 0.01f) / 24f, 0f, 1f, tree.Position);
+                yield return Wait(2.5f);
+                Note($"  дерево {name}: {S.Harvest.Raw(tree.Id).state}, рост {S.Harvest.Raw(tree.Id).size:0.00}");
+                yield return Film("tree_" + step.ToString("00") + "_" + name, 1, 20, view);
+            }
+            Game.World.Camera.Watch = null;
+        }
+
+        IEnumerator HeroFalls(Vec2 camp)
+        {
+            Stand(camp + new Vec2(-5f, -4f));
+            H.Yaw = 200f;
+            yield return Wait(1f);
+            var hero = Game.Play.Hero.Transform;
+            float yaw = hero.eulerAngles.y;
+            H.Health = 1f;
+            S.Summon(ZombieType.Ordinary, H.Position + Vec2.FromYaw(H.Yaw) * 1.6f, H.Yaw + 180f);
+            yield return Until(() => !H.Alive, 12f);
+            Check("Герой упал", !H.Alive);
+            yield return Film("hero_fall", 14, 3, () => (hero.position + Quaternion.Euler(0f, yaw + 80f, 0f) * new Vector3(0f, 1.3f, 3.6f), hero.position + Vector3.up * 0.6f));
+        }
+    }
+}

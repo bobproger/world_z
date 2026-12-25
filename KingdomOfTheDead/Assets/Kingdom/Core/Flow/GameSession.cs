@@ -302,6 +302,9 @@ namespace Kotd.Core
             AddEnemy(type, p, Grid.Elevation(p), (center - p).Yaw, ZombieDef.Get(type).Health * Wave.Raid.Toughness, _nextEnemy++);
         }
 
+        /// <summary>Мертвец на указанном месте вне волны: для показа и проверки на настоящей сборке.</summary>
+        public Enemy Summon(ZombieType type, Vec2 at, float yaw) => AddEnemy(type, at, Grid.Elevation(at), yaw, ZombieDef.Get(type).Health, _nextEnemy++);
+
         Enemy AddEnemy(ZombieType type, Vec2 position, float elevation, float yaw, float health, int id, Lair lair = null)
         {
             var def = ZombieDef.Get(type);

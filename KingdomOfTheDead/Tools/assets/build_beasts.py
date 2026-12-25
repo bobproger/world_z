@@ -14,7 +14,7 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-KIND, SOURCE, OUT = (sys.argv + ['', '', ''])[-3:] if __name__ == '__main__' else ('', '', '')
+KIND, SOURCE, OUT = sys.argv[-3:] if __name__ == '__main__' else ('', '', '')
 FPS = 30
 AHEAD, SIDE, UP = Vector((0, -1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))
 rng = np.random.default_rng(11)
@@ -1107,7 +1107,7 @@ def boar():
         m = (a0 + a1) / 2
         a0, a1 = (m, a1) if low(m) > .035 else (a0, m)
     print('роет: добавка наклона', round(a0, 1))
-    b.rig.clip('Graze', G, lambda t: (UP * -.05, follow(dig, t, .8, {'Neck': pitch(a0 * .5 + 2 * math.sin(math.tau * 3 * t / G)), 'Head': pitch(a0 * .5 + 5 * math.sin(math.tau * 6 * t / G)) @ yaw(7 * math.sin(math.tau * 2 * t / G)), 'Tail1': yaw(24 * math.sin(math.tau * 5 * t / G))}), b.stand({'FL': (AHEAD * .09, 4), 'FR': (AHEAD * -.04, -4)})))
+    b.rig.clip('Graze', 2 * G, lambda t: (UP * -.05, follow(dig, t % G, .8, {'Neck': pitch(a0 * .5 + 2 * math.sin(math.tau * 3 * t / G)), 'Head': pitch(a0 * .5 + 5 * math.sin(math.tau * 6 * t / G)) @ yaw(7 * math.sin(math.tau * 2 * t / G)), 'Tail1': yaw(24 * math.sin(math.tau * 5 * t / G))}), b.stand({'FL': (AHEAD * .09, 4), 'FR': (AHEAD * -.04, -4)})))
 
     walk = Gait(HORSE['walk']['points'], HORSE['walk']['ground'], .03)
     run = Gait(HORSE['run']['points'], HORSE['run']['ground'], .05)
