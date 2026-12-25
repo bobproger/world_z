@@ -503,7 +503,7 @@ namespace Kotd.Game
         void LateUpdate()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (_stage == Stage.Playing) Play.Show(dt, Controls, _settings.FollowCamera);
+            if (_stage == Stage.Playing) { Play.Show(dt, Controls, _settings.FollowCamera); _settings.Eye = _world.Camera.WalkDistance; }
             else if (_stage == Stage.Menu)
             {
                 _world.Camera.Zoom = 1.7f;
@@ -517,10 +517,11 @@ namespace Kotd.Game
         {
             if (!paused) { Room?.Wake(); return; }
             if (_stage != Stage.Playing) return;
+            _settings.Save();
             SaveNow();
             if (Top == null && _ending <= 0f) Open(_pause);
         }
 
-        void OnApplicationQuit() { if (_stage == Stage.Playing) SaveNow(); }
+        void OnApplicationQuit() { if (_stage != Stage.Playing) return; _settings.Save(); SaveNow(); }
     }
 }

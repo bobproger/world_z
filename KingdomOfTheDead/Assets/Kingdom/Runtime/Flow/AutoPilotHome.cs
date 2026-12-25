@@ -32,6 +32,7 @@ namespace Kotd.Game
             if (Has("-kotdHunt")) { yield return HuntStory(camp); yield break; }
             if (Has("-kotdBag")) { yield return BagStory(camp); yield break; }
             if (Has("-kotdBow")) { yield return BowStory(camp); yield break; }
+            if (Has("-kotdEye")) { yield return EyeStory(camp); yield break; }
             if (Has("-kotdFalls")) { yield return FallsStory(camp); yield break; }
             if (Has("-kotdRaid")) { yield return RaidStory(camp); yield break; }
             if (Has("-kotdLair")) { yield return LairStory(camp); yield break; }

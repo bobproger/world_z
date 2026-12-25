@@ -102,7 +102,7 @@ namespace Kotd.Game
         /// <summary>Место у острия: оттуда летят искры огненного меча.</summary>
         public Transform Tip { get; private set; }
         public bool Burning => _blade == ItemId.FireSword && _sword != null && _sword.enabled;
-        /// <summary>След клинка: узкая светлая дуга за остриём.</summary>
+        /// <summary>След клинка: тонкий, едва заметный отблеск за остриём. Камера близко, широкая лента смотрелась бы бумажной.</summary>
         public void Trail(Material mist)
         {
             var hand = _sword;
@@ -125,16 +125,16 @@ namespace Kotd.Game
             Vector3 a = toBone.MultiplyPoint3x4(box.center + along), b2 = toBone.MultiplyPoint3x4(box.center - along);
             var tip = a.sqrMagnitude > b2.sqrMagnitude ? a : b2;
             var g = bone.Child("След клинка");
-            g.transform.localPosition = tip * 0.72f;
+            g.transform.localPosition = tip * 0.9f;
             Tip = g.transform;
             _trail = g.AddComponent<TrailRenderer>();
             _trail.sharedMaterial = mist;
-            _trail.time = 0.13f;
-            _trail.minVertexDistance = 0.04f;
-            _trail.widthMultiplier = Vector3.Distance(bone.TransformPoint(tip), bone.position) * 0.5f;
+            _trail.time = 0.09f;
+            _trail.minVertexDistance = 0.02f;
+            _trail.widthMultiplier = 0.055f;
             _trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.25f));
             var fade = new Gradient();
-            fade.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.97f, 0.88f), 0f), new GradientColorKey(new Color(0.85f, 0.9f, 1f), 1f) }, new[] { new GradientAlphaKey(0.42f, 0f), new GradientAlphaKey(0f, 1f) });
+            fade.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.97f, 0.88f), 0f), new GradientColorKey(new Color(0.85f, 0.9f, 1f), 1f) }, new[] { new GradientAlphaKey(0.2f, 0f), new GradientAlphaKey(0f, 1f) });
             _trail.colorGradient = fade;
             _trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _trail.receiveShadows = false;

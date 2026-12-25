@@ -493,6 +493,14 @@ namespace Kotd.Game
             if (c.CallSteed) CallSteed();
         }
 
+        /// <summary>Рядом с героем двое и больше: близкой камере нужен шаг назад.</summary>
+        bool Surrounded()
+        {
+            int near = 0;
+            foreach (var e in Session.Enemies) if (e.Alive && Vec2.SqrDistance(e.Position, Session.Hero.Position) < 25f && ++near > 1) return true;
+            return false;
+        }
+
         /// <summary>После движения: камера, постройки, дома, лес и свет.</summary>
         public void Show(float dt, Controls c, bool follow)
         {
@@ -508,6 +516,8 @@ namespace Kotd.Game
             camera.Draw = Hero.AimCharge;
             camera.Roomy = Session.HeroStation != null;
             camera.Above = Hero.AtBallista;
+            camera.Down = !Session.Hero.Alive;
+            camera.Crowded = Surrounded();
             if (!Build.Active && !camera.Roomy && !camera.Aiming && Hero.Mounted < .01f && Session.Hero.Alive && c.ZoomDelta != 0f)
                 camera.ZoomOnFoot(c.ZoomDelta);
             _loosedFor -= dt;

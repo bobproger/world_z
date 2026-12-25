@@ -61,7 +61,7 @@ namespace Kotd.Game
             yield return Shot("bow_half");
             yield return Hold(1.1f);
             float near = Vector3.Distance(eye.Camera.transform.position, hero.Transform.position + Vector3.up * 1.4f);
-            Check("Зажал — камера приблизилась", hero.Aiming && eye.Camera.fieldOfView < wide - 8f && near < back - 1f, $"угол {wide:0} → {eye.Camera.fieldOfView:0}, {back:0.0} → {near:0.0} м");
+            Check("Зажал — камера приблизилась", hero.Aiming && eye.Camera.fieldOfView < wide - 8f && near < back - .1f, $"угол {wide:0} → {eye.Camera.fieldOfView:0}, {back:0.0} → {near:0.0} м");
             Check("Герой слева от крестика", Side() > 0.12f && Side() < 0.45f, $"{Side():0.00} ширины экрана");
             yield return Shot("bow_full");
             foreach (var (stick, name) in new[] { (new Vector2(-1f, 0f), "left"), (new Vector2(1f, 0f), "right"), (new Vector2(0f, 1f), "forward"), (new Vector2(0f, -1f), "back") })

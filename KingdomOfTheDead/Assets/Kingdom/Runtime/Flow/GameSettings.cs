@@ -9,6 +9,8 @@ namespace Kotd.Game
         public int Quality, FrameRate;
         public int SoundLevel;
         public float Sensitivity;
+        /// <summary>Сколько метров от камеры до героя пешком: ставят здесь или двумя пальцами.</summary>
+        public float Eye;
         public bool FollowCamera, ShowFrames, Haptics;
 
         public GameSettings()
@@ -16,6 +18,7 @@ namespace Kotd.Game
             Quality = PlayerPrefs.GetInt("kotd.quality", Guess());
             FrameRate = PlayerPrefs.GetInt("kotd.fps", Quality == 0 ? 30 : 60);
             Sensitivity = PlayerPrefs.GetFloat("kotd.look", 1f);
+            Eye = PlayerPrefs.GetFloat("kotd.eye", OrbitCamera.CloseWalk);
             FollowCamera = PlayerPrefs.GetInt("kotd.follow", 1) == 1;
             SoundLevel = Mathf.Clamp(PlayerPrefs.GetInt("kotd.sfx", 2), 0, 2);
             Haptics = PlayerPrefs.GetInt("kotd.buzz", 1) == 1;
@@ -39,6 +42,7 @@ namespace Kotd.Game
             PlayerPrefs.SetInt("kotd.quality", Quality);
             PlayerPrefs.SetInt("kotd.fps", FrameRate);
             PlayerPrefs.SetFloat("kotd.look", Sensitivity);
+            PlayerPrefs.SetFloat("kotd.eye", Eye);
             PlayerPrefs.SetInt("kotd.follow", FollowCamera ? 1 : 0);
             PlayerPrefs.SetInt("kotd.sfx", SoundLevel);
             PlayerPrefs.SetInt("kotd.frames", ShowFrames ? 1 : 0);
@@ -56,6 +60,7 @@ namespace Kotd.Game
             Pace.Reset(Profile, FrameRate);
             world.SetProfile(LodProfile.All[q]);
             Buzz.On = Haptics;
+            world.Camera.Walk(Eye);
             GameSound.Master = SoundLevel == 0 ? 0f : SoundLevel == 1 ? .4f : .8f;
         }
     }

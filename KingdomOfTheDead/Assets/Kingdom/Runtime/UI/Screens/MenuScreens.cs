@@ -82,7 +82,7 @@ namespace Kotd.Game
         readonly GameSettings _settings;
         readonly Action _apply;
         readonly System.Collections.Generic.List<Action> _refresh = new System.Collections.Generic.List<Action>();
-        float _row = 128f;
+        float _row = 124f;
 
         public SettingsScreen(UiKit ui, GameSettings settings, Action apply) : base(ui, "Настройки", 1220f, 930f)
         {
@@ -91,6 +91,7 @@ namespace Kotd.Game
             Choice("Качество", new[] { "Низкое", "Среднее", "Высокое" }, () => settings.Quality, v => settings.Quality = v);
             Choice("Кадров в секунду", new[] { "30", "60" }, () => settings.FrameRate <= 30 ? 0 : 1, v => settings.FrameRate = v == 0 ? 30 : 60);
             Choice("Чувствительность", new[] { "0,6", "0,8", "1", "1,3", "1,7" }, () => Index(settings.Sensitivity), v => settings.Sensitivity = Levels[v]);
+            Choice("Камера", new[] { "Близко", "Средне", "Далеко" }, () => settings.Eye < 2.5f ? 0 : settings.Eye < 3.4f ? 1 : 2, v => settings.Eye = v == 0 ? OrbitCamera.CloseWalk : v == 1 ? 2.9f : 3.85f);
             Choice("Камера вслед за бегом", new[] { "Нет", "Да" }, () => settings.FollowCamera ? 1 : 0, v => settings.FollowCamera = v == 1);
             Choice("Звуки и речь", new[] { "Выкл", "Тише", "Норм" }, () => settings.SoundLevel, v => settings.SoundLevel = v);
             Choice("Вибрация", new[] { "Нет", "Да" }, () => settings.Haptics ? 1 : 0, v => { settings.Haptics = Buzz.On = v == 1; Buzz.Tap(30, .7f); });
@@ -102,17 +103,17 @@ namespace Kotd.Game
 
         void Choice(string name, string[] options, Func<int> get, Action<int> set)
         {
-            UiKit.Top(Ui.Label(Panel, name, 36, TextAnchor.MiddleLeft, UiKit.Ink), 50f, _row, 460f, 88f);
+            UiKit.Top(Ui.Label(Panel, name, 36, TextAnchor.MiddleLeft, UiKit.Ink), 50f, _row, 460f, 84f);
             float width = 640f / options.Length;
             var buttons = new Image[options.Length];
             for (int i = 0; i < options.Length; i++)
             {
                 int index = i;
-                var b = UiKit.Top(Ui.TextButton(Panel, options[i], () => { set(index); _settings.Save(); _apply(); Refresh(); }, null, options.Length > 3 ? 32 : 36), 520f + i * width, _row, width - 12f, 88f);
+                var b = UiKit.Top(Ui.TextButton(Panel, options[i], () => { set(index); _settings.Save(); _apply(); Refresh(); }, null, options.Length > 3 ? 32 : 36), 520f + i * width, _row, width - 12f, 84f);
                 buttons[i] = b.GetComponent<Image>();
             }
             _refresh.Add(() => { int now = get(); for (int i = 0; i < buttons.Length; i++) buttons[i].color = i == now ? new Color(1f, 0.8f, 0.5f) : new Color(0.62f, 0.6f, 0.58f); });
-            _row += 110f;
+            _row += 98f;
         }
 
         public override void Refresh() { foreach (var r in _refresh) r(); }
