@@ -527,7 +527,9 @@ namespace Kotd.Game
             yield return Wait(1.2f);
             yield return Shot("killed");
             Speed("ночь и бой");
-            yield return Until(() => S.Cycle.Day == 2, 60f);
+            // Ночь длится до последнего мертвеца: добиваем остальных. Здесь проверяют рассвет, а не сложность, поэтому герой не гибнет.
+            for (float t = 0f; t < 400f && S.Cycle.Day < 2 && S.Status == SessionStatus.Playing; t += Frame) { H.Heal(HeroState.MaxHealth); H.Stamina = 100f; Fight(); yield return null; }
+            Halt();
             Check("Рассвет, день 2", S.Cycle.Day == 2 && S.Cycle.Phase == DayPhase.Day);
             yield return Shot("dawn");
         }
