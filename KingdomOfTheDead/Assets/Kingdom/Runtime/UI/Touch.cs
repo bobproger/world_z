@@ -32,6 +32,8 @@ namespace Kotd.Game
 
         public void Rest() { _finger = int.MinValue; Base.anchoredPosition = Home; Knob.anchoredPosition = Vector2.zero; if (Controls != null) { Controls.Move = Vector2.zero; Controls.Sprint = false; } Tint(false, false); }
         void OnDisable() { if (Base != null) Rest(); }
+        // Звонок или шторка посреди жеста: отпускание пальца может не прийти.
+        void OnApplicationFocus(bool on) { if (!on) OnDisable(); }
 
         public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
 
@@ -120,6 +122,7 @@ namespace Kotd.Game
         }
 
         void OnDisable() { _a = _b = None; _suppressTap = false; }
+        void OnApplicationFocus(bool on) { if (!on) OnDisable(); }
     }
 
     /// <summary>Игровая кнопка: действует в момент касания, а не отпускания, и позволяет тем же пальцем вести камеру.</summary>
@@ -146,6 +149,7 @@ namespace Kotd.Game
         public void OnPointerUp(PointerEventData e) { if (Held && e.pointerId == _finger) Release(true); }
         public void OnDrag(PointerEventData e) { if (Held && e.pointerId == _finger) Look?.Invoke(e.delta); }
         void OnDisable() { if (Held) Release(false); }
+        void OnApplicationFocus(bool on) { if (!on) OnDisable(); }
         void Release(bool explicitUp) { Held = false; Holding?.Invoke(false); if (explicitUp) Released?.Invoke(); else Cancelled?.Invoke(); }
 
         void Update()

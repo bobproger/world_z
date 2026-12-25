@@ -1,6 +1,6 @@
 # Передача проекта: продолжай с этого места
 
-KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP). Версия 0.13.2 (versionCode 18).
+KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP). Версия 0.13.3 (versionCode 19).
 Рабочая ветка: `claude/peaceful-noether-cunn1x` (в `main` этого кода нет).
 Владелец пишет по-русски, коротко, играет на Android. Отвечать кратко, отдавать готовый APK.
 

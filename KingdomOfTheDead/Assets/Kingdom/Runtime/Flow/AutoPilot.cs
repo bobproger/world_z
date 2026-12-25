@@ -296,12 +296,16 @@ namespace Kotd.Game
             ExecuteEvents.Execute(stick.gameObject, push, ExecuteEvents.dragHandler);
             float yaw = Game.World.Camera.Yaw;
             var swipe = Finger(new Vector2(Screen.width * 0.6f, Screen.height * 0.6f), 3);
+            var pad = Game.Hud.Root.GetComponentInChildren<LookPad>().gameObject;
+            ExecuteEvents.Execute(pad, swipe, ExecuteEvents.pointerDownHandler);
             for (float t = 0f; t < 0.8f; t += Frame)
             {
                 swipe.delta = new Vector2(Screen.height * 0.25f * Frame, 0f);
-                ExecuteEvents.Execute(Game.Hud.Root.GetComponentInChildren<LookPad>().gameObject, swipe, ExecuteEvents.dragHandler);
+                swipe.position += swipe.delta;
+                ExecuteEvents.Execute(pad, swipe, ExecuteEvents.dragHandler);
                 yield return null;
             }
+            ExecuteEvents.Execute(pad, swipe, ExecuteEvents.pointerUpHandler);
             float moved = Vec2.Distance(H.Position, from), turned = Mathf.Abs(Angles.Delta(yaw, Game.World.Camera.Yaw));
             ExecuteEvents.Execute(stick.gameObject, push, ExecuteEvents.pointerUpHandler);
             Check("Джойстик и камера двумя пальцами сразу", moved > 1.5f && turned > 10f, $"прошёл {moved:0.0} м, камера {turned:0}°");

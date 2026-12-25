@@ -50,7 +50,7 @@ namespace Kotd.Core
         {
             float x = p.X, z = p.Z;
             float swell = MathF.Sin(x * 0.43f + 2.1f * MathF.Sin(z * 0.19f)) * MathF.Sin(z * 0.39f + 1.8f * MathF.Sin(x * 0.23f))
-                        + 0.45f * MathF.Sin(x * 1.13f + 1.7f * MathF.Sin(z * 0.71f)) * MathF.Sin(z * 1.07f + 1.3f * MathF.Sin(x * 0.83f));
+                        + 0.45f * MathF.Sin(x * 1.13f + z * 0.71f) * MathF.Sin(z * 1.07f - x * 0.63f);
             return Num.SmoothStep(-0.1f, 0.75f, swell);
         }
 

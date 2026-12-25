@@ -81,6 +81,7 @@ Shader "Kingdom/Ground"
                 half4 weights : COLOR;
                 half3 normalWS : TEXCOORD2;
                 half4 extraLightAndFog : TEXCOORD3;
+                half stripe : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -99,6 +100,8 @@ Shader "Kingdom/Ground"
                 o.extraLightAndFog.rgb=VertexLighting(p.positionWS,o.normalWS);
             #endif
                 o.extraLightAndFog.a=ComputeFogFactor(p.positionCS.z);
+                // Луг большими полосами: где повыше трава (то же поле, что в MeadowPatch.At), там земля соломенная, в низинах сочная.
+                o.stripe=(half)(sin(p.positionWS.x*0.071+1.7*sin(p.positionWS.z*0.043))*cos(p.positionWS.z*0.083-1.1*sin(p.positionWS.x*0.037)));
                 return o;
             }
 
@@ -128,7 +131,7 @@ Shader "Kingdom/Ground"
                 half3 litter=SAMPLE_TEXTURE2D(_ForestFloor,sampler_Meadow,uv*(1.0/2.4)).rgb;
                 // Мох и лесная травка: пятна в пять-пятнадцать метров по миру, поэтому не повторяются; палый лист остаётся сверху. То же поле считает GroundCover.Moss: на мху растёт трава.
                 float2 q=i.positionWS.xz;
-                half swell=(half)(sin(q.x*0.43+2.1*sin(q.y*0.19))*sin(q.y*0.39+1.8*sin(q.x*0.23))+0.45*sin(q.x*1.13+1.7*sin(q.y*0.71))*sin(q.y*1.07+1.3*sin(q.x*0.83)));
+                half swell=(half)(sin(q.x*0.43+2.1*sin(q.y*0.19))*sin(q.y*0.39+1.8*sin(q.x*0.23))+0.45*sin(q.x*1.13+q.y*0.71)*sin(q.y*1.07-q.x*0.63));
                 half moss=smoothstep(-0.10h,0.75h,swell+(0.075h-litter.r)*3.2h);
                 litter=lerp(litter,turf*half3(0.72h,0.76h,0.66h),moss*0.82h);
                 half3 a=turf*w.x+litter*w.y;
@@ -142,14 +145,13 @@ Shader "Kingdom/Ground"
                 a=lerp(broadPalette,a,fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;
-                // Луг большими полосами: где повыше трава (то же поле, что в MeadowPatch.At), там земля соломенная, в низинах сочная.
-                half stripe=(half)(sin(q.x*0.071+1.7*sin(q.y*0.043))*cos(q.y*0.083-1.1*sin(q.x*0.037)));
+                half stripe=i.stripe;
                 a*=lerp(half3(1,1,1),half3(1.0h+0.20h*stripe,1.0h+0.055h*stripe,1.0h-0.10h*stripe),w.x);
                 half3 N=normalize(i.normalWS);
                 half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
                 // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.
                 half tone=saturate(a.g*5.0h);
-                half3 fall=lerp(half3(0.30h,0.22h,0.065h),half3(0.34h,0.13h,0.03h),saturate(w.y*1.4h))*(0.4h+0.75h*tone);
+                half3 fall=lerp(half3(0.255h,0.205h,0.085h),half3(0.27h,0.135h,0.048h),saturate(w.y*1.4h))*(0.4h+0.75h*tone);
                 a=lerp(a,fall,saturate(w.x*0.6h+w.y*0.75h)*(half)_KotdSeason.y);
                 a*=lerp(half3(1,1,1),half3(1.05h,1.22h,0.80h),w.x*(half)_KotdSeason.z*0.7h);
                 a=KotdWet(a,1.0h);
