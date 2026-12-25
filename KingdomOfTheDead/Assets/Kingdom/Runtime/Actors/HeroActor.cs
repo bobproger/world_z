@@ -514,7 +514,9 @@ namespace Kotd.Game
                 _fallen.Drop(_velocity.ToWorld(0f) + (_falling ? Vec2.FromYaw(ride).ToWorld(0f) * 2f : Vector3.zero), struck ? _blow * 2.3f : Vec2.FromYaw(ride).ToWorld(0f) * -0.5f, _visual.Pivot.position + Vector3.up * 1.35f, (int)(Time.time * 97f));
             }
             _fallen.Tick(dt);
+            if (_fallen.Thud) Sound?.Invoke("Body_Fall");
         }
+        public Vector3 Trunk => _fallen != null && _fallen.Active ? _fallen.Middle : Transform.position + Vector3.up * 0.3f;
 
         // ---------------------------------------------------------------- показ
 

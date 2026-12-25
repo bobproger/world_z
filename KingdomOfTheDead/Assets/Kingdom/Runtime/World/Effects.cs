@@ -17,7 +17,7 @@ namespace Kotd.Game
         static readonly HashSet<string> Flesh = new HashSet<string> { "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "Left_UpperArm", "Right_UpperArm", "Left_UpperLeg", "Right_UpperLeg" };
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _mist, _plume, _flame, _breath;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _pools, _mist, _plume, _flame, _breath;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         /// <summary>Что слышно: имя звука, где, громкость.</summary>
@@ -51,6 +51,14 @@ namespace Kotd.Game
             // Пятно растекается, лежит и под конец впитывается.
             var spread = _stains.sizeOverLifetime;
             spread.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.25f), new Keyframe(0.05f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
+            // Лужа под телом набирается не сразу: секунд за пять.
+            _pools = Particles("Лужи", content.Chip, 0f, Puddle(), false);
+            lie = _pools.rotationBySpeed;
+            lie.enabled = false;
+            main = _pools.main;
+            main.maxParticles = 40;
+            spread = _pools.sizeOverLifetime;
+            spread.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.12f, 0f, 9f), new Keyframe(0.08f, 0.6f, 4f, 4f), new Keyframe(0.26f, 1f, 0f, 0f), new Keyframe(0.86f, 1f, 0f, 0f), new Keyframe(1f, 0f)));
             var soft = Puff();
             _flame = Particles("Пламя", new Material(content.Mist) { mainTexture = Tongue() }, 0f, null, false);
             // Языки стоят прямо и растут от дров вверх.
@@ -157,6 +165,43 @@ namespace Kotd.Game
             var v = new Vector3[N * 3];
             for (int i = 0; i < N; i++) { v[i * 3] = Vector3.zero; v[i * 3 + 1] = rim[(i + 1) % N]; v[i * 3 + 2] = rim[i]; }
             return Facets("Пятно", v);
+        }
+
+        /// <summary>Лужа: гладкий неровный край с затёками, к краю темнее, как подсыхает кровь.</summary>
+        static Mesh Puddle()
+        {
+            const int N = 30;
+            float Rim(int i)
+            {
+                float a = i * Mathf.PI * 2f / N;
+                return 0.74f + 0.13f * Mathf.Sin(a * 2f + 0.6f) + 0.09f * Mathf.Sin(a * 3f + 2.1f) + 0.06f * Mathf.Sin(a * 5f + 0.3f);
+            }
+            var v = new List<Vector3> { Vector3.zero };
+            var colors = new List<Color> { Color.white };
+            foreach (float r in new[] { 0.86f, 1f })
+                for (int i = 0; i < N; i++)
+                {
+                    float a = i * Mathf.PI * 2f / N;
+                    // Край чуть ниже середины: уходит в землю, а не висит ступенькой.
+                    v.Add(new Vector3(Mathf.Cos(a) * Rim(i) * r, r < 1f ? 0f : -0.03f, Mathf.Sin(a) * Rim(i) * r));
+                    colors.Add(r < 1f ? new Color(0.9f, 0.9f, 0.9f) : new Color(0.5f, 0.5f, 0.5f));
+                }
+            var t = new List<int>();
+            for (int i = 0; i < N; i++)
+            {
+                int j = (i + 1) % N, a = 1 + i, b = 1 + j;
+                t.AddRange(new[] { 0, b, a, a, b, a + N, b, b + N, a + N });
+            }
+            var mesh = new Mesh { name = "Лужа" };
+            mesh.SetVertices(v);
+            mesh.SetColors(colors);
+            mesh.SetUVs(0, new Vector2[v.Count]);
+            mesh.SetTriangles(t, 0);
+            var normals = new Vector3[v.Count];
+            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+            mesh.SetNormals(normals);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Щепка: плоский клин с гранями, один на дерево, камень и крошку.</summary>
@@ -289,18 +334,20 @@ namespace Kotd.Game
         }
 
         /// <summary>Лужа под павшим.</summary>
-        public void Pool(Vector3 at, Color color, float size) => Stain(at, color, size);
+        public void Pool(Vector3 at, Color color, float size) => Stain(at, color * 0.62f, size, _pools);
 
-        void Stain(Vector3 above, Color color, float size)
+        void Stain(Vector3 above, Color color, float size, ParticleSystem kind = null)
         {
             if (!Physics.Raycast(above + Vector3.up * 0.4f, Vector3.down, out var ground, 3.2f, Layers.SolidMask, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.5f) return;
-            _stains.Emit(new ParticleSystem.EmitParams
+            (kind ?? _stains).Emit(new ParticleSystem.EmitParams
             {
                 position = ground.point + ground.normal * 0.025f, velocity = Vector3.zero, startLifetime = Random.Range(14f, 20f), startSize = size,
                 rotation3D = (Quaternion.FromToRotation(Vector3.up, ground.normal) * Quaternion.Euler(0f, Random.value * 360f, 0f)).eulerAngles,
-                startColor = Color.Lerp(color, color * 0.7f, Random.value)
+                startColor = Opaque(Color.Lerp(color, color * 0.7f, Random.value))
             }, 1);
         }
+
+        static Color Opaque(Color c) { c.a = 1f; return c; }
 
         /// <summary>Облако пыли у земли: упало дерево, рухнула стена, проскакал конь.</summary>
         public void Mist(Vector3 at, float size, int count)
@@ -609,6 +656,7 @@ namespace Kotd.Game
             _leaves.Clear();
             _blood.Clear();
             _stains.Clear();
+            _pools.Clear();
             _mist.Clear(); _plume.Clear();
         }
     }

@@ -31,6 +31,7 @@ namespace Kotd.Core
         readonly List<Hinge> _hinges = new List<Hinge>();
         readonly List<Guard> _guards = new List<Guard>();
         readonly float _hand, _hold, _size;
+        bool _beast;
         float _time, _spare, _still;
         Vector3 _right, _spine, _front;
 
@@ -176,7 +177,7 @@ namespace Kotd.Core
             for (int i = Limbs; i < limbs; i++) { int k = (i - Limbs) % legs; weight[i] = mass * (k == 0 ? 0.024f : k == 1 ? 0.012f : 0.008f); radius[i] = girth * (k == 0 ? 0.3f : 0.16f); }
             float tall = 0f;
             for (int i = 0; i < 4; i++) tall = MathF.Max(tall, Vector3.Distance(joints[i], joints[Limbs + legs * i + legs - 1]));
-            var t = new Tumble(joints, weight, radius, belly, hold, tall);
+            var t = new Tumble(joints, weight, radius, belly, hold, tall) { _beast = true };
             for (int a = 0; a < 4; a++) for (int b = a + 1; b < 4; b++) t.Bone(a, b, a / 2 == b / 2 ? 1f : 0.96f, 1f);
             for (int end = 0; end < 2; end++) for (int a = 0; a < 4; a++) t.Bone(limbs + end, a, 0.98f, 1f);
             for (int a = 0; a < 4; a++) t.Bone(Neck, a, a < 2 ? 0.95f : 1f, a < 2 ? 1.02f : 1f);
@@ -246,6 +247,7 @@ namespace Kotd.Core
                 _p[i].Y -= Gravity * Step * Step;
             }
             Frame();
+            if (_beast) Topple();
             for (int pass = 0; pass < Passes; pass++)
             {
                 if (grip > 0.01f) foreach (var m in _muscles) Pull(m, m.Give * grip * 0.35f);
@@ -273,6 +275,28 @@ namespace Kotd.Core
                 fastest = MathF.Max(fastest, (_p[i] - _was[i]).Length() / Step);
             }
             return fastest;
+        }
+
+        /// <summary>
+        /// С разбега зверя ставит на голову. Туша не акробат: шея под ней подламывается, круп валится обратно и вбок, а не стоит столбом.
+        /// </summary>
+        void Topple()
+        {
+            float steep = MathF.Abs(_spine.Y) - 0.4f;
+            if (steep <= 0f)
+            {
+                // Брюхом кверху туша не лежит: переваливается на тот бок, куда уже клонится.
+                float flat = 0.62f - MathF.Abs(_right.Y);
+                if (flat <= 0f || _time < 0.3f || _front.Y < 0.3f) return;
+                float turn = (_right.Y >= 0f ? 1f : -1f) * (0.25f + flat) * 34f * Step * Step;
+                _p[HipR].Y += turn; _p[ShoulderR].Y += turn; _p[HipL].Y -= turn; _p[ShoulderL].Y -= turn;
+                return;
+            }
+            int high = _spine.Y < 0f ? HipL : ShoulderL;
+            var way = new Vector3(_front.X, 0f, _front.Z) + new Vector3(_right.X, 0f, _right.Z) * (_right.Y > 0f ? -0.5f : 0.5f);
+            var push = Unit(way, Vector3.UnitX) * ((0.15f + steep) * 110f * Step * Step);
+            _p[high] += push;
+            _p[high + 1] += push;
         }
 
         /// <summary>Позвоночник скручивается не больше чем на сорок градусов.</summary>
@@ -323,7 +347,8 @@ namespace Kotd.Core
             float lack = g.Least - Vector3.Dot(_p[g.B] - _p[g.A], side);
             if (lack <= 0f) return;
             float a = _inv[g.A], b = _inv[g.B];
-            var move = side * (0.5f * lack / (a + b));
+            // Легла туша — ноги под ней обмякают и не подпирают её.
+            var move = side * ((_beast && _time > 0.6f ? 0.2f : 0.5f) * lack / (a + b));
             _p[g.B] += move * b;
             _p[g.A] -= move * a;
         }

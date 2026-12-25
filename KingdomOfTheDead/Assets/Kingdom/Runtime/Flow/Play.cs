@@ -149,12 +149,12 @@ namespace Kotd.Game
                     return;
                 }
                 bool falls = name == "Body_Fall";
-                _sound.Effect(name, falls ? actor.Transform.position : actor.Head, falls ? .6f : .85f, GameSound.Throat(actor.Def));
+                _sound.Effect(name, falls ? actor.Trunk : actor.Head, falls ? .6f : .85f, GameSound.Throat(actor.Def));
                 if (!falls) return;
-                fx.Pool(actor.Transform.position + Vector3.up * 0.3f, Effects.Rotten, actor.Def.Height * 0.42f);
-                fx.Mist(actor.Transform.position, 0.7f, 2);
+                fx.Pool(actor.Trunk, Effects.Rotten, actor.Def.Height * 0.36f);
+                fx.Mist(actor.Trunk + Vector3.down * 0.2f, 0.7f, 2);
             };
-            Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); };
+            Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); if (name == "Body_Fall") { fx.Pool(Hero.Trunk, Effects.Blood, 0.62f); fx.Mist(Hero.Trunk, 0.6f, 2); } };
             foreach (var h in Horses.All) h.Refused += text => Notice?.Invoke(text);
             Hero.Refused += text => Notice?.Invoke(text);
             Hero.Chopped += (record, rock, r) =>
@@ -242,6 +242,14 @@ namespace Kotd.Game
                     if (UnityEngine.Random.value < 0.08f) fx.Spark(actor.Chest);
                 }
             };
+            void Fallen(BeastActor actor)
+            {
+                float small = Mathf.Clamp(actor.Beast.Def.Aim, 0.35f, 1f);
+                fx.Pool(actor.Lies, Effects.Blood, 0.7f * small);
+                if (small > 0.5f) fx.Mist(actor.Lies + Vector3.down * 0.2f, 0.6f, 2);
+                _sound.Effect("Body_Fall", actor.Lies, .45f * small);
+            }
+            Herd.Fallen = Fallen;
             Herd.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
             Session.Wild.Startled += beast =>
             {
@@ -260,7 +268,7 @@ namespace Kotd.Game
                 if (beast.Def.Kind == BeastKind.Hen) _sound.Effect("Hen_Alarm", actor.Chest, .8f);
                 float small = Mathf.Clamp(beast.Def.Aim, 0.35f, 1f);
                 fx.Bleed(actor.Chest, (beast.Position - from).Normalized.ToWorld(0.2f), Effects.Blood, (r.Killed ? 0.8f : 0.45f) * small);
-                if (r.Killed) { fx.Pool(actor.Transform.position + Vector3.up * 0.3f, Effects.Blood, 0.7f * small); _sound.Effect("Body_Fall", actor.Transform.position, .45f * small); }
+                if (r.Killed && !actor.Topples) Fallen(actor);
                 if (beast.AimId == _loosed && _loosedFor > 0f) Marked(r.Killed);
                 if (Vec2.Distance(Session.Hero.Position, from) > 0.6f || Vec2.Distance(beast.Position, from) > 4f) return;
                 _stop = r.Killed ? 0.07f : 0.04f;

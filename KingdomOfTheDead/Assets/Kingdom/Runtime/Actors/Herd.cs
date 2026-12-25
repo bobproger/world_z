@@ -22,6 +22,10 @@ namespace Kotd.Game
         public bool Gone => _sink > 1.6f;
         /// <summary>Копыта только что ударили о землю.</summary>
         public bool Thud;
+        /// <summary>Туша только что легла; кровь под ней, а не там, где зверя ударили.</summary>
+        public bool Fell;
+        public bool Topples => Falling.Near(Transform.position) && Body() != null;
+        public Vector3 Lies => _falling != null && _falling.Active ? _falling.Middle : Transform.position + Vector3.up * 0.3f;
         /// <summary>Когда зверь подаст голос сам.</summary>
         public float Voice;
 
@@ -138,7 +142,7 @@ namespace Kotd.Game
                     default: _player.Stop(b.State == BeastState.Flee || b.State == BeastState.Charge ? 0.12f : 0.3f); break;
                 }
             }
-            if (_falling != null && _falling.Active) { _falling.Tick(dt); if (_falling.Thud) Thud = true; return; }
+            if (_falling != null && _falling.Active) { _falling.Tick(dt); if (_falling.Thud) Fell = true; return; }
             float run = Mathf.InverseLerp(_def.Walk * 1.3f, Mathf.Max(_def.Walk * 1.9f, _def.Run * 0.45f), _speed), move = Mathf.InverseLerp(0.04f, _def.Walk * 0.6f, _speed);
             _idle = Mathf.Repeat(_idle + dt / 3f, 1f);
             _walk = Mathf.Repeat(_walk + _speed * dt / _def.WalkStride, 1f);
@@ -175,6 +179,7 @@ namespace Kotd.Game
         public int Count => _actors.Count;
         /// <summary>Слышно зверя: что, где, громкость.</summary>
         public Action<string, Vector3, float> Heard;
+        public Action<BeastActor> Fallen;
 
         public void Tick(float dt, Vector3 eye)
         {
@@ -204,6 +209,7 @@ namespace Kotd.Game
             var b = a.Beast;
             bool heavy = b.Def.Fights;
             float far = (a.Transform.position - eye).sqrMagnitude;
+            if (a.Fell) { a.Fell = false; Fallen?.Invoke(a); }
             if (a.Thud)
             {
                 a.Thud = false;

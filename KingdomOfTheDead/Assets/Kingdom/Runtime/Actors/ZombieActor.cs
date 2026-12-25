@@ -101,6 +101,8 @@ namespace Kotd.Game
         /// <summary>Сам объект удаляется вместе с партией.</summary>
         public void Dispose() => _player.Dispose();
         public Vector3 Chest => Transform.position + Vector3.up * Def.Height * Mathf.Lerp(0.62f, 0.12f, _low);
+        /// <summary>Где легло туловище.</summary>
+        public Vector3 Trunk => _falling != null && _falling.Active ? _falling.Middle : Transform.position + Vector3.up * 0.3f;
         public Vector3 Head => Transform.position + Vector3.up * Mathf.Lerp(Def.Height + 0.25f, 0.75f, _low);
         /// <summary>1 — лежит, 0 — стоит.</summary>
         float _low;

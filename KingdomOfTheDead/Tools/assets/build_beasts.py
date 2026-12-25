@@ -770,7 +770,7 @@ def deer():
     bone = bone * (.62 + .38 * tip) + np.array([[70, 62, 50]]) * tip * .55
     c = np.where(horns[:, None], bone, c)
     c = np.where((W == 1)[:, None], np.array([[22, 14, 10]]), c)
-    c *= (.45 + .55 * np.clip(A, 0, 1) ** 1.1)[:, None] * (.90 + .10 * np.clip(N[:, 2] + .4, 0, 1))[:, None]
+    c *= 1.3 * (.45 + .55 * np.clip(A, 0, 1) ** 1.1)[:, None] * (.90 + .10 * np.clip(N[:, 2] + .4, 0, 1))[:, None]
     out = np.zeros((size, size, 3))
     out[seen] = c
     picture(f'{OUT}/Textures/Deer_Coat.png', out, seen)
@@ -1050,7 +1050,7 @@ def boar():
     inside = ear * smooth(.05, .5, -N[:, 1])
     c = mix(c, (66, 50, 44), inside * .8)
     c = np.where((W == 1)[:, None], own_pig * np.array([[.42, .30, .24]]), c)
-    c *= (.42 + .58 * np.clip(A, 0, 1) ** 1.1)[:, None]
+    c *= 1.5 * (.42 + .58 * np.clip(A, 0, 1) ** 1.1)[:, None]
     out = np.zeros((size, size, 3))
     out[seen] = c
     for cell, (u0, w0, du, dw) in corner.items():

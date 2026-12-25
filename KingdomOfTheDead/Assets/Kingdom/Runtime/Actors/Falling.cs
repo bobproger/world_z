@@ -39,6 +39,8 @@ namespace Kotd.Game
         /// <summary>Туловище только что ударилось о землю.</summary>
         public bool Thud { get; private set; }
         bool _landed;
+        /// <summary>Где сейчас туловище: тело могло уехать далеко от места, где стояло.</summary>
+        public Vector3 Middle => _sim == null ? _root.position + Vector3.up * 0.3f : (At(0) + At(1) + At(2) + At(3)) * 0.25f;
 
         /// <summary>Где камера: издали падение играет клип, разницы не видно.</summary>
         public static Vector3 Eye;
@@ -150,9 +152,12 @@ namespace Kotd.Game
                 : Tumble.Human(joints, To(_body.Pivot.forward), _bulk, 0.3f * Mathf.Sqrt(Mathf.Max(1f, _bulk)) + rng.Range(-0.06f, 0.14f));
             _landed = Thud = false;
             _sim.Throw(To(velocity));
+            // Ход всего тела уже дан скоростью; от клипа берётся только то, как руки и ноги двигались вокруг него, иначе разгон удвоится.
+            var ride = _measured ? (_speed[0] + _speed[1] + _speed[2] + _speed[3]) * 0.25f : Vector3.zero;
+            ride.y = 0f;
             for (int i = 0; i < joints.Length; i++)
             {
-                if (_measured) _sim.Throw(i, To(_speed[i]));
+                if (_measured) _sim.Throw(i, To(_speed[i] - ride));
                 // Два одинаковых падения подряд сразу выдают игру: у каждого тела чуть своё.
                 _sim.Throw(i, new V3(rng.Range(-0.25f, 0.25f), 0f, rng.Range(-0.25f, 0.25f)));
             }

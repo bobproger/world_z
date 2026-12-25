@@ -15,9 +15,9 @@ from build_beasts import AHEAD, SIDE, UP, Gait, HORSE, Leg, clamp, periodic, pit
 SRC, OUT = sys.argv[-2:]
 FPS = 30
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.scene.render.fps = FPS
 bpy.ops.import_scene.fbx(filepath=SRC, automatic_bone_orientation=False, ignore_leaf_bones=False)
 rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+bpy.context.scene.render.fps = FPS  # загрузка FBX ставит свою частоту
 for a in list(bpy.data.actions):
     bpy.data.actions.remove(a)
 bpy.context.view_layer.objects.active = rig

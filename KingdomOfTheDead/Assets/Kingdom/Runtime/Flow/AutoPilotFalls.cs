@@ -45,13 +45,17 @@ namespace Kotd.Game
             Halt();
             Note($"  {b.Def.Name}: {b.State}, скорость {b.Speed:0.0} м/с");
             yield return Film(kind + "_run", 10, 1, Beside(actor.Transform, 88f, away * 1.15f, 0.4f + size * 0.5f, size * 0.75f));
+            // Герой не заслоняет зверя, а камера идёт за тушей, а не за местом удара.
+            Stand(b.Position + Vec2.FromYaw(b.Yaw - 100f) * 5f);
+            Transform hips = actor.Transform;
+            foreach (var t in actor.Transform.GetComponentsInChildren<Transform>()) if (t.name == "Hips") hips = t;
             // Удар сбоку на бегу: тело должно полететь дальше своим ходом.
             var from = b.Position + Vec2.FromYaw(b.Yaw + 90f) * 2f;
-            var still = actor.Transform.position; float yaw = actor.Transform.eulerAngles.y;
+            float yaw = actor.Transform.eulerAngles.y;
             S.HeroStrike(b, 999f, from);
             Check($"{b.Def.Name} убит", !b.Alive);
-            yield return Film(kind + "_fall", 12, 3, () => (actor.Transform.position + Quaternion.Euler(0f, yaw + 80f, 0f) * new Vector3(0f, 0.9f + size * 0.5f, away * 1.1f), actor.Transform.position + Vector3.up * size * 0.4f));
-            yield return Film(kind + "_lies", 1, 40, () => (actor.Transform.position + Quaternion.Euler(0f, yaw + 120f, 0f) * new Vector3(0f, 2.2f, away), actor.Transform.position + Vector3.up * 0.2f));
+            yield return Film(kind + "_fall", 12, 3, () => (hips.position + Quaternion.Euler(0f, yaw + 80f, 0f) * new Vector3(0f, 0.9f, away), hips.position));
+            yield return Film(kind + "_lies", 1, 40, () => (hips.position + Quaternion.Euler(0f, yaw + 120f, 0f) * new Vector3(0f, 2f, away * 0.8f), hips.position));
             Game.World.Camera.Watch = null;
         }
 
@@ -138,7 +142,9 @@ namespace Kotd.Game
             Map.Nearby(camp, 40f, near, null);
             near.Sort((x, y) => Vec2.Distance(x.Position, camp).CompareTo(Vec2.Distance(y.Position, camp)));
             if (near.Count == 0) { Check("Дерево рядом есть", false); yield break; }
-            var tree = near[0];
+            // У самого сердца и у построек лес не отрастает нарочно: там двор. Нужно дерево подальше.
+            int far = near.FindIndex(t => Vec2.Distance(t.Position, S.Heart.Position) > 14f && !S.Buildings.Exists(b => b.Footprint.Distance(t.Position) < 6f));
+            var tree = near[far < 0 ? near.Count - 1 : far];
             Stand(tree.Position + new Vec2(3f, 1f));
             System.Func<(Vector3, Vector3)> view = () => ((tree.Position + new Vec2(9f, 5f)).ToWorld(Map.Elevation(tree.Position) + 3f), tree.Position.ToWorld(Map.Elevation(tree.Position) + 2.6f));
             yield return Film("tree_0_grown", 1, 40, view);
@@ -146,7 +152,8 @@ namespace Kotd.Game
             {
                 S.Harvest.Restore(tree.Id, HarvestState.Removed, 0f, HarvestLedger.SproutAfter + HarvestLedger.GrowTime * (step + 0.01f) / 24f, 0f, 1f, tree.Position);
                 yield return Wait(2.5f);
-                Note($"  дерево {name}: {S.Harvest.Raw(tree.Id).state}, рост {S.Harvest.Raw(tree.Id).size:0.00}");
+                var (state, size) = (S.Harvest.Raw(tree.Id).state, S.Harvest.Raw(tree.Id).size);
+                Check($"Дерево растёт, {name}: рост {size:0.00}", state == HarvestState.Growing && size < 1f);
                 yield return Film("tree_" + step.ToString("00") + "_" + name, 1, 20, view);
             }
             Game.World.Camera.Watch = null;
