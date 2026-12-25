@@ -13,8 +13,8 @@ export const coins = (units) => nf.format(units / 100);
 export const mult = (x) => `×${mf.format(Math.floor(x * 100 + 1e-7) / 100)}`;
 export const pct = (p) => `${new Intl.NumberFormat('ru-RU', p >= 0.1 ? { maximumFractionDigits: 1 } : { maximumSignificantDigits: 2, maximumFractionDigits: 6 }).format(p * 100)} %`;
 export const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
-export const price = (units) => `<span class="price">${coins(units)}<img src="/art/coin.webp" alt="монет"></span>`;
-export const art = (id, cls = '') => `<img src="/art/${id}.webp" alt=""${cls && ` class="${cls}"`}>`;
+export const price = (units) => `<span class="price">${coins(units)}<img src="art/coin.webp" alt="монет"></span>`;
+export const art = (id, cls = '') => `<img src="art/${id}.webp" alt=""${cls && ` class="${cls}"`}>`;
 export const color = (id) => RARITY[GIFT[id].rarity].color;
 export const giftCard = (id, extra = '', attrs = '', tag = 'div') => `<${tag} class="gift" style="--c:${color(id)}" ${attrs}>${art(id)}<span>${GIFT[id].name}</span>${price(GIFT[id].price * 100)}${extra}</${tag}>`;
 
@@ -115,7 +115,7 @@ export function modal(html, { locked = false, style = '' } = {}) {
 }
 export const closeModals = () => $$('dialog').forEach((d) => d.close());
 
-export const stakeBox = () => `<div class="stake"><img src="/art/coin.webp" alt=""><input id="stake" inputmode="decimal" autocomplete="off" aria-label="Ставка в монетах" value="${esc(load('stake') ?? '50')}"><button data-q="half">½</button><button data-q="double">2×</button><button data-q="max">МАКС</button></div>`;
+export const stakeBox = () => `<div class="stake"><img src="art/coin.webp" alt=""><input id="stake" inputmode="decimal" autocomplete="off" aria-label="Ставка в монетах" value="${esc(load('stake') ?? '50')}"><button data-q="half">½</button><button data-q="double">2×</button><button data-q="max">МАКС</button></div>`;
 export const getStake = () => { const v = Number($('#stake').value.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
 export function bindStake(root, onChange = () => {}) {
   const inp = $('#stake', root);

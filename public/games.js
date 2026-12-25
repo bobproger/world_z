@@ -37,7 +37,7 @@ export function upgrade(root, param) {
     $('#chance').textContent = pct(ch);
     const half = ch * 180;
     $('.arc', root).style.background = `conic-gradient(from ${180 - half}deg, var(--gold) 0 ${half * 2}deg, #3a4168 ${half * 2}deg 360deg)`;
-    $('#aim').src = `/art/${target ?? 'giftbox'}.webp`;
+    $('#aim').src = `art/${target ?? 'giftbox'}.webp`;
     const mine = usable();
     $('#from').innerHTML = mine.length ? `${art(mine[0].gift)}<span>Ваши подарки<b>${mine.length > 1 ? `${mine.length} шт.` : GIFT[mine[0].gift].name}</b>${price(st)}</span>` : `${art('coin')}<span>Ставка<b>Монеты</b><span class="link">Выбрать подарок</span></span>`;
     $('#to').innerHTML = target ? `${art(target)}<span>Хочу получить<b>${GIFT[target].name}</b>${price(GIFT[target].price * 100)}</span>` : '<span>Дороже подарка нет</span>';

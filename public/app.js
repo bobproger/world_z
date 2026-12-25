@@ -35,7 +35,7 @@ function chrome() {
 
 function askAge() {
   if (load('adult') === '1') return;
-  const d = modal(`<img class="big" src="/art/hare.webp" alt=""><h2 class="center">Вам есть 18 лет?</h2><p class="center">В GiftLaces играют на бесплатные монеты. Их нельзя купить или вывести, но игры похожи на азартные, поэтому вход с 18 лет.</p><button class="btn" id="yes">Да, мне есть 18</button><button class="btn flat" id="no">Нет</button>`, { locked: true });
+  const d = modal(`<img class="big" src="art/hare.webp" alt=""><h2 class="center">Вам есть 18 лет?</h2><p class="center">В GiftLaces играют на бесплатные монеты. Их нельзя купить или вывести, но игры похожи на азартные, поэтому вход с 18 лет.</p><button class="btn" id="yes">Да, мне есть 18</button><button class="btn flat" id="no">Нет</button>`, { locked: true });
   $('#yes', d).addEventListener('click', () => { save('adult', '1'); d.close(); });
   $('#no', d).addEventListener('click', () => { d.innerHTML = '<h2 class="center">Возвращайтесь позже</h2><p class="center">Игра доступна с 18 лет.</p>'; try { tg?.close(); } catch { /* обычный браузер */ } });
 }
