@@ -45,6 +45,15 @@ namespace Kotd.Core
             meadow = Mix(a, b, u, v); wood = Mix(a + 1, b + 1, u, v);
         }
 
+        /// <summary>Сколько в лесу мха, 0–1. То же поле рисует KingdomGround.shader: зелень стоит на зелёной земле, на палом листе её мало.</summary>
+        public static float Moss(Vec2 p)
+        {
+            float x = p.X, z = p.Z;
+            float swell = MathF.Sin(x * 0.43f + 2.1f * MathF.Sin(z * 0.19f)) * MathF.Sin(z * 0.39f + 1.8f * MathF.Sin(x * 0.23f))
+                        + 0.45f * MathF.Sin(x * 1.13f + 1.7f * MathF.Sin(z * 0.71f)) * MathF.Sin(z * 1.07f + 1.3f * MathF.Sin(x * 0.83f));
+            return Num.SmoothStep(-0.1f, 0.75f, swell);
+        }
+
         float Mix(int a, int b, float u, float v)
         {
             float low = _data[a] + (_data[a + 2] - _data[a]) * u, high = _data[b] + (_data[b + 2] - _data[b]) * u;
@@ -93,9 +102,10 @@ namespace Kotd.Core
             }
             else
             {
-                if (dice > (0.30f + 0.45f * rough) * free) return m;
+                float moss = GroundCover.Moss(p);
+                if (dice > (0.16f + 0.24f * rough + 0.60f * moss) * free) return m;
                 m.Kind = (sbyte)((h & 1) == 0 ? 3 : 4);
-                m.Height = 0.75f + 0.45f * rough;
+                m.Height = 0.62f + 0.33f * rough + 0.35f * moss;
             }
             float turn = (h >> 4 & 1023) / 1023f * MathF.PI * 2f;
             m.X = p.X; m.Z = p.Z; m.Cos = MathF.Cos(turn); m.Sin = MathF.Sin(turn);

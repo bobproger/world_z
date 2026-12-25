@@ -124,8 +124,14 @@ Shader "Kingdom/Ground"
                 #if defined(_VH_SLATE_UV1)
                     uvRock=i.metreUVs.zw;
                 #endif
-                half3 a=SAMPLE_TEXTURE2D(_Meadow,sampler_Meadow,uv*(1.0/2.4)).rgb*w.x;
-                a+=SAMPLE_TEXTURE2D(_ForestFloor,sampler_Meadow,uv*(1.0/2.4)).rgb*w.y;
+                half3 turf=SAMPLE_TEXTURE2D(_Meadow,sampler_Meadow,uv*(1.0/2.4)).rgb;
+                half3 litter=SAMPLE_TEXTURE2D(_ForestFloor,sampler_Meadow,uv*(1.0/2.4)).rgb;
+                // Мох и лесная травка: пятна в пять-пятнадцать метров по миру, поэтому не повторяются; палый лист остаётся сверху. То же поле считает GroundCover.Moss: на мху растёт трава.
+                float2 q=i.positionWS.xz;
+                half swell=(half)(sin(q.x*0.43+2.1*sin(q.y*0.19))*sin(q.y*0.39+1.8*sin(q.x*0.23))+0.45*sin(q.x*1.13+1.7*sin(q.y*0.71))*sin(q.y*1.07+1.3*sin(q.x*0.83)));
+                half moss=smoothstep(-0.10h,0.75h,swell+(0.075h-litter.r)*3.2h);
+                litter=lerp(litter,turf*half3(0.72h,0.76h,0.66h),moss*0.82h);
+                half3 a=turf*w.x+litter*w.y;
                 a+=SAMPLE_TEXTURE2D(_Slate,sampler_Meadow,uvRock*(1.0/3.2)).rgb*w.z;
                 a+=SAMPLE_TEXTURE2D(_Riverbank,sampler_Meadow,uv*(1.0/1.6)).rgb*w.w;
                 a+=SAMPLE_TEXTURE2D(_BeachSand,sampler_Meadow,uv*(1.0/2.4)).rgb*sand;
@@ -136,6 +142,9 @@ Shader "Kingdom/Ground"
                 a=lerp(broadPalette,a,fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;
+                // Луг большими полосами: где повыше трава (то же поле, что в MeadowPatch.At), там земля соломенная, в низинах сочная.
+                half stripe=(half)(sin(q.x*0.071+1.7*sin(q.y*0.043))*cos(q.y*0.083-1.1*sin(q.x*0.037)));
+                a*=lerp(half3(1,1,1),half3(1.0h+0.20h*stripe,1.0h+0.055h*stripe,1.0h-0.10h*stripe),w.x);
                 half3 N=normalize(i.normalWS);
                 half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
                 // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.
