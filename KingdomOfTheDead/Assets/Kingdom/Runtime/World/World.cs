@@ -18,6 +18,7 @@ namespace Kotd.Game
         public Village Village { get; private set; }
         public NearColliders Near { get; private set; }
         public MeadowRenderer Meadow { get; private set; }
+        public LitterRenderer Litter { get; private set; }
         public SettlementGround Yard { get; private set; }
         public SmallLife Small { get; private set; }
         public DayLight Light { get; private set; }
@@ -66,6 +67,7 @@ namespace Kotd.Game
             Stream = new FieldStreamer(Map, Field.Models, Field.IndexOf);
             Near = new NearColliders(Map, Field, Stream, Root);
             Meadow = new MeadowRenderer(Content, Map);
+            Litter = new LitterRenderer(Content, Map, Meadow);
             Small = new SmallLife(Content, Map);
             Meadow.Worn.AddRange(Village.Towns.Worn);
             Yard = new SettlementGround(Content, Map, Root) { Changed = Meadow.Refresh };
@@ -135,6 +137,7 @@ namespace Kotd.Game
             Shader.SetGlobalVector(HeroId, session != null ? Camera.Hero : Vector4.zero);
             Field.Render(Camera.Camera, Stream, Profile, dt);
             Meadow.Render(Camera.Camera, Profile, dt, Field.Detail * Pace.Lush);
+            Litter.Render(Camera.Camera, Profile, Pace.Lush);
             Meter.Lap("лес");
             Meter.Frame();
         }

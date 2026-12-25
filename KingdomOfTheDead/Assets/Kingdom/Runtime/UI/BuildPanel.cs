@@ -46,7 +46,8 @@ namespace Kotd.Game
                 var icon = UiKit.Top(ui.Picture(b.transform, Icons.Of(def.Type), def.Locked != null ? new Color(0.4f, 0.4f, 0.4f, 0.7f) : Color.white), 32f, 6f, 114f, 114f);
                 icon.preserveAspect = true;
                 var name = UiKit.Top(ui.Label(b.transform, def.Name == "Сердце поселения" ? "Сердце" : def.Name == "Сторожевая башня" ? "Башня" : def.Type == BuildingType.Camp ? "Лагерь" : def.Name, 28, TextAnchor.MiddleCenter, UiKit.Ink, true), 4f, 120f, 170f, 38f);
-                name.horizontalOverflow = HorizontalWrapMode.Overflow;
+                // Длинное имя («Каменная стена») ужимается под карточку, а не вылезает на соседнюю.
+                name.resizeTextForBestFit = true; name.resizeTextMinSize = 18; name.resizeTextMaxSize = 28; name.verticalOverflow = VerticalWrapMode.Truncate;
                 // Цена картинками: материал и сколько его нужно.
                 var parts = def.Cost.Parts;
                 var counts = new Text[parts.Length];

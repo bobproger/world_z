@@ -40,6 +40,20 @@ namespace Kotd.Tests
             Assert.Zero(worn.grass + worn.wood); Assert.Zero(sand.grass + sand.wood);
         }
 
+        [Test] public void Валежник_и_грибы_лежат_только_в_лесу_и_не_сплошняком()
+        {
+            var map = TestMap.Fresh(); var forest = new GroundCover(Field(0, 255)); var field = new GroundCover(Field(255, 0)); int found = 0, all = 0; var kinds = new int[ForestLitter.Kinds];
+            for (int z = -60; z < 60; z++) for (int x = -60; x < 60; x++)
+            {
+                all++; Assert.Less(ForestLitter.At(x, z, field, map.Grid, _ => 0f).Kind, 0); Assert.Less(ForestLitter.At(x, z, forest, map.Grid, _ => 1f).Kind, 0);
+                var m = ForestLitter.At(x, z, forest, map.Grid, _ => 0f);
+                if (m.Kind < 0) continue;
+                found++; kinds[m.Kind]++; Assert.IsFalse(map.Grid.NearWater(m.Place)); Assert.AreEqual(m.Place, ForestLitter.At(x, z, forest, map.Grid, _ => 0f).Place);
+            }
+            Assert.Greater(found, all / 12); Assert.Less(found, all * 2 / 3);
+            foreach (int k in kinds) Assert.Greater(k, found / 30);
+        }
+
         [Test] public void Лоскут_всегда_один_и_тот_же()
         {
             var map = TestMap.Fresh(); var cover = new GroundCover(Field(255, 0));

@@ -9,7 +9,7 @@ namespace Kotd.Game
     /// </summary>
     public sealed class PlanView
     {
-        sealed class View { public Plan Plan; public Transform Root, Rising; public ModelView Ghost, Solid; public float Shown; }
+        sealed class View { public Plan Plan; public Transform Root; public ModelView Ghost; public Raising Solid; public float Shown; }
 
         readonly GameContent _content;
         readonly Settlement _folk;
@@ -33,11 +33,10 @@ namespace Kotd.Game
                 v.Shown = Mathf.MoveTowards(v.Shown, v.Plan.Progress, dt * 0.5f);
                 if (v.Solid == null)
                 {
-                    v.Rising = v.Root.Child("Стройка").transform;
-                    v.Solid = new ModelView(_content.Building(v.Plan.Site.Def.Type), v.Rising, Layers.Ghost);
+                    v.Solid = new Raising(_content.Building(v.Plan.Site.Def.Type), v.Root.Child("Стройка").transform);
                     _wait = 0f;
                 }
-                v.Rising.localScale = new Vector3(1f, Mathf.Lerp(0.04f, 1f, v.Shown), 1f);
+                v.Solid.Show(v.Shown);
             }
             _wait -= dt;
             if (_wait > 0f) return;
@@ -47,7 +46,7 @@ namespace Kotd.Game
                 float d = Vector3.Distance(v.Root.position, camera);
                 int lod = d > profile.BuildingFar * 0.5f ? -1 : 1;
                 v.Ghost.SetLod(lod, false);
-                v.Solid?.SetLod(lod, false);
+                v.Solid?.Visible(lod >= 0);
             }
         }
 
@@ -57,6 +56,7 @@ namespace Kotd.Game
             for (int i = _views.Count - 1; i >= 0; i--)
             {
                 if (_folk.Plans.Contains(_views[i].Plan)) continue;
+                _views[i].Solid?.Free();
                 Object.Destroy(_views[i].Root.gameObject);
                 _views.RemoveAt(i);
             }

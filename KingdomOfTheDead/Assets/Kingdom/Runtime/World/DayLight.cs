@@ -33,12 +33,17 @@ namespace Kotd.Game
         readonly GroundGlow _heartGlow, _lampGlow;
         Vector3 _lampAt;
         float _lampPower, _lampTime;
+        readonly System.Collections.Generic.List<Material> _dead = new System.Collections.Generic.List<Material>();
+        static readonly int Emission = Shader.PropertyToID("_EmissionColor");
+        float _pale = -1f;
         float _seen = -1f, _moonAge, _clock;
 
         public DayLight(Light main, Camera camera, GameContent content, GameMap map, Transform parent)
         {
             _main = main;
             _camera = camera;
+            foreach (var z in content.Zombies)
+                if (z?.MeshMaterials != null) foreach (var m in z.MeshMaterials) if (m != null && m.IsKeywordEnabled("_EMISSION") && !_dead.Contains(m)) _dead.Add(m);
             _sky = new Material(content.Sky);
             Shader.SetGlobalTexture("_KotdClouds", _sky.GetTexture("_Clouds"));
             RenderSettings.skybox = _sky;
@@ -119,6 +124,13 @@ namespace Kotd.Game
                 _main.color = Moon;
                 _main.intensity = 0.45f * strength * (1f - 0.35f * air.Clouds);
                 _main.shadowStrength = 0.55f;
+            }
+            // Лунный отсвет на мертвецах: ночь остаётся ночью, но силуэт у кромки леса виден и на солнечном экране телефона.
+            float pale = Mathf.InverseLerp(0.35f, 0.05f, daylight);
+            if (Mathf.Abs(pale - _pale) > 0.02f || pale != _pale && (pale == 0f || pale == 1f))
+            {
+                _pale = pale;
+                foreach (var m in _dead) m.SetColor(Emission, new Color(0.17f, 0.22f, 0.32f) * pale);
             }
             float tint = warm * 0.62f;
             var ambient = Blend(DaySky, DuskSky, NightSky, daylight, tint);

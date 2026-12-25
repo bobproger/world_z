@@ -113,12 +113,15 @@ namespace Kotd.Game
         public Quaternion HallFrame(int index) => HallLayerFrames!=null && index>=0 && index<HallLayerFrames.Length ?
             HallLayerFrames[index] : Quaternion.identity;
         public GameObject[] HallLayers;
-        public Material HallMaterial, PavingNorth, PavingGold, TownEarth, Meadow;
+        public Material HallMaterial, PavingNorth, PavingGold, TownEarth, Yard, Meadow;
         /// <summary>Новый вид жителей по имени тела. Пусто — остаются прежние.</summary>
         public FolkLook[] Folk;
         public FolkLook FolkOf(string body) { if (Folk != null) foreach (var f in Folk) if (f.Name == body) return f; return null; }
         /// <summary>Живой луг: пять лоскутов и сетка, где луг, а где лес.</summary>
         public Mesh[] MeadowPatches;
+        /// <summary>Лесная мелочь: бревно, пень, боровики, ветки, опята — в порядке ForestLitter.Kind.</summary>
+        public Mesh[] Litter;
+        public Material[] LitterPaint;
         [HideInInspector] public byte[] GroundCover, GroundRoads;
         public GameObject[] PublicRoomLayers;
         public Quaternion[] PublicRoomFrames;

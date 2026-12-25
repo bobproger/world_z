@@ -26,7 +26,7 @@ namespace Kotd.EditorTools
         public readonly Material[] Zombies;
         public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, Flutter, UndergrowthGreen;
         /// <summary>Подлесок из живых веток, папоротник и валуны.</summary>
-        public readonly Material Shrub, Juniper, Fern, Rock, Meadow;
+        public readonly Material Shrub, Juniper, Fern, Rock, Meadow, Litter, Mushroom;
 
         public MaterialKit(Report report, string[] zombieKinds)
         {
@@ -102,6 +102,9 @@ namespace Kotd.EditorTools
             Trade = World("Trade", Paths.RealmArt + "Player_Atlas.png", from: 1.9f);
             // Скалы и мосты ветер не качает; горная сосна осенью не желтеет, берёза — да.
             Wild = World("Wild", Paths.RealmArt + "Nature_Atlas.png", from: 0.6f);
+            Litter = World("Litter", Paths.RealmArt + "Forest_Atlas.png", cap: 0.9f);
+            Set(Litter, "_Moss", 0.95f);
+            Mushroom = World("Mushroom", Paths.RealmArt + "Forest_Atlas.png", cap: 0.5f);
             Pine = Leafy(World("Pine", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.35f));
             Shrub = Leafy(World("Shrub", Paths.RealmArt + "Forest_Atlas.png", true, fall: 0.9f, leaf: 0.8f, sway: 1.1f));
             Juniper = Leafy(World("Juniper", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.6f));
@@ -128,13 +131,18 @@ namespace Kotd.EditorTools
                 Matte(m);
                 var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + (rot ? "_Rot_Normal.png" : "_Normal.png"));
                 if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+                // Ночью их подсвечивает луна (DayLight): та же роспись, днём сила ноль.
+                m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+                Emission(m, new Color(0.004f, 0.004f, 0.005f));
                 Zombies[i] = Store(m);
             }
 
             GhostGood = Ghost("GhostGood", new Color(0.32f, 0.95f, 0.42f, 0.46f));
             GhostBad = Ghost("GhostBad", new Color(1f, 0.26f, 0.2f, 0.46f));
             // Намеченное для строителей стоит часами: бледнее превью и другого цвета.
-            GhostPlan = Ghost("GhostPlan", new Color(1f, 0.74f, 0.36f, 0.3f), 0.05f);
+            GhostPlan = Ghost("GhostPlan", new Color(0.93f, 0.86f, 0.68f, 0.2f), 0.03f);
+            // Видна только ближняя поверхность: десятки жердей частокола не складываются в сплошную жёлтую глыбу.
+            Set(GhostPlan, "_ZWrite", 1f);
             // Частицы и стрелы берут цвет из вершин.
             Particle = Store(Create("Particles/Unlit", "Particle", null));
             Chip = Store(Create("Particles/Simple Lit", "Chip", null));
@@ -250,6 +258,16 @@ namespace Kotd.EditorTools
             m.SetColor("_Tint", Color.white);
             m.SetFloat("_StoneEdge", 1f);
             Texture(m, "_RoadDetail", Paths.Kingdom + "Ground/Paving_" + town + ".png");
+            return Store(m);
+        }
+
+        /// <summary>Двор поселения: тот же грунт дорог, но с галькой, соломой и вмятинами; край рвётся клочьями, а не тает ровной дымкой.</summary>
+        public Material Yard()
+        {
+            var m = new Material(Roads) { name = "Yard", renderQueue = Roads.renderQueue };
+            m.SetColor("_Tint", new Color(1.34f, 1.34f, 1.34f));
+            m.SetFloat("_StoneEdge", 0.62f);
+            Texture(m, "_RoadDetail", Paths.Kingdom + "Ground/Yard_Earth.png");
             return Store(m);
         }
 

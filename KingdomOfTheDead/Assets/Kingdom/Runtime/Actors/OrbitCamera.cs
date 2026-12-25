@@ -29,6 +29,8 @@ namespace Kotd.Game
         float _walk = CloseWalk, _distance = CloseWalk, _zoom = 1f, _shake, _sinceLook = 10f, _aim;
         Vector3 _focus;
         bool _placed;
+        /// <summary>В комнате камеру прижимает к спине: берём угол шире и уходим дальше вбок, чтобы герой не закрывал полкадра.</summary>
+        float _tight;
 
         public OrbitCamera(Camera camera) { Camera = camera; _angle = camera.fieldOfView; Sight = new Ray(camera.transform.position, camera.transform.forward); }
 
@@ -55,20 +57,23 @@ namespace Kotd.Game
             _aim = Mathf.MoveTowards(_aim, Aiming ? 1f : 0f, dt * (Aiming ? 5f : 3f));
             _narrow = Mathf.Lerp(_narrow, Aiming ? Mathf.Lerp(AimAngle, DrawAngle, Draw) + (Roomy ? .06f : 0f) : 1f, 1f - Mathf.Exp(-9f * dt));
             if (_narrow > .9995f) _narrow = 1f;
-            Camera.fieldOfView = _angle * _narrow;
+            bool cramped = _placed && !Aiming && !Roomy && mounted <= 0f && Zoom <= 1.01f;
+            _tight = Mathf.MoveTowards(_tight, cramped ? Mathf.InverseLerp(2.5f, 1.2f, _distance) : 0f, dt * 1.4f);
+            float room = Mathf.SmoothStep(0f, 1f, _tight);
+            Camera.fieldOfView = _angle * _narrow * (1f + 0.24f * room);
             Pitch = Mathf.Clamp(Pitch + look.y, Mathf.Lerp(Highest, AimHighest, _aim), 68f);
             // Мягкий доворот вслед за бегом вбок: одной рукой можно идти и поворачивать.
             if (follow && _sinceLook > 0.6f) Yaw = Mathf.Repeat(Yaw + strafe * Mathf.Lerp(FollowOnFoot, FollowOnHorse, mounted) * dt, 360f);
 
             _lift = Mathf.MoveTowards(_lift, Above ? 1f : 0f, dt * 2f);
-            var focus = feet + Vector3.up * (1.52f + SaddleRise * mounted + .62f * _lift);
+            var focus = feet + Vector3.up * (1.52f + SaddleRise * mounted + .62f * _lift + .1f * room);
             // По горизонтали камера идёт точно за героем, по высоте сглаживает ступени и прыжки.
             if (!_placed) { _focus = focus; _distance = _walk; _placed = true; }
             else _focus = new Vector3(focus.x, Mathf.Lerp(_focus.y, focus.y, 1f - Mathf.Exp(-9f * dt)), focus.z);
 
             _zoom = Mathf.Lerp(_zoom, Zoom, 1f - Mathf.Exp(-5f * dt));
             var rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            float shoulder = Mathf.Lerp(Shoulder, AimShoulder, Mathf.SmoothStep(0f, 1f, Mathf.Max(_aim, _lift)));
+            float shoulder = Mathf.Lerp(Shoulder, AimShoulder, Mathf.Max(Mathf.SmoothStep(0f, 1f, Mathf.Max(_aim, _lift)), .55f * room));
             var side = rotation * Vector3.right * shoulder;
             var origin = _focus;
             if (!Physics.SphereCast(origin, Radius, side.normalized, out _, shoulder, Layers.CameraBlockMask, QueryTriggerInteraction.Ignore)) origin += side;

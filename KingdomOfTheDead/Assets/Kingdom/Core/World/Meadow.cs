@@ -61,6 +61,36 @@ namespace Kotd.Core
         }
     }
 
+    /// <summary>Валежник, пни и грибы в лесу: по одному предмету на клетку, всегда на том же месте. Низкие, ходить не мешают.</summary>
+    public struct ForestLitter
+    {
+        public const float Size = 5f;
+        public const int Kinds = 5;
+        public int Column, Row;
+        /// <summary>0 — бревно во мху, 1 — трухлявый пень, 2 — боровики, 3 — сухие ветки, 4 — опята; −1 — пусто.</summary>
+        public sbyte Kind;
+        public Vec2 Place;
+        public float Yaw, Scale;
+
+        public static ForestLitter At(int column, int row, GroundCover cover, PlanningGrid grid, Func<Vec2, float> busy)
+        {
+            uint h = MeadowPatch.Hash(column + 5113, row - 2741), g = MeadowPatch.Hash(row + 977, column + 31337);
+            var m = new ForestLitter { Column = column, Row = row, Kind = -1 };
+            var p = new Vec2((column + 0.2f + 0.6f * (h & 255) / 255f) * Size, (row + 0.2f + 0.6f * (h >> 8 & 255) / 255f) * Size);
+            cover.At(p, out float meadow, out float wood);
+            if (wood < 0.45f || wood < meadow || grid.NearWater(p) || busy(p) > 0.05f) return m;
+            if (cover.Road((int)MathF.Floor(p.X / MeadowPatch.Size), (int)MathF.Floor(p.Z / MeadowPatch.Size))) return m;
+            float moss = GroundCover.Moss(p), dice = (h >> 16 & 255) / 255f, kind = (h >> 24) / 255f;
+            if (dice > 0.34f + 0.34f * moss) return m;
+            // Грибы любят мох, сухие ветки — палый лист.
+            m.Kind = (sbyte)(kind < 0.26f ? 0 : kind < 0.44f ? 1 : kind < 0.66f ? moss > 0.35f ? 2 : 3 : kind < 0.84f ? 3 : 4);
+            float ex = grid.Elevation(p + new Vec2(1f, 0f)) - grid.Elevation(p - new Vec2(1f, 0f)), ez = grid.Elevation(p + new Vec2(0f, 1f)) - grid.Elevation(p - new Vec2(0f, 1f));
+            if (ex * ex + ez * ez > 1.4f) { m.Kind = -1; return m; }
+            m.Place = p; m.Yaw = (g & 1023) / 1023f * 360f; m.Scale = 0.8f + 0.45f * (g >> 10 & 255) / 255f;
+            return m;
+        }
+    }
+
     /// <summary>Лоскут живого покрова 2×2 м: какой, как повёрнут и насколько пышный. Один и тот же в одном и том же месте.</summary>
     public struct MeadowPatch
     {
@@ -70,7 +100,7 @@ namespace Kotd.Core
         public sbyte Kind;
         public float X, Y, Z, Cos, Sin, Height, SlopeX, SlopeZ, Chance;
 
-        static uint Hash(int a, int b)
+        internal static uint Hash(int a, int b)
         {
             unchecked
             {
@@ -89,7 +119,8 @@ namespace Kotd.Core
             cover.At(p, out float meadow, out float wood);
             if (meadow + wood < 0.2f || cover.Road(column, row) || grid.NearWater(p)) return m;
             float free = 1f - busy(p);
-            if (free < 0.15f) return m;
+            // Лоскут шириной 2 м: у самой кромки его карточки стояли бы на голом песке ровными рядами.
+            if (free < 0.68f) return m;
             m.Chance = (h >> 16 & 255) / 255f;
             // Луг то гуще, то реже: у края и на вытоптанном лоскуты пропадают через один.
             float rough = 0.5f + 0.5f * MathF.Sin(p.X * 0.071f + 1.7f * MathF.Sin(p.Z * 0.043f)) * MathF.Cos(p.Z * 0.083f - 1.1f * MathF.Sin(p.X * 0.037f));
@@ -98,14 +129,14 @@ namespace Kotd.Core
             {
                 if (dice > (meadow - 0.1f) * 1.5f * free) return m;
                 m.Kind = (sbyte)(rough > 0.62f ? 1 : rough < 0.28f ? 2 : 0);
-                m.Height = (0.72f + 0.5f * rough) * (0.6f + 0.4f * free);
+                m.Height = (0.72f + 0.5f * rough) * (0.2f + 0.8f * free);
             }
             else
             {
                 float moss = GroundCover.Moss(p);
                 if (dice > (0.16f + 0.24f * rough + 0.60f * moss) * free) return m;
                 m.Kind = (sbyte)((h & 1) == 0 ? 3 : 4);
-                m.Height = 0.62f + 0.33f * rough + 0.35f * moss;
+                m.Height = (0.62f + 0.33f * rough + 0.35f * moss) * (0.2f + 0.8f * free);
             }
             float turn = (h >> 4 & 1023) / 1023f * MathF.PI * 2f;
             m.X = p.X; m.Z = p.Z; m.Cos = MathF.Cos(turn); m.Sin = MathF.Sin(turn);

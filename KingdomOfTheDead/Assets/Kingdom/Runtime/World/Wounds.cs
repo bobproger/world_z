@@ -633,14 +633,16 @@ namespace Kotd.Game
             mesh.GetVertices(_v);
             mesh.GetNormals(_n);
             mesh.GetUVs(0, _uv);
-            // Торцы пня и ствола в модели уже есть: это клетка годовых колец в атласе леса.
+            // Торцы пня и ствола в модели уже есть: это клетки годовых колец в Forest_Atlas, у светлой и у тёмной коры своя.
             bool wood = role != "Body";
             for (int i = 0; i < _v.Count; i++)
-                cut.Vertices.Add(new CutVertex { X = _v[i].x, Y = _v[i].y, Z = _v[i].z, NX = _n[i].x, NY = _n[i].y, NZ = _n[i].z, U = _uv[i].x, V = _uv[i].y, Fresh = wood && _uv[i].x > 0.752f && _uv[i].y > 0.752f });
+                cut.Vertices.Add(new CutVertex { X = _v[i].x, Y = _v[i].y, Z = _v[i].z, NX = _n[i].x, NY = _n[i].y, NZ = _n[i].z, U = _uv[i].x, V = _uv[i].y, Fresh = wood && Rings(_uv[i]) });
             mesh.GetTriangles(_t, 0);
             cut.Triangles.AddRange(_t);
             return _sources[key] = cut;
         }
+
+        static bool Rings(Vector2 uv) => uv.y > 0.505f && uv.y < 0.745f && (uv.x > 0.005f && uv.x < 0.245f || uv.x > 0.505f && uv.x < 0.745f);
 
         /// <summary>true — есть свежий срез: он идёт второй частью сетки, со своим материалом.</summary>
         bool Upload(Mesh mesh, CutMesh from, Vector3 pivot)

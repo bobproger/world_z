@@ -42,7 +42,9 @@ namespace Kotd.Game
 
         static float Range(LodProfile p) => p == LodProfile.Low ? 17f : p == LodProfile.Medium ? 25f : 34f;
 
-        float Busy(Vec2 p)
+        public GroundCover Cover => _cover;
+
+        public float Busy(Vec2 p)
         {
             float worn = 0f;
             foreach (var place in Worn) worn = Mathf.Max(worn, place(p));
@@ -55,6 +57,9 @@ namespace Kotd.Game
                 }
             return worn;
         }
+
+        /// <summary>Меняется, когда что-то построили или снесли.</summary>
+        public int Version { get; private set; }
 
         public void Bind(GameSession session) { _session = session; _buildings = -1; }
         public void Refresh() => _buildings = -1;
@@ -85,7 +90,7 @@ namespace Kotd.Game
 
         void Gather(Camera camera, Vector3 eye, Quaternion look, float range, LodProfile profile)
         {
-            if (_age >= 0.1f) { int mark = Mark(); if (mark != _buildings) { _buildings = mark; Array.Clear(_ready, 0, _ready.Length); } }
+            if (_age >= 0.1f) { int mark = Mark(); if (mark != _buildings) { _buildings = mark; Version++; Array.Clear(_ready, 0, _ready.Length); } }
             _age = 0f; _lastPos = eye; _lastRotation = look;
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             Array.Clear(_counts, 0, _counts.Length);

@@ -27,7 +27,7 @@ namespace Kotd.Game
 
         public SettlementGround(GameContent content, GameMap map, Transform root)
         {
-            _map = map; _material = content.TownEarth;
+            _map = map; _material = content.Yard != null ? content.Yard : content.TownEarth;
             _skin = root.MeshChild("Земля поселения", null, _material, Layers.Static);
             _skin.shadowCastingMode = ShadowCastingMode.Off;
             _filter = _skin.GetComponent<MeshFilter>();

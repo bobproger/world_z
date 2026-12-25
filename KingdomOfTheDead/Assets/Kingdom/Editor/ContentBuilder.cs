@@ -102,7 +102,9 @@ namespace Kotd.EditorTools
                 }
             }
             c.HallMaterial = _materials.HallSurface();
-            c.PavingNorth = _materials.Paving("North"); c.PavingGold = _materials.Paving("Gold"); c.TownEarth = _materials.Roads;
+            c.PavingNorth = _materials.Paving("North"); c.PavingGold = _materials.Paving("Gold"); c.TownEarth = _materials.Roads; c.Yard = _materials.Yard();
+            c.Litter = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "Log", "Stump", "Boletus", "Twigs", "Honey" }, n => Simple("Litter_" + n, "meadow", _materials.Litter, Paths.Realms + "Litter_" + n + ".fbx").Parts[0].Lods[0]));
+            c.LitterPaint = new[] { _materials.Litter, _materials.Litter, _materials.Mushroom, _materials.Litter, _materials.Mushroom };
             c.Meadow = _materials.Meadow;
             c.MeadowPatches = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "Field_A", "Field_B", "Field_C", "Wood_A", "Wood_B" }, n => Simple("Meadow_" + n, "meadow", _materials.Meadow, Paths.Realms + "Meadow_" + n + ".fbx").Parts[0].Lods[0]));
             c.GroundCover = Cover(c.Ground); c.GroundRoads = Trodden(c.Ground);
