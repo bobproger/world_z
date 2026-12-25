@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GiftLaces</title>
+<meta name="description" content="Игры и кейсы с подарками на бесплатные монеты. Шансы видны до ставки, каждый раунд можно проверить. 18+">
+<meta name="theme-color" content="#171b2d">
+<link rel="icon" href="/art/giftbox.webp" type="image/webp">
+<link rel="preload" href="/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#/" aria-label="GiftLaces, на главную"><img src="/art/giftbox.webp" alt="" width="30" height="30"><span>Gift<b>Laces</b></span></a>
+  <span class="online" id="online" hidden></span>
+  <a class="balance" href="#/bonuses" aria-label="Баланс, открыть бонусы"><img src="/art/coin.webp" alt="" width="22" height="22"><span id="balance">…</span><i aria-hidden="true">+</i></a>
+</header>
+<main id="app"><p class="loading">Загружаем…</p></main>
+<nav class="tabs" aria-label="Разделы">
+  <a href="#/" data-tab="games">Игры</a>
+  <a href="#/cases" data-tab="cases">Кейсы</a>
+  <a href="#/bonuses" data-tab="bonuses">Бонусы</a>
+  <a href="#/gifts" data-tab="gifts">Подарки</a>
+</nav>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>Для игры нужен JavaScript.</noscript>
+</body>
+</html>

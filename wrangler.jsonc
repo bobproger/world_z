@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "giftlaces",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/tg", "/setup"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PLAYER", "class_name": "Player" },
+      { "name": "HUB", "class_name": "Hub" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Player", "Hub"] }],
+  // ALLOW_GUESTS: "1" — можно играть в браузере без Telegram. ADMIN_ID — ваш числовой id для /promo и /stats.
+  "vars": { "ALLOW_GUESTS": "1", "ADMIN_ID": "" }
+}
