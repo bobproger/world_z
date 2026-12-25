@@ -8,13 +8,13 @@
     "deploy": "wrangler deploy",
     "test": "node --test",
     "demo": "node tools/demo/build.mjs",
-    "art": "node tools/art/render.mjs"
+    "gifts": "node tools/gifts/fetch.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "^5.3.2",
     "@fontsource-variable/unbounded": "^5.3.1",
+    "lottie-web": "^5.13.0",
     "sql.js": "^1.17.0",
-    "three": "^0.188.0",
     "wrangler": "^4.177.0"
   }
 }

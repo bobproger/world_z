@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as E from '../public/engine.js';
+import { existsSync } from 'node:fs';
 import { CASES, DAILY_CASE, GIFT, GIFTS } from '../public/catalog.js';
 
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} вместо ${b}`);
@@ -16,8 +17,8 @@ test('SHA-256 и HMAC совпадают с эталонными из Node', () 
 });
 
 test('одинаковые сиды дают одинаковый раунд, другой номер — другой', () => {
-  assert.deepEqual(E.play('storm', seeds(1)), E.play('storm', seeds(1)));
-  assert.notDeepEqual(E.play('storm', seeds(1)), E.play('storm', seeds(2)));
+  assert.deepEqual(E.play('storm', seeds(1), { mode: 'normal' }), E.play('storm', seeds(1), { mode: 'normal' }));
+  assert.notDeepEqual(E.play('storm', seeds(1), { mode: 'normal' }), E.play('storm', seeds(2), { mode: 'normal' }));
 });
 
 test('кейсы: миллион билетов, возврат 97%, у каждого приза есть шанс', () => {
@@ -27,9 +28,9 @@ test('кейсы: миллион билетов, возврат 97%, у кажд
     assert.ok(odds.every((o) => o.tickets >= 1), c.id);
     const ev = odds.reduce((s, o) => s + (o.tickets / E.TICKETS) * GIFT[o.gift].price, 0);
     near(ev / c.price, E.RTP, 0.003, c.id);
-    // Чем дороже приз, тем он реже.
+    // Чем дороже приз, тем он реже. При равной цене округление до целых билетов даёт разницу в несколько штук.
     const sorted = [...odds].sort((a, b) => GIFT[a.gift].price - GIFT[b.gift].price);
-    sorted.slice(1).forEach((o, i) => assert.ok(o.tickets <= sorted[i].tickets, `${c.id}: ${o.gift}`));
+    sorted.slice(1).forEach((o, i) => assert.ok(o.tickets <= sorted[i].tickets + (GIFT[o.gift].price === GIFT[sorted[i].gift].price ? odds.length : 0), `${c.id}: ${o.gift}`));
   }
 });
 
@@ -43,7 +44,7 @@ test('плинко: возврат по каждой таблице от 96,9% �
   }
 });
 
-test('мины и тропа: на каждом шаге множитель × шанс = 97%', () => {
+test('мины и дорога: на каждом шаге множитель × шанс = 97%', () => {
   for (let mines = 1; mines <= 24; mines++) {
     let p = 1;
     for (let k = 1; k <= 25 - mines; k++) {
@@ -56,9 +57,19 @@ test('мины и тропа: на каждом шаге множитель × �
   }
 });
 
-test('вихрь: точный возврат от 96% до 97%', () => {
-  const rtp = E.stormRtp(E.STORM_SYMBOLS);
-  assert.ok(rtp <= E.RTP && rtp > 0.96, String(rtp));
+test('шторм: точный возврат во всех режимах от 96% до 97%', () => {
+  for (const [id, m] of Object.entries(E.STORM_MODES)) {
+    near(m.rtp, E.stormRtp(E.STORM_SYMBOLS, m.bolt) / m.cost, 1e-12, id);
+    assert.ok(m.rtp <= E.RTP && m.rtp > 0.96, `${id}: ${m.rtp}`);
+  }
+});
+
+test('шторм: частота кристаллов в каждом режиме такая, как заявлено', () => {
+  for (const [mode, m] of Object.entries(E.STORM_MODES)) {
+    let bolts = 0; const N = 4000;
+    for (let i = 0; i < N; i++) bolts += E.play('storm', seeds(i), { mode }).bolts.length;
+    near(bolts / N / 30, m.bolt, 0.004, mode);
+  }
 });
 
 test('частоты в сыгранных раундах сходятся с заявленными', () => {
@@ -71,17 +82,23 @@ test('частоты в сыгранных раундах сходятся с з
     mine0 += E.play('mines', seeds(i), { mines: 5 }).mines.includes(0);
   }
   near(up / N, E.RTP / 4, 0.01, 'апгрейд');
-  near(rocket / N, E.RTP / 2, 0.01, 'комета');
-  near(trail / N, 0.84 ** 3, 0.01, 'тропа');
+  near(rocket / N, E.RTP / 2, 0.01, 'ракетка');
+  near(trail / N, 0.84 ** 3, 0.01, 'дорога');
   near(mine0 / N, 5 / 25, 0.01, 'мины');
-  // У выплат «Вихря» большой разброс, поэтому сверяем частоту выигрыша одного символа.
-  for (let i = 0; i < 20000; i++) stormPay += E.play('storm', seeds(i)).wins.some((w) => w.id === 'clover');
+  // У выплат «Шторма» большой разброс, поэтому сверяем частоту выигрыша одного символа.
+  for (let i = 0; i < 20000; i++) stormPay += E.play('storm', seeds(i), { mode: 'normal' }).wins.some((w) => w.id === 'CloverPin-58');
   let c = (1 - 0.165) ** 30, p8 = 0;
   for (let n = 0; n <= 30; n++) { if (n >= 8) p8 += c; c *= ((30 - n) / (n + 1)) * (0.165 / 0.835); }
-  near(stormPay / 20000, p8, 0.01, 'вихрь');
+  near(stormPay / 20000, p8, 0.01, 'шторм');
 });
 
 test('подарки отсортированы по цене и без повторов', () => {
   assert.equal(new Set(GIFTS.map((x) => x.id)).size, GIFTS.length);
-  GIFTS.slice(1).forEach((x, i) => assert.ok(x.price > GIFTS[i].price));
+  GIFTS.slice(1).forEach((x, i) => assert.ok(x.price >= GIFTS[i].price));
+});
+
+test('у каждого подарка есть картинка, все призы и символы есть в каталоге', () => {
+  for (const { id } of GIFTS) assert.ok(existsSync(new URL(`../public/art/${id}.webp`, import.meta.url)), id);
+  for (const c of [...CASES, DAILY_CASE]) for (const id of c.items) assert.ok(GIFT[id], `${c.id}: ${id}`);
+  for (const s of E.STORM_SYMBOLS) assert.ok(GIFT[s.id], s.id);
 });

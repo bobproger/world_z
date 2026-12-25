@@ -6,7 +6,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { play, seedHash } from '../public/engine.js';
+import { play, seedHash, stormCost } from '../public/engine.js';
 import { GIFT } from '../public/catalog.js';
 import { webhookSecret } from '../src/telegram.js';
 
@@ -72,7 +72,7 @@ test('одновременные ставки не уводят баланс в 
   const rs = await Promise.all(Array.from({ length: 12 }, () => call(who, 'minesStart', { stake: 60000, mines: 3 })));
   assert.equal(rs.filter((r) => r.ok).length, 1);
   assert.equal((await call(who, 'state')).state.balance, 40000);
-  const ups = await Promise.all(Array.from({ length: 8 }, () => call(who, 'upgrade', { stake: 30000, target: 'bow' })));
+  const ups = await Promise.all(Array.from({ length: 8 }, () => call(who, 'upgrade', { stake: 30000, target: 'HeartLocket-205' })));
   assert.equal(ups.filter((r) => r.ok).length, 1);
 });
 
@@ -81,7 +81,7 @@ test('неверные ставки и параметры отклоняются
   const bad = [
     ['plinko', { stake: -100, rows: 12, risk: 'low' }], ['plinko', { stake: 1.5, rows: 12, risk: 'low' }], ['plinko', { stake: '100', rows: 12, risk: 'low' }],
     ['plinko', { stake: 200000, rows: 12, risk: 'low' }], ['plinko', { stake: 100, rows: 99, risk: 'low' }], ['plinko', { stake: 100, rows: 12, risk: 'constructor' }],
-    ['upgrade', { stake: 1500, target: 'candy' }], ['upgrade', { stake: 100, target: '__proto__' }], ['upgrade', { items: [1], target: 'bow' }],
+    ['upgrade', { stake: 1500, target: 'TgHeart' }], ['upgrade', { stake: 100, target: '__proto__' }], ['upgrade', { items: [1], target: 'HeartLocket-205' }],
     ['open', { id: 'nope' }], ['open', { id: 'daily', count: 3 }], ['minesStart', { stake: 100, mines: 25 }], ['minesOpen', { cell: 0 }],
     ['rocketStart', { stake: 100, auto: 1 }], ['trailStart', { stake: 100, level: 'x' }], ['sell', { items: [5, 5] }], ['constructor', {}], ['credit', { coins: 5 }],
   ];
@@ -101,12 +101,14 @@ test('деньги сходятся, а раскрытый сид повторя
 
   for (let i = 0; i < 6; i++) { const r = await call(who, 'plinko', { stake: 500, rows: 12, risk: 'medium' }); check(r, r.result.payout - 500); }
   for (let i = 0; i < 6; i++) { const r = await call(who, 'storm', { stake: 500 }); check(r, r.result.payout - 500); }
-  check(await call(who, 'open', { id: 'sweets', count: 3 }), -9000);
+  for (const mode of ['double', 'bonus']) { const cost = stormCost(500, mode), r = await call(who, 'storm', { stake: 500, mode }); assert.ok(cost > 500); check(r, r.result.payout - cost); }
+  assert.equal((await call(who, 'storm', { stake: 500, mode: '__proto__' })).ok, false);
+  check(await call(who, 'open', { id: 'meloch', count: 3 }), -7500);
   const items = (await call(who, 'state')).state.items;
   assert.equal(items.length, 3);
   check(await call(who, 'sell', { items: [items[0].id] }), GIFT[items[0].gift].price * 100);
   assert.equal((await call(who, 'sell', { items: [items[0].id] })).ok, false);
-  const up = await call(who, 'upgrade', { items: [items[1].id], target: 'bow' });
+  const up = await call(who, 'upgrade', { items: [items[1].id], target: 'HeartLocket-205' });
   check(up, 0);
 
   check(await call(who, 'trailStart', { stake: 1000, level: 'easy' }), -1000);
@@ -121,7 +123,7 @@ test('деньги сходятся, а раскрытый сид повторя
   for (const b of bets) assert.deepEqual(play(b.game, { server: b.server, client: b.client, nonce: b.nonce }, b.params), b.result, b.game);
 });
 
-test('комета: взрыв и автовывод приходят вовремя', async () => {
+test('ракетка: взрыв и автовывод приходят вовремя', async () => {
   for (let i = 0; i < 4; i++) {
     const who = guest();
     await call(who, 'rocketStart', { stake: 1000, auto: 1.05 });

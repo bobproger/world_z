@@ -2,8 +2,8 @@
 // транзакцией, поэтому два одновременных запроса не потратят одни и те же монеты.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  MINES_CELLS, RISKS, ROCKET_MAX, TRAIL, UNIT, UPGRADE_MIN,
-  findCase, hex, minesMult, play, rocketAt, rocketTime, seedHash, trailMult,
+  MINES_CELLS, RISKS, ROCKET_MAX, STORM_MODES, TRAIL, UNIT, UPGRADE_MIN,
+  findCase, hex, minesMult, play, rocketAt, rocketTime, seedHash, stormCost, trailMult,
 } from '../public/engine.js';
 import { DAILY_CASE, GIFT } from '../public/catalog.js';
 
@@ -125,10 +125,10 @@ export class Player extends DurableObject {
 
   /* ---------- Общие части раундов ---------- */
 
-  pay(stake) {
+  pay(stake, price = stake) {
     int(stake, RULES.minBet * UNIT, RULES.maxBet * UNIT, `Ставка от ${RULES.minBet} до ${RULES.maxBet} монет`);
-    if (stake > this.s.balance) fail('Не хватает монет');
-    this.s.balance -= stake;
+    if (price > this.s.balance) fail('Не хватает монет');
+    this.s.balance -= price;
   }
   roll(game, params) {
     const { server, client } = this.s.seed, nonce = this.s.seed.nonce++;
@@ -168,7 +168,7 @@ export class Player extends DurableObject {
     }, 0);
   }
 
-  /* ---------- Комета ---------- */
+  /* ---------- Ракетка ---------- */
 
   rocketEnd(a) { return a.start + rocketTime(Math.min(a.auto, a.result.point)); }
   settleRocket() {
@@ -240,7 +240,7 @@ const HANDLERS = {
     const a = this.s.active.rocket;
     if (!a) return this.s.lastRocket ?? fail('Раунд уже закончен');
     const mult = Math.min(rocketAt(Date.now() - a.start), a.auto);
-    if (mult < 1.01) fail('Комета ещё не взлетела');
+    if (mult < 1.01) fail('Ракета ещё не взлетела');
     return this.endRocket(a, mult);
   },
 
@@ -286,7 +286,10 @@ const HANDLERS = {
     if (!Object.hasOwn(RISKS, risk)) fail('Выберите риск');
     return instant.call(this, 'plinko', stake, { rows, risk });
   },
-  storm({ stake }) { return instant.call(this, 'storm', stake, {}); },
+  storm({ stake, mode = 'normal' }) {
+    if (!Object.hasOwn(STORM_MODES, mode)) fail('Выберите режим');
+    return instant.call(this, 'storm', stake, { mode }, stormCost(stake, mode));
+  },
 
   daily() {
     const s = this.s, today = dayOf(Date.now());
@@ -325,11 +328,12 @@ const HANDLERS = {
   },
 };
 
-function instant(game, stake, params) {
-  this.pay(stake);
+// price — сколько списать, если раунд стоит дороже самой ставки (режимы «Шторма»).
+function instant(game, stake, params, price = stake) {
+  this.pay(stake, price);
   const round = this.roll(game, params);
   const payout = Math.floor(stake * round.result.mult + 1e-6);
   this.s.balance += payout;
-  this.finish(game, stake, payout, round);
+  this.finish(game, price, payout, round);
   return { ...round.result, payout };
 }

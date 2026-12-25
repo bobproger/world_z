@@ -118,7 +118,7 @@ export function caseOdds(c) {
 }
 export const findCase = (id) => (id === DAILY_CASE.id ? DAILY_CASE : CASES.find((c) => c.id === id));
 
-/* ---------- Комета (краш) ---------- */
+/* ---------- Ракетка (краш) ---------- */
 
 export const ROCKET_MAX = 1000;
 const ROCKET_SPEED = 0.13; // рост множителя: e^(0.13 · секунды)
@@ -134,7 +134,7 @@ export function minesMult(mines, opened) {
   return opened ? m : 1;
 }
 
-/* ---------- Тропа ---------- */
+/* ---------- Мишка на дороге ---------- */
 
 export const TRAIL = {
   easy: { name: 'Лёгкая', p: 0.92, steps: 14 },
@@ -176,28 +176,33 @@ export function plinkoTable(rows, risk) {
   return table;
 }
 
-/* ---------- Вихрь (поле 6×5, платит любое место от 8 одинаковых) ---------- */
+// Самый большой множитель во всех таблицах.
+export const PLINKO_TOP = Math.floor(Math.max(...[8, 9, 10, 11, 12, 13, 14, 15, 16].map((r) => plinkoTable(r, 'high')[0])));
+
+/* ---------- Шторм (поле 6×5, платит любое место от 8 одинаковых) ---------- */
 
 export const STORM = { cols: 6, rows: 5, cells: 30, min: 8 };
 const STORM_BASE = [
-  ['clover', 0.165, [0.3, 0.8, 2.5]], ['mushroom', 0.155, [0.4, 1, 3.5]],
-  ['donut', 0.145, [0.5, 1.3, 5]], ['cherry', 0.135, [0.7, 1.8, 8]],
-  ['bell', 0.12, [1, 3, 14]], ['potion', 0.105, [1.6, 5, 24]],
-  ['heart', 0.09, [2.8, 9, 45]], ['crown', 0.065, [6, 20, 120]],
+  ['CloverPin-58', 0.165, [0.3, 0.8, 2.5]], ['GingerCookie-205', 0.155, [0.4, 1, 3.5]],
+  ['WitchHat-58', 0.145, [0.5, 1.3, 5]], ['IonGem-140', 0.135, [0.7, 1.8, 8]],
+  ['DurovsCap-58', 0.12, [1, 3, 14]], ['HeroicHelmet-77', 0.105, [1.6, 5, 24]],
+  ['HeartLocket-205', 0.09, [2.8, 9, 45]], ['PlushPepe-77', 0.065, [6, 20, 120]],
 ];
-const BOLT = 0.02;
 const BOLT_VALUES = [[2, 0.5], [3, 0.25], [5, 0.15], [10, 0.07], [25, 0.02], [100, 0.0098], [500, 0.0002]];
 const tier = (n) => (n >= 12 ? 2 : n >= 10 ? 1 : 0);
+// Режимы отличаются только частотой кристаллов с множителем. Остальные символы делят оставшееся место.
+const MODES = { normal: ['Обычная игра', 0.02], double: ['Двойной шанс', 0.04], bonus: ['Гроза', 0.16] };
 
-// Точный средний возврат по таблице выплат (без симуляции).
-export function stormRtp(symbols) {
-  const boltMean = BOLT_VALUES.reduce((s, [v, p]) => s + v * p, 0);
+// Точный средний возврат по таблице выплат (без симуляции) при частоте кристаллов bolt.
+export function stormRtp(symbols, bolt) {
+  const boltMean = BOLT_VALUES.reduce((s, [v, p]) => s + v * p, 0), k = (1 - bolt) / symbols.reduce((s, x) => s + x.p, 0);
   let total = 0;
-  for (const { p, pays } of symbols) {
+  for (const { p: base, pays } of symbols) {
+    const p = base * k;
     let c = (1 - p) ** STORM.cells; // вероятность ровно n таких символов
     for (let n = 0; n <= STORM.cells; n++) {
       if (n >= STORM.min) {
-        const rest = STORM.cells - n, q = BOLT / (1 - p);
+        const rest = STORM.cells - n, q = bolt / (1 - p);
         total += c * pays[tier(n)] * ((1 - q) ** rest + rest * q * boltMean);
       }
       c *= ((STORM.cells - n) / (n + 1)) * (p / (1 - p));
@@ -207,9 +212,15 @@ export function stormRtp(symbols) {
 }
 export const STORM_SYMBOLS = (() => {
   const base = STORM_BASE.map(([id, p, pays]) => ({ id, p, pays }));
-  const k = RTP / stormRtp(base);
+  const k = RTP / stormRtp(base, MODES.normal[1]);
   return base.map((s) => ({ ...s, pays: s.pays.map((x) => Math.floor(x * k * 100) / 100) }));
 })();
+// cost — во сколько раз дороже спин. Цена подобрана так, чтобы возврат во всех режимах был одинаковым.
+export const STORM_MODES = Object.fromEntries(Object.entries(MODES).map(([id, [name, bolt]]) => {
+  const rtp = stormRtp(STORM_SYMBOLS, bolt), cost = id === 'normal' ? 1 : Math.ceil((rtp / stormRtp(STORM_SYMBOLS, MODES.normal[1])) * 100) / 100;
+  return [id, { name, bolt, cost, rtp: rtp / cost }];
+}));
+export const stormCost = (stake, mode) => Math.ceil(stake * STORM_MODES[mode].cost - 1e-6);
 
 /* ---------- Один раунд ---------- */
 
@@ -253,10 +264,10 @@ export function play(game, { server, client, nonce }, params = {}) {
       return { path, slot, mult: plinkoTable(params.rows, params.risk)[slot] };
     }
     case 'storm': {
-      const grid = [], bolts = [];
+      const grid = [], bolts = [], { bolt } = STORM_MODES[params.mode], k = (1 - bolt) / STORM_SYMBOLS.reduce((a, s) => a + s.p, 0);
       for (let i = 0; i < STORM.cells; i++) {
         let f = next(), id = 'bolt';
-        for (const s of STORM_SYMBOLS) { if (f < s.p) { id = s.id; break; } f -= s.p; }
+        for (const s of STORM_SYMBOLS) { if (f < s.p * k) { id = s.id; break; } f -= s.p * k; }
         if (id === 'bolt') {
           let v = next(), value = BOLT_VALUES[0][0];
           for (const [x, p] of BOLT_VALUES) { if (v < p) { value = x; break; } v -= p; }

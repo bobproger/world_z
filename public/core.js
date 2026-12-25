@@ -13,10 +13,15 @@ export const coins = (units) => nf.format(units / 100);
 export const mult = (x) => `×${mf.format(Math.floor(x * 100 + 1e-7) / 100)}`;
 export const pct = (p) => `${new Intl.NumberFormat('ru-RU', p >= 0.1 ? { maximumFractionDigits: 1 } : { maximumSignificantDigits: 2, maximumFractionDigits: 6 }).format(p * 100)} %`;
 export const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
-export const price = (units) => `<span class="price">${coins(units)}<img src="art/coin.webp" alt="монет"></span>`;
-export const art = (id, cls = '') => `<img src="art/${id}.webp" alt=""${cls && ` class="${cls}"`}>`;
+export const icon = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+export const price = (units) => `<span class="price">${coins(units)}${icon('star')}</span>`;
+export const art = (id, cls = '') => `<img src="art/${id}.webp" alt="" loading="lazy"${cls && ` class="${cls}"`}>`;
 export const color = (id) => RARITY[GIFT[id].rarity].color;
-export const giftCard = (id, extra = '', attrs = '', tag = 'div') => `<${tag} class="gift" style="--c:${color(id)}" ${attrs}>${art(id)}<span>${GIFT[id].name}</span>${price(GIFT[id].price * 100)}${extra}</${tag}>`;
+export const title = (id) => (GIFT[id].model ? `${GIFT[id].name} · ${GIFT[id].model}` : GIFT[id].name);
+// extra — подпись в углу карточки, например шанс.
+export const giftCard = (id, extra = '', attrs = '', tag = 'div') => `<${tag} class="gift" style="--c:${color(id)}" ${attrs}>${extra && `<em>${extra}</em>`}${art(id)}<span>${title(id)}</span>${price(GIFT[id].price * 100)}</${tag}>`;
+const AV = ['#5b7cff', '#ff6b6b', '#ffa94d', '#7a5cf0', '#2fc28b', '#e35fc0'];
+export const avatar = (name) => { const n = String(name ?? '').trim() || '?'; return `<i class="av" style="--c:${AV[[...n].reduce((a, c) => a + c.codePointAt(0), 0) % AV.length]}">${esc([...n][0].toUpperCase())}</i>`; };
 
 /* ---------- Хранилище браузера (может быть недоступно) ---------- */
 const memory = {};
@@ -48,12 +53,12 @@ export async function loadTelegram() {
     document.head.append(s);
   });
   tg = window.Telegram?.WebApp ?? null;
-  try { tg?.ready(); tg?.expand(); tg?.setHeaderColor('#171b2d'); tg?.setBackgroundColor('#171b2d'); tg?.disableVerticalSwipes?.(); } catch { /* старый клиент */ }
+  try { tg?.ready(); tg?.expand(); tg?.setHeaderColor('#191d2e'); tg?.setBackgroundColor('#191d2e'); tg?.disableVerticalSwipes?.(); } catch { /* старый клиент */ }
 }
 export const buzz = (kind) => { try { kind === 'tap' ? tg?.HapticFeedback.impactOccurred('light') : tg?.HapticFeedback.notificationOccurred(kind); } catch { /* нет вибрации */ } };
 
 /* ---------- Состояние ---------- */
-export const S = { state: null, me: null, live: { feed: [], top: [], online: 0 }, skew: 0 };
+export const S = { state: null, me: null, live: { feed: [], top: [], online: 0, games: {} }, skew: 0, screen: '' };
 const subs = new Set();
 const hidden = new Set();
 export const onState = (fn) => { subs.add(fn); return () => subs.delete(fn); };
@@ -88,7 +93,7 @@ export async function call(name, args = {}) {
   return r.result;
 }
 export async function watch() { const r = await request('/api/watch', {}); emit(); if (!r.ok) throw new Stop(r.error); return r.result; }
-export async function refreshLive() { const r = await request('/api/live'); if (r.feed) { S.live = r; emit(); } }
+export async function refreshLive() { const r = await request(`/api/live${S.screen && `?g=${S.screen}`}`); if (r.feed) { S.live = r; emit(); } }
 export const serverNow = () => Date.now() + S.skew;
 
 // Запускает действие по нажатию: пока оно идёт, кнопка заблокирована; ожидаемые ошибки уже показаны.
@@ -105,7 +110,7 @@ export function toast(text) {
 export function modal(html, { locked = false, style = '' } = {}) {
   const d = document.createElement('dialog');
   d.style.cssText = style;
-  d.innerHTML = (locked ? '' : '<button class="x-btn" data-close aria-label="Закрыть">×</button>') + html;
+  d.innerHTML = (locked ? '' : `<button class="x-btn" data-close aria-label="Закрыть">${icon('x')}</button>`) + html;
   document.body.append(d);
   d.addEventListener('click', (e) => { if (!locked && (e.target === d || e.target.closest('[data-close]'))) d.close(); });
   d.addEventListener('cancel', (e) => { if (locked) e.preventDefault(); });
@@ -115,7 +120,7 @@ export function modal(html, { locked = false, style = '' } = {}) {
 }
 export const closeModals = () => $$('dialog').forEach((d) => d.close());
 
-export const stakeBox = () => `<div class="stake"><img src="art/coin.webp" alt=""><input id="stake" inputmode="decimal" autocomplete="off" aria-label="Ставка в монетах" value="${esc(load('stake') ?? '50')}"><button data-q="half">½</button><button data-q="double">2×</button><button data-q="max">МАКС</button></div>`;
+export const stakeBox = () => `<div class="stake">${icon('star')}<input id="stake" inputmode="decimal" autocomplete="off" aria-label="Ставка в монетах" value="${esc(load('stake') ?? '50')}"><button data-q="half">½</button><button data-q="double">2×</button><button data-q="max">МАКС</button></div>`;
 export const getStake = () => { const v = Number($('#stake').value.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
 export function bindStake(root, onChange = () => {}) {
   const inp = $('#stake', root);
@@ -124,7 +129,7 @@ export function bindStake(root, onChange = () => {}) {
   inp.addEventListener('input', done);
   $$('[data-q]', root).forEach((b) => b.addEventListener('click', () => { buzz('tap'); set({ half: getStake() / 2, double: getStake() * 2, max: balance() }[b.dataset.q]); }));
 }
-export const stepper = (id, value, label) => `<div class="step" id="${id}"><button data-d="-1" aria-label="Меньше: ${label}">−</button><span><small>${label}</small><b>${value}</b></span><button data-d="1" aria-label="Больше: ${label}">+</button></div>`;
+export const stepper = (id, value, label, pic = '') => `<div class="step" id="${id}"><button data-d="-1" aria-label="Меньше: ${label}">−</button><span>${pic || `<small>${label}</small>`}<b>${value}</b></span><button data-d="1" aria-label="Больше: ${label}">+</button></div>`;
 export function bindStepper(el, { min, max, get, set }) {
   $$('button', el).forEach((b) => b.addEventListener('click', () => { const v = Math.min(max, Math.max(min, get() + Number(b.dataset.d))); set(v); $('b', el).textContent = v; buzz('tap'); }));
 }
@@ -132,4 +137,6 @@ export const seg = (id, options, value) => `<div class="seg" id="${id}" role="gr
 export function bindSeg(el, fn) {
   $$('button', el).forEach((b) => b.addEventListener('click', () => { if (fn(b.dataset.v) === false) return; $$('button', el).forEach((x) => x.setAttribute('aria-pressed', x === b)); buzz('tap'); }));
 }
-export const header = (title, info) => `<div class="back"><a href="#/" aria-label="Назад">‹</a><h1>${title}</h1>${info ? '<button class="link" id="info">Шансы</button>' : ''}</div>`;
+// Верхняя строка игры: слева — свои кнопки, справа — проверка честности и шансы.
+export const bar = (name, left = '') => `<h1 class="hid">${name}</h1><div class="bar">${left}<span class="grow"></span><a class="ib" href="#/fair" aria-label="Честная игра">${icon('shield')}</a><button class="ib" id="info" aria-label="Правила и шансы">${icon('help')}</button></div>`;
+export const toggle = (id, label, on) => `<button class="tog" id="${id}" role="switch" aria-checked="${on}" aria-label="${label}"><i></i></button>`;

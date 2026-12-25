@@ -30,7 +30,7 @@ const player = new Player(mine.ctx, {}), hub = new Hub(common.ctx, {});
 const user = { id: 'g:demo', name: 'Вы', guest: true, ref: null };
 
 async function api(path, body) {
-  if (path === '/api/live') return hub.live(user.id);
+  if (path.startsWith('/api/live')) return hub.live(user.id, new URLSearchParams(path.split('?')[1]).get('g'));
   if (body?.name === 'promo') return { ok: false, error: 'Промокоды работают только в Telegram' };
   const { events, ...res } = path === '/api/watch' ? await player.watch(user) : await player.call(user, String(body?.name), body?.args ?? {});
   if (events?.length) { hub.push(user, events); common.save(); }

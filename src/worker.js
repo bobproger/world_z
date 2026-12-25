@@ -3,6 +3,7 @@ import { checkInitData, checkWebhook, onUpdate, setup } from './telegram.js';
 export { Player } from './player.js';
 export { Hub } from './hub.js';
 
+const GAMES = new Set(['upgrade', 'rocket', 'mines', 'trail', 'plinko', 'storm', 'cases']);
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 const hubOf = (env) => env.HUB.get(env.HUB.idFromName('main'));
 const playerOf = (env, id) => env.PLAYER.get(env.PLAYER.idFromName(id));
@@ -25,7 +26,10 @@ async function api(request, env, ctx, path) {
   if (!user) return json({ ok: false, error: 'Откройте игру через бота в Telegram' }, 401);
   const hub = hubOf(env);
 
-  if (path === '/api/live') return json(await hub.live(user.id));
+  if (path === '/api/live') {
+    const game = new URL(request.url).searchParams.get('g');
+    return json(await hub.live(user.id, GAMES.has(game) ? game : null));
+  }
   if (request.method !== 'POST') return json({ ok: false, error: 'Нужен POST' }, 405);
 
   const player = playerOf(env, user.id);

@@ -35,13 +35,17 @@ export class Hub extends DurableObject {
     this.sql.exec('DELETE FROM top WHERE week < ?', week - 1);
   }
 
-  live(id) {
-    const now = Date.now();
-    if (id) this.seen.set(id, now);
-    for (const [k, t] of this.seen) if (t < now - ONLINE_MS) this.seen.delete(k);
+  // game — игра, которая сейчас открыта у игрока: по ней считается «N играют».
+  live(id, game) {
+    const now = Date.now(), games = {};
+    if (id) this.seen.set(id, { t: now, game });
+    for (const [k, v] of this.seen) {
+      if (v.t < now - ONLINE_MS) this.seen.delete(k);
+      else if (v.game) games[v.game] = (games[v.game] ?? 0) + 1;
+    }
     const week = weekOf(now);
     return {
-      online: this.seen.size,
+      online: this.seen.size, games,
       feed: this.sql.exec('SELECT id, name, game, gift, mult, payout FROM feed ORDER BY id DESC LIMIT 25').toArray(),
       top: this.sql.exec('SELECT player = ? AS me, name, game, mult FROM top WHERE week = ? ORDER BY mult DESC LIMIT 50', id ?? '', week).toArray(),
       topEnds: (week + 1) * WEEK - 3 * 86_400_000,
