@@ -127,10 +127,11 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 ## Живое тело (0.14.0)
 - Олень и кабан: `Tools/assets/build_beasts.py deer|boar <модель.glb> <папка Animals>` — тело, шерсть, скелет и клипы. Шаг печатается в конце и записан в `BeastDef.WalkStride/RunStride`. Исходные модели (CC BY) в репозитории не лежат, ссылки в `Docs/LICENSES_RU.md`. Заяц и курица — `build_animals.py` с шерстью из `animal_fur.py`.
 - Конь: шаг, рысь, лёгкий галоп и карьер — `Tools/assets/build_horse_gaits.py` из точек `Tools/assets/motion/horse_gaits.json`; клипы в `KD_Horse_Gaits.fbx` главнее одноимённых старых (`CharacterBuilder.Horse`). Галоп смешивается по `SteedMotion.Flat`.
-- Падения: правила тела — `Core/World/Tumble.cs` (точки, звенья, пределы суставов, трение), показ — `Runtime/Actors/Falling.cs`. Вблизи падает само тело, вдали играет клип смерти.
-- Лук и арбалет: `Runtime/Actors/Archery.cs` ставит руки, гнёт плечи, тянет тетиву; модели — `Tools/assets/build_archery.py`. Стрела летит сеткой и торчит в том, во что попала (`Effects.Fly`, `Lodge`).
+- Падения: правила тела — `Core/World/Tumble.cs` (точки, звенья, пределы суставов, трение), показ — `Runtime/Actors/Falling.cs`. Вблизи падает само тело, вдали играет клип смерти. Зверя с разбега на голову не ставит `Tumble.Topple`; лужа и пыль появляются там, где тело легло.
+- Лук и арбалет: `Runtime/Actors/Archery.cs` ставит руки, гнёт плечи, тянет тетиву; модели — `Tools/assets/build_archery.py`. Стрела летит сеткой и торчит в том, во что попала (`Effects.Fly`, `Lodge`). Коллайдеры стволов есть только в 15 м от героя, дальние деревья для стрел считает `Runtime/World/Trunks.cs` (`GameSession.ArmoryTrunk`).
+- Неживые модели (`MeshBaker`) при сборке разворачиваются на 180°: +Y Blender становится +Z игры. Персонажи со скелетом — наоборот, −Y. Куда смотрят стрелы и арбалет, проверяет `ProjectCheck`.
 - Лес отрастает: `HarvestLedger` (росток через `SproutAfter`, взрослое через `GrowTime`), под постройкой не растёт. По сети идёт размер дерева (`Online.Version` 17).
-- Растения постройке не мешают: `Field.Gap` — сколько убирается вокруг. Склад жителей: `Core/Building/Stores.cs` — что куда носить, лишнее из чужих сундуков уносят на склад (`Errands.Carry`).
+- Растения постройке не мешают: `Field.Gap` — сколько убирается вокруг. Склад жителей: `Core/Building/Stores.cs` — есть амбар — всё в амбар; иначе у каждого сундука своё назначение (`Homes`: еда с водой, дрова, руда, вещи), в руднике только руда. Чужое из сундука перекладывает любой житель, освободившийся у складов.
 - Проверка в игре: `-kotdHome -kotdFalls` (звери, падения, конь, дерево, стройка на траве; части — `-kotdOnly` и `-kotdBeasts`, `-kotdZombies`, `-kotdHorse`, `-kotdGrass`), `-kotdHome -kotdBow`.
 
 ## Что проверено
