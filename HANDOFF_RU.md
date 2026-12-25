@@ -115,6 +115,8 @@ KINGDOM OF THE DEAD — выживание на Android, Unity 6000.3.31f1 (URP)
 - Зомби: поверх старой росписи запечены гниль, ржавчина, кровь и рельеф — `Tools/assets/build_zombie_rot.py`, файлы `Zombie_*_Rot.jpg` и `_Rot_Normal.png`; исходные картинки не тронуты.
 - Земля: города — `TownPaving`, поселение игрока — `Core/World/Trodden.cs` (правила) и `SettlementGround` (сетка). Плита лагеря и огорода уходит под эту землю.
 - Вода: `Shaders/KingdomWater.shader` (основа — Veyrholm Shallow Flow, сетки и глубина прежние). Небо для отражения отдаёт `DayLight` в `_KotdSky*`; выше 1,6 м над морем вода считается пресной: в ней отражается берег, зимой по кромке лёд. Кадры озера по сезонам: `-kotdWorld`.
+- Каменные мосты горбатые: кривая настила одна в `Deck.Height` и в `Tools/assets/build_bridge.py` (модель `KD_Bridge_Arch`); на ощупь мост — гладкие бруски из `Landmarks.Solid`.
+- Крепления высоких уровней и цоколь (`SettlementTrim`, `Plinth`) берут кладку, железо и дерево из атласа домов и пишут себе фактуру сами. Кристалл сердца — `Shaders/KingdomCrystal.shader`.
 - Мелкая жизнь: `Core/World/Flutter.cs`, `Runtime/World/SmallLife.cs`; дым из труб — `Effects.Plume`. Всё это только вид, по сети не идёт.
 - Свечение материалов: `MaterialKit.Emission` ставит флаг `BakedEmissive`, иначе URP снимает `_EMISSION` и сердце гаснет. Сборка это проверяет (`ProjectCheck.Glows`).
 - Проверки в игре: `-kotdWorld -kotdLife`, `-kotdWorld -kotdRealm -kotdTowns`, `-kotdHome -kotdArmy`; `-kotdNights` снимает крупно каждый вид зомби (`face_*`).

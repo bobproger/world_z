@@ -12,6 +12,8 @@ namespace Kotd.Core
         public readonly float Yaw, Low, High;
         /// <summary>Половина длины и половина прохода между перилами.</summary>
         public readonly float Half, Wide;
+        /// <summary>Насколько середина каменного моста выше его концов: под горбом видны арки. Та же кривая в модели — Tools/assets/build_bridge.py.</summary>
+        public readonly float Rise;
         readonly Vec2 _along;
 
         public Deck(string model, Vec2 center, float yaw, float low, float high)
@@ -19,7 +21,15 @@ namespace Kotd.Core
             Model = model; Center = center; Yaw = yaw; Low = low; High = high;
             Half = model.EndsWith("Stone", StringComparison.Ordinal) ? 9f : 6f;
             Wide = model.EndsWith("Stone", StringComparison.Ordinal) ? 1.6f : 1.45f;
+            Rise = model.EndsWith("Stone", StringComparison.Ordinal) ? 0.95f : 0f;
             _along = Vec2.FromYaw(yaw);
+        }
+
+        /// <summary>Высота настила в стольких метрах от середины. Въезды пологие: горб начинается и кончается вровень с дорогой.</summary>
+        public float Height(float along)
+        {
+            float t = Num.Clamp(along / Half, -1f, 1f), hump = 1f - t * t;
+            return Low + (High - Low) * (t * 0.5f + 0.5f) + Rise * hump * hump;
         }
 
         /// <summary>Высота настила в этой точке; false — точка не на мосту.</summary>
@@ -27,7 +37,7 @@ namespace Kotd.Core
         {
             var d = p - Center;
             float along = d.X * _along.X + d.Z * _along.Z, side = d.X * _along.Z - d.Z * _along.X;
-            top = Low + (High - Low) * (along / Half * 0.5f + 0.5f);
+            top = Height(along);
             return MathF.Abs(along) <= Half && MathF.Abs(side) <= Wide;
         }
     }

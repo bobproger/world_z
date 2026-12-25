@@ -537,7 +537,9 @@ namespace Kotd.EditorTools
                 Whole(stem + "Banner", material, "Cloth");
                 list.Add(Simple("KD_Spear_" + side, "realm", _materials.Royals, Paths.Realms + "KD_Spear_" + side + ".fbx"));
             }
-            foreach (string model in new[] { "KD_Bridge_Stone", "KD_Bridge_Wood", "Cliff_01", "Cliff_02", "Cliff_03" }) Whole(model, _materials.Wild);
+            // Каменный мост — горбатый, с арками; прежняя плита комплекта остаётся в проекте.
+            list.Add(Simple("KD_Bridge_Stone", "realm", _materials.Wild, Levels("KD_Bridge_Arch")));
+            foreach (string model in new[] { "KD_Bridge_Wood", "Cliff_01", "Cliff_02", "Cliff_03" }) Whole(model, _materials.Wild);
             Whole("KD_Coins", _materials.Treasures);
             foreach (var (model, glow, material) in new[] { ("KD_DragonHeart", "Glow", _materials.HeartFire), ("KD_Potion_Dragon", "Liquid", _materials.Treasures), ("KD_Potion_Guard", "Liquid", _materials.Treasures), ("KD_Potion_Life", "Liquid", _materials.Treasures) })
             {

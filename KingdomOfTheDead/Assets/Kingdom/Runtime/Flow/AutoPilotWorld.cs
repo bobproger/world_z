@@ -67,18 +67,18 @@ namespace Kotd.Game
                 yield return Wait(1.6f);
                 var side = Vec2.FromYaw(b.Yaw + 62f);
                 yield return Look("bridge_" + n, At(b.Center - side * (b.Half + 6f), 3.2f), At(b.Center, 1.2f), 0.4f);
-                float low = 99f, high = -99f, wet = 0f;
+                float low = 99f, high = -99f, wet = 0f; Vec2 peak = default;
                 _always = () =>
                 {
                     H.Health = 100f; H.Stamina = 100f;
                     if (!b.At(H.Position, out float top)) return;
-                    low = Mathf.Min(low, H.Elevation - top); high = Mathf.Max(high, H.Elevation - top);
+                    low = Mathf.Min(low, H.Elevation - top); if (H.Elevation - top > high) { high = H.Elevation - top; var d = H.Position - b.Center; peak = new Vec2(Vec2.Dot(d, along), Vec2.Dot(d, Vec2.FromYaw(b.Yaw + 90f))); }
                     wet = Mathf.Max(wet, Map.WaterDepth(H.Position));
                 };
                 yield return Go(b.Center + along * (b.Half + 4f), 1.2f, 14f);
                 Halt();
                 float left = Vec2.Distance(H.Position, b.Center + along * (b.Half + 4f));
-                Check($"Мост {n} перейдён", left < 2.5f && low > -0.12f && high < 0.4f && wet < 0.01f, $"до цели {left:0.0} м, над настилом {low:0.00}…{high:0.00}, вода {wet:0.00}");
+                Check($"Мост {n} перейдён", left < 2.5f && low > -0.12f && high < 0.4f && wet < 0.01f, $"до цели {left:0.0} м, над настилом {low:0.00}…{high:0.00} (вдоль {peak.X:0.0}, вбок {peak.Z:0.0}), вода {wet:0.00}");
             }
             _always = () => { H.Health = 100f; H.Stamina = 100f; };
             for (int i = 0; i < 3 && i * 13 < Map.Cliffs.Count; i++)
