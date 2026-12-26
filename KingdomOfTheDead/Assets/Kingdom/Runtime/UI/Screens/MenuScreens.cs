@@ -192,6 +192,7 @@ namespace Kotd.Game
             var time = TimeSpan.FromSeconds(s.PlayTime);
             string reason = win ? "Вейрхольм снова принадлежит живым." : s.Hero.Alive ? "Сердце поселения разрушено." : "Герой пал, и возвращаться ему некуда.";
             _text.text = $"{reason}\n\nПрожито дней: {nights}\nОтбито нападений: {s.Raids.Repelled}{(record ? " — рекорд!" : "")}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
+            if (record && GameSettings.Opened != null) _text.text += "\n" + GameSettings.Opened;
             _firstText.text = win ? "Играть дальше" : s.Config.Endless ? "Ещё раз" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
             // Чужой мир возвращает к вечеру его хозяин.

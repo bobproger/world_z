@@ -26,6 +26,8 @@ namespace Kotd.Game
         readonly SettlementTrim _trim = new SettlementTrim();
         readonly Heraldry _heraldry;
         readonly Torchlight _torches;
+        /// <summary>Сукно знамён: награда за прошлые партии на этом телефоне.</summary>
+        readonly Material _cloth;
         /// <summary>Идёт ли через эту дверь житель: он откроет её и закроет за собой. 0 — никто, 1 — с фасада, −1 — сзади.</summary>
         public System.Func<Building, int> Passing;
 
@@ -34,6 +36,7 @@ namespace Kotd.Game
             _content = content; _map = map; _session = session; _effects = effects;
             _root = parent.Child("Поселение").transform;
             _heraldry = new Heraldry(_trim);
+            _cloth = content.HonourBanners != null && content.HonourBanners.Length > 0 ? content.HonourBanners[Mathf.Min(Honour.Rank(GameSettings.Best), content.HonourBanners.Length - 1)] : content.Banner;
             _torches = new Torchlight(map, content, effects, _root);
             foreach (var b in session.Buildings) Add(b, 1f);
             session.BuildingAdded += b => { Add(b, 0f); _effects.Crumble(b.Position.ToWorld(b.Elevation), Effects.Dust, 0.6f + b.Footprint.Radius * 0.3f); };
@@ -184,7 +187,7 @@ namespace Kotd.Game
             foreach (var c in v.Set.Cloths)
             {
                 n++;
-                var r = v.Dress.MeshChild(c.Flag ? "Флаг" : "Стяг", c.Flag ? _heraldry.Flag(n) : _heraldry.Banner(n), _content.Banner, Layers.Buildings);
+                var r = v.Dress.MeshChild(c.Flag ? "Флаг" : "Стяг", c.Flag ? _heraldry.Flag(n) : _heraldry.Banner(n), _cloth, Layers.Buildings);
                 r.transform.localPosition = c.At;
                 r.transform.localRotation = Quaternion.Euler(0f, c.Turn, 0f);
                 r.transform.localScale = new Vector3(c.Width, c.Height, 1f);

@@ -148,6 +148,8 @@ namespace Kotd.Game
         public CharacterEntry[] Beasts;
         public CharacterEntry Dragon;
         [Header("Материалы")]
+        /// <summary>Знамёна по рекорду: красное, синее, чёрное (Honour).</summary>
+        public Material[] HonourBanners;
         public Material GhostGood, Masonry, Banner, FireGlow, HeartFire;
         public Material GhostBad, GhostPlan, Sky, Weather, Flutter, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]

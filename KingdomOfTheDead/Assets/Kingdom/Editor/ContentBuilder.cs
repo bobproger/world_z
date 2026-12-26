@@ -133,6 +133,7 @@ namespace Kotd.EditorTools
             c.GhostGood = _materials.GhostGood;
             c.Masonry = _materials.Heritage;
             c.Banner = _materials.Banner;
+            c.HonourBanners = new[] { _materials.Banner, _materials.BannerBlue, _materials.BannerBlack };
             c.FireGlow = _materials.FireGlow;
             c.HeartFire = _materials.HeartFire;
             c.Treasures = _materials.Treasures;

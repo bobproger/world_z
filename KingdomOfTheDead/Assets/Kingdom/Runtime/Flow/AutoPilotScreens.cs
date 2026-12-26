@@ -66,6 +66,9 @@ namespace Kotd.Game
                 yield return Shot("rested");
             }
             _always = null;
+            // Рекорд этого запуска открывает чёрное знамя для следующей партии.
+            GameSettings.Beat(Honour.Black);
+            Check("Рекорд открыл чёрное знамя", GameSettings.Opened != null && GameSettings.Opened.Contains("чёрное"), GameSettings.Opened ?? "ничего не открыто");
             Game.LeaveToMenu();
             yield return Until(() => !Game.InGame, 5f);
             yield return Wait(1f);
@@ -80,6 +83,17 @@ namespace Kotd.Game
             yield return Wait(1f);
             Check("Партия началась на «Тяжело»", Game.InGame && S.Raids.Hard && S.Cycle.Day == 1, $"сила первого нападения {S.Raids.Next.Strength:0.0}");
             yield return Shot("hard_game");
+            var camp = Map.Camps[0].Position;
+            Stand(camp + new Vec2(3f, 0f));
+            S.Bag.Add(ItemId.Wood, 60); S.Bag.Add(ItemId.Stone, 60); S.Bag.Add(ItemId.Crystal, 1);
+            S.Build(BuildingDef.Get(BuildingType.Heart), camp, 0f, Map, out var placed);
+            Check("Сердце новой партии стоит", S.Heart != null, placed.Message ?? "");
+            if (S.Heart == null) yield break;
+            yield return Wait(2.5f);
+            Stand(camp + new Vec2(1.5f, -4.5f));
+            yield return Face(camp);
+            yield return Wait(0.5f);
+            yield return Shot("black_banner");
         }
     }
 }

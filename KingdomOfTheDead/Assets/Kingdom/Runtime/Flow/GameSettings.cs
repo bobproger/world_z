@@ -15,10 +15,13 @@ namespace Kotd.Game
 
         /// <summary>Больше всего отбитых нападений за одну партию на этом телефоне.</summary>
         public static int Best => PlayerPrefs.GetInt("kotd.best", 0);
+        /// <summary>Какое знамя открыл рекорд этого запуска: слова для экрана итога.</summary>
+        public static string Opened { get; private set; }
         /// <summary>true — это новый рекорд, и он записан.</summary>
         public static bool Beat(int repelled)
         {
             if (repelled <= Best) return false;
+            Opened = Honour.Unlocked(Best, repelled) ?? Opened;
             PlayerPrefs.SetInt("kotd.best", repelled);
             PlayerPrefs.Save();
             return true;

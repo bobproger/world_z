@@ -1,6 +1,7 @@
 """Стяг королевства: лев со щита героя на красном сукне с золотой каймой.
 
-Запуск: python build_banner.py <Equipment_BaseColor.jpg> <Banner_BaseColor.png>
+Запуск: python build_banner.py <Equipment_BaseColor.jpg> <Banner_BaseColor.png> [red|blue|black]
+Синее и чёрное сукно — награда за рекорд отбитых нападений (Kotd.Core.Honour).
 Верхние три четверти картинки — висячее знамя, нижняя четверть — длинный флажок на древке.
 """
 import random
@@ -9,7 +10,9 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 W, H, FLAG = 256, 512, 128
-RED, DARK, GOLD, SHADE = (128, 27, 24), (92, 17, 18), (206, 160, 74), (142, 100, 40)
+CLOTH = {'red': ((128, 27, 24), (92, 17, 18)), 'blue': ((31, 54, 104), (19, 34, 70)), 'black': ((36, 34, 37), (18, 17, 19))}
+RED, DARK = CLOTH[sys.argv[3] if len(sys.argv) > 3 else 'red']
+GOLD, SHADE = (206, 160, 74), (142, 100, 40)
 
 
 def whole(mask, least=400):

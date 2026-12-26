@@ -15,7 +15,7 @@ namespace Kotd.EditorTools
 
         public readonly Material Field, Settlement, SettlementLeaves, Indoor, Heritage, HeritageLeaves, Undergrowth, Textile, Stains, HeartGlow;
         public readonly Material Terrain, Ocean, Stream, Roads, Foundations;
-        public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
+        public readonly Material SettlementPalette, Banner, BannerBlue, BannerBlack, WeatheredStory, DevelopmentAtlas;
         public readonly Material TrailStory;
         public readonly Material OldFordStory;
         public readonly Material[] Coats, Manes;
@@ -45,6 +45,8 @@ namespace Kotd.EditorTools
             // Полы и крыльцо под крышей остаются чистыми: снег лежит выше человеческого роста.
             Heritage = World("Heritage", map + "Buildings/Textures/Veyrholm_BuiltHeritage.png", from: 1.9f);
             Banner = Painted("Banner", Paths.Kingdom + "Buildings/Textures/Banner_BaseColor.png");
+            BannerBlue = Painted("BannerBlue", Paths.Kingdom + "Buildings/Textures/BannerBlue_BaseColor.png");
+            BannerBlack = Painted("BannerBlack", Paths.Kingdom + "Buildings/Textures/BannerBlack_BaseColor.png");
             SettlementPalette = World("SettlementDevelopment", Paths.Kingdom + "Buildings/Textures/Settlement_Palette.png", from: 1.9f);
             DevelopmentAtlas = World("ResearchDevelopment", Paths.Kingdom + "Buildings/Textures/KD_DevelopmentAtlas.png", from: 1.9f);
             WeatheredStory = World("WeatheredStory", Paths.Kingdom + "Buildings/Textures/Veyrholm_WeatheredAtlas.png", from: 0.2f);
