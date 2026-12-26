@@ -543,7 +543,10 @@ namespace Kotd.Game
             Vector3? lamp = World.Lamp, fire = Settlement.Torch;
             bool torch = fire.HasValue && (!lamp.HasValue || (fire.Value - Hero.Position).sqrMagnitude < (lamp.Value - Hero.Position).sqrMagnitude);
             if (torch) lamp = fire;
-            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, lamp, torch, Session.Cycle.Daylight, Time.time, World.Effects.Blaze);
+            var bonfire = Settlement.Bonfire(Hero.Position);
+            // Факел или фонарь у самого героя важнее дальнего костра.
+            if (bonfire.Power > 0f && lamp.HasValue && (lamp.Value - Hero.Position).sqrMagnitude < 0.4f * (bonfire.At - Hero.Position).sqrMagnitude) bonfire = default;
+            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, lamp, torch, Session.Cycle.Daylight, Time.time, World.Effects.Blaze, bonfire);
         }
 
         // ---------------------------------------------------------------- действия

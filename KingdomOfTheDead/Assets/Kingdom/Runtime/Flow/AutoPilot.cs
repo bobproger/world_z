@@ -263,6 +263,9 @@ namespace Kotd.Game
             yield return Shot("spawn");
             yield return Touches();
             yield return Moves();
+            yield return Wait(1f);
+            Check("Новичку показано ближайшее дерево", Game.Hud.Lesson.HasValue, Game.Hud.Lesson.HasValue ? $"до него {Vector3.Distance(Game.Hud.Lesson.Value, Game.Play.Hero.Position):0} м" : "знака нет");
+            yield return Shot("lesson");
             yield return Gather(ItemId.Wood, 12, true);
             yield return Gather(ItemId.Stone, 6, false);
             Speed("лес, рубка");
@@ -446,6 +449,8 @@ namespace Kotd.Game
             Check("Пришёл на участок", _arrived, Map.Camps[0].Name);
             int wood = S.Bag.Count(ItemId.Wood), stone = S.Bag.Count(ItemId.Stone);
             yield return Place(BuildingType.Heart, camp, 0f);
+            yield return null;
+            Check("Сердце стоит — знак новичка убран", !Game.Hud.Lesson.HasValue);
             Check("Сердце поставлено, цена списана", S.Heart != null && wood - S.Bag.Count(ItemId.Wood) == 12 && stone - S.Bag.Count(ItemId.Stone) == 6);
             yield return Shot("heart");
             if (S.Heart == null) yield break;

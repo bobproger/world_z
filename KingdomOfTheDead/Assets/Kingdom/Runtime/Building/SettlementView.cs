@@ -216,6 +216,22 @@ namespace Kotd.Game
         /// <summary>Ближайший горящий факел поселения.</summary>
         public Vector3? Torch => _torches.Nearest;
 
+        /// <summary>Ближайший горящий костёр и сила его огня: он светит на землю, людей и стены вокруг.</summary>
+        public (Vector3 At, float Power) Bonfire(Vector3 from)
+        {
+            var best = (At: Vector3.zero, Power: 0f);
+            float near = 32f * 32f;
+            foreach (var v in _views.Values)
+            {
+                if (v.Coals == null || v.Grow < 1f || !Hearth.Lit(v.Building)) continue;
+                float d = (v.Model.Root.position - from).sqrMagnitude;
+                if (d >= near) continue;
+                near = d;
+                best = (v.Model.Root.position + Vector3.up * 0.75f, Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(Hearth.Fuel(v.Building) / 30f)));
+            }
+            return best;
+        }
+
         public void Tick(float dt, Vector3 camera, LodProfile profile, float time)
         {
             _heraldry.Tick(dt, time);

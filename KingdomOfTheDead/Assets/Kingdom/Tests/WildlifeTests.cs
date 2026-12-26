@@ -339,6 +339,8 @@ namespace Kotd.Tests
             var fire = Put(g, BuildingType.Campfire, s.Heart.Position + new Vec2(6f, 0f));
             s.Hero.Position = fire.Position + new Vec2(1.2f, 0f);
             foreach (var item in new[] { ItemId.Wood, ItemId.Food, ItemId.RawMeat }) s.Bag.Remove(item, s.Bag.Count(item));
+            Assert.IsTrue(Hearth.Lit(fire), "новый костёр сразу горит на одном полене");
+            Run(g, Hearth.LogTime + 1f);
             Assert.AreEqual(HearthStep.Light, s.HearthNext(fire));
             Assert.IsFalse(s.Tend(fire, out string cold)); StringAssert.Contains("дрова", cold);
             s.Bag.Add(ItemId.RawMeat, 6); s.Bag.Add(ItemId.Wood, 1);

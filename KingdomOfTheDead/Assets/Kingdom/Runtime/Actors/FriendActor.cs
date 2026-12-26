@@ -36,10 +36,12 @@ namespace Kotd.Game
             _body = new CharacterBody(content.Hero, Transform);
             _look = new HeroLook(content, _body);
             _breath = content.Hero.Clip("Ride").length;
+            _crown = _body.Bone("Head");
             g.SetActive(false);
         }
 
-        public Vector3 Head => _body.Pivot.position + Vector3.up * (Friend.Riding ? 1.35f : 2.1f);
+        /// <summary>Над головой: по самой кости, иначе верхом подпись ложилась бы на грудь.</summary>
+        public Vector3 Head => _crown != null ? _crown.position + Vector3.up * 0.5f : _body.Pivot.position + Vector3.up * 2.1f;
         /// <summary>Какой клип играет: для проверки, что друг не скользит.</summary>
         public string Doing => Friend.Riding ? "верхом" : _look.Player.Action > 0 ? "клип " + _look.Player.Action : Friend.Shown.Speed > 0.2f ? "шаг" : "стоит";
         /// <summary>Где у друга меч и бьёт ли он сейчас: для проверки игры вдвоём.</summary>
@@ -81,6 +83,7 @@ namespace Kotd.Game
         }
 
         Falling _fallen;
+        readonly Transform _crown;
 
         void Fall(float dt)
         {

@@ -88,6 +88,9 @@ namespace Kotd.Game
             yield return Wait(1f);
             yield return Shot("friend");
 
+            // Ключ -kotdMate: только всадник, без стройки, обрыва и ночи.
+            if (Has("-kotdMate")) { yield return Meadow(camp); Tell("heard"); yield return WatchRider(); yield break; }
+
             // Друг ходит, рубит и строит: всё это видно здесь.
             bool walked = false, chopped = false;
             int seen = 0;
@@ -104,6 +107,7 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(1), 30f);
             Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
+            yield return Meadow(camp);
             Tell("heard");
             yield return WatchRider();
 
@@ -137,13 +141,28 @@ namespace Kotd.Game
             Check("Сумка друга осталась у хозяина", S.Guests.Count == 1);
         }
 
+        /// <summary>Конь ждёт на поляне у лагеря: друга видно целиком, а не из-за дома и елей.</summary>
+        IEnumerator Meadow(Vec2 camp)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                var spot = camp + Vec2.FromYaw(i * 30f) * 14f;
+                if (Map.WaterDepth(spot) > 0f) continue;
+                Carry(spot, 0f);
+                yield return Wait(0.5f);
+                if (OpenWay(S.Steed.Position, 40f) >= 0f) break;
+            }
+            yield return Wait(2f);
+        }
+
         /// <summary>Хозяин смотрит, как друг садится, скачет, рубит, спешивается, меняет оружие и закрывается щитом.</summary>
         IEnumerator WatchRider()
         {
             var home = H.Position;
             yield return Until(() => Told("horse"), 60f);
             if (Mate == null) yield break;
-            Stand(S.Steed.Position + new Vec2(4f, 2f));
+            Stand(S.Steed.Position + new Vec2(6f, 5f));
+            Func<(Vector3, Vector3)> View(float away, params float[] turns) => Beside(Mate.Transform, Side(Mate.Friend.Position, Map.Elevation(Mate.Friend.Position) + 1.5f, Mate.Friend.Shown.Yaw, away, turns), away, 1.7f, 1.4f);
             string rode = "", lost = "";
             bool sat = false, struck = false, bow = false, shield = false;
             _always = () =>
@@ -156,14 +175,14 @@ namespace Kotd.Game
                 else if (sat) { bow |= Mate.Friend.Shown.Tool == ItemId.Bow; shield |= Mate.Friend.Shown.Has(Snap.Block); if (Mate.Sword == "нет") lost = "пешком"; }
             };
             yield return Until(() => Told("seated"), 90f);
-            yield return Film("mate_idle", 2, 8, Beside(Mate.Transform, 60f, 4f, 1.6f, 1.4f));
+            yield return Film("mate_idle", 2, 8, View(3.8f, 60f, -60f, 100f, -100f, 20f));
             yield return Until(() => Told("gallop"), 60f);
-            yield return Film("mate_gallop", 4, 5, Beside(Mate.Transform, 85f, 4.8f, 1.6f, 1.4f));
+            yield return Film("mate_gallop", 4, 5, View(4.6f, 75f, 45f, -75f, 110f));
             yield return Until(() => Told("cut"), 60f);
-            yield return Film("mate_cut", 8, 4, Beside(Mate.Transform, 45f, 4f, 1.8f, 1.4f));
+            yield return Film("mate_cut", 8, 4, View(3.8f, 45f, -45f, 80f, -80f, 15f));
             Game.World.Camera.Watch = null;
             yield return Until(() => Told("afoot"), 90f);
-            yield return Film("mate_afoot", 1, 8, Beside(Mate.Transform, 40f, 3.4f, 1.5f, 1.2f));
+            yield return Film("mate_afoot", 1, 8, View(3.2f, 40f, -40f, 75f, -75f, 10f));
             Game.World.Camera.Watch = null;
             yield return Until(() => Told("rode"), 60f);
             _always = null;
@@ -229,6 +248,14 @@ namespace Kotd.Game
             if (Has("-kotdTalk")) { yield return Talk(0); yield break; }
             yield return Face(Mate.Friend.Position);
             yield return Shot("friend");
+
+            if (Has("-kotdMate"))
+            {
+                yield return Until(() => Told("heard"), 60f);
+                yield return RideForFriend();
+                yield return Wait(4f);
+                yield break;
+            }
 
             yield return Go(S.Heart.Position + (H.Position - S.Heart.Position).Normalized * 9f, 0.6f, 20f);
             int wood = S.Bag.Count(ItemId.Wood);

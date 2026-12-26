@@ -1224,6 +1224,17 @@ namespace Kotd.Core
             }
         }
 
+        /// <summary>Чего не хватает на первое сердце: этим занят новичок. None — сердце стоит или на него уже всё есть.</summary>
+        public ItemId FirstNeed
+        {
+            get
+            {
+                if (Heart != null || Cycle.Phase != DayPhase.Day || !Hero.Alive) return ItemId.None;
+                foreach (var p in BuildingDef.Get(BuildingType.Heart).Cost.Parts) if (Resources().Count(p.Item) < p.Count) return p.Item;
+                return ItemId.None;
+            }
+        }
+
         internal bool HasBuilding(BuildingType type) { foreach (var b in Buildings) if (b.IsAlive && b.Def.Type == type) return true; return false; }
         internal void Say(string text) => Message?.Invoke(text);
         void SetStatus(SessionStatus status) { if (Status == status) return; Status = status; StatusChanged?.Invoke(status); }

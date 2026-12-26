@@ -49,6 +49,11 @@ namespace Kotd.Tests
             var realm = g.S.Realms.All[1];
             g.S.Hero.Position = realm.Town.Square;
             StringAssert.StartsWith("Сруби дерево", g.S.Objective);
+            Assert.AreEqual(ItemId.Wood, g.S.FirstNeed, "знак над деревом");
+            g.S.Bag.Add(ItemId.Wood, 12);
+            Assert.AreEqual(ItemId.Stone, g.S.FirstNeed, "дерева хватает — знак над камнем");
+            g.S.Bag.Add(ItemId.Stone, 6);
+            Assert.AreEqual(ItemId.None, g.S.FirstNeed, "всё есть — знак убран");
         }
     }
 }

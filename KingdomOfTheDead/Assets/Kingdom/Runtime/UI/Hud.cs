@@ -71,6 +71,11 @@ namespace Kotd.Game
             UiKit.Show(_mark, false);
             _work = ui.Bar(_overlay, UiKit.Amber);
             UiKit.Show(_work.Back, false);
+            _lesson = ui.Picture(_overlay, "P_White", UiKit.Shade);
+            _lessonIcon = ui.Picture(_lesson.transform, Icons.Of(ItemId.Wood), Color.white);
+            _lessonIcon.preserveAspect = true;
+            UiKit.Center(_lessonIcon, 0f, 0f, 58f, 58f);
+            UiKit.Show(_lesson, false);
 
             Root = UiKit.Rect(ui.Safe, "Игровой экран");
             UiKit.Stretch(Root);
@@ -411,6 +416,7 @@ namespace Kotd.Game
             Messages(dt);
             Bars(dt);
             Names(s);
+            Teach(s, dt);
 
             _hurtPower = Mathf.Max(0f, _hurtPower - dt * 1.7f);
             float low = h.Alive ? Mathf.InverseLerp(38f, 6f, h.Health) * (0.34f + 0.1f * Mathf.Sin(Time.time * 4.5f)) : 0.5f;
@@ -600,6 +606,65 @@ namespace Kotd.Game
                 UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
                 b.Bar.Set(wyrm != null ? wyrm.Health / wyrm.Most : b.Actor.Enemy.Health / b.Actor.Enemy.MaxHealth);
             }
+        }
+
+        // ---------------------------------------------------------------- первый день
+
+        Image _lesson, _lessonIcon;
+        readonly List<VhmpRecord> _near = new List<VhmpRecord>();
+        float _lessonWait;
+        Vector3? _lessonAt;
+        /// <summary>Над чем сейчас висит подсказка новичку: для проверки.</summary>
+        public Vector3? Lesson => _lesson.gameObject.activeSelf ? _lessonAt : null;
+
+        /// <summary>
+        /// Пока нет сердца, над ближайшим деревом или камнем висит знак того, чего не хватает: новичок видит, куда идти,
+        /// без лишних слов. Поставил сердце — знак больше не появляется.
+        /// </summary>
+        void Teach(GameSession s, float dt)
+        {
+            var need = _play.Build.Active ? ItemId.None : s.FirstNeed;
+            if (need != ItemId.Wood && need != ItemId.Stone) { UiKit.Show(_lesson, false); _lessonAt = null; _lessonWait = 0f; return; }
+            if ((_lessonWait -= dt) <= 0f)
+            {
+                _lessonWait = 0.7f;
+                _near.Clear();
+                bool wood = need == ItemId.Wood;
+                foreach (float range in new[] { 25f, 70f, 160f })
+                {
+                    if (wood) _play.World.Map.Nearby(s.Hero.Position, range, _near, null); else _play.World.Map.Nearby(s.Hero.Position, range, null, _near);
+                    float best = float.MaxValue;
+                    _lessonAt = null;
+                    foreach (var r in _near)
+                    {
+                        float d = Vec2.SqrDistance(r.Position, s.Hero.Position);
+                        if (d >= best || s.Harvest.StateOf(r.Id) != HarvestState.Intact) continue;
+                        best = d;
+                        _lessonAt = r.Position.ToWorld(_play.World.Map.Elevation(r.Position) + (wood ? 2.7f : 1.9f));
+                    }
+                    if (_lessonAt.HasValue) break;
+                    _near.Clear();
+                }
+                var sprite = _ui.Sprite(Icons.Of(need));
+                if (_lessonIcon.sprite != sprite) _lessonIcon.sprite = sprite;
+            }
+            // У самого дерева знак не нужен: там уже светится кнопка удара.
+            var flat = _lessonAt.HasValue ? _lessonAt.Value - s.Hero.Position.ToWorld(s.Hero.Elevation) : default;
+            flat.y = 0f;
+            bool on = _lessonAt.HasValue && flat.magnitude > 2.4f;
+            UiKit.Show(_lesson, on);
+            if (!on) return;
+            var camera = _play.World.Camera.Camera;
+            var p = camera.WorldToScreenPoint(_lessonAt.Value);
+            float k = 1f / _ui.Scale, wide = Screen.width * k, high = Screen.height * k, x = p.x * k, y = p.y * k;
+            // Цель сбоку или за спиной: знак прижат к тому краю, куда повернуть.
+            if (p.z < 0.5f || x < 430f || x > wide - 430f)
+            {
+                x = Angles.Delta(_play.World.Camera.Yaw, new Vec2(flat.x, flat.z).Yaw) < 0f ? 430f : wide - 430f;
+                y = high * 0.6f;
+            }
+            y = Mathf.Clamp(y, high * 0.3f, high - 260f) + 7f * Mathf.Sin(Time.unscaledTime * 3.4f);
+            UiKit.Put(_lesson.rectTransform, new HudRect(x - 37f, y, 74f, 74f));
         }
 
         /// <summary>Микрофон и голоса: есть только в игре с другом.</summary>

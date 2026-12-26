@@ -30,7 +30,9 @@ namespace Kotd.Game
         readonly Light _main, _heart, _lamp;
         readonly Material _sky;
         readonly Camera _camera;
-        readonly GroundGlow _heartGlow, _lampGlow;
+        readonly GroundGlow _heartGlow, _lampGlow, _bonfireGlow;
+        Vector3 _bonfireAt;
+        float _bonfire;
         Vector3 _lampAt;
         float _lampPower, _lampTime;
         readonly System.Collections.Generic.List<Material> _dead = new System.Collections.Generic.List<Material>();
@@ -58,6 +60,7 @@ namespace Kotd.Game
             _lamp = Point(parent, "Свет фонаря", new Color(1f, 0.72f, 0.38f), 9f);
             _heartGlow = new GroundGlow(map, content.Glow, parent, "Отсвет сердца", 9f);
             _lampGlow = new GroundGlow(map, content.Glow, parent, "Отсвет фонаря", 5.5f);
+            _bonfireGlow = new GroundGlow(map, content.Glow, parent, "Отсвет костра", 7.5f);
         }
 
         static Light Point(Transform parent, string name, Color color, float range)
@@ -182,7 +185,7 @@ namespace Kotd.Game
         }
 
         /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>
-        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time, (Vector3 At, float Power) blaze = default)
+        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time, (Vector3 At, float Power) blaze = default, (Vector3 At, float Power) bonfire = default)
         {
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
             // Днём отсвет на земле не виден: солнце ярче огня.
@@ -197,14 +200,29 @@ namespace Kotd.Game
             float glow = _lampPower * (torch ? 0f : 1f);
             // Большой огонь забирает себе свет фонаря: рядом с ним фонаря всё равно не видно, а третьего источника телефону не нужно.
             bool big = blaze.Power > 0.02f;
+            // Костёр разгорается и гаснет плавно, как и фонарь.
+            if (bonfire.Power > 0f && (_bonfire <= 0f || (bonfire.At - _bonfireAt).sqrMagnitude < 0.01f)) { _bonfireAt = bonfire.At; _bonfire = Mathf.MoveTowards(_bonfire, bonfire.Power, step * 0.4f); }
+            else _bonfire = Mathf.MoveTowards(_bonfire, 0f, step);
             _lamp.range = big ? 21f : 9f;
             _lamp.color = big ? new Color(1f, 0.43f, 0.13f) : new Color(1f, 0.72f, 0.38f);
             if (big)
             {
+                _bonfireGlow.Hide();
                 float leap = 0.72f + 0.28f * Mathf.PerlinNoise(time * 11f, 4.2f);
                 Fire(_lamp, _lampGlow, blaze.At, 11f * leap * blaze.Power * Mathf.Lerp(1f, 0.35f, daylight), new Color(1f, 0.42f, 0.13f) * (leap * blaze.Power * Mathf.Lerp(1f, 0.15f, daylight)));
                 return;
             }
+            if (_bonfire > 0f)
+            {
+                // Пламя дышит двумя волнами: медленной и частой, поэтому тени и отсветы живые.
+                float breath = 0.78f + 0.16f * Mathf.PerlinNoise(time * 2.3f, 7.1f) + 0.12f * Mathf.PerlinNoise(time * 8.5f, 1.7f);
+                _lamp.range = 13f;
+                _lamp.color = new Color(1f, 0.52f, 0.2f);
+                Fire(_lamp, _bonfireGlow, _bonfireAt, 5.2f * breath * dark * _bonfire, new Color(0.72f, 0.38f, 0.16f) * (breath * _bonfire * Mathf.Lerp(1f, 0.12f, daylight)));
+                _lampGlow.Hide();
+                return;
+            }
+            _bonfireGlow.Hide();
             Fire(_lamp, _lampGlow, _lampPower > 0f ? _lampAt : (Vector3?)null, 2.2f * flicker * dark * _lampPower, new Color(0.42f, 0.33f, 0.21f) * (ground * glow));
         }
 
@@ -220,7 +238,7 @@ namespace Kotd.Game
         /// <summary>Партия закрыта: её огни в меню не нужны.</summary>
         public void Extinguish()
         {
-            _lampPower = 0f;
+            _lampPower = _bonfire = 0f;
             Fires(null, 0f, null, false, 1f, 0f);
         }
     }
