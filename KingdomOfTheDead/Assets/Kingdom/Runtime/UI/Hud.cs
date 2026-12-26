@@ -71,12 +71,12 @@ namespace Kotd.Game
             UiKit.Show(_mark, false);
             _work = ui.Bar(_overlay, UiKit.Amber);
             UiKit.Show(_work.Back, false);
-            _lesson = ui.Picture(_overlay, "P_Slot", Color.white);
+            _lesson = ui.Picture(_overlay, "C_Button", Color.white);
             _lessonIcon = ui.Picture(_lesson.transform, Icons.Of(ItemId.Wood), Color.white);
             _lessonIcon.preserveAspect = true;
-            UiKit.Center(_lessonIcon, 0f, 0f, 72f, 72f);
+            UiKit.Center(_lessonIcon, 0f, 0f, 84f, 84f);
             // Стрелка под знаком смотрит вниз, прямо на дерево или камень.
-            var point = UiKit.Center(ui.Picture(_lesson.transform, "I_Arrow", UiKit.Amber), 0f, -72f, 46f, 46f);
+            var point = UiKit.Center(ui.Picture(_lesson.transform, "I_Arrow", UiKit.Amber), 0f, -90f, 56f, 56f);
             point.preserveAspect = true;
             point.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
             UiKit.Show(_lesson, false);
@@ -668,7 +668,7 @@ namespace Kotd.Game
                 y = high * 0.6f;
             }
             y = Mathf.Clamp(y, high * 0.3f, high - 260f) + 7f * Mathf.Sin(Time.unscaledTime * 3.4f);
-            UiKit.Put(_lesson.rectTransform, new HudRect(x - 48f, y, 96f, 96f));
+            UiKit.Put(_lesson.rectTransform, new HudRect(x - 64f, y, 128f, 128f));
         }
 
         /// <summary>Микрофон и голоса: есть только в игре с другом.</summary>

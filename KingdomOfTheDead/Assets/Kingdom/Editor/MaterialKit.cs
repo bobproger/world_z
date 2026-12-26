@@ -125,6 +125,10 @@ namespace Kotd.EditorTools
             Pine = Leafy(World("Pine", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.35f), 1.6f, 0.86f);
             Shrub = Leafy(World("Shrub", Paths.RealmArt + "Forest_Atlas.png", true, fall: 0.9f, leaf: 0.8f, sway: 1.1f), 0.6f);
             Juniper = Leafy(World("Juniper", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.6f), 0.55f);
+            // Куст низкий и редкий, солнце проходит его насквозь: без этого он темнее травы вокруг и бурый.
+            Shrub.SetColor("_BaseColor", new Color(1.05f, 1.10f, 0.96f));
+            Juniper.SetColor("_BaseColor", new Color(1.05f, 1.11f, 1.03f));
+            EditorUtility.SetDirty(Shrub); EditorUtility.SetDirty(Juniper);
             Fern = Leafy(World("Fern", Paths.RealmArt + "Fern_Frond.png", true, fall: 0.8f, leaf: 0.5f, sway: 0.9f));
             Meadow = Leafy(World("Meadow", Paths.RealmArt + "Meadow_Tufts.png", true, fall: 0.8f, leaf: 0f, cap: 0.9f, sway: 45f));
             Rock = World("Rock", Paths.RealmArt + "Rock_Surface.png");

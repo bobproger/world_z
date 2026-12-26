@@ -90,9 +90,11 @@ namespace Kotd.Game
             Check("Сердце новой партии стоит", S.Heart != null, placed.Message ?? "");
             if (S.Heart == null) yield break;
             yield return Wait(2.5f);
-            Stand(camp + new Vec2(1.5f, -4.5f));
-            yield return Face(camp);
-            yield return Wait(0.5f);
+            Stand(camp + new Vec2(-1.5f, -9f));
+            H.Yaw = 12f;
+            Game.World.Camera.Snap(12f);
+            Game.World.Camera.Pitch = -4f;
+            yield return Wait(0.6f);
             yield return Shot("black_banner");
         }
     }
