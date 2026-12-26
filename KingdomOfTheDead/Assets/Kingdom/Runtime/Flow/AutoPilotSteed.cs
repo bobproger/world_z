@@ -63,7 +63,7 @@ namespace Kotd.Game
             yield return null;
             var middle = horse.Position;
             float height = horse.Elevation + 1.15f, side = Side(middle, height, horse.Yaw, 4.4f);
-            yield return Film(name, 24, 3, () => (middle.ToWorld(height) + Vec2.FromYaw(horse.Yaw + side).ToWorld(0.18f) * 4.4f, middle.ToWorld(height)));
+            yield return Film(name, name == "guest_mount" ? 6 : 24, name == "guest_mount" ? 12 : 3, () => (middle.ToWorld(height) + Vec2.FromYaw(horse.Yaw + side).ToWorld(0.18f) * 4.4f, middle.ToWorld(height)));
             Game.World.Camera.Watch = null;
             yield return Until(() => Game.Play.Hero.Riding, 6f);
             Check($"Герой сел в седло, {name}", Game.Play.Hero.Riding && horse.Ridden && horse.Owned, horse.Status);

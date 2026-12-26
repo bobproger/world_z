@@ -44,8 +44,8 @@ namespace Kotd.Core
     /// </summary>
     public sealed class Steed
     {
-        /// <summary>Свободное место у корыта за кузницей Старого Брода.</summary>
-        public static readonly Vec2 Pasture = new Vec2(-204.98f, -81.63f);
+        /// <summary>Открытое место у корыта за кузницей Старого Брода: до ближайшей ели семь метров, ветки коня не закрывают.</summary>
+        public static readonly Vec2 Pasture = new Vec2(-209.48f, -78.13f);
         const float PastureYaw = 120f;
         /// <summary>Без конюшни конь слышит зов только отсюда, м.</summary>
         public const float Hearing = 60f;

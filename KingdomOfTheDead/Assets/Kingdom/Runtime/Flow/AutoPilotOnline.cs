@@ -104,6 +104,7 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(1), 30f);
             Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
+            Tell("heard");
             yield return WatchRider();
 
             // Сервер пропал и вернулся: комната та же, друг возвращается сам.
@@ -250,6 +251,8 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(0), 60f);
             Check("Голос друга слышен", Game.Voice.Speaking(0), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
+            // Говорит, пока хозяин не услышит, и только потом едет.
+            for (float t = 0f, next = 0f; t < 60f && !Told("heard"); t += Frame) { if (t >= next) { next = t + 1.5f; Hum(); } yield return null; }
             yield return RideForFriend();
 
             for (float t = 0f, next = 0f; t < 200f && !Told("night"); t += Frame) { if (t >= next && Game.Voice != null && Game.Room.Open) { next = t + 3f; Hum(); } yield return null; }
