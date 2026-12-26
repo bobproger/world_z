@@ -14,6 +14,22 @@ half KotdHash(float2 p)
     return (half)frac((p.x + p.y) * p.x);
 }
 
+float4 _KotdFireAt[2];    // огонь сердца и ближайший костёр, факел или фонарь: место, w — 1 / дальность²
+float4 _KotdFireTint[2];  // цвет с силой
+
+/// Свет огня для того, что рисуется пачками: травы, кустов, леса. Точечные источники Unity до таких пачек не доходят.
+half3 KotdFire(float3 world, half3 normal)
+{
+    float3 sum = 0;
+    for (int i = 0; i < 2; i++)
+    {
+        float3 to = _KotdFireAt[i].xyz - world;
+        float d2 = max(dot(to, to), 0.35), edge = saturate(1.0 - d2 * d2 * _KotdFireAt[i].w * _KotdFireAt[i].w);
+        sum += _KotdFireTint[i].rgb * (edge * edge / d2 * saturate(dot(normal, to) / sqrt(d2) * 0.6 + 0.4));
+    }
+    return (half3)min(sum, 2.5);
+}
+
 float4 _KotdHero;     // грудь героя; w — 1 в игре, 0 в меню
 
 /// Ветки и стволы между камерой и героем редеют точками: в чаще видно и его, и зомби рядом. 0 — рисовать целиком.

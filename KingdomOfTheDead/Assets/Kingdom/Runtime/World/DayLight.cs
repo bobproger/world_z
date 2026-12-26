@@ -187,6 +187,29 @@ namespace Kotd.Game
         /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>
         public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time, (Vector3 At, float Power) blaze = default, (Vector3 At, float Power) bonfire = default)
         {
+            Kindle(heart, heartHealth, lamp, torch, daylight, time, blaze, bonfire);
+            Tell(0, _heart);
+            Tell(1, _lamp);
+            Shader.SetGlobalVectorArray(FireAt, _fireAt);
+            Shader.SetGlobalVectorArray(FireTint, _fireTint);
+        }
+
+        static readonly int FireAt = Shader.PropertyToID("_KotdFireAt"), FireTint = Shader.PropertyToID("_KotdFireTint");
+        readonly Vector4[] _fireAt = new Vector4[2], _fireTint = new Vector4[2];
+
+        /// <summary>Листья темнее земли и ловят свет ребром: без прибавки трава у костра оставалась бы чёрной.</summary>
+        const float Leaves = 2.4f;
+
+        /// <summary>Тот же огонь для травы и леса: они рисуются пачками и точечных источников не видят.</summary>
+        void Tell(int i, Light l)
+        {
+            var p = l.transform.position;
+            _fireAt[i] = new Vector4(p.x, p.y, p.z, 1f / (l.range * l.range));
+            _fireTint[i] = l.enabled ? (Vector4)(l.color.linear * (l.intensity * Leaves)) : Vector4.zero;
+        }
+
+        void Kindle(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time, (Vector3 At, float Power) blaze, (Vector3 At, float Power) bonfire)
+        {
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
             // Днём отсвет на земле не виден: солнце ярче огня.
             float ground = flicker * Mathf.Lerp(1f, 0.1f, daylight), life = Mathf.Lerp(0.45f, 1f, heartHealth);
@@ -218,7 +241,7 @@ namespace Kotd.Game
                 float breath = 0.78f + 0.16f * Mathf.PerlinNoise(time * 2.3f, 7.1f) + 0.12f * Mathf.PerlinNoise(time * 8.5f, 1.7f);
                 _lamp.range = 13f;
                 _lamp.color = new Color(1f, 0.52f, 0.2f);
-                Fire(_lamp, _bonfireGlow, _bonfireAt, 5.2f * breath * dark * _bonfire, new Color(0.72f, 0.5f, 0.3f) * (breath * _bonfire * Mathf.Lerp(1f, 0.12f, daylight)));
+                Fire(_lamp, _bonfireGlow, _bonfireAt, 5.2f * breath * dark * _bonfire, new Color(0.54f, 0.33f, 0.2f) * (breath * _bonfire * Mathf.Lerp(1f, 0.12f, daylight)));
                 _lampGlow.Hide();
                 return;
             }

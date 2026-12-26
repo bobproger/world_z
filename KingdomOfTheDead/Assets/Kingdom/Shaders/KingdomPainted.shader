@@ -98,6 +98,7 @@ Shader "Kingdom/Painted"
             #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 o.lightAndFog.rgb = VertexLighting(o.positionWS, o.normalWS.xyz);
             #endif
+                if (unity_LightData.y < 0.5) o.lightAndFog.rgb = KotdFire(o.positionWS, o.normalWS.xyz);
                 o.lightAndFog.a = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
