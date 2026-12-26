@@ -131,6 +131,8 @@ Shader "Kingdom/Painted"
             #endif
                 // Травинка стоит к огню ребром: обычный расчёт оставил бы её чёрной среди освещённой земли.
                 if (_Sway > 0.0 || unity_LightData.y < 0.5) o.lightAndFog.rgb = KotdFire(o.positionWS, o.normalWS.xyz);
+                // Тонкая трава просвечивает: у костра она светится вместе с землёй, а не стоит бурыми щётками.
+                if (_Sway > 20.0) o.lightAndFog.rgb = o.lightAndFog.rgb * 2.1h + dot(o.lightAndFog.rgb, half3(0.3h, 0.5h, 0.2h)) * half3(0.35h, 0.45h, 0.25h);
                 o.lightAndFog.a = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
