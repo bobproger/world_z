@@ -36,9 +36,11 @@ namespace Kotd.Game
         }
         public void ApplyQuality(LodProfile p)
         {
-            bool low=p==LodProfile.Low, high=p==LodProfile.High;
+            bool low=p==LodProfile.Low, high=p.Level>=2;
             _volume.enabled=!low; _camera.renderPostProcessing=!low;
             _tone.active=high; _bloom.active=high;
+            // На «Максимуме» свечение мягче и шире, но не сильнее: пересвета быть не должно.
+            _bloom.highQualityFiltering.Override(p.Level>2); _bloom.scatter.Override(p.Level>2?.58f:.50f);
             _camera.GetComponent<Camera>().allowHDR=high;
         }
         public void Daylight(float light)

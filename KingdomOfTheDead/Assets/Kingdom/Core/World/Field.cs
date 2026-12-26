@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Kotd.Core
@@ -33,7 +34,15 @@ namespace Kotd.Core
             Name = "Высокое", Land = 420, BuildingLod = 34, BuildingFar = 240, ShadowDistance = 55, RenderScale = 1f, ShadowMap = 2048, FieldTriangleBudget = 165000, RefreshSeconds = .05f, RefreshTranslation = .25f, RefreshAngle = .85f,
             Ranges = new[] { new[] { 17f, 47f, 182f }, new[] { 34f }, new[] { 54f }, new[] { 44f }, new[] { 85f }, new[] { 120f }, new[] { 14f, 36f, 80f }, new[] { 24f,52f }, new[] { 32f,95f }, new[] { 32f }, new[] { 32f } }
         };
-        public static readonly LodProfile[] All = { Low, Medium, High };
+        /// <summary>Для самых сильных телефонов: дальше лес и тени, гуще трава, лучи и отражения. Правила игры те же.</summary>
+        public static readonly LodProfile Ultra = new LodProfile
+        {
+            Name = "Максимум", Land = 460, BuildingLod = 44, BuildingFar = 280, ShadowDistance = 70, RenderScale = 1f, ShadowMap = 4096, FieldTriangleBudget = 215000, RefreshSeconds = .04f, RefreshTranslation = .2f, RefreshAngle = .7f,
+            Ranges = new[] { new[] { 24f, 62f, 210f }, new[] { 42f }, new[] { 66f }, new[] { 54f }, new[] { 100f }, new[] { 140f }, new[] { 18f, 44f, 96f }, new[] { 30f,64f }, new[] { 40f,110f }, new[] { 40f }, new[] { 40f } }
+        };
+        public static readonly LodProfile[] All = { Low, Medium, High, Ultra };
+        /// <summary>0 — низкое, 1 — среднее, 2 — высокое, 3 — максимальное.</summary>
+        public int Level => Array.IndexOf(All, this);
 
         public float Range(FieldClass c) { var r = Ranges[(int)c]; return r[r.Length - 1]; }
         public float MaxRange { get { float m = 0; foreach (var r in Ranges) if (r[r.Length - 1] > m) m = r[r.Length - 1]; return m; } }

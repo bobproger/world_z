@@ -26,6 +26,22 @@ namespace Kotd.Game
             SkyHigh = Shader.PropertyToID("_KotdSkyHigh"), SkyLow = Shader.PropertyToID("_KotdSkyLow"), SkyGlow = Shader.PropertyToID("_KotdSkyGlow"), SkyCloud = Shader.PropertyToID("_KotdSkyCloud"), SkySun = Shader.PropertyToID("_KotdSkySun");
         static readonly Color GreyZenith = Hex(0x6E7F8C), GreyHorizon = Hex(0xA9B4B8), GreyCloud = Hex(0xC4CBCE), GreyShade = Hex(0x77858F), SnowHaze = Hex(0xC2CCD4);
         float _gust, _wet;
+        static readonly int ShadeId = Shader.PropertyToID("_KotdShade");
+        const float CloudScale = 0.0026f;
+        Vector2 _shadeAt;
+        readonly Color32[] _cover;
+        const int CoverSide = 128;
+        readonly System.Collections.Generic.List<(Material Skin, float Gloss)> _armour = new System.Collections.Generic.List<(Material, float)>();
+        float _shine = -1f;
+
+        /// <summary>Сырость земли, 0…1: растёт в дождь, сохнет минуты две.</summary>
+        public float Wet => _wet;
+        /// <summary>Сколько солнца доходит сюда сквозь облака и пасмурность, 0…1. Ночью ноль.</summary>
+        public float Sunny { get; private set; }
+        /// <summary>Солнце у самого горизонта: заря.</summary>
+        public float Low { get; private set; }
+        public Vector3 SunWay { get; private set; } = Vector3.up;
+        public Color SunTint { get; private set; } = Color.white;
 
         readonly Light _main, _heart, _lamp;
         readonly Material _sky;
@@ -48,6 +64,9 @@ namespace Kotd.Game
                 if (z?.MeshMaterials != null) foreach (var m in z.MeshMaterials) if (m != null && m.IsKeywordEnabled("_EMISSION") && !_dead.Contains(m)) _dead.Add(m);
             _sky = new Material(content.Sky);
             Shader.SetGlobalTexture("_KotdClouds", _sky.GetTexture("_Clouds"));
+            _cover = Copy(_sky.GetTexture("_Clouds"));
+            foreach (var skin in content.Hero.Model != null ? content.Hero.Model.GetComponentsInChildren<Renderer>(true) : new Renderer[0])
+                foreach (var m in skin.sharedMaterials) if (m != null && m.HasProperty("_Smoothness") && !_armour.Exists(a => a.Skin == m)) _armour.Add((m, m.GetFloat("_Smoothness")));
             RenderSettings.skybox = _sky;
             RenderSettings.sun = main;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -61,6 +80,35 @@ namespace Kotd.Game
             _heartGlow = new GroundGlow(map, content.Glow, parent, "Отсвет сердца", 9f);
             _lampGlow = new GroundGlow(map, content.Glow, parent, "Отсвет фонаря", 5.5f);
             _bonfireGlow = new GroundGlow(map, content.Glow, parent, "Отсвет костра", 7.5f);
+        }
+
+        /// <summary>Мелкая копия облаков для процессора: по ней герой входит в тень облака вместе с землёй.</summary>
+        static Color32[] Copy(Texture clouds)
+        {
+            if (clouds == null) return null;
+            var small = RenderTexture.GetTemporary(CoverSide, CoverSide, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            var before = RenderTexture.active;
+            Graphics.Blit(clouds, small);
+            RenderTexture.active = small;
+            var t = new Texture2D(CoverSide, CoverSide, TextureFormat.RGBA32, false, true);
+            t.ReadPixels(new Rect(0, 0, CoverSide, CoverSide), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(small);
+            var pixels = t.GetPixels32();
+            Object.Destroy(t);
+            return pixels;
+        }
+
+        /// <summary>Доля солнца под облаком: то же, что KotdCloud.</summary>
+        float Shaded(Vector3 at, float power)
+        {
+            if (_cover == null || power <= 0f) return 1f;
+            float u = Mathf.Repeat(at.x * CloudScale + _shadeAt.x, 1f) * CoverSide - 0.5f, v = Mathf.Repeat(at.z * CloudScale + _shadeAt.y, 1f) * CoverSide - 0.5f;
+            int x = Mathf.FloorToInt(u), y = Mathf.FloorToInt(v);
+            float At(int i, int j) => _cover[(j & CoverSide - 1) * CoverSide + (i & CoverSide - 1)].r / 255f;
+            float cover = Mathf.Lerp(Mathf.Lerp(At(x, y), At(x + 1, y), u - x), Mathf.Lerp(At(x, y + 1), At(x + 1, y + 1), u - x), v - y);
+            float k = Mathf.Clamp01((cover - 0.28f) / 0.44f);
+            return 1f - power * k * k * (3f - 2f * k);
         }
 
         static Light Point(Transform parent, string name, Color color, float range)
@@ -86,7 +134,7 @@ namespace Kotd.Game
         }
 
         /// <summary>0 — ночь, 1 — день. progress — путь солнца от восхода до заката.</summary>
-        public void Apply(float daylight, float progress, float landRange, float time, in Climate air)
+        public void Apply(float daylight, float progress, float landRange, float time, in Climate air, Vector3 hero = default)
         {
             float grey = Mathf.Clamp01(air.Clouds) * daylight, veil = Mathf.Max(air.Fog, 0.75f * air.Snowfall, 0.45f * air.Rain);
             float beat = Mathf.Clamp(time - _clock, 0f, 0.25f);
@@ -128,6 +176,16 @@ namespace Kotd.Game
                 _main.intensity = 0.45f * strength * (1f - 0.35f * air.Clouds);
                 _main.shadowStrength = 0.55f;
             }
+            // Тени облаков бегут по ветру. Герой, дома и земля темнеют вместе: сила солнца уже с тенью над героем, остальное считает шейдер.
+            _shadeAt -= Gale.Heading * (beat * CloudScale * Mathf.Lerp(3.5f, 9f, air.Wind));
+            _shadeAt.x = Mathf.Repeat(_shadeAt.x, 1f); _shadeAt.y = Mathf.Repeat(_shadeAt.y, 1f);
+            float veiled = sun ? 0.5f * Mathf.InverseLerp(0.3f, 0.85f, daylight) * (1f - grey) * (1f - Mathf.Clamp01(veil)) : 0f, open = Shaded(hero, veiled);
+            Shader.SetGlobalVector(ShadeId, new Vector4(_shadeAt.x, _shadeAt.y, veiled, 1f / open));
+            _main.intensity *= open;
+            Sunny = sun ? strength * (1f - 0.92f * grey) * open * (1f - 0.7f * air.Rain) : 0f;
+            Low = warm; SunWay = -_main.transform.forward; SunTint = _main.color;
+            // Мокрые латы блестят сильнее сухих.
+            if (Mathf.Abs(_wet - _shine) > 0.02f) { _shine = _wet; foreach (var a in _armour) a.Skin.SetFloat("_Smoothness", Mathf.Clamp01(a.Gloss * (1f + 0.35f * _wet) + 0.12f * _wet)); }
             // Лунный отсвет на мертвецах: ночь остаётся ночью, но силуэт у кромки леса виден и на солнечном экране телефона.
             float pale = Mathf.InverseLerp(0.35f, 0.05f, daylight);
             if (Mathf.Abs(pale - _pale) > 0.02f || pale != _pale && (pale == 0f || pale == 1f))

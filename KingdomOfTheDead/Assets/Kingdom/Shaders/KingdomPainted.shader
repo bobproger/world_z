@@ -18,6 +18,7 @@ Shader "Kingdom/Painted"
         _Grime ("Грязь у земли", Range(0,1)) = 0
         _Crown ("Радиус кроны, м: внутри темнее", Float) = 0
         _Bark ("Яркость коры", Range(0,1)) = 1
+        _Give ("Приминается под ногами", Range(0,1)) = 0
         _Cull ("Грани", Float) = 2
     }
     SubShader
@@ -35,7 +36,7 @@ Shader "Kingdom/Painted"
             half4 _BaseColor;
             half _Fall, _Leaf, _SnowCap, _Moss;
             float _SnowFrom, _Sway, _Cull, _RealmOcclusion;
-            half _Rough, _Grime, _Crown, _Bark;
+            half _Rough, _Grime, _Crown, _Bark, _Give;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
@@ -45,7 +46,11 @@ Shader "Kingdom/Painted"
         float3 WorldAt(float3 os)
         {
             float3 ws = TransformObjectToWorld(os);
-            return _Sway > 0.0 ? KotdSway(ws, os.y, _Sway) : ws;
+            if (_Sway <= 0.0) return ws;
+            // Луг низкий: у него своё движение, а у кустов и крон — общее с деревьями.
+            float high = os.y * UNITY_MATRIX_M._m11;
+            ws = _Sway > 20.0 ? KotdGrass(ws, high) : KotdSway(ws, os.y, _Sway);
+            return _Give > 0.0 && _KotdTreads > 0.0 ? KotdPress(ws, high, _Give) : ws;
         }
         ENDHLSL
 
@@ -73,6 +78,7 @@ Shader "Kingdom/Painted"
                 half4 lightAndFog : TEXCOORD3;
                 float4 heightAndOcc : TEXCOORD4; // высота, затенение, место на фактуре
                 half4 grain : TEXCOORD5;         // дерево, камень, штукатурка, тон куска
+                half cloud : TEXCOORD6;          // тень облака
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -82,6 +88,10 @@ Shader "Kingdom/Painted"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = WorldAt(v.positionOS.xyz);
+            #if defined(_ALPHATEST_ON)
+                if (v.uv.y < 0.5 && _Sway > 0.0 && _Sway < 20.0 && _KotdGust.z > 0.5) o.positionWS = KotdFlutter(o.positionWS, TransformObjectToWorldNormal(v.normalOS), 0.022);
+            #endif
+                o.cloud = KotdCloud(o.positionWS.xz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS.xyz = TransformObjectToWorldNormal(v.normalOS);
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
@@ -93,7 +103,17 @@ Shader "Kingdom/Painted"
             #if defined(_ALPHATEST_ON)
                 // Место на рисунке кроны и сколько до листа доходит неба: у ствола и снизу темно.
                 o.heightAndOcc.zw = float2(v.positionOS.x + v.positionOS.y * 0.57 + o.normalWS.w * 7.0, v.positionOS.z + v.positionOS.y * 0.83) * 0.42;
-                o.grain = half4(_Crown > 0.0h ? lerp(0.40h, 1.0h, (half)saturate(length(v.positionOS.xz) / _Crown * 0.72 + saturate(o.normalWS.y) * 0.38)) : 1.0h, 0, 0, 0);
+                o.grain = half4(_Crown > 0.0h ? lerp(0.40h, 1.0h, (half)saturate(length(v.positionOS.xz) / _Crown * 0.72 + saturate(o.normalWS.y) * 0.38)) : 1.0h, 1, 1, 1);
+                if (_Sway > 20.0)
+                {
+                    // Луг не одного цвета: где сочнее, где выгорел, у корней темнее, вдали спокойнее.
+                    float2 g = o.positionWS.xz;
+                    half dry = (half)(0.5 + 0.5 * sin(g.x * 0.13 + 1.6 * sin(g.y * 0.061)) * cos(g.y * 0.17 - 1.2 * sin(g.x * 0.047)));
+                    half away = (half)saturate(distance(o.positionWS, _WorldSpaceCameraPos) * 0.05 - 0.35);
+                    half3 tone = lerp(half3(0.80h, 0.94h, 0.82h), half3(1.18h, 1.05h, 0.80h), saturate(dry * 0.75h + o.normalWS.w * 0.35h - 0.05h));
+                    o.grain.yzw = tone * lerp(lerp(0.76h, 1.06h, (half)saturate(v.positionOS.y * 2.6)), 0.84h, away);
+                }
+                else if (_Crown > 0.0h) o.grain.yzw = lerp(half3(0.86h, 0.97h, 0.92h), half3(1.12h, 1.03h, 0.80h), o.normalWS.w);
             #endif
             #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 o.lightAndFog.rgb = VertexLighting(o.positionWS, o.normalWS.xyz);
@@ -119,6 +139,7 @@ Shader "Kingdom/Painted"
                 // Крона собрана из крупных веток-картинок. Просветы и пятна света дробят их, и плоских лоскутов не видно.
                 if (_Crown > 0.0h && leafy > 0.5h) body = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, i.heightAndOcc.zw).r;
                 clip(min(paint.a - 0.4h - saturate(0.40h - body) * 3.2h, -KotdVeil(i.positionWS, i.positionCS.xy)));
+                a *= i.grain.yzw;
                 a *= leafy > 0.5h ? i.grain.x * (0.58h + 0.84h * body) * lerp(half3(0.90h, 0.97h, 1.06h), half3(1.08h, 1.03h, 0.88h), body) : _Bark;
                 // Кора в жизни серее, чем на картинке.
                 if (leafy < 0.5h && _Bark < 1.0h) a = lerp(dot(a, half3(0.3h, 0.5h, 0.2h)), a, 0.55h);
@@ -152,8 +173,19 @@ Shader "Kingdom/Painted"
             #else
                     saturate(dot(N, sun.direction)) *
             #endif
-                     sun.distanceAttenuation * sun.shadowAttenuation) + i.lightAndFog.rgb;
-                return half4(MixFog(a * light, i.lightAndFog.a), 1);
+                     sun.distanceAttenuation * sun.shadowAttenuation * i.cloud) + i.lightAndFog.rgb;
+                half3 lit = a * light;
+                // После дождя дерево, камень и листья блестят: небо видно в них под скользящим взглядом.
+                half damp = (half)_KotdSeason.w * above;
+                if (damp > 0.02h && _KotdGust.z > 0.5)
+                {
+            #if defined(_ALPHATEST_ON)
+                    lit += KotdGloss(i.positionWS, N, sun.direction, sun.color * (sun.shadowAttenuation * i.cloud), damp * 0.22h * leafy, 0.25h);
+            #else
+                    lit += KotdGloss(i.positionWS, N, sun.direction, sun.color * (sun.shadowAttenuation * i.cloud), damp * saturate(N.y * 0.8h + 0.25h) * 0.75h, 0.40h);
+            #endif
+                }
+                return half4(MixFog(lit, i.lightAndFog.a), 1);
             }
             ENDHLSL
         }

@@ -37,10 +37,10 @@ namespace Kotd.Game
             _busy = Busy; _map = map; _meshes = content.MeadowPatches; _material = content.Meadow;
             _cover = new GroundCover(content.GroundCover, content.GroundRoads);
             _items = new Matrix4x4[_meshes?.Length ?? 0][]; _counts = new int[_items.Length];
-            for (int i = 0; i < _items.Length; i++) _items[i] = new Matrix4x4[512];
+            for (int i = 0; i < _items.Length; i++) _items[i] = new Matrix4x4[640];
         }
 
-        static float Range(LodProfile p) => p == LodProfile.Low ? 17f : p == LodProfile.Medium ? 25f : 34f;
+        static float Range(LodProfile p) => p == LodProfile.Low ? 17f : p == LodProfile.Medium ? 25f : p == LodProfile.High ? 34f : 38f;
 
         public GroundCover Cover => _cover;
 
@@ -79,7 +79,7 @@ namespace Kotd.Game
             _age += dt;
             var eye = camera.transform.position; var look = camera.transform.rotation;
             if (_age >= 0.1f || (eye - _lastPos).sqrMagnitude > 0.09f || Quaternion.Angle(look, _lastRotation) > 1f) Gather(camera, eye, look, Range(profile) * detail, profile);
-            var bounds = new Bounds(eye, Vector3.one * 90f);
+            var bounds = new Bounds(eye, Vector3.one * 100f);
             for (int k = 0; k < _items.Length; k++)
             {
                 if (_counts[k] == 0) continue;
@@ -110,7 +110,7 @@ namespace Kotd.Game
                     d = Mathf.Sqrt(d);
                     // К краю лоскуты редеют и ниже: граница луга не видна.
                     float grow = Mathf.Clamp01((range * (1f - 0.45f * m.Chance) - d) / (range * 0.16f)) * snow;
-                    if (grow < 0.05f || profile == LodProfile.Low && m.Kind > 2 && m.Chance > 0.6f) continue;
+                    if (grow < 0.05f || m.Low && (profile == LodProfile.Low || d > range * 0.75f) || profile == LodProfile.Low && m.Kind > 2 && m.Chance > 0.6f) continue;
                     if (!Seen(m)) continue;
                     int k = m.Kind;
                     if (_counts[k] == _items[k].Length) continue;

@@ -25,6 +25,9 @@ namespace Kotd.Game
         public Effects Effects { get; private set; }
         public Wounds Wounds { get; private set; }
         Skyfall _skyfall;
+        /// <summary>Кто мнёт траву и где по воде идут круги.</summary>
+        public readonly Treads Treads = new Treads();
+        public Atmosphere Atmosphere { get; private set; }
         /// <summary>Погода последнего кадра: по ней звучит ветер и дождь.</summary>
         public Climate Air { get; private set; }
         /// <summary>Герой под крышей: дождь и снег туда не идут.</summary>
@@ -76,6 +79,7 @@ namespace Kotd.Game
             _film = Root.Child("Film look").AddComponent<FilmLook>(); _film.Init(Camera.Camera, Content.FilmProfile); _film.ApplyQuality(Profile);
             Effects = new Effects(Content, Root) { Shake = Camera.Shake };
             _skyfall = new Skyfall(Content.Weather, Map.Towns);
+            Atmosphere = new Atmosphere(Content, Map, Effects);
             Wounds = new Wounds(Content, Map, Field, Stream, Effects, Root);
             Near.Shape = Wounds.Shape;
             progress(0.9f, "Сажаю лес");
@@ -112,24 +116,28 @@ namespace Kotd.Game
             // Modest world-life effect, cosmetic and not synchronized. Off on weak-device profile.
             if(session!=null && Profile!=LodProfile.Low && daylight>.20f && (_windWait-=dt)<=0f)
             {
-                _windWait=1.1f;_windTrees.Clear();Map.Nearby(focus,12f,_windTrees,null);
+                // Осенью и в порыв листья летят чаще.
+                _windWait=Mathf.Lerp(1.3f,.45f,Mathf.Clamp01(.6f*Air.Autumn+.7f*Air.Wind*Gale.At(focus.ToWorld(0f))));_windTrees.Clear();Map.Nearby(focus,12f,_windTrees,null);
                 if(_windTrees.Count>0)
                 {
                     var t=_windTrees[(int)(Time.time*2f)%_windTrees.Count];
                     if(session.Harvest.StateOf(t.Id)==HarvestState.Intact)
                     {
                         var p=t.Position + Vec2.FromYaw((Time.time*41f)%360f)*1.8f;
-                        Effects.WindLeaf(p.ToWorld(Map.Elevation(p)+3.1f));
+                        Effects.WindLeaf(p.ToWorld(Map.Elevation(p)+3.1f), Map.SpeciesOf(t).Name, Air.Autumn);
                     }
                 }
             }
             Wounds.Tick(dt, eye);
             Meter.Lap("эффекты");
             Air = session != null ? session.Climate : default;
-            Light.Apply(daylight, sun, Profile.Land, Time.time, Air);
+            Gale.Tick(Mathf.Min(dt, .1f), Time.time, Air, Profile.Level);
+            Light.Apply(daylight, sun, Profile.Land, Time.time, Air, focus.ToWorld(0f));
             _skyfall.Draw(dt, Camera.Camera, Air, daylight, session != null && Indoors, Profile == LodProfile.Low ? 0.45f : Profile == LodProfile.Medium ? 0.75f : 1f);
             if (session != null) Yard.Tick(dt);
             if (session != null) Small.Tick(dt, Camera.Camera, focus.ToWorld(Map.Elevation(focus)), Air, daylight, Indoors, Profile);
+            if (session != null) Atmosphere.Tick(dt, Camera.Camera, focus.ToWorld(Map.Elevation(focus)), Air, daylight, sun, Indoors, Light, Profile);
+            Treads.Send(dt, Profile);
             if (_film != null) _film.Daylight(daylight);
             _lampWait -= dt;
             if (_lampWait <= 0f) { _lampWait = 0.4f; _lamp = session != null ? NearestLamp(session, focus) : null; }

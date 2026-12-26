@@ -116,11 +116,11 @@ namespace Kotd.Game
             foreach (var h in Horses.All)
             {
                 h.Steed.Trampled += OnHit;
-                h.Hoof += at => { if (!Near(at, 40f)) return; fx.Chips(at, Vector3.up * 0.25f, Effects.Dust); fx.Mist(at, 0.8f, 1); };
-                h.Stepped += (at, gallop) => { if (Near(at, 32f)) Hoofbeat(at, gallop); };
+                h.Hoof += at => { if (Near(at, 40f)) Turf(at, h); };
+                h.Stepped += (at, gallop) => { if (!Near(at, 32f)) return; Hoofbeat(at, gallop); Trace(at, h.Transform.forward, gallop ? 1f : 0.45f, true); };
                 h.Steed.Startled += x => { if (Near(x.Position.ToWorld(0f), 40f)) _sound.Effect("Horse_Neigh", x.Position.ToWorld(x.Elevation + 1.4f), .8f); if (!_shied) { _shied = true; Notice?.Invoke("Дикая лошадь пугается бега. Подойди шагом"); } };
             }
-            Hero.Stepped += (at, speed) => Footstep(at, speed, .5f);
+            Hero.Stepped += (at, speed) => { Footstep(at, speed, .5f); Trace(at, Hero.Transform.forward, Mathf.Clamp01((speed - 1f) / 6f), false); };
             People.Stepped = (actor, at) => { if (Near(at, 13f)) _sound.Effect(Underfoot(at), at, .3f, actor.Villager.Def.Woman ? 1.12f : 1f, 8); };
             Crowd.Stepped = Tread;
             fx.Heard = (name, at, volume) => _sound.Effect(name, at, volume);
@@ -155,7 +155,7 @@ namespace Kotd.Game
                 fx.Pool(actor.Trunk, Effects.Rotten, actor.Def.Height * 0.36f);
                 fx.Mist(actor.Trunk + Vector3.down * 0.2f, 0.7f, 2);
             };
-            Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); if (name == "Body_Fall") { fx.Pool(Hero.Trunk, Effects.Blood, 0.62f); fx.Mist(Hero.Trunk, 0.6f, 2); } };
+            Hero.Sound += name => { _sound.Effect(name, Hero.Transform.position, .65f); if (name == "Splash") { World.Treads.Ring(Hero.Transform.position, 1f); fx.Splash(Hero.Transform.position + Vector3.up * 0.9f, Vector3.zero, 1f, Effects.Water, Mathf.Lerp(0.3f, 1f, Session.Cycle.Daylight)); } if (name == "Land") fx.Mist(Hero.Transform.position, 0.6f, 3); if (name == "Body_Fall") { fx.Pool(Hero.Trunk, Effects.Blood, 0.62f); fx.Mist(Hero.Trunk, 0.6f, 2); } };
             foreach (var h in Horses.All) h.Refused += text => Notice?.Invoke(text);
             Hero.Refused += text => Notice?.Invoke(text);
             Hero.Chopped += (record, rock, r) =>
@@ -338,7 +338,7 @@ namespace Kotd.Game
                 if (act == VillagerAct.Hammer) fx.Chips(at + Vector3.up * 1.0f, actor.Transform.forward * -0.3f, Effects.Wood);
                 else if (act == VillagerAct.Dig) fx.Chips(at + Vector3.up * 0.1f, Vector3.up * 0.4f, Effects.Dust);
             };
-            Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); _sound.Effect("Build_Impact", b.Position.ToWorld(b.Elevation), .7f); fx.Mist(b.Position.ToWorld(b.Elevation), 0.8f + b.Footprint.Radius * 0.5f, 4); if(b.Def.Type == BuildingType.Heart) _sound.Narrate("Heart"); };
+            Session.BuildingAdded += b => { World.Stream.OnBuildingsChanged(b); Near(); _sound.Effect("Build_Impact", b.Position.ToWorld(b.Elevation), .7f); fx.Mist(b.Position.ToWorld(b.Elevation), 0.8f + b.Footprint.Radius * 0.5f, 4); };
             Session.BuildingRemoved += b =>
             {
                 World.Stream.OnBuildingsChanged(b);
@@ -538,6 +538,7 @@ namespace Kotd.Game
             Flock.Blaze(dt);
             Plans.Tick(dt, eye, World.Profile);
             World.Indoors = Session.Sky.Covered(Session.Hero.Position);
+            Trample();
             World.Show(dt, Session, Session.Hero.Position, Session.Cycle.Daylight, Session.Cycle.SunProgress);
             // Точечный свет один: он достаётся тому огню, что ближе к герою, — фонарю на дороге или факелу на стене.
             Vector3? lamp = World.Lamp, fire = Settlement.Torch;
@@ -807,6 +808,75 @@ namespace Kotd.Game
             if (speed > 2.5f) _sound.Effect("Armor", at + Vector3.up, Mathf.Lerp(.1f, .22f, pace), 1f, 6);
         }
 
+        /// <summary>
+        /// Что остаётся от шага: в воде круги и брызги, на мокрой земле грязь и отпечаток, в снегу пудра и след, на сухой земле на бегу — пыль.
+        /// Только для глаз: по сети не ходит и на правила не влияет.
+        /// </summary>
+        void Trace(Vector3 at, Vector3 along, float pace, bool hoof)
+        {
+            var fx = World.Effects;
+            float light = Mathf.Lerp(0.3f, 1f, Session.Cycle.Daylight), wet = World.Light.Wet, snow = World.Air.Snow;
+            string under = Underfoot(at);
+            if (under == "Footstep_Water")
+            {
+                var p = at.ToMap();
+                float top = _map.Elevation(p) + _map.WaterDepth(p);
+                var surface = new Vector3(at.x, Mathf.Max(at.y, top) + 0.02f, at.z);
+                World.Treads.Ring(surface, hoof ? 0.6f + 0.4f * pace : 0.35f + 0.5f * pace);
+                fx.Splash(surface, along, Mathf.Clamp01(pace * (hoof ? 1f : 0.75f)), Effects.Water, light);
+                return;
+            }
+            if (under == "Footstep_Wood") return;
+            bool hard = under == "Footstep_Stone", bare = under == "Footstep_Soil";
+            if (snow > 0.35f)
+            {
+                fx.Print(at, along, hoof, new Color(0.30f, 0.36f, 0.46f), 0.42f * snow);
+                if (pace > 0.45f) fx.Kick(at, along, 0.28f + 0.2f * pace, Effects.Powder * Mathf.Lerp(0.5f, 1f, light));
+                return;
+            }
+            if (hard) { if (pace > 0.6f && wet < 0.3f) fx.Kick(at, along, 0.22f, new Color(0.62f, 0.6f, 0.56f, 0.16f)); return; }
+            if (wet > 0.3f)
+            {
+                fx.Print(at, along, hoof, new Color(0.07f, 0.055f, 0.04f), (bare ? 0.55f : 0.36f) * wet);
+                if (pace > 0.35f) fx.Splash(at, along, 0.45f * pace * wet, Effects.Mud, light);
+                return;
+            }
+            // По сухому: на бегу пылит, в густой траве вдвое реже.
+            if (bare) fx.Print(at, along, hoof, new Color(0.12f, 0.09f, 0.06f), 0.16f);
+            if (pace > 0.5f && (bare || UnityEngine.Random.value < 0.5f)) { var dust = Effects.Haze; dust.a *= 0.75f * light; fx.Kick(at, along, hoof ? 0.6f : 0.34f, dust); }
+        }
+
+        /// <summary>Комья из-под копыт на скаку. В воде и в грязи пыли нет.</summary>
+        void Turf(Vector3 at, SteedActor steed)
+        {
+            if (Underfoot(at) == "Footstep_Water") { World.Effects.Splash(at + Vector3.up * 0.05f, steed.Transform.forward, 1f, Effects.Water, Mathf.Lerp(0.3f, 1f, Session.Cycle.Daylight)); return; }
+            World.Effects.Chips(at, Vector3.up * 0.25f, World.Light.Wet > 0.3f ? Effects.Mud : Effects.Dust);
+            if (World.Light.Wet < 0.3f && World.Air.Snow < 0.35f) World.Effects.Mist(at, 0.8f, 1);
+        }
+
+        /// <summary>Кто мнёт траву в этом кадре: герой или его конь, друзья, ближние мертвецы и звери.</summary>
+        void Trample()
+        {
+            var t = World.Treads;
+            t.Begin();
+            var me = Hero.Position;
+            bool ground = me.y - _map.Elevation(me.ToMap()) < 0.7f;
+            if (ground)
+            {
+                float wide = Hero.Riding ? 1.0f : 0.62f;
+                t.Press(me, wide, 0f);
+                t.Follow(me, wide * 0.92f);
+            }
+            foreach (var f in Friends) { var p = f.Friend.Position.ToWorld(f.Friend.Elevation); float d = (p - me).sqrMagnitude; if (d < 900f) t.Press(p, 0.62f, 1f + d); }
+            foreach (var h in Horses.All) { var p = h.Transform.position; float d = (p - me).sqrMagnitude; if (d < 400f && d > 1f) t.Press(p, 1.0f, 2f + d); }
+            foreach (var e in Session.Enemies)
+            {
+                if (!e.Alive) continue;
+                float d = Vec2.SqrDistance(e.Position, Session.Hero.Position);
+                if (d < 260f) t.Press(e.Position.ToWorld(0f), 0.5f + 0.12f * e.Def.Height, 3f + d);
+            }
+        }
+
         /// <summary>Мертвец ступает тяжело: крупный глуше и громче, закованный гремит железом.</summary>
         void Tread(ZombieActor actor, Vector3 at)
         {
@@ -872,6 +942,8 @@ namespace Kotd.Game
             if (Build.Active) Build.Close();
             Release();
             World.Effects.Clear();
+            World.Treads.Clear();
+            World.Atmosphere.Clear();
             World.Effects.TreeLanded = null;
             World.Wounds.Clear();
             World.Meadow.Bind(null);

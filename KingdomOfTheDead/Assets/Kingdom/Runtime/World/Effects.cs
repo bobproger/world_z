@@ -18,7 +18,7 @@ namespace Kotd.Game
         static readonly HashSet<string> Flesh = new HashSet<string> { "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "Left_UpperArm", "Right_UpperArm", "Left_UpperLeg", "Right_UpperLeg" };
 
         readonly Transform _root;
-        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _pools, _mist, _plume, _flame, _breath;
+        readonly ParticleSystem _debris, _sparks, _leaves, _blood, _stains, _pools, _mist, _plume, _flame, _breath, _drops, _boots, _hoofs, _ash;
         readonly List<Falling> _falling = new List<Falling>();
         readonly List<Bolt> _bolts = new List<Bolt>();
         /// <summary>Что слышно: имя звука, где, громкость.</summary>
@@ -104,6 +104,18 @@ namespace Kotd.Game
             var pale = new Gradient();
             pale.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
             thin.color = pale;
+            // Капли, брызги и грязь: мягкие штрихи вдоль полёта.
+            var fluid = new Material(content.Mist) { mainTexture = soft };
+            _drops = Particles("Брызги", fluid, 1f, null, false);
+            var streak = _drops.GetComponent<ParticleSystemRenderer>();
+            streak.velocityScale = 0.022f; streak.lengthScale = 1.15f;
+            main = _drops.main; main.maxParticles = 160;
+            // Следы сапог и копыт: лежат на земле, через полминуты сглаживаются. Старый уступает место новому.
+            _boots = Prints("Следы сапог", new Material(content.Mist) { mainTexture = Sole(false) }, 44);
+            _hoofs = Prints("Следы копыт", new Material(content.Mist) { mainTexture = Sole(true) }, 44);
+            _ash = Particles("Пепел", fluid, -0.012f, null, false);
+            _ash.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+            main = _ash.main; main.maxParticles = 40;
             var puff = _mist.GetComponent<ParticleSystemRenderer>();
             puff.renderMode = ParticleSystemRenderMode.Billboard;
             main = _mist.main;
@@ -119,6 +131,40 @@ namespace Kotd.Game
             drag.enabled = true;
             drag.limit = 0.35f;
             drag.dampen = 0.09f;
+        }
+
+        ParticleSystem Prints(string name, Material material, int most)
+        {
+            var quad = new Mesh { name = name, vertices = new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f) }, uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right }, triangles = new[] { 0, 1, 2, 0, 2, 3 }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up } };
+            var ps = Particles(name, material, 0f, quad, false);
+            var turn = ps.rotationBySpeed; turn.enabled = false;
+            var still = ps.sizeOverLifetime; still.enabled = false;
+            var main = ps.main; main.maxParticles = most; main.startSize3D = true;
+            var fade = ps.colorOverLifetime; fade.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            fade.color = g;
+            return ps;
+        }
+
+        /// <summary>Отпечаток: подошва с каблуком или подкова.</summary>
+        static Texture2D Sole(bool hoof)
+        {
+            const int N = 48;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = hoof ? "Подкова" : "Подошва", wrapMode = TextureWrapMode.Clamp };
+            var c = new Color32[N * N];
+            float Oval(float x, float y, float cx, float cy, float w, float h) { float a = (x - cx) / w, b = (y - cy) / h; return Mathf.Clamp01((1f - Mathf.Sqrt(a * a + b * b)) * 4f); }
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
+                    float a = hoof ? Mathf.Max(Oval(u, v, 0f, 0.05f, 0.82f, 0.86f) * (1f - 0.75f * Oval(u, v, 0f, -0.32f, 0.42f, 0.72f)), 0f)
+                        : Mathf.Max(Oval(u, v, 0f, 0.3f, 0.44f, 0.6f), Oval(u, v, 0f, -0.62f, 0.34f, 0.32f));
+                    c[y * N + x] = new Color32(255, 255, 255, (byte)(255f * a));
+                }
+            t.SetPixels32(c);
+            t.Apply(true, true);
+            return t;
         }
 
         /// <summary>Мягкое облачко: круг, гаснущий к краю.</summary>
@@ -341,10 +387,77 @@ namespace Kotd.Game
         }
 
         // A tiny ambient movement pass: shares the existing leaf particle pool, no new emitter/light.
-        public void WindLeaf(Vector3 at)
+        public void WindLeaf(Vector3 at, string species = null, float autumn = 0f)
         {
-            if (_leaves.particleCount > 18) return;
-            Burst(_leaves,at,new Vector3(.32f,-.10f,.18f),new Color(.46f,.43f,.20f),1,.10f,2.4f,.075f);
+            if (_leaves.particleCount > 26) return;
+            // Лист летит туда же, куда гнётся трава; осенью он жёлтый или рыжий, хвоя остаётся зелёной.
+            var green = species == "Birch" ? new Color(.50f,.52f,.22f) : species == "StreamAlder" ? new Color(.42f,.46f,.20f) : species == "ElderOak" ? new Color(.42f,.40f,.16f) : new Color(.30f,.34f,.19f);
+            bool leafy = species == "Birch" || species == "StreamAlder" || species == "ElderOak";
+            var dry = Color.Lerp(new Color(.72f,.52f,.14f), new Color(.62f,.28f,.10f), Random.value);
+            var push = Gale.Push(at);
+            Burst(_leaves, at, push * 1.35f + Vector3.down * .12f, Color.Lerp(green, dry, leafy ? Mathf.Max(autumn, Random.value < .25f ? .6f : 0f) : 0f), 1, .16f, 3.6f, .078f);
+        }
+
+        // ---------------------------------------------------------------- вода, грязь, следы
+
+        /// <summary>Капля дождя разбилась о землю: два-три крошечных брызга.</summary>
+        public void Drop(Vector3 at)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var side = Random.insideUnitCircle * 0.5f;
+                _drops.Emit(new ParticleSystem.EmitParams { position = at, velocity = new Vector3(side.x, Random.Range(0.7f, 1.3f), side.y), startLifetime = Random.Range(0.14f, 0.24f), startSize = Random.Range(0.014f, 0.024f), startColor = Water * 0.9f }, 1);
+            }
+        }
+
+        public static readonly Color Water = new Color(0.74f, 0.84f, 0.9f, 0.62f), Mud = new Color(0.21f, 0.16f, 0.11f, 0.95f), Powder = new Color(0.9f, 0.93f, 0.97f, 0.42f);
+
+        /// <summary>Брызги от ноги или копыта. power 0…1: шаг или галоп; light — сколько сейчас света, иначе ночью вода светилась бы.</summary>
+        public void Splash(Vector3 at, Vector3 along, float power, Color color, float light)
+        {
+            var c = new Color(color.r * light, color.g * light, color.b * light, color.a);
+            int count = Mathf.RoundToInt(Mathf.Lerp(5f, 18f, power));
+            for (int i = 0; i < count; i++)
+            {
+                float a = Random.value * Mathf.PI * 2f, out1 = Mathf.Lerp(0.5f, 1.7f, power) * Random.Range(0.4f, 1f);
+                _drops.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + new Vector3(Mathf.Cos(a) * 0.09f, 0.03f, Mathf.Sin(a) * 0.09f), velocity = new Vector3(Mathf.Cos(a) * out1, Mathf.Lerp(1.1f, 2.7f, power) * Random.Range(0.45f, 1f), Mathf.Sin(a) * out1) + along * Mathf.Lerp(0.3f, 1.1f, power),
+                    startLifetime = Random.Range(0.3f, 0.55f) * Mathf.Lerp(0.9f, 1.3f, power), startSize = Random.Range(0.02f, 0.05f) * Mathf.Lerp(0.8f, 1.25f, power), startColor = c
+                }, 1);
+            }
+        }
+
+        /// <summary>Пыль или снежная пудра из-под ноги: ложится назад по ходу и сносится ветром.</summary>
+        public void Kick(Vector3 at, Vector3 along, float size, Color color)
+        {
+            var push = Gale.Push(at);
+            _mist.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + Vector3.up * 0.07f - along * 0.1f, velocity = -along * Random.Range(0.25f, 0.6f) + Vector3.up * Random.Range(0.15f, 0.4f) + push * 0.5f + Random.insideUnitSphere * 0.12f,
+                startLifetime = Random.Range(0.7f, 1.3f), startSize = size * Random.Range(0.8f, 1.3f), rotation = Random.Range(0f, 360f), startColor = color
+            }, 1);
+        }
+
+        /// <summary>След на мокрой земле, песке или снегу. depth 0…1 — насколько он заметен.</summary>
+        public void Print(Vector3 at, Vector3 along, bool hoof, Color color, float depth)
+        {
+            if (depth < 0.05f || !Physics.Raycast(at + Vector3.up * 0.5f, Vector3.down, out var ground, 1.4f, Layers.SolidMask, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.7f || ground.collider.gameObject.layer != Layers.Ground) return;
+            color.a = depth;
+            float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;
+            (hoof ? _hoofs : _boots).Emit(new ParticleSystem.EmitParams
+            {
+                position = ground.point + ground.normal * 0.018f, velocity = Vector3.zero, startLifetime = 34f, startSize3D = hoof ? new Vector3(0.17f, 1f, 0.18f) : new Vector3(0.30f, 1f, 0.34f),
+                rotation3D = (Quaternion.FromToRotation(Vector3.up, ground.normal) * Quaternion.Euler(0f, yaw + Random.Range(-6f, 6f), 0f)).eulerAngles, startColor = color
+            }, 1);
+        }
+
+        /// <summary>Хлопья пепла над костром: поднимаются с жаром и уходят по ветру.</summary>
+        public void Ash(Vector3 at, float light)
+        {
+            var push = Gale.Push(at);
+            float tone = Mathf.Lerp(0.2f, 0.5f, light) * Random.Range(0.8f, 1.2f);
+            _ash.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * 0.15f, velocity = push * Random.Range(0.5f, 1.1f) + Vector3.up * Random.Range(0.5f, 1f), startLifetime = Random.Range(2.4f, 4.5f), startSize = Random.Range(0.014f, 0.028f), startColor = new Color(tone, tone, tone, 0.85f) }, 1);
         }
 
         public void Chips(Vector3 at, Vector3 towards, Color color) => Burst(_debris, at, towards * 1.2f, color, 7, 1.5f, 1.1f, 0.055f);
@@ -710,6 +823,7 @@ namespace Kotd.Game
             _stains.Clear();
             _pools.Clear();
             _mist.Clear(); _plume.Clear();
+            _drops.Clear(); _boots.Clear(); _hoofs.Clear(); _ash.Clear();
         }
     }
 }

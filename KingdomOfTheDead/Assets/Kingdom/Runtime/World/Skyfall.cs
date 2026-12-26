@@ -92,7 +92,7 @@ namespace Kotd.Game
         }
 
         /// <summary>Куда и как сильно дует, м/с в долях.</summary>
-        public static Vector2 Breeze(float wind) => new Vector2(0.86f, 0.5f) * wind;
+        public static Vector2 Breeze(float wind) => Gale.Heading * wind;
 
         void Show(float dt, Camera camera, Material m, ref Vector3 at, Vector3 speed, float snow, float amount, Color tint, float alpha)
         {

@@ -33,7 +33,7 @@ namespace Kotd.Game
         readonly Mesh[] _banners = new Mesh[Variants], _flags = new Mesh[Variants];
         readonly Vector3[] _cloth = new Vector3[2 * (Columns + 1) * (Rows + 1)], _pennant = new Vector3[2 * (Length + 1) * (Breadth + 1)];
         readonly List<(Vector3 At, Vector3 Size, int Tile)> _boxes = new List<(Vector3, Vector3, int)>();
-        float _wait;
+        float _wait, _gust = 0.5f;
 
         public Heraldry(SettlementTrim trim)
         {
@@ -78,10 +78,12 @@ namespace Kotd.Game
         public Mesh Flag(int id) => _flags[Mathf.Abs(id) % Variants];
 
         /// <summary>Одна волна на все полотна: сеток всего шесть, сколько бы стягов ни висело.</summary>
-        public void Tick(float dt, float time)
+        public void Tick(float dt, float time, Vector3 at)
         {
             if ((_wait -= dt) > 0f) return;
             _wait = 1f / 30f;
+            // Полотна поднимает тот же порыв, что кладёт траву у стен.
+            _gust = Gale.At(at);
             Wave(time);
         }
 
@@ -89,7 +91,7 @@ namespace Kotd.Game
         {
             for (int i = 0; i < Variants; i++)
             {
-                float phase = i * 2.1f, gust = 0.65f + 0.35f * Mathf.Sin(time * 0.6f + phase);
+                float phase = i * 2.1f, gust = (0.45f + 0.55f * Mathf.Clamp01(Gale.Force)) * (0.65f + 0.35f * Mathf.Sin(time * 0.6f + phase)) * (0.7f + 0.6f * _gust);
                 for (int y = 0; y <= Rows; y++)
                     for (int x = 0; x <= Columns; x++)
                     {

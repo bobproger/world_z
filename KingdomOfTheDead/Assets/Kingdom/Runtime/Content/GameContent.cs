@@ -151,12 +151,12 @@ namespace Kotd.Game
         /// <summary>Знамёна по рекорду: красное, синее, чёрное (Honour).</summary>
         public Material[] HonourBanners;
         public Material GhostGood, Masonry, Banner, FireGlow, HeartFire;
-        public Material GhostBad, GhostPlan, Sky, Weather, Flutter, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
+        public Material GhostBad, GhostPlan, Sky, Weather, Flutter, Rays, Particle, Chip, Line, Glow, Mist, FreshWood, FreshRock;
         [Header("Интерфейс")]
         public Texture2D UiAtlas, ArmoryIcons;
         public TextAsset UiSprites, FontLicense;
         public Font Font, FontBold;
-        [Header("Качество: низкое, среднее, высокое")]
+        [Header("Качество: низкое, среднее, высокое, максимальное")]
         public RenderPipelineAsset[] Pipelines;
         public VolumeProfile FilmProfile;
 

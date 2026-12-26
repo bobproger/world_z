@@ -26,7 +26,7 @@ namespace Kotd.EditorTools
         /// <summary>Лук с арбалетом и стрелы.</summary>
         public readonly Material Archery, Arrows;
         public readonly Material[] Zombies;
-        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, Flutter, UndergrowthGreen;
+        public readonly Material GhostGood, GhostBad, GhostPlan, Particle, Chip, Line, Glow, Mist, Sky, FreshWood, FreshRock, Weather, Flutter, Rays, UndergrowthGreen;
         /// <summary>Подлесок из живых веток, папоротник и валуны.</summary>
         public readonly Material Shrub, Juniper, Fern, Rock, Meadow, Litter, Mushroom;
 
@@ -78,6 +78,8 @@ namespace Kotd.EditorTools
 
             const string hero = Paths.Hero + "Textures/";
             Hero = Metal("Hero", hero + "Hero_BaseColor.jpg", hero + "Hero_MetallicSmoothness.png", hero + "Hero_Normal.png", hero + "Hero_Occlusion.jpg");
+            // Тот же материал, но с живым плащом и каплями дождя на латах.
+            Hero.shader = Find("Kingdom/Knight"); EditorUtility.SetDirty(Hero);
             Equipment = Metal("Equipment", hero + "Equipment_BaseColor.jpg", hero + "Equipment_MetallicSmoothness.png", null, null);
 
             const string war = Paths.Hero + "Equipment/";
@@ -131,6 +133,9 @@ namespace Kotd.EditorTools
             EditorUtility.SetDirty(Shrub); EditorUtility.SetDirty(Juniper);
             Fern = Leafy(World("Fern", Paths.RealmArt + "Fern_Frond.png", true, fall: 0.8f, leaf: 0.5f, sway: 0.9f));
             Meadow = Leafy(World("Meadow", Paths.RealmArt + "Meadow_Tufts.png", true, fall: 0.8f, leaf: 0f, cap: 0.9f, sway: 45f));
+            // Трава ложится под ногами целиком, папоротник мягче, куст только раздвигается.
+            Set(Meadow, "_Give", 1f); Set(Fern, "_Give", 0.8f); Set(Shrub, "_Give", 0.3f);
+            EditorUtility.SetDirty(Meadow); EditorUtility.SetDirty(Fern); EditorUtility.SetDirty(Shrub);
             Rock = World("Rock", Paths.RealmArt + "Rock_Surface.png");
             Set(Rock, "_Moss", 0.75f);
             EditorUtility.SetDirty(Rock);
@@ -187,6 +192,7 @@ namespace Kotd.EditorTools
 
             Weather = Store(new Material(Find("Kingdom/Weather")) { name = "Weather" });
             Flutter = Store(new Material(Find("Kingdom/Flutter")) { name = "Flutter", enableInstancing = true });
+            Rays = Store(new Material(Find("Kingdom/Rays")) { name = "Rays" });
 
             var sky = new Material(Find("Kingdom/Sky")) { name = "Sky" };
             Texture(sky, "_Clouds", Paths.Kingdom + "Textures/Sky_Clouds.png");

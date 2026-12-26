@@ -38,7 +38,7 @@ namespace Kotd.Game
         {
             if (!_meadow.Cover.Known || _meshes == null || _meshes.Length < ForestLitter.Kinds || _paint == null) return;
             var eye = camera.transform.position;
-            float reach = (profile == LodProfile.Low ? 20f : profile == LodProfile.Medium ? 32f : 46f) * lush;
+            float reach = (profile == LodProfile.Low ? 20f : profile == LodProfile.Medium ? 32f : profile == LodProfile.High ? 46f : 58f) * lush;
             if ((eye - _last).sqrMagnitude > 1f || _version != _meadow.Version || Mathf.Abs(reach - _reach) > 1f) Gather(eye, reach);
             var bounds = new Bounds(eye, Vector3.one * 110f);
             for (int k = 0; k < _items.Length; k++)

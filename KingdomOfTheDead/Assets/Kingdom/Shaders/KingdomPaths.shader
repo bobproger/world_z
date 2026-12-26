@@ -87,14 +87,30 @@ Shader "Kingdom/Paths"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half4 detail=SAMPLE_TEXTURE2D(_RoadDetail,sampler_RoadDetail,i.metreUVs.xy);
                 half3 a=saturate(i.weights.rgb)*_Tint.rgb*detail.rgb*1.12h;
-                half3 N=normalize(i.normalWS);
+                half3 N=normalize(i.normalWS), steep=N;
+                half nearby=(half)saturate(1.6-distance(i.positionWS,GetCameraPositionWS())*0.045);
+                if(_KotdGust.z>1.5 && nearby>0.03h) N=KotdBump(i.positionWS,N,dot(detail.rgb,half3(0.012h,0.020h,0.006h))*nearby);
                 a=KotdWet(a,1.0h);
                 a=lerp(a,KotdSnow*0.8h,(half)_KotdSeason.x*0.55h);
                 float4 shadowCoord=TransformWorldToShadowCoord(i.positionWS);
                 Light sun=GetMainLight(shadowCoord,i.positionWS,half4(1,1,1,1));
-                half3 direct=sun.color*saturate(dot(N,sun.direction))*sun.distanceAttenuation*sun.shadowAttenuation;
+                half open=sun.distanceAttenuation*sun.shadowAttenuation*KotdCloud(i.positionWS.xz);
+                half3 direct=sun.color*(saturate(dot(N,sun.direction))*open);
                 half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
-                return half4(MixFog(a*light,i.extraLightAndFog.a),lerp(saturate(i.weights.a),saturate((i.weights.a-(1.0h-detail.a)*0.85h)*6.0h),_StoneEdge));
+                half3 lit=a*light;
+                half wet=(half)_KotdSeason.w;
+                if(wet>0.02h && _KotdGust.z>0.5)
+                {
+                    // Дорога утоптана: в колеях вода держится чаще, чем в траве.
+                    float2 q=i.positionWS.xz;
+                    half dip=(half)(sin(q.x*0.83+1.7*sin(q.y*0.41))*sin(q.y*0.77-1.4*sin(q.x*0.37))+0.32*sin(q.x*2.3+q.y*1.1)*sin(q.y*2.1-q.x*0.9));
+                    half pool=smoothstep(0.46h,0.74h,dip+(0.6h-detail.g)*0.35h)*smoothstep(0.972h,0.994h,steep.y)*smoothstep(0.35h,0.95h,wet);
+                    half2 rings=half2(0,0);
+                    if(_KotdGust.w>0.02) rings=(KotdDrops(q,2.6,_Time.y)+KotdDrops(q+5.7,1.9,_Time.y*0.93))*(half)(_KotdGust.w*0.16);
+                    half3 M=normalize(lerp(N,normalize(half3(rings.x,1.0h,rings.y)),pool));
+                    lit=lit*lerp(1.0h,0.5h,pool)+KotdGloss(i.positionWS,M,sun.direction,sun.color*open,wet*lerp(0.34h,1.0h,pool),lerp(0.2h,0.96h,pool));
+                }
+                return half4(MixFog(lit,i.extraLightAndFog.a),lerp(saturate(i.weights.a),saturate((i.weights.a-(1.0h-detail.a)*0.85h)*6.0h),_StoneEdge));
             }
             ENDHLSL
         }

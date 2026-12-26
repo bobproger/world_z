@@ -33,6 +33,7 @@ Shader "Kingdom/Sky"
             half4 _Zenith, _Horizon, _Haze, _SunColor, _Glow, _CloudLight, _CloudShade;
             float4 _SunAt, _MoonAt, _Night;
             half _Overcast;
+            float4 _KotdGust;   // z — качество 0…3
             sampler2D _Clouds, _Moon;
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -94,8 +95,26 @@ Shader "Kingdom/Sky"
                 // Облака плывут над островом; их край, обращённый к солнцу, светлее.
                 float2 at = d.xz / (up + 0.16) * 0.13 + _Night.w * float2(0.0011, 0.0004);
                 half cover = tex2Dlod(_Clouds, float4(at, 0, 0)).r;
+                float quality = _KotdGust.z;
+                if (quality > 0.5)
+                {
+                    // Второй рисунок плывёт чуть быстрее и крупнее: облака не просто едут, а меняют форму и рвутся по краям.
+                    half drift = tex2Dlod(_Clouds, float4(at * 0.53 + _Night.w * float2(0.0009, 0.0011) + 0.37, 0, 0)).r;
+                    half wisp = tex2Dlod(_Clouds, float4(at * 3.1 - _Night.w * float2(0.0007, 0.0002), 0, 0)).r;
+                    cover = saturate(cover * (0.62 + 0.80 * drift) + (wisp - 0.42) * 0.26 * cover);
+                }
                 half lit = saturate(0.55 + (cover - tex2Dlod(_Clouds, float4(at + sunAt.xz * 0.02, 0, 0)).r) * 1.6);
                 half3 cloud = lerp(_CloudShade.rgb, _CloudLight.rgb, lit) + _Glow.rgb * (_Glow.a * 0.25 * side * band);
+                // Тонкий край облака у солнца светится насквозь, толстая середина остаётся тёмной.
+                half rim = saturate(cover * 2.4) * saturate(1.15 - cover * 1.35);
+                cloud += _SunColor.rgb * (rim * (pow(s, 22.0) * 0.75 + pow(s, 5.0) * 0.14) * _Night.z);
+                // Высокая перистая дымка: редкая, идёт в свою сторону, вечером первой ловит цвет зари.
+                if (quality > 1.5)
+                {
+                    float2 high = d.xz / (up + 0.34) * float2(0.075, 0.21) + _Night.w * float2(0.0005, -0.0003);
+                    half veil = smoothstep(0.34, 0.85, tex2Dlod(_Clouds, float4(high.x + high.y * 0.35, high.y, 0, 1)).r) * smoothstep(0.05, 0.4, d.y) * 0.34 * _CloudLight.a * (1.0 - _Overcast);
+                    sky = lerp(sky, lerp(_CloudLight.rgb, _Glow.rgb, _Glow.a * 0.35) + _SunColor.rgb * (pow(s, 12.0) * 0.18 * _Night.z), veil);
+                }
                 // В пасмурную погоду просветов почти нет.
                 cover = saturate(lerp(cover, 0.62 + cover * 0.45, smoothstep(0.3, 0.95, _Overcast)));
                 cover *= smoothstep(0.015, 0.16, d.y) * _CloudLight.a;

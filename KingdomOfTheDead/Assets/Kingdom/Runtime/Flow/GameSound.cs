@@ -13,11 +13,11 @@ namespace Kotd.Game
         static float Loud => Master * Duck;
         readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         readonly AudioSource[] _pool = new AudioSource[22];
-        readonly Queue<AudioClip> _dialogue = new Queue<AudioClip>();
+        Voices _voices;
         AudioSource _voice, _forest, _stream, _birds, _fire, _stinger;
         GameSession _s; MapData _map;
         float _wild=12f, _ambWait, _zombieWait, _water, _forestLevel, _birdLevel;
-        int _variation; int _duskDay = -1; DayPhase _phase;
+        int _duskDay = -1; DayPhase _phase;
         public void Init(GameSession s, MapData map)
         {
             _s=s; _map=map; _phase=s.Cycle.Phase;
@@ -26,7 +26,8 @@ namespace Kotd.Game
             _birds=Make("Птицы",false); _fire=Make("Огонь сердца",true); _stinger=Make("Событие",false);
             Loop(_forest,"DarkForest_Loop"); Loop(_stream,"Stream_Loop"); Loop(_birds,"Birds_Loop"); Loop(_fire,"Fire_Loop");
             Listen(s);
-            if(s.Cycle.Day==1 && s.PlayTime<1 && s.Heart==null) Narrate("Intro");
+            _voices=new Voices(s,_voice,Make("Речь рядом",true));
+            if(s.Cycle.Day==1 && s.PlayTime<1 && s.Heart==null) _voices.Hero(Cue.Intro);
         }
         AudioSource Make(string name,bool spatial)
         {
@@ -100,39 +101,20 @@ namespace Kotd.Game
             if(takes.Length==0 || Master<=0) return;
             _stinger.volume=Loud*volume; _stinger.clip=takes[0]; _stinger.Play();
         }
-        /// <summary>Подсказка рассказчика, одна на всю партию.</summary>
-        public void Once(string key) { if(_told.Add(key)) Narrate(key); }
-        readonly HashSet<string> _told = new HashSet<string>();
         void Listen(GameSession s)
         {
-            s.HeroDied+=()=>{ Effect("Hero_Death",s.Hero.Position.ToWorld(s.Hero.Elevation+1f),.9f); Narrate("HeroDown"); };
-            s.StatusChanged+=status=>{ _dialogue.Clear(); if(status==SessionStatus.Victory) { Stinger("Victory"); Narrate("Victory"); } else if(status==SessionStatus.Defeat) { Stinger("Defeat"); Narrate("Defeat"); } };
+            s.HeroDied+=()=>{ Effect("Hero_Death",s.Hero.Position.ToWorld(s.Hero.Elevation+1f),.9f); };
+            s.StatusChanged+=status=>{ if(status==SessionStatus.Victory) Stinger("Victory"); else if(status==SessionStatus.Defeat) Stinger("Defeat"); };
             s.BuildingHurt+=b=>
             {
                 if(b.Def.Type!=BuildingType.Heart || b.Health>b.MaxHealth*.5f || _heartDay==s.Cycle.Day || s.Cycle.Phase!=DayPhase.Night) return;
-                _heartDay=s.Cycle.Day; Narrate("HeartHurt");
+                _heartDay=s.Cycle.Day; _voices.Hero(Cue.HeartHurt);
             };
-            s.Folk.Arrived+=v=>Once("FirstVillager");
         }
         int _heartDay=-1;
         /// <summary>Крупный мертвец рычит ниже.</summary>
         public static float Throat(ZombieDef d) => Mathf.Clamp(1.8f/d.Height,.66f,1.2f);
-        public void Narrate(string key)
-        {
-            if(_dialogue.Count>4) return;
-            Enqueue(key);
-        }
-        void Enqueue(string key)
-        {
-            var clip=Clip("Voice",key); if(clip) _dialogue.Enqueue(clip);
-        }
-        public void Order(Villager v,Job job)
-        {
-            // Accept a complete pair only, do not build an endless queue when tapping rapidly.
-            if(_dialogue.Count>2)return;
-            Enqueue(job.ToString());
-            Enqueue(v.Def.Woman?"ReplyW"+(1+(_variation++ & 0x7fffffff)%2):"Reply"+(1+(_variation++ & 0x7fffffff)%3));
-        }
+        public void Order(Villager v,Job job) => _voices?.Order(v);
         void Update()
         {
             if(_voice==null)return;
@@ -141,12 +123,7 @@ namespace Kotd.Game
             if(_stream.clip && !_stream.isPlaying) _stream.Play();
             if(_birds.clip && !_birds.isPlaying) _birds.Play();
             if(_fire.clip && !_fire.isPlaying) _fire.Play();
-            _voice.volume=Loud*.9f;
-            if(!_voice.isPlaying && _dialogue.Count>0)
-            {
-                _voice.clip=_dialogue.Dequeue();
-                if(Master>0) _voice.Play();
-            }
+            _voices.Play(Loud);
             _forest.volume=Mathf.MoveTowards(_forest.volume,Loud*_forestLevel,Time.unscaledDeltaTime*.35f);
             _birds.volume=Mathf.MoveTowards(_birds.volume,Loud*_birdLevel,Time.unscaledDeltaTime*.35f);
             // Один треск огня на всех: он у ближайшего из горящих — сердца или костра.
@@ -175,11 +152,13 @@ namespace Kotd.Game
             if(phase!=_phase)
             {
                 _phase=phase;
-                if(phase==DayPhase.Night && _s.Wave.Active) { Stinger("Night_Horn"); Narrate(_s.Wave.Level==WaveTable.Goal?"LastNight":"Night"); }
-                if(phase==DayPhase.Dawn) { Stinger("Dawn_Bell",.6f); Narrate("Dawn"); }
+                if(phase==DayPhase.Night && _s.Wave.Active) Stinger("Night_Horn");
+                if(phase==DayPhase.Dawn) Stinger("Dawn_Bell",.6f);
+                _voices.Phase(phase);
             }
             if(phase==DayPhase.Day && _s.Cycle.IsDusk && _duskDay!=_s.Cycle.Day)
-            { _duskDay=_s.Cycle.Day; Narrate("Dusk"); if(_s.Raids.Tonight) Effect("Wild_Wolf",(p+Vec2.FromYaw(_s.Cycle.Day*97f)*30f).ToWorld(_s.Hero.Elevation),1f,.8f,6); }
+            { _duskDay=_s.Cycle.Day; _voices.Dusk(); if(_s.Raids.Tonight) Effect("Wild_Wolf",(p+Vec2.FromYaw(_s.Cycle.Day*97f)*30f).ToWorld(_s.Hero.Elevation),1f,.8f,6); }
+            _voices.Tick(dt);
             _ambWait-=dt; _zombieWait-=dt; _wild-=dt;
             if(_wild<=0f) Wild(p);
             if(_ambWait<=0)

@@ -81,7 +81,7 @@ Shader "Kingdom/Ground"
                 half4 weights : COLOR;
                 half3 normalWS : TEXCOORD2;
                 half4 extraLightAndFog : TEXCOORD3;
-                half stripe : TEXCOORD4;
+                half2 stripe : TEXCOORD4;   // полосы луга, тень облака
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -101,7 +101,8 @@ Shader "Kingdom/Ground"
             #endif
                 o.extraLightAndFog.a=ComputeFogFactor(p.positionCS.z);
                 // Луг большими полосами: где повыше трава (то же поле, что в MeadowPatch.At), там земля соломенная, в низинах сочная.
-                o.stripe=(half)(sin(p.positionWS.x*0.071+1.7*sin(p.positionWS.z*0.043))*cos(p.positionWS.z*0.083-1.1*sin(p.positionWS.x*0.037)));
+                o.stripe.y=KotdCloud(p.positionWS.xz);
+                o.stripe.x=(half)(sin(p.positionWS.x*0.071+1.7*sin(p.positionWS.z*0.043))*cos(p.positionWS.z*0.083-1.1*sin(p.positionWS.x*0.037)));
                 return o;
             }
 
@@ -134,6 +135,16 @@ Shader "Kingdom/Ground"
                 half swell=(half)(sin(q.x*0.43+2.1*sin(q.y*0.19))*sin(q.y*0.39+1.8*sin(q.x*0.23))+0.45*sin(q.x*1.13+q.y*0.71)*sin(q.y*1.07-q.x*0.63));
                 half moss=smoothstep(-0.10h,0.75h,swell+(0.075h-litter.r)*3.2h);
                 litter=lerp(litter,turf*half3(0.72h,0.76h,0.66h),moss*0.82h);
+                // Та же подстилка, повёрнутая и крупнее, пятнами вытесняет первую: клеток и повторов не видно даже с холма.
+                if(_KotdGust.z>0.5)
+                {
+                    half other=(half)smoothstep(-0.25,0.35,sin(q.x*0.19+1.3*sin(q.y*0.11))*sin(q.y*0.23+1.7*sin(q.x*0.07)));
+                    if(w.y>0.02h && other>0.01h)
+                    {
+                        half3 second=SAMPLE_TEXTURE2D(_ForestFloor,sampler_Meadow,float2(uv.x*0.809-uv.y*0.588,uv.x*0.588+uv.y*0.809)*(1.0/3.7)+0.31).rgb;
+                        litter=lerp(litter,lerp(second,turf*half3(0.72h,0.76h,0.66h),moss*0.7h),other);
+                    }
+                }
                 half3 a=turf*w.x+litter*w.y;
                 a+=SAMPLE_TEXTURE2D(_Slate,sampler_Meadow,uvRock*(1.0/3.2)).rgb*w.z;
                 a+=SAMPLE_TEXTURE2D(_Riverbank,sampler_Meadow,uv*(1.0/1.6)).rgb*w.w;
@@ -148,9 +159,11 @@ Shader "Kingdom/Ground"
                 a=lerp(broadPalette*(1.0h+0.88h*rough),a*(1.0h+0.24h*rough),fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;
-                half stripe=i.stripe;
+                half stripe=i.stripe.x;
                 a*=lerp(half3(1,1,1),half3(1.0h+0.27h*stripe,1.0h+0.08h*stripe,1.0h-0.12h*stripe),w.x);
-                half3 N=normalize(i.normalWS);
+                half3 N=normalize(i.normalWS), steep=N;
+                // На «Высоком» земля не гладкая: комья, корешки и камни на картинке получают свет и тень.
+                if(_KotdGust.z>1.5 && fineDetail>0.03h) N=KotdBump(i.positionWS,N,dot(a,half3(0.10h,0.20h,0.05h))*fineDetail);
                 half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
                 // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.
                 half tone=saturate(a.g*5.0h);
@@ -159,13 +172,29 @@ Shader "Kingdom/Ground"
                 a*=lerp(half3(1,1,1),half3(1.05h,1.22h,0.80h),w.x*(half)_KotdSeason.z*0.7h);
                 a=KotdWet(a,1.0h);
                 // Снег не держится на крутых склонах и у самой воды.
-                a=KotdSnowOn(a,N.y,1.0h-0.65h*saturate(sand+w.w*0.6h),blot);
+                a=KotdSnowOn(a,steep.y,1.0h-0.65h*saturate(sand+w.w*0.6h),blot);
                 // Compute the shadow coordinate per fragment so long terrain triangles don't mix cascade indices.
                 float4 shadowCoord=TransformWorldToShadowCoord(i.positionWS);
                 Light sun=GetMainLight(shadowCoord,i.positionWS,half4(1,1,1,1));
-                half3 direct=sun.color*(saturate(dot(N,sun.direction))*sun.distanceAttenuation*sun.shadowAttenuation);
+                half cloud=_KotdGust.z>0.5?KotdCloud(i.positionWS.xz):i.stripe.y;
+                half open=sun.distanceAttenuation*sun.shadowAttenuation*cloud;
+                // Лужи копятся в низинках ровной земли, пока идёт дождь, и отражают небо; остальная земля просто блестит.
+                half wet=(half)_KotdSeason.w, pool=0.0h;
+                half3 sheen=half3(0,0,0);
+                if(wet>0.02h && _KotdGust.z>0.5 && fineDetail>0.02h)
+                {
+                    half dip=(half)(sin(q.x*0.61+1.7*sin(q.y*0.33))*sin(q.y*0.57-1.4*sin(q.x*0.27))+0.32*sin(q.x*2.3+q.y*1.1)*sin(q.y*2.1-q.x*0.9));
+                    pool=smoothstep(0.62h,0.86h,dip-(tuft-0.9h)*0.25h)*smoothstep(0.972h,0.994h,steep.y)*saturate(1.0h-w.z-sand*0.8h)*smoothstep(0.35h,0.95h,wet)*fineDetail;
+                    half2 rings=half2(0,0);
+                    if(_KotdGust.w>0.02) rings=(KotdDrops(q,2.6,_Time.y)+KotdDrops(q+5.7,1.9,_Time.y*0.93))*(half)(_KotdGust.w*0.16);
+                    half3 flat=normalize(half3(rings.x,1.0h,rings.y));
+                    half3 M=normalize(lerp(N,flat,pool));
+                    a*=lerp(1.0h,0.46h,pool);
+                    sheen=KotdGloss(i.positionWS,M,sun.direction,sun.color*open,wet*lerp(0.26h*saturate(0.4h+tuft),1.0h,pool)*fineDetail,lerp(0.12h,0.96h,pool));
+                }
+                half3 direct=sun.color*(saturate(dot(N,sun.direction))*open);
                 half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
-                return half4(MixFog(a*light,i.extraLightAndFog.a),1);
+                return half4(MixFog(a*light+sheen,i.extraLightAndFog.a),1);
             #endif
             }
             ENDHLSL

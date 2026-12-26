@@ -33,7 +33,7 @@ namespace Kotd.Game
                     yield return Until(() => S.Cycle.Phase == DayPhase.Night, 20f);
                     yield return Until(() => S.Wave.Alive >= 26 || S.Cycle.Phase != DayPhase.Night, 200f);
                 }
-                for (int q = 0; q <= 2; q++)
+                for (int q = 0; q < LodProfile.All.Length; q++)
                 {
                     Game.Settings.Quality = q;
                     Game.Settings.Apply(Game.Content, Game.World);
@@ -112,6 +112,7 @@ namespace Kotd.Game
                     Note($"RENDER {key}; {profile.Name}, заданный scale {profile.RenderScale:0.00}, цель {Application.targetFrameRate} FPS; {Screen.width}×{Screen.height}, {SystemInfo.graphicsDeviceType}, людей {S.Folk.Count}, врагов {enemiesMin}..{enemiesMax}, фаза {phase} → {S.Cycle.Phase}, стабильна={stablePhase}, построек {S.Buildings.Count}, {S.Climate.Weather}");
                     Note(readings);
                     Note($"Скрипты: {scripts}");
+                    Note($"Память: картинки {Texture.currentTextureMemory / 1048576f:0} МБ, всего занято движком {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:0} МБ, скрипты {GC.GetTotalMemory(false) / 1048576f:0} МБ");
                 }
                 // Speed() собирал unscaledDeltaTime только в реальном, полночастотном окне.
                 Speed(key + " (полный рендер)");

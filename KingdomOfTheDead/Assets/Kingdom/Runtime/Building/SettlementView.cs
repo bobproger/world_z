@@ -237,7 +237,7 @@ namespace Kotd.Game
 
         public void Tick(float dt, Vector3 camera, LodProfile profile, float time)
         {
-            _heraldry.Tick(dt, time);
+            _heraldry.Tick(dt, time, camera);
             _torches.Tick(dt, time, _session.Cycle.Daylight);
             foreach (var v in _views.Values)
             {
@@ -366,7 +366,8 @@ namespace Kotd.Game
             {
                 _effects.Flame(at + Vector3.up * 0.12f, strength, rate < 20f ? 1.35f : 1f);
                 if (Random.value < 0.07f) _effects.Smoke(at + Vector3.up * 1.05f);
-                if (Random.value < 0.05f) _effects.Spark(at + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f);
+                if (Random.value < 0.09f) _effects.Spark(at + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f);
+                if (Random.value < 0.035f) _effects.Ash(at + Vector3.up * 0.7f, _session.Cycle.Daylight);
             }
         }
 

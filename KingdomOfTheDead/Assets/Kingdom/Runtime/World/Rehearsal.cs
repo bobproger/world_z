@@ -59,6 +59,8 @@ namespace Kotd.Game
             world.Effects.Flame(at, 1f, 1f);
             world.Effects.Mist(at, 1f, 3);
             world.Effects.Ember(at, along);
+            world.Effects.Splash(at, along, 1f, Effects.Water, 1f);
+            world.Effects.Ash(at, 1f);
             world.Effects.Arrow(at - eye.right, at + eye.right, .2f, ItemId.Bow);
             for (int i = 0; i < 4; i++)
             {

@@ -96,6 +96,8 @@ namespace Kotd.Core
     {
         public const float Size = 2f;
         public int Column, Row;
+        /// <summary>Низкая трава между лоскутами: на слабом телефоне её нет.</summary>
+        public bool Low;
         /// <summary>0–2 — луг, 3–4 — лес, −1 — пусто.</summary>
         public sbyte Kind;
         public float X, Y, Z, Cos, Sin, Height, SlopeX, SlopeZ, Chance;
@@ -127,9 +129,12 @@ namespace Kotd.Core
             float dice = (h >> 24) / 255f;
             if (meadow >= wood)
             {
-                if (dice > (meadow - 0.1f) * 1.5f * free) return m;
+                float full = (meadow - 0.1f) * 1.5f * free;
+                // Между высокими лоскутами — низкая трава: голых кругов с ровным краем на лугу нет.
+                if (dice > full) { if (meadow < 0.42f || free < 0.95f) return m; m.Low = true; }
                 m.Kind = (sbyte)(rough > 0.62f ? 1 : rough < 0.28f ? 2 : 0);
-                m.Height = (0.72f + 0.5f * rough) * (0.2f + 0.8f * free);
+                // У края луга трава ниже и реже: ровной кромки нет.
+                m.Height = (0.72f + 0.5f * rough) * (0.2f + 0.8f * free) * (0.55f + 0.45f * Num.SmoothStep(0.25f, 0.75f, meadow));
             }
             else
             {
@@ -139,7 +144,13 @@ namespace Kotd.Core
                 m.Height = (0.62f + 0.33f * rough + 0.35f * moss) * (0.2f + 0.8f * free);
             }
             float turn = (h >> 4 & 1023) / 1023f * MathF.PI * 2f;
-            m.X = p.X; m.Z = p.Z; m.Cos = MathF.Cos(turn); m.Sin = MathF.Sin(turn);
+            // Лоскуты разной ширины и высоты: одинаковых кочек рядами не выходит. В тесноте шире 2 м нельзя.
+            float wide = 0.80f + (free > 0.97f ? 0.44f : 0.2f) * ((h >> 10 & 255) / 255f);
+            // На голой земле — отдельные кустики травы, а не лоскуты.
+            if (m.Kind < 3) wide *= 0.52f + 0.48f * Num.SmoothStep(0.3f, 0.8f, meadow);
+            if (m.Low) m.Height *= 0.46f;
+            m.Height *= 0.84f + 0.34f * ((h >> 18 & 127) / 127f);
+            m.X = p.X; m.Z = p.Z; m.Cos = MathF.Cos(turn) * wide; m.Sin = MathF.Sin(turn) * wide;
             m.Y = grid.Elevation(p);
             // Лоскут лежит по склону: наклоняется земля, а травинки растут вверх.
             m.SlopeX = (grid.Elevation(p + new Vec2(1f, 0f)) - grid.Elevation(p - new Vec2(1f, 0f))) * 0.5f;

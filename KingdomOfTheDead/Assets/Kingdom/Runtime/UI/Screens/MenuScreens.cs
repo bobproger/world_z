@@ -89,7 +89,7 @@ namespace Kotd.Game
         {
             _settings = settings;
             _apply = apply;
-            Choice("Качество", new[] { "Низкое", "Среднее", "Высокое" }, () => settings.Quality, v => settings.Quality = v);
+            Choice("Качество", GameSettings.UltraFits ? new[] { "Низкое", "Среднее", "Высокое", "Максимум" } : new[] { "Низкое", "Среднее", "Высокое" }, () => settings.Quality, v => settings.Quality = v);
             Choice("Кадров в секунду", new[] { "30", "60" }, () => settings.FrameRate <= 30 ? 0 : 1, v => settings.FrameRate = v == 0 ? 30 : 60);
             Choice("Чувствительность", new[] { "0,6", "0,8", "1", "1,3", "1,7" }, () => Index(settings.Sensitivity), v => settings.Sensitivity = Levels[v]);
             Choice("Камера", new[] { "Близко", "Средне", "Далеко" }, () => settings.Eye < 2.5f ? 0 : settings.Eye < 3.4f ? 1 : 2, v => settings.Eye = v == 0 ? OrbitCamera.CloseWalk : v == 1 ? 2.9f : 3.85f);
@@ -157,7 +157,7 @@ namespace Kotd.Game
             "<b>Природа</b>\nPoly Haven: земля, кора и хвоя (Leafy Grass, Forest Ground 04, River Small Rocks, Rock Ground 02, Damp Beach Sand, Pine Bark, Pine Sapling). CC0 1.0, https://polyhaven.com/\n" +
             "Grab3D: медведь (Grizzly Bear) и конь. CC0 1.0, https://grab3d.com/\n\n" +
             "<b>Люди</b>\nMakeHuman Community: основа лиц, рук, глаз и причёсок короля, королевы, стражи и горожан. CC0 1.0, https://static.makehumancommunity.org/\n\n" +
-            "<b>Голос</b>\nРазговор — Concentus, Copyright © Logan Stromberg, Xiph.Org, Skype Limited и другие авторы Opus, лицензия BSD, https://github.com/lostromb/concentus\n\n" +
+            "<b>Голос</b>\nРеплики рыцаря и жителей — придуманные голоса, созданы моделью Qwen3-TTS, лицензия Apache 2.0, https://github.com/QwenLM/Qwen3-TTS. Живых актёров не копировали.\nРазговор — Concentus, Copyright © Logan Stromberg, Xiph.Org, Skype Limited и другие авторы Opus, лицензия BSD, https://github.com/lostromb/concentus\n\n" +
             "<b>Звуки</b>\nНастоящие записи участников Freesound из набора FSD50K, все CC0 1.0. https://freesound.org, https://zenodo.org/records/4060432. Нарезаны, сведены и выровнены по громкости для игры.\n\n" +
             "<b>Шрифт</b>\nLora — The Lora Project Authors, SIL Open Font License 1.1, https://openfontlicense.org/\n\n" +
             "<b>Управление</b>\n" +

@@ -161,7 +161,7 @@ namespace Kotd.EditorTools
             Need(c.Dragon?.Model, "дракон");
             if (c.MeatModel?.Parts == null || c.MeatModel.Parts.Length == 0) report.Fail("Нет модели мяса"); else Need(c.MeatModel.Parts[0].Lods[0], "мясо");
             foreach (var z in c.Zombies) Need(z.Model, z.Name);
-            if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет трёх ассетов URP");
+            if (c.Pipelines == null || c.Pipelines.Length != LodProfile.All.Length) report.Fail("Нет четырёх ассетов URP");
             else foreach (var p in c.Pipelines) Need(p, "ассет URP");
             if (report.Failures.Count == before) report.Line("верно: пустых ссылок нет");
         }

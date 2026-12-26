@@ -465,6 +465,7 @@ namespace Kotd.Game
             if (_online.Visible) _online.Set(_host != null ? Room.Id ?? "" : null, _host != null ? RoomState() : "", _guest != null ? RoomState() : "");
             if (_stage != Stage.Playing) return;
             Clock();
+            _settings.Prove(Time.unscaledDeltaTime);
             if (Top == null && !_measured) _settings.Pace.Tick(Time.unscaledDeltaTime, _settings.Profile);
             if (Stuck(real)) { Play.Hero.CancelArmory(); Controls.Clear(); return; }
             if (Top == _heart && Together) _heart.Watch(real);

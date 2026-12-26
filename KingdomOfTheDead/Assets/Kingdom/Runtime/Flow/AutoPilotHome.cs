@@ -40,6 +40,7 @@ namespace Kotd.Game
             if (Has("-kotdScreens")) { yield return ScreensStory(camp); yield break; }
             if (Has("-kotdPerf")) { yield return PerfStory(camp); yield break; }
             if (Has("-kotdDawn")) { yield return DawnStory(camp); yield break; }
+            if (Has("-kotdAir") || Has("-kotdAirFilm")) { yield return AirStory(camp); yield break; }
             if (Has("-kotdLook")) { yield return LookStory(camp); yield break; }
             if (Has("-kotdGreat")) { yield return GreatStory(camp); yield break; }
             if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }

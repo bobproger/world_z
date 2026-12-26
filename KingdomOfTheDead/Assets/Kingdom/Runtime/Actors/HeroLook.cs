@@ -35,6 +35,7 @@ namespace Kotd.Game
             _archery = Archery.Try(content, body);
             _body = body;
             _skin = body.Find("Hero_Body");
+            _cloak = new Cloak(_skin, body.Pivot.GetInstanceID() % 97 * 0.37f);
             _sword = body.Find("Hero_Sword");
             _axe = body.Find("Hero_Axe");
             _pickaxe = body.Find("Hero_Pickaxe");
@@ -76,8 +77,11 @@ namespace Kotd.Game
         /// </summary>
         public void Arms(float dt, bool on, bool loosed, bool busy, float draw, float yaw, float pitch)
         {
+            _cloak.Tick(dt, _body.Pivot.position);
             _archery?.Pose(dt, new Archery.Order { Weapon = ArmoryRules.Ranged(_tool) ? _tool : ItemId.None, On = on, Loosed = loosed, Busy = busy, Slung = _full, Draw = draw, Yaw = yaw, Pitch = pitch });
         }
+
+        readonly Cloak _cloak;
 
         /// <summary>Упал: стойки нет, оружие остаётся в кисти.</summary>
         public void Limp() => _archery?.Limp(ArmoryRules.Ranged(_tool) && !_full ? _tool : ItemId.None);

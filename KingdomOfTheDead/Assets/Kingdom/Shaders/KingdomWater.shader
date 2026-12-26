@@ -37,14 +37,13 @@ Shader "Kingdom/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Season.hlsl"
             TEXTURE2D(_PackedRipples); SAMPLER(sampler_PackedRipples);
-            TEXTURE2D(_KotdClouds); SAMPLER(sampler_KotdClouds);
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow, _Medium, _Deep, _FoamTint;
                 float _DepthScale, _Tile, _Speed;
                 half _Relief, _BodyAbsorption, _Foam, _Smooth, _Surf;
             CBUFFER_END
-            // Небо задаёт DayLight: те же краски, что на куполе. _KotdSkySun: сторона солнца xz, время, пасмурность.
-            float4 _KotdSkyHigh, _KotdSkyLow, _KotdSkyGlow, _KotdSkyCloud, _KotdSkySun;
+            float4 _KotdRing[8];   // круги от шагов и копыт: место xz, возраст, сила
+            float _KotdRings;
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 flowMeters : TEXCOORD0; float2 channel : TEXCOORD1; };
             struct Varyings
@@ -76,18 +75,6 @@ Shader "Kingdom/Water"
                 return SAMPLE_TEXTURE2D(_PackedRipples,sampler_PackedRipples,meters/period+shift-float2(0,frac(_Time.y*speed/period)));
             }
 
-            half3 SkyAt(float3 R)
-            {
-                half up=(half)saturate(R.y+0.02);
-                half3 sky=lerp((half3)_KotdSkyLow.rgb,(half3)_KotdSkyHigh.rgb,smoothstep(0.0h,0.62h,pow(up,0.62h)));
-                half side=(half)saturate(dot(normalize(R.xz+1e-4),_KotdSkySun.xy)*0.5+0.5), band=exp(-up*6.5h);
-                sky=lerp(sky,(half3)_KotdSkyGlow.rgb,saturate(band*side*side*side*(half)_KotdSkyGlow.a));
-                float2 at=R.xz/(up+0.16)*0.13+_KotdSkySun.z*float2(0.0011,0.0004);
-                half cover=SAMPLE_TEXTURE2D_LOD(_KotdClouds,sampler_KotdClouds,at,2.0).r;
-                cover=saturate(lerp(cover,0.62h+cover*0.45h,smoothstep(0.3h,0.95h,(half)_KotdSkySun.w)));
-                return lerp(sky,(half3)_KotdSkyCloud.rgb,cover*smoothstep(0.015h,0.16h,(half)R.y)*(half)_KotdSkyCloud.a);
-            }
-
             half4 WaterFrag(Varyings i) : SV_Target
             {
                 float range=distance(i.positionWS,GetCameraPositionWS());
@@ -99,7 +86,19 @@ Shader "Kingdom/Water"
                 half2 slope=((packed.rg*2.0h-1.0h)*0.72h+finer*0.42h)*(_Relief*nearby)+(swell.rg*2.0h-1.0h)*(_Relief*0.62h*afar);
                 slope*=wind;
                 half3 N0=normalize(i.normalWS), T=normalize(i.tangentWS.xyz), B=normalize(cross(N0,T))*i.tangentWS.w;
-                half3 N=normalize(N0+T*slope.x+B*slope.y);
+                // Капли дождя и шаги: по воде расходятся круги.
+                float2 at=i.positionWS.xz;
+                half2 poke=half2(0,0); half lift=0.0h;
+                if(_KotdGust.w>0.02 && _KotdGust.z>0.5 && nearby>0.02h) poke=(KotdDrops(at,1.7,_Time.y)+KotdDrops(at+5.7,1.1,_Time.y*0.93))*(half)(_KotdGust.w*0.30)*nearby;
+                int rings=(int)_KotdRings;
+                for(int k=0;k<rings;k++)
+                {
+                    float2 away=at-_KotdRing[k].xy;
+                    float far=length(away), age=_KotdRing[k].z, off=far-0.12-age*0.85;
+                    half ring=(half)(exp(-off*off*11.0)*sin(off*17.0)*_KotdRing[k].w);
+                    poke+=(half2)(away/max(far,0.05))*ring*0.55h; lift+=saturate(ring)*0.5h;
+                }
+                half3 N=normalize(N0+T*slope.x+B*slope.y+half3(poke.x,0.0h,poke.y));
                 half3 V=GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half ndv=saturate(dot(N,V)), f=1.0h-ndv;
                 half fres=.02037h+.97963h*f*f*f*f*f;               // показатель преломления воды 1,333
@@ -113,17 +112,17 @@ Shader "Kingdom/Water"
 
                 half3 ambient=max(SampleSH(N0),half3(.005h,.007h,.009h));
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                half vis=sun.distanceAttenuation*sun.shadowAttenuation, diffuse=saturate(dot(N0,sun.direction));
+                half vis=sun.distanceAttenuation*sun.shadowAttenuation*KotdCloud(at), diffuse=saturate(dot(N0,sun.direction));
                 half3 lit=ambient+sun.color*(diffuse*.62h*vis);
                 body*=ambient+sun.color*(diffuse*.47h*vis);
 
                 half3 R=reflect(-V,N);
-                half3 sky=SkyAt(R);
+                half3 sky=KotdSkyAt(R);
                 // Река и озеро лежат выше моря: в них у берега отражается лес, а не горизонт.
                 half inland=(half)smoothstep(0.6,1.6,i.positionWS.y);
-                half bank=inland*(1.0h-smoothstep(0.05h,0.27h,R.y+(swell.a-0.5h)*0.08h));
+                half bank=inland*(1.0h-smoothstep(0.20h,0.60h,R.y+(swell.a-0.5h)*0.30h+(half)sin(at.x*0.31+at.y*0.23)*0.06h));
                 half3 trees=lerp(lerp(half3(.115h,.15h,.085h),half3(.30h,.165h,.05h),(half)_KotdSeason.y*0.8h),half3(.40h,.45h,.50h),(half)_KotdSeason.x*0.8h);
-                sky=lerp(sky,trees*(ambient*1.5h+sun.color*0.16h),bank*0.72h);
+                sky=lerp(sky,trees*(ambient*1.5h+sun.color*0.16h),bank*0.86h);
 
                 half3 H=SafeNormalize(sun.direction+V);
                 half ndh=saturate(dot(N,H));
@@ -135,7 +134,7 @@ Shader "Kingdom/Water"
                 half crest=packed.a*i.channel.y*_Foam*shallowBand*nearby;
                 half lap=sin(d*11.0h+(half)frac(_Time.y*0.11)*6.2831853h+swell.r*5.0h);
                 half surf=_Surf*smoothstep(.35h,.95h,lap)*smoothstep(.012h,.06h,d)*(1.0h-smoothstep(.16h,.5h,d))*saturate(packed.a*1.6h+0.25h)*afar*lerp(1.0h,0.35h,inland);
-                half foamy=saturate(crest+surf);
+                half foamy=saturate(crest+surf+lift*smoothstep(.02h,.10h,d)*0.5h);
                 premul=lerp(premul,_FoamTint.rgb*lit,foamy); a=lerp(a,1.0h,foamy);
 
                 // Лёд от берега: только на пресной воде, на море кромка чистая.
