@@ -1,0 +1,12 @@
+KINGDOM OF THE DEAD — third-party horse asset for integration in the Unity game project.
+
+Model by Sleipner (https://3d.sleipner.ai/library/horse).
+Asset: Horse, Low detail FBX. Source file supplied by the project owner.
+The original model and all modified versions of this model are licensed under
+the Sleipner Free Library Licence, https://3d.sleipner.ai/legal/licence,
+NOT under the game project's licence. The model is included as an asset inside
+the Unity engine project under the licence's source/engine-project sharing permission.
+Do not redistribute the model as a standalone asset, asset pack or library.
+Skeleton and animation clips based on Horse by Quaternius (CC0 1.0).
+Original SHA-256: d740309d6509794ceb4b45bd2fa6d8242f6d2859bfe6afd3ec7b809ff7350ffa
+Original payload: 6213596 bytes. No modifications.
