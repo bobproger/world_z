@@ -40,6 +40,7 @@ namespace Kotd.Game
             _pickaxe = body.Find("Hero_Pickaxe");
             _stoneAxe = body.Find("Hero_StoneAxe");
             _stonePickaxe = body.Find("Hero_StonePickaxe");
+            Belt();
             _shieldHand = body.Find("Hero_Shield");
             _shieldBack = body.Find("Hero_ShieldBack");
             // За спиной щит висит на ремне вплотную, а не на вытянутых рукоятях.
@@ -165,6 +166,14 @@ namespace Kotd.Game
             _body.Dress(_skin, Color.white, Look(armor == ItemId.DragonArmor ? "Hero_Dragon" : armor == ItemId.Plate ? "Hero_Plate" : armor == ItemId.Mail ? "Hero_Mail" : armor == ItemId.Gambeson ? "Hero_Gambeson" : null), Look(armor == ItemId.Plate || armor == ItemId.DragonArmor ? "Hero_Plate_Metal" : null));
             _body.Dress(_sword, blade == ItemId.KnightSword ? new Color(1.75f, 1.42f, .82f) : blade == ItemId.SteelSword ? new Color(1.4f, 1.55f, 1.75f) : Color.white);
             Forge(blade == ItemId.FireSword);
+            if (_belt != null)
+            {
+                _belt.GetComponent<MeshFilter>().sharedMesh = _sword.GetComponent<MeshFilter>().sharedMesh;
+                _belt.sharedMaterial = _sword.sharedMaterial;
+                var shine = new MaterialPropertyBlock();
+                _sword.GetPropertyBlock(shine);
+                _belt.SetPropertyBlock(shine);
+            }
             bool scales = armor == ItemId.DragonArmor;
             if (scales && _scales == null) _scales = _body.Graft(_content.DragonParts.Model, _ => _content.Treasures);
             if (_scales != null) foreach (var r in _scales) r.enabled = scales;
@@ -191,7 +200,38 @@ namespace Kotd.Game
         }
         Mesh _blazing;
 
-        public void Hold(ItemId tool, bool handsEmpty = false)
+        MeshRenderer _belt;
+        /// <summary>Где сейчас меч: в руке, на поясе или нигде. Для проверок.</summary>
+        public string Sword => _sword != null && _sword.enabled && _sword.gameObject.activeInHierarchy ? "в руке" : _belt != null && _belt.enabled ? "на поясе" : "нет";
+        /// <summary>Тот же меч на поясе слева: виден, пока руки заняты поводом, луком, топором или лестницей. Клинок никогда не пропадает с героя.</summary>
+        void Belt()
+        {
+            var hips = _body.Bone("Hips");
+            if (_sword == null || hips == null) return;
+            if (!_sword.TryGetComponent<MeshFilter>(out var blank)) return;
+            var mesh = blank.sharedMesh;
+            var hand = _body.Bone("Right_Hand");
+            var grip = hand != null ? _sword.transform.InverseTransformPoint(hand.position) : Vector3.zero;
+            var e = mesh.bounds.extents;
+            var along = e.x > e.y && e.x > e.z ? Vector3.right * e.x : e.y > e.z ? Vector3.up * e.y : Vector3.forward * e.z;
+            Vector3 a = mesh.bounds.center + along, b2 = mesh.bounds.center - along, tip = (a - grip).sqrMagnitude > (b2 - grip).sqrMagnitude ? a : b2;
+            var pivot = _body.Pivot;
+            var g = hips.Child("Меч на поясе");
+            g.layer = _sword.gameObject.layer;
+            g.transform.localScale = Vector3.one;
+            float size = _sword.transform.lossyScale.x / g.transform.lossyScale.x;
+            g.transform.localScale = Vector3.one * size;
+            var blade = pivot.up * -0.72f - pivot.forward * 0.62f - pivot.right * 0.2f;
+            g.transform.rotation = Quaternion.FromToRotation(tip - grip, blade);
+            g.transform.position = hips.position - pivot.right * 0.19f + pivot.up * 0.07f + pivot.forward * 0.1f - g.transform.TransformVector(grip);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            _belt = g.AddComponent<MeshRenderer>();
+            _belt.sharedMaterials = _sword.sharedMaterials;
+            _belt.enabled = false;
+        }
+
+        /// <summary>saddle — герой на коне: меч в правой руке, повод в левой, щит за спиной.</summary>
+        public void Hold(ItemId tool, bool handsEmpty = false, bool saddle = false)
         {
             _tool = tool;
             _full = handsEmpty;
@@ -199,8 +239,10 @@ namespace Kotd.Game
             bool axe = tool == ItemId.Axe, pickaxe = tool == ItemId.Pickaxe, stoneAxe = tool == ItemId.StoneAxe, stonePickaxe = tool == ItemId.StonePickaxe;
             // Топор и кирку держат двумя руками, щит в это время за спиной.
             bool both = axe || pickaxe || stoneAxe || stonePickaxe || ArmoryRules.Ranged(tool);
-            Set(_sword, !both && !handsEmpty);
-            Set(_fire, !both && !handsEmpty);
+            bool drawn = saddle || !both && !handsEmpty;
+            Set(_sword, drawn);
+            Set(_fire, drawn);
+            Set(_belt, !drawn);
             Set(_axe, axe);
             Set(_pickaxe, pickaxe);
             Set(_stoneAxe, stoneAxe);

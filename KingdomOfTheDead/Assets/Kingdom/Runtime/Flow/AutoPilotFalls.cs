@@ -19,6 +19,7 @@ namespace Kotd.Game
             if (!only || Has("-kotdZombies")) yield return ZombieFilm(camp);
             if (!only || Has("-kotdGrass")) { yield return Overgrown(camp); yield return Sapling(camp); }
             if (!only || Has("-kotdHorse")) yield return HorseFilm(camp);
+            if (Has("-kotdSword")) yield return SwordRide(camp);
             _always = null;
             if (!only || Has("-kotdZombies")) yield return HeroFalls(camp);
         }
@@ -80,6 +81,68 @@ namespace Kotd.Game
                 turn++;
             }
             Game.World.Camera.Watch = null;
+        }
+
+        /// <summary>Меч верхом: посадка, покой, ход, удары подряд в обе стороны, топор в руках перед посадкой, высадка. Клинок ни на миг не пропадает.</summary>
+        IEnumerator SwordRide(Vec2 camp)
+        {
+            var hero = Game.Play.Hero;
+            string seen = "", lost = "";
+            var always = _always;
+            _always = () => { always?.Invoke(); H.Health = 100f; H.Stamina = 100f; if (!seen.Contains(hero.Sword)) seen += " " + hero.Sword; if (hero.Sword == "нет" || hero.Riding && hero.Sword != "в руке") lost = $"в седле {hero.Riding}, меч {hero.Sword}"; };
+            float yaw = -1f;
+            for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(.5f); yaw = OpenWay(S.Steed.Position, 40f); }
+            Stand(Approach(S.Steed.Position, S.Steed.Yaw, 3f));
+            S.Bag.Add(ItemId.Axe, 1);
+            Game.Play.Arm(ItemId.Axe);
+            yield return Wait(.6f);
+            yield return Film("sword_axe", 1, 5, Beside(hero.Transform, 200f, 2.6f, 1.3f, 1.1f));
+            Game.World.Camera.Watch = null;
+            yield return Go(S.Steed.Position + (H.Position - S.Steed.Position).Normalized * 1.7f, .5f, 10f);
+            yield return Face(S.Steed.Position);
+            yield return Until(() => Game.Play.Current.Kind == InteractionKind.Steed, 3f);
+            C.Interact = true;
+            yield return null;
+            yield return Until(() => hero.Mounted > 0f, 8f);
+            yield return Film("sword_mount", 8, 6, Beside(Horse.Transform, 230f, 4f, 1.7f, 1.2f));
+            yield return Until(() => hero.Riding, 6f);
+            Check("Сел в седло", hero.Riding);
+            if (!hero.Riding) { _always = always; yield break; }
+            Game.World.Camera.Watch = null;
+            Game.World.Camera.Snap(S.Steed.Yaw);
+            yield return Wait(1f);
+            yield return Shot("sword_ride_view");
+            foreach (var (turn, name) in new[] { (90f, "right"), (45f, "front45"), (270f, "left") }) yield return Film("sword_idle_" + name, 1, 5, Beside(Horse.Transform, turn, 3.8f, 1.7f, 1.5f));
+            foreach (var (tilt, sprint, name) in new[] { (.35f, false, "walk"), (1f, true, "gallop") })
+            {
+                for (float t = 0f; t < 1.6f; t += Frame) { Steer(yaw, tilt, sprint); yield return null; }
+                yield return Film("sword_" + name, 4, 4, Beside(Horse.Transform, 80f, 4.6f, 1.6f, 1.4f), () => Steer(yaw, tilt, sprint));
+            }
+            Halt();
+            yield return Wait(1.5f);
+            foreach (float side in new[] { 90f, -90f })
+            {
+                var e = S.Summon(ZombieType.Ordinary, S.Steed.Position + Vec2.FromYaw(S.Steed.Yaw + side) * 2.1f, S.Steed.Yaw + side + 180f);
+                int blows = 0;
+                System.Action<Enemy, HitReport> hit = (_, r) => blows++;
+                hero.Hit += hit;
+                yield return Film(side > 0f ? "sword_cut_right" : "sword_cut_left", 14, 3, Beside(Horse.Transform, side > 0f ? 50f : -50f, 4f, 1.9f, 1.4f), () => C.AttackHeld = true);
+                Game.World.Camera.Watch = null;
+                for (float t = 0f; t < 3f && e.Alive; t += Frame) { C.AttackHeld = true; yield return null; }
+                C.AttackHeld = false;
+                hero.Hit -= hit;
+                Check(side > 0f ? "Рубит с седла направо" : "Рубит с седла налево", blows > 0, $"ударов дошло {blows}");
+                if (e.Alive) S.HeroStrike(e, 9999f, H.Position);
+                yield return Wait(.8f);
+            }
+            C.Dismount = true;
+            yield return Until(() => !hero.Riding, 6f);
+            yield return Film("sword_dismount", 5, 7, Beside(Horse.Transform, 230f, 4f, 1.7f, 1.2f));
+            yield return Until(() => hero.Mounted < .01f, 6f);
+            Game.World.Camera.Watch = null;
+            yield return Wait(.5f);
+            Check("Меч ни на миг не пропал", lost.Length == 0 && seen.Contains("в руке") && seen.Contains("на поясе"), lost.Length > 0 ? lost : "был:" + seen);
+            _always = always;
         }
 
         IEnumerator HorseFilm(Vec2 camp)

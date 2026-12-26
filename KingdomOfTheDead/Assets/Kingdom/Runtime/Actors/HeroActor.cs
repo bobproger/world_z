@@ -558,7 +558,7 @@ namespace Kotd.Game
         /// <summary>Остриё огненного меча, если он в руке.</summary>
         public Vector3? Fire => _look.Burning && _look.Tip != null ? _look.Tip.position : (Vector3?)null;
 
-        void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, UsingBallista || StationTransition || _mode == Mode.Saddle || Mounted > .5f); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f); }
+        void Tools() { _look.Wear(_s.Bag); _look.Hold(_s.Hero.Tool, UsingBallista || StationTransition || _mode == Mode.Saddle, Riding); _look.Slash(_mode == Mode.Attack && Mathf.Abs(_run.Time - _contact) < 0.17f || Riding && _slash >= 0f && Mathf.Abs(_slash - SaddleStrike.Contact) < 0.17f); }
 
         /// <summary>Поза для телефонов друзей: место, шаг и клипы. Там тот же герой повторит её.</summary>
         public Snap Pose()

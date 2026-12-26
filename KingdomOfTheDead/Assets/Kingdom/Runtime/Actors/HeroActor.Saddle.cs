@@ -41,6 +41,8 @@ namespace Kotd.Game
         public bool Riding => _mode == Mode.Saddle && _seat == Seat.Ride;
         /// <summary>Насколько герой уже на коне: 0 — на земле, 1 — в седле. За этим следит камера.</summary>
         public float Mounted => _mode != Mode.Saddle || _seat == Seat.Approach ? 0f : _seat == Seat.Ride ? 1f : Mathf.SmoothStep(0f, 1f, _length / MountLength);
+        /// <summary>Где меч: «в руке», «на поясе» или «нет» — для проверок.</summary>
+        public string Sword => _look.Sword;
         /// <summary>Ладонь, в которой повод, и насколько он уже в ней.</summary>
         public Vector3 Palm => _palm.position;
         public float Rein => _mode != Mode.Saddle || _seat == Seat.Approach ? 0f : _seat == Seat.Ride ? 1f : Mathf.InverseLerp(1.0f, 1.4f, _length);
