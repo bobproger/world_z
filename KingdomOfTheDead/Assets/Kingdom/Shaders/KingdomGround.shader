@@ -145,11 +145,11 @@ Shader "Kingdom/Ground"
                 // Та же трава, увеличенная в девять раз: кочки и проплешины там, где травинок уже нет, а вблизи рисунок не повторяется.
                 half tuft=dot(SAMPLE_TEXTURE2D(_Meadow,sampler_Meadow,uv.yx*(1.0/21.7)).rgb,half3(1.9h,3.9h,1.0h));
                 half rough=(w.x+w.y+0.4h*w.w)*(tuft*tuft-1.0h);
-                a=lerp(broadPalette*(1.0h+0.62h*rough),a*(1.0h+0.24h*rough),fineDetail);
+                a=lerp(broadPalette*(1.0h+0.88h*rough),a*(1.0h+0.24h*rough),fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;
                 half stripe=i.stripe;
-                a*=lerp(half3(1,1,1),half3(1.0h+0.20h*stripe,1.0h+0.055h*stripe,1.0h-0.10h*stripe),w.x);
+                a*=lerp(half3(1,1,1),half3(1.0h+0.27h*stripe,1.0h+0.08h*stripe,1.0h-0.12h*stripe),w.x);
                 half3 N=normalize(i.normalWS);
                 half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
                 // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.

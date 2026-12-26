@@ -16,6 +16,8 @@ Shader "Kingdom/Painted"
         [NoScaleOffset] _Grain ("Фактура: дерево, камень, штукатурка", 2D) = "gray" {}
         _Rough ("Сила фактуры", Range(0,3)) = 0
         _Grime ("Грязь у земли", Range(0,1)) = 0
+        _Crown ("Радиус кроны, м: внутри темнее", Float) = 0
+        _Bark ("Яркость коры", Range(0,1)) = 1
         _Cull ("Грани", Float) = 2
     }
     SubShader
@@ -33,7 +35,7 @@ Shader "Kingdom/Painted"
             half4 _BaseColor;
             half _Fall, _Leaf, _SnowCap, _Moss;
             float _SnowFrom, _Sway, _Cull, _RealmOcclusion;
-            half _Rough, _Grime;
+            half _Rough, _Grime, _Crown, _Bark;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
@@ -53,7 +55,7 @@ Shader "Kingdom/Painted"
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma target 3.0
-            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
@@ -88,6 +90,11 @@ Shader "Kingdom/Painted"
                 o.heightAndOcc = float4(v.positionOS.y, saturate(v.uvAux.x) * _RealmOcclusion, v.uvGrain);
                 float kind = floor(v.uvAux.y);
                 o.grain = half4(kind == 1.0, kind == 2.0, kind == 3.0, frac(v.uvAux.y) - 0.5) * (_Rough > 0.0h ? 1.0h : 0.0h);
+            #if defined(_ALPHATEST_ON)
+                // Место на рисунке кроны и сколько до листа доходит неба: у ствола и снизу темно.
+                o.heightAndOcc.zw = float2(v.positionOS.x + v.positionOS.y * 0.57 + o.normalWS.w * 7.0, v.positionOS.z + v.positionOS.y * 0.83) * 0.42;
+                o.grain = half4(_Crown > 0.0h ? lerp(0.40h, 1.0h, (half)saturate(length(v.positionOS.xz) / _Crown * 0.72 + saturate(o.normalWS.y) * 0.38)) : 1.0h, 0, 0, 0);
+            #endif
             #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 o.lightAndFog.rgb = VertexLighting(o.positionWS, o.normalWS.xyz);
             #endif
@@ -98,12 +105,21 @@ Shader "Kingdom/Painted"
             half4 Frag(Varyings i, half facing : VFACE) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+            #if defined(_ALPHATEST_ON)
+                half4 paint = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, -0.8);   // отдельные листья видны и за десять метров
+            #else
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+            #endif
                 half3 a = paint.rgb * _BaseColor.rgb;
             #if defined(_ALPHATEST_ON)
                 // Нижняя половина картинки — листва: у неё нормаль кроны, общая для обеих сторон, и свет проходит насквозь.
-                clip(min(paint.a - 0.4h, -KotdVeil(i.positionWS, i.positionCS.xy)));
-                half leafy = i.uv.y < 0.5 ? 1.0h : 0.0h;
+                half leafy = i.uv.y < 0.5 ? 1.0h : 0.0h, body = 0.5h;
+                // Крона собрана из крупных веток-картинок. Просветы и пятна света дробят их, и плоских лоскутов не видно.
+                if (_Crown > 0.0h && leafy > 0.5h) body = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, i.heightAndOcc.zw).r;
+                clip(min(paint.a - 0.4h - saturate(0.40h - body) * 3.2h, -KotdVeil(i.positionWS, i.positionCS.xy)));
+                a *= leafy > 0.5h ? i.grain.x * (0.58h + 0.84h * body) * lerp(half3(0.90h, 0.97h, 1.06h), half3(1.08h, 1.03h, 0.88h), body) : _Bark;
+                // Кора в жизни серее, чем на картинке.
+                if (leafy < 0.5h && _Bark < 1.0h) a = lerp(dot(a, half3(0.3h, 0.5h, 0.2h)), a, 0.55h);
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 || leafy > 0.5h ? 1.0h : -1.0h);
             #else
                 half3 N = normalize(i.normalWS.xyz) * (facing > 0 ? 1.0h : -1.0h);
@@ -128,7 +144,7 @@ Shader "Kingdom/Painted"
                 a = KotdWet(a, above * 0.6h);
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 Light sun = GetMainLight(shadowCoord, i.positionWS, half4(1,1,1,1));
-                half3 light = max(half3(0,0,0), SampleSH(N)) * (1.0h - (half)i.heightAndOcc.y) + sun.color * (
+                half3 light = max(half3(0,0,0), SampleSH(N)) * (1.0h - (half)saturate(i.heightAndOcc.y)) + sun.color * (
             #if defined(_ALPHATEST_ON)
                     lerp(saturate(dot(N, sun.direction)), saturate(dot(N, sun.direction) * 0.6h + 0.4h), leafy) *
             #else

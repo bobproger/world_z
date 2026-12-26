@@ -93,7 +93,7 @@ namespace Kotd.Core
                 ["nextBuilding"] = s.NextBuilding, ["nextEnemy"] = s.NextEnemy, ["nextPile"] = s.NextPile,
                 ["day"] = new Map { ["n"] = s.Cycle.Day, ["phase"] = (int)s.Cycle.Phase, ["t"] = s.Cycle.PhaseTime, ["len"] = s.Config.DayLength },
                 ["wave"] = new Map { ["active"] = s.Wave.Active, ["night"] = s.Wave.Level, ["kind"] = (int)s.Wave.Raid.Kind, ["force"] = s.Wave.Raid.Strength, ["spawned"] = s.Wave.Spawned, ["killed"] = s.Wave.Killed, ["total"] = s.Wave.Total },
-                ["raids"] = new Map { ["n"] = s.Raids.Repelled, ["day"] = s.Raids.NextDay, ["streak"] = s.Raids.Streak, ["kind"] = (int)s.Raids.Next.Kind, ["force"] = s.Raids.Next.Strength },
+                ["raids"] = new Map { ["n"] = s.Raids.Repelled, ["day"] = s.Raids.NextDay, ["streak"] = s.Raids.Streak, ["kind"] = (int)s.Raids.Next.Kind, ["force"] = s.Raids.Next.Strength, ["hard"] = s.Raids.Hard },
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
@@ -250,7 +250,7 @@ namespace Kotd.Core
             var wave = root["wave"];
             // До версии 0.13 нападали каждую ночь: там отбито столько нападений, сколько прошло ночей.
             var raids = root["raids"];
-            if (raids.Exists) s.Raids.Restore(raids["n"].Int, raids["day"].Int, raids["streak"].IntOr(0), (RaidKind)raids["kind"].IntOr(0), raids["force"].FloatOr(WaveTable.First));
+            if (raids.Exists) s.Raids.Restore(raids["n"].Int, raids["day"].Int, raids["streak"].IntOr(0), (RaidKind)raids["kind"].IntOr(0), raids["force"].FloatOr(WaveTable.First), raids["hard"].Exists && raids["hard"].Bool);
             else s.Raids.Convert(s.Cycle.Day);
             if (wave["active"].Bool)
             {

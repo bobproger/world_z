@@ -38,6 +38,7 @@ namespace Kotd.Game
         /// <summary>В этой партии побит рекорд отбитых нападений.</summary>
         bool _fresh;
         ConfirmScreen _confirm;
+        BeginScreen _begin;
         BagScreen _bag;
         MapScreen _map;
         HeartScreen _heart;
@@ -119,8 +120,9 @@ namespace Kotd.Game
             _pause = new PauseScreen(_ui, () => Close(_pause), SaveNow, () => Open(_online), () => Open(_options), LeaveToMenu);
             _options = new SettingsScreen(_ui, _settings, () => _settings.Apply(Content, _world));
             _credits = new CreditsScreen(_ui, Application.version);
-            _result = new ResultScreen(_ui, AfterResult, () => StartNew(NewSeed()), LeaveToMenu);
+            _result = new ResultScreen(_ui, AfterResult, () => StartNew(NewSeed(), Play.Session.Raids.Hard), LeaveToMenu);
             _confirm = new ConfirmScreen(_ui);
+            _begin = new BeginScreen(_ui, hard => StartNew(NewSeed(), hard));
             _bag = new BagScreen(_ui);
             _map = new MapScreen(_ui);
             _heart = new HeartScreen(_ui, () => OpenFolk(null));
@@ -139,7 +141,7 @@ namespace Kotd.Game
             _cargo = new CartScreen(_ui);
             _wait = new WaitScreen(_ui, LeaveToMenu);
             _online = new OnlineScreen(_ui) { Create = CreateRoom, Drop = CloseRoom, Resume = Continue, Fresh = AskNew, Enter = JoinRoom, Playing = () => _stage == Stage.Playing, Saved = () => _saves != null && _saves.Exists };
-            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _hallReading, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
+            foreach (var m in new Modal[] { _pause, _options, _credits, _result, _confirm, _begin, _bag, _map, _heart, _folk, _camp, _card, _trade, _audience, _hallReading, _vault, _yard, _cargo, _online, _wait }) { var modal = m; m.Closed = () => Close(modal); }
             _loading.Show(true);
 
             _world = new World(Content, Camera, Sun, transform);
@@ -174,15 +176,14 @@ namespace Kotd.Game
 
         void AskNew()
         {
-            if (!_saves.Exists) { StartNew(NewSeed()); return; }
-            _confirm.Ask("Новая игра", "Прежняя партия будет стёрта.", "Начать", () => StartNew(NewSeed()));
-            Open(_confirm);
+            _begin.Loses = _saves.Exists;
+            Open(_begin);
         }
 
-        public void StartNew(int seed)
+        public void StartNew(int seed, bool hard = false)
         {
             _saves.Clear();
-            StartCoroutine(Enter(GameSession.Begin(_config, seed, _world.Map), true));
+            StartCoroutine(Enter(GameSession.Begin(_config, seed, _world.Map, hard), true));
         }
 
         /// <summary>Быстрая проба идёт отдельно: сохранение прежней партии не трогает и сама не сохраняется.</summary>

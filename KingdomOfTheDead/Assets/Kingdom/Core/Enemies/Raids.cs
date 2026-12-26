@@ -61,6 +61,10 @@ namespace Kotd.Core
         /// <summary>Сколько ночей подряд уже нападали.</summary>
         public int Streak { get; private set; }
         public Raid Next { get; private set; }
+        /// <summary>«Тяжело»: каждое нападение сильнее во столько раз. Дальше сила растёт сама, поэтому хранить её отдельно не нужно.</summary>
+        internal static float HardMight = 1.3f;
+        /// <summary>Партию начали на «Тяжело». Посреди игры не меняется.</summary>
+        public bool Hard { get; private set; }
 
         public RaidCalendar(GameSession s)
         {
@@ -93,6 +97,12 @@ namespace Kotd.Core
 
         /// <summary>Сердце только что поставлено под вечер: мёртвые его ещё не нашли и придут следующей ночью.</summary>
         internal void Settle() { if (_s.Cycle.Phase != DayPhase.Day || _s.Cycle.Evening(240f)) NextDay = Math.Max(NextDay, _s.Cycle.Day + 1); }
+
+        internal void Harden()
+        {
+            Hard = true;
+            Next = new Raid(Next.Level, Next.Kind, Next.Strength * HardMight);
+        }
 
         /// <summary>Нападение отбито: решает, когда и с чем придут снова.</summary>
         internal void Repel()
@@ -139,8 +149,9 @@ namespace Kotd.Core
             return sort == 0 && level > 14 ? RaidKind.Kings : sort <= 1 && level >= 8 ? RaidKind.Giants : sort <= 2 && level >= 6 ? RaidKind.Knights : RaidKind.Runners;
         }
 
-        internal void Restore(int repelled, int nextDay, int streak, RaidKind kind, float strength)
+        internal void Restore(int repelled, int nextDay, int streak, RaidKind kind, float strength, bool hard = false)
         {
+            Hard = hard;
             Repelled = Math.Max(0, repelled);
             NextDay = Math.Max(1, nextDay);
             Streak = Num.Clamp(streak, 0, LongestStreak + 1);
@@ -151,7 +162,7 @@ namespace Kotd.Core
         public void Summon(int level, RaidKind kind = RaidKind.Raid)
         {
             var usual = Raid.Usual(level);
-            Restore(level - 1, _s.Cycle.Day, 0, kind, usual.Strength * Surge(kind));
+            Restore(level - 1, _s.Cycle.Day, 0, kind, usual.Strength * Surge(kind) * (Hard ? HardMight : 1f), Hard);
         }
 
         /// <summary>Партия из прежней версии: там нападали каждую ночь, поэтому отбито столько, сколько ночей прошло.</summary>

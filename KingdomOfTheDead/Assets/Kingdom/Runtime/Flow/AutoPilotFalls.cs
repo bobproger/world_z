@@ -154,6 +154,8 @@ namespace Kotd.Game
             float yaw = -1f;
             for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = OpenWay(S.Steed.Position, 60f); }
             Check("Открытое место для скачки найдено", yaw >= 0f);
+            S.Cycle.Restore(DayPhase.Day, S.Cycle.Day, S.Config.DayLength * 0.42f);
+            yield return Wait(1.5f);
             foreach (var (tilt, sprint, name, warm, every) in new[] { (0.35f, false, "walk", 2f, 5), (0.6f, false, "trot", 1.6f, 3), (0.95f, false, "canter", 1.6f, 3), (1f, true, "gallop", 1.8f, 2) })
             {
                 for (float t = 0f; t < warm; t += Frame) { Steer(yaw, tilt, sprint); yield return null; }
@@ -161,8 +163,12 @@ namespace Kotd.Game
                 yield return Film("horse_" + name, 8, every, Beside(Horse.Transform, 88f, 5.2f, 1.2f, 1.1f), () => Steer(yaw, tilt, sprint));
             }
             Halt();
-            Game.World.Camera.Watch = null;
             yield return Wait(2f);
+            // Портреты стоящего коня днём: сбоку, под 45° спереди и сзади, морда крупно.
+            foreach (var (name, turn, away, up, look) in new[] { ("side", 90f, 4.4f, 1.3f, 1.15f), ("front45", 42f, 4.2f, 1.6f, 1.2f), ("back45", 140f, 4.2f, 1.8f, 1.2f), ("head", 50f, 2.7f, 1.8f, 1.55f) })
+                yield return Film("horse_" + name, 1, 40, Beside(Horse.Transform, turn, away, up, look));
+            Game.World.Camera.Watch = null;
+            yield return Wait(1f);
         }
 
         /// <summary>Дом ставится поверх травы, папоротника и кустов, и вокруг него становится чисто.</summary>

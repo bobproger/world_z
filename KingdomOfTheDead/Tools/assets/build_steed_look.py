@@ -137,7 +137,7 @@ def finish(body, long, horn, shine=1., mark=None, markc='D8CFC0', legs=None, leg
 
 
 def chestnut():
-    c = base * np.array([1.02, .93, .84]); c = np.where(pale[:, None] > .5, ink('9A4B1E'), c); c = mix(c, c * np.array([.86, .78, .72]), back * .5); return finish(c, ink('D9C6A2'), ink('6B5C4C'), mark=np.maximum(front, sock))
+    c = mix(base, np.repeat(lum[:, None], 3, 1), np.full(len(P), .16)) * np.array([.86, .80, .74]); c = np.where(pale[:, None] > .5, ink('7E4424'), c); c = mix(c, c * np.array([.86, .78, .72]), back * .5); return finish(c, ink('D9C6A2'), ink('6B5C4C'), mark=np.maximum(front, sock))
 
 
 def bay():

@@ -120,15 +120,15 @@ namespace Kotd.EditorTools
             Litter = World("Litter", Paths.RealmArt + "Forest_Atlas.png", cap: 0.9f);
             Set(Litter, "_Moss", 0.95f);
             Mushroom = World("Mushroom", Paths.RealmArt + "Forest_Atlas.png", cap: 0.5f);
-            Pine = Leafy(World("Pine", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.35f));
-            Shrub = Leafy(World("Shrub", Paths.RealmArt + "Forest_Atlas.png", true, fall: 0.9f, leaf: 0.8f, sway: 1.1f));
-            Juniper = Leafy(World("Juniper", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.6f));
+            Pine = Leafy(World("Pine", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.35f), 1.6f, 0.86f);
+            Shrub = Leafy(World("Shrub", Paths.RealmArt + "Forest_Atlas.png", true, fall: 0.9f, leaf: 0.8f, sway: 1.1f), 0.6f);
+            Juniper = Leafy(World("Juniper", Paths.RealmArt + "Forest_Atlas.png", true, sway: 0.6f), 0.55f);
             Fern = Leafy(World("Fern", Paths.RealmArt + "Fern_Frond.png", true, fall: 0.8f, leaf: 0.5f, sway: 0.9f));
             Meadow = Leafy(World("Meadow", Paths.RealmArt + "Meadow_Tufts.png", true, fall: 0.8f, leaf: 0f, cap: 0.9f, sway: 45f));
             Rock = World("Rock", Paths.RealmArt + "Rock_Surface.png");
             Set(Rock, "_Moss", 0.75f);
             EditorUtility.SetDirty(Rock);
-            Birch = Leafy(World("Birch", Paths.RealmArt + "Forest_Atlas.png", true, fall: 1f, leaf: 1f, sway: 0.6f));
+            Birch = Leafy(World("Birch", Paths.RealmArt + "Forest_Atlas.png", true, fall: 1f, leaf: 1f, sway: 0.6f), 2.6f, 0.7f);
             Treasures = Painted("Treasures", Paths.RealmArt + "Items_Atlas.png");
             // Лезвие огненного меча и сердце дракона светятся сами.
             FireGlow = Shining("FireGlow", new Color(0.9f, 0.3f, 0.06f), new Color(2.6f, 0.95f, 0.2f));
@@ -247,7 +247,15 @@ namespace Kotd.EditorTools
         }
 
         /// <summary>Листва вырезана по прозрачности, кора из той же картинки остаётся сплошной.</summary>
-        static Material Leafy(Material m) { m.EnableKeyword("_ALPHATEST_ON"); EditorUtility.SetDirty(m); return m; }
+        /// <param name="crown">Радиус кроны, м. 0 — трава и папоротник: у них кроны нет.</param>
+        Material Leafy(Material m, float crown = 0f, float bark = 1f)
+        {
+            m.EnableKeyword("_ALPHATEST_ON");
+            Set(m, "_Crown", crown); Set(m, "_Bark", bark);
+            if (crown > 0f) Texture(m, "_Grain", Paths.RealmArt + "Leaf_Noise.png");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
 
         /// <summary>Материал комплекта с нашим шейдером: текстуры и числа те же, исходный файл не меняется.</summary>
         Material Reshaded(string name, string path, string shader)

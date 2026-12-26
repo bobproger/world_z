@@ -62,6 +62,28 @@ namespace Kotd.Game
         public void Ask(string title, string text, string yes, Action action) { Title.text = title; _text.text = text; _yes.text = yes; _action = action; }
     }
 
+    /// <summary>Новая игра: насколько сильны мертвецы. Выбирают один раз, в начале.</summary>
+    public sealed class BeginScreen : Modal
+    {
+        readonly Text _lost;
+        /// <summary>Есть прежняя партия, и новая её сотрёт.</summary>
+        public bool Loses;
+
+        public BeginScreen(UiKit ui, Action<bool> start) : base(ui, "Новая игра", 860f, 560f)
+        {
+            Button("Обычно", "Нападения как есть", 126f, false);
+            Button("Тяжело", "Мертвецов на треть больше", 286f, true);
+            _lost = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Red), 50f, 452f, 760f, 60f);
+            void Button(string name, string about, float top, bool hard)
+            {
+                UiKit.Top(ui.TextButton(Panel, name, () => { Closed?.Invoke(); start(hard); }, hard ? "I_Skull" : "I_Heart", 42), 50f, top, 330f, 120f);
+                UiKit.Top(ui.Label(Panel, about, 32, TextAnchor.MiddleLeft, UiKit.Ink), 410f, top, 410f, 120f);
+            }
+        }
+
+        public override void Refresh() => _lost.text = Loses ? "Прежняя партия будет стёрта" : "";
+    }
+
     public sealed class LoadingScreen
     {
         readonly RectTransform _root;

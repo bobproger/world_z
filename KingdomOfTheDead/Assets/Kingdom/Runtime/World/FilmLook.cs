@@ -23,7 +23,7 @@ namespace Kotd.Game
             if(preset!=null) { _volume.sharedProfile=preset; _profile=_volume.profile; }
             else { _profile=ScriptableObject.CreateInstance<VolumeProfile>(); _volume.profile=_profile; }
             if(!_profile.TryGet(out _color)) _color=_profile.Add<ColorAdjustments>(true);
-            _color.contrast.Override(6f); _color.saturation.Override(5f);
+            _color.contrast.Override(9f); _color.saturation.Override(-4f);
             if(!_profile.TryGet(out _vignette)) _vignette=_profile.Add<Vignette>(true);
             _vignette.intensity.Override(.10f); _vignette.smoothness.Override(.55f);
             if(!_profile.TryGet(out _tone)) _tone=_profile.Add<Tonemapping>(true);
@@ -43,7 +43,7 @@ namespace Kotd.Game
         }
         public void Daylight(float light)
         {
-            _color.saturation.value=Mathf.Lerp(-5f,5f,light);
+            _color.saturation.value=Mathf.Lerp(-7f,-4f,light);
             _color.postExposure.value=Mathf.Lerp(.09f,-.03f,light);
             _vignette.intensity.value=Mathf.Lerp(.15f,.09f,light);
         }
