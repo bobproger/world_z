@@ -401,7 +401,13 @@ namespace Kotd.Game
             yield return Until(() => Game.InGame, 60f);
             yield return Wait(0.5f);
             Check("Загрузка вернула в седло", S.Steed.Ridden && Game.Play.Hero.Riding && Vec2.Distance(at, S.Steed.Position) < 0.5f, $"{S.Steed.Status}, сдвиг {Vec2.Distance(at, S.Steed.Position):0.00} м");
+            // Невидимое тело Unity не двигает: кости стоят в позе покоя, пока камера не встала на место.
+            var skins = Game.Play.Hero.Transform.GetComponentsInChildren<SkinnedMeshRenderer>();
+            yield return Until(() => Array.Exists(skins, r => r.isVisible), 5f);
+            yield return Wait(0.2f);
+            Check("После загрузки героя видно", SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || Array.Exists(skins, r => r.isVisible), "");
             Seated("после загрузки");
+            yield return Shot("saddle_loaded");
             yield return Shot("loaded_saddle");
         }
     }

@@ -108,13 +108,13 @@ namespace Kotd.EditorTools
             t.npotScale = TextureImporterNPOTScale.None;
             bool living = assetPath.StartsWith(Paths.Kingdom + "Ground/"), leaves = name == "Forest_Atlas" || name == "Fern_Frond" || name == "Meadow_Tufts";
             // Без этого листва издали редеет: в уменьшенных копиях прозрачность размывается.
-            t.mipMapsPreserveCoverage = leaves || groom;
-            t.alphaTestReferenceValue = groom ? (horseDetail ? .26f : .30f) : .4f;
+            t.mipMapsPreserveCoverage = leaves || groom || name == "Steed_Hair";
+            t.alphaTestReferenceValue = groom ? (horseDetail ? .26f : .30f) : name == "Steed_Hair" ? .35f : .4f;
             // Карта оттенков не степень двойки: с уменьшенными копиями Unity оставляет её несжатой, а это 9 МБ. Она плавная, копии ей не нужны.
             bool tint = name.EndsWith("MacroTint");
             t.mipmapEnabled = !ui && !sky && !palette && !tint;
             t.alphaSource = TextureImporterAlphaSource.FromInput;
-            t.alphaIsTransparency = groom || ui || name == "VH_Dried_Stains";
+            t.alphaIsTransparency = groom || name == "Steed_Hair" || ui || name == "VH_Dried_Stains";
             t.wrapMode = ui || palette || name == "VH_Dried_Stains" || name.EndsWith("MacroTint") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             // У панорамы неба края по горизонтали сходятся, а полюса — нет.
             if (sky) t.wrapModeV = TextureWrapMode.Clamp;
@@ -123,11 +123,11 @@ namespace Kotd.EditorTools
             t.anisoLevel = ground ? 4 : 1;
 
             // Мелкие атласы держим чёткими: соседние краски не должны затекать друг в друга.
-            bool character = IsCharacter(assetPath);
-            var format = palette ? TextureImporterFormat.RGBA32 : name.EndsWith("_Rot_Normal") || Coarse(name) ? TextureImporterFormat.ASTC_8x8 : name.StartsWith("Hero_") && assetPath.Contains("/KingdomLook/") || name == "VH_Dried_Stains" ? TextureImporterFormat.ASTC_6x6 : name.EndsWith("_Atlas") || name == "KD_Hall_Albedo" || name == "Veyrholm_BuiltHeritage" || name == "Rock_Surface" ? TextureImporterFormat.ASTC_5x5 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
-            int size = royalV4 && name.EndsWith("_Color") ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
+            bool character = IsCharacter(assetPath), steed = assetPath.StartsWith(Paths.Steed);
+            var format = palette ? TextureImporterFormat.RGBA32 : name.EndsWith("_Rot_Normal") || Coarse(name) ? TextureImporterFormat.ASTC_8x8 : name.StartsWith("Hero_") && assetPath.Contains("/KingdomLook/") || name == "VH_Dried_Stains" ? TextureImporterFormat.ASTC_6x6 : name.EndsWith("_Atlas") || name == "KD_Hall_Albedo" || name == "Veyrholm_BuiltHeritage" || name == "Rock_Surface" ? TextureImporterFormat.ASTC_5x5 : name == "Surface_Grain" || living || leaves || name == "Nature_Atlas" || steed || character && !normal ? TextureImporterFormat.ASTC_6x6 : tint ? TextureImporterFormat.ASTC_4x4 : ground || sky || normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
+            int size = royalV4 && name.EndsWith("_Color") || steed ? 2048 : character && !(name == "Hero_BaseColor") ? 1024 : 2048;
             // Настольная сборка — для проверок: пусть показывает людей и коня с теми же картинками, что телефон.
-            if (royalV4 || horseDetail) t.maxTextureSize = size;
+            if (royalV4 || horseDetail || steed) t.maxTextureSize = size;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50 });
         }
     }

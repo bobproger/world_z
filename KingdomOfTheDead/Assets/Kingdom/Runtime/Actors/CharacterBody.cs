@@ -53,22 +53,22 @@ namespace Kotd.Game
             }
             if (entry.ApprovedArt != null) { BindApproved(entry.ApprovedArt, entry.ArtLook); return; }
             if (entry.Far == null) return;
-            var far = Graft(entry.Far, _ => entry.MeshMaterials[0]);
+            // Дальняя сетка зовётся как ближняя с припиской LOD, поэтому и краска у неё та же.
+            var far = Graft(entry.Far, name => entry.MeshMaterials[Mathf.Max(0, System.Array.FindIndex(entry.MeshNames, near => name.StartsWith(near)))]);
             if (far.Count == 0 || Renderers.Count == 0) return;
-            _near = Renderers[0];
-            _far = far[0];
-            _far.enabled = false;
+            _near = Renderers.ToArray();
+            _far = far.ToArray();
+            foreach (var r in _far) r.enabled = false;
         }
 
-        readonly Renderer _near, _far;
+        readonly Renderer[] _near, _far;
 
         /// <summary>Ближнее тело или то же самое попроще: виден только один из двух.</summary>
         public void Lod(bool shown, bool distant)
         {
             if (_far == null) return;
-            _near.enabled = shown && !distant;
-            _far.enabled = shown && distant;
-            _far.shadowCastingMode = _near.shadowCastingMode;
+            foreach (var r in _near) r.enabled = shown && !distant;
+            foreach (var r in _far) { r.enabled = shown && distant; r.shadowCastingMode = _near[0].shadowCastingMode; }
         }
 
         sealed class ArtPose

@@ -149,6 +149,7 @@ namespace Kotd.Game
             "Quaternius, Universal Animation Library 1 и 2: все движения героя, удары и гибель мертвецов, шаг короля. CC0 1.0, https://quaternius.com/\n" +
             "KinemIQ, Free Animation Pack: подготовка клипов Quaternius. CC0 1.0, https://kinemiq.app/free-game-animations/\n" +
             "AFK.ai, Dragon: полёт дракона. CC0 1.0. Огонь, рёв и падение доделаны для этой игры.\n" +
+            "Model by Sleipner (https://3d.sleipner.ai): конь, изменён для игры. Sleipner Free Library Licence v1.0, https://3d.sleipner.ai/legal/licence\n" +
             "Quaternius, Ultimate Animated Animals: скелет и движения коня. CC0 1.0, https://quaternius.com/packs/ultimateanimatedanimals.html\n" +
             "creatureanimator, «Horse Walk», «Horse Trot», «Horse Run Cycle On Place»: шаг, рысь и галоп коня, бег оленя и кабана. Лицензия CC BY 4.0, https://sketchfab.com/creatureanimator. Перенесены на модели игры, длина шага изменена.\n\n" +
             "<b>Звери и оружие</b>\nEseyeyo, «Walk Deer»: олень и его шаг, https://sketchfab.com/3d-models/7d988ce63dae499297bc2c46007240f0. bokadigimon, «Pig»: основа кабана, https://sketchfab.com/3d-models/6d78fe9cec03483ba6d3e4ff30dc6265. " +

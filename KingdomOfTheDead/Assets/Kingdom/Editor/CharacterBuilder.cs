@@ -15,7 +15,6 @@ namespace Kotd.EditorTools
         const float HeroScale = 1.844f;
         readonly Report _report;
         readonly MaterialKit _materials;
-        CharacterEntry _detailTack;
 
         public static readonly string[] Kinds = { "Ordinary", "Fast", "Armored", "Mutant", "Knight", "King", "Troll", "Ogre" };
 
@@ -77,21 +76,17 @@ namespace Kotd.EditorTools
 
         public CharacterEntry Horse()
         {
-            // Скелет прежний. Шаг, рысь и галоп сняты с живого движения, остальные клипы берутся из первых наборов.
-            var clips = Clips(Paths.Horse + "KD_Horse_Gaits.fbx");
-            foreach (string set in new[] { "RidingHorse_Clips.fbx", "KD_Horse_Clips.fbx" })
-                foreach (var c in Clips(Paths.Horse + set))
-                    if (!clips.Exists(x => x.name == c.name)) clips.Add(c);
-            var detailed = ApprovedActorBuilder.Horse(clips.ToArray(), _report, out _detailTack);
-            if (detailed != null) return detailed;
-            var horse = Entry("Horse", Paths.Horse + "KD_Horse_LOD0.fbx", SteedMotion.Size, clips, _ => _materials.Horse);
-            horse.Far = Load(Paths.Horse + "KD_Horse_LOD1.fbx");
+            // Конь Sleipner со своим скелетом: шаг, рысь и галопы его собственные, остальные движения перенесены на его кости (Tools/assets/build_steed.py).
+            var clips = Clips(Paths.Steed + "KD_Steed_Gaits.fbx");
+            clips.AddRange(Clips(Paths.Steed + "KD_Steed_Moves.fbx"));
+            var horse = Entry("Horse", Paths.Steed + "KD_Steed_LOD0.fbx", SteedMotion.Size, clips, mesh => mesh.Contains("Hair") ? _materials.Mane : _materials.Horse);
+            horse.Far = Load(Paths.Steed + "KD_Steed_LOD1.fbx");
             return horse;
         }
 
         public CharacterEntry Harness(CharacterEntry horse)
         {
-            var e = Parts("Harness", Paths.Horse + "KD_Harness.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Carts);
+            var e = Parts("Harness", Paths.Steed + "KD_Steed_Harness.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Carts);
             e.Yaw = horse.Yaw;
             return e;
         }
@@ -131,9 +126,7 @@ namespace Kotd.EditorTools
         /// <summary>Сбруя сделана по форме коня в его же осях, поэтому доворот у неё тот же. Клипов нет: детали ездят на костях коня.</summary>
         public CharacterEntry Tack(CharacterEntry horse)
         {
-            if (horse.ApprovedArt != null && horse.ApprovedArt.Horse)
-                return _detailTack;
-            var tack = Parts("Tack", Paths.Horse + "Horse_Tack.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Villagers);
+            var tack = Parts("Tack", Paths.Steed + "KD_Steed_Tack.fbx", SteedMotion.Size, new List<AnimationClip>(), _ => _materials.Villagers);
             tack.Yaw = horse.Yaw;
             return tack;
         }

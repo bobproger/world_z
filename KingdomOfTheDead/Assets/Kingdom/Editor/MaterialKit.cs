@@ -18,11 +18,11 @@ namespace Kotd.EditorTools
         public readonly Material SettlementPalette, Banner, WeatheredStory, DevelopmentAtlas;
         public readonly Material TrailStory;
         public readonly Material OldFordStory;
-        public readonly Material[] Coats;
+        public readonly Material[] Coats, Manes;
         /// <summary>Телеги, города, постройки торговли, вещи дракона, природа новых земель и люди королевств: у каждого набора свой атлас.</summary>
         public readonly Material Carts, North, Gold, Trade, Wild, Pine, Birch, Treasures, Royals, Bear, FireGlow, HeartFire;
         public readonly Material CityLiving;
-        public readonly Material Hero, Equipment, Villagers, Horse, Animals, Deer, Boar, Dragon;
+        public readonly Material Hero, Equipment, Villagers, Horse, Mane, Animals, Deer, Boar, Dragon;
         /// <summary>Лук с арбалетом и стрелы.</summary>
         public readonly Material Archery, Arrows;
         public readonly Material[] Zombies;
@@ -94,10 +94,17 @@ namespace Kotd.EditorTools
             Animals = Painted("Animals", Paths.Animals + "Textures/Animals_Coat.png");
             Deer = Painted("Deer", Paths.Animals + "Textures/Deer_Coat.png");
             Boar = Painted("Boar", Paths.Animals + "Textures/Boar_Coat.png");
-            string[] coats = { "Bay", "Black", "Grey", "Palomino", "Pinto" };
-            Coats = new Material[coats.Length];
-            for (int i = 0; i < coats.Length; i++) Coats[i] = Painted("Horse_" + coats[i], Paths.Horse + "Textures/Horse_" + coats[i] + ".png");
-            Horse = Coats[0];
+            Horse = Steed("Chestnut");
+            Mane = Strands("Chestnut", new Color32(0xE4, 0xD3, 0xB2, 255));
+            // Порядок как в Stud: гнедая, вороная, серая, соловая, пегая.
+            var coats = new (string Name, uint Paint)[] { ("Bay", 0x2A211C), ("Black", 0x1E1A17), ("Grey", 0xA5A6AA), ("Palomino", 0xF2E8D2), ("Pinto", 0x4A3A30) };
+            Coats = new Material[coats.Length]; Manes = new Material[coats.Length];
+            for (int i = 0; i < coats.Length; i++)
+            {
+                var (coat, paint) = coats[i];
+                Coats[i] = Steed(coat);
+                Manes[i] = Strands(coat, new Color32((byte)(paint >> 16), (byte)(paint >> 8), (byte)paint, 255));
+            }
             Bear = Painted("Bear", Paths.Animals + "Textures/Bear_BaseColor.png");
             Royals = Painted("Royals", Paths.Royals + "Textures/People_Atlas.png");
             CityLiving = World("CityLiving", Paths.RealmArt + "KD_CityLiving_Atlas.png", from: 1.9f);
@@ -290,6 +297,33 @@ namespace Kotd.EditorTools
             if (normal != null) { Texture(m, "_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
             if (occlusion != null) { Texture(m, "_OcclusionMap", occlusion); m.EnableKeyword("_OCCLUSIONMAP"); }
             return Store(m);
+        }
+
+        /// <summary>Шерсть коня: рельеф волоса, у каждой точки своя гладкость. Небо в ней не отражается, иначе бока блестят как пластик.</summary>
+        Material Steed(string coat)
+        {
+            string folder = Paths.Steed + "Textures/Steed_", shine = folder + "MetallicSmoothness.png";
+            return Dull(Metal("Steed_" + coat, folder + coat + ".jpg", shine, folder + "Normal.png", shine));
+        }
+
+        /// <summary>Пряди гривы и хвоста: общая картинка волос, цвет — от масти.</summary>
+        Material Strands(string coat, Color paint)
+        {
+            var m = Create("Lit", "Steed_Mane_" + coat, Paths.Steed + "Textures/Steed_Hair.png");
+            m.SetColor("_BaseColor", paint);
+            Set(m, "_Smoothness", 0.3f); Set(m, "_Metallic", 0f);
+            Set(m, "_Cull", (float)CullMode.Off); m.doubleSidedGI = true;
+            Set(m, "_AlphaClip", 1f); Set(m, "_Cutoff", 0.35f);
+            m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = (int)RenderQueue.AlphaTest;
+            return Dull(Store(m));
+        }
+
+        Material Dull(Material m)
+        {
+            Set(m, "_EnvironmentReflections", 0f);
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>Превью постройки: видно и днём, и ночью, поэтому слегка светится само.</summary>

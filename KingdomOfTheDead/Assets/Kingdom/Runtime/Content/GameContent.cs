@@ -134,6 +134,8 @@ namespace Kotd.Game
         public CharacterEntry Tack;
         /// <summary>Масти диких лошадей: гнедая, вороная, серая, соловая, пегая.</summary>
         public Material[] HorseCoats;
+        /// <summary>Грива и хвост к каждой масти, в том же порядке.</summary>
+        public Material[] HorseManes;
         public CharacterEntry[] Zombies;
         /// <summary>Торговцы, стража и правители: у каждого своя модель на скелете жителя.</summary>
         public CharacterEntry[] Royals;

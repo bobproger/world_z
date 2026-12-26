@@ -18,12 +18,13 @@ namespace Kotd.Tests
         [OneTimeSetUp] public void Sync()
         {
             Trail.Background = false;
-            // Подбор: KOTD_TUNE="крепость;ярость;первое нападение;сколько прибавляет каждая гибель;есть ли древний дракон" меняет числа только на время прогона.
+            // Подбор: KOTD_TUNE="крепость;ярость;первое нападение;сколько прибавляет каждая гибель;есть ли древний дракон;во сколько раз сильнее последнее нападение" меняет числа только на время прогона.
             var tune = Environment.GetEnvironmentVariable("KOTD_TUNE")?.Split(';');
             if (tune == null) return;
             WaveTable.ToughStep = float.Parse(tune[0], System.Globalization.CultureInfo.InvariantCulture);
             WaveTable.FuryStep = float.Parse(tune[1], System.Globalization.CultureInfo.InvariantCulture);
             if (tune.Length > 2) WaveTable.First = float.Parse(tune[2], System.Globalization.CultureInfo.InvariantCulture);
+            if (tune.Length > 5) RaidCalendar.Kings = float.Parse(tune[5], System.Globalization.CultureInfo.InvariantCulture);
             if (tune.Length > 4) _dragon = tune[4] == "1";
             if (tune.Length > 3) _slower = float.Parse(tune[3], System.Globalization.CultureInfo.InvariantCulture);
         }

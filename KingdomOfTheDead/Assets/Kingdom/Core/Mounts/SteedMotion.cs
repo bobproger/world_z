@@ -13,11 +13,11 @@ namespace Kotd.Core
     {
         public const float Walk = 1.4f, Trot = 3f, Canter = 5.4f, Gallop = 10f, Acceleration = 5.5f, Braking = 9f;
         /// <summary>Половина ширины груди и вынос морды и крупа от середины, м.</summary>
-        public const float HalfWidth = 0.38f * Size, Nose = 1.16f * Size, Rump = 0.86f * Size;
+        public const float HalfWidth = 0.38f * Size, Nose = 1.34f * Size, Rump = 0.9f * Size;
         /// <summary>Во сколько раз конь крупнее своей модели.</summary>
         public const float Size = 1.1f;
         /// <summary>Замеры по модели: путь за один цикл шага и галопа без скольжения копыт, м.</summary>
-        public const float WalkStride = 1.614f * Size, TrotStride = 1.714f * Size, CanterStride = 3.067f * Size, GallopStride = 3.995f * Size;
+        public const float WalkStride = 1.574f * Size, TrotStride = 2.325f * Size, CanterStride = 3.341f * Size, GallopStride = 4.43f * Size;
         /// <summary>Границы ходов: вверх и вниз разные, иначе ход мигал бы.</summary>
         const float ToTrot = 1.95f, FromTrot = 1.65f;
         /// <summary>Быстрее этого рысь сменяется галопом, медленнее второго числа — обратно. Между ними ход прежний, иначе он бы дёргался.</summary>

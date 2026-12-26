@@ -13,7 +13,7 @@ namespace Kotd.Game
     /// </summary>
     public sealed class SteedActor
     {
-        public const float Height = 1.85f * SteedMotion.Size;
+        public const float Height = 1.79f * SteedMotion.Size;
         /// <summary>Деталь сбруи и кость, на которой она едет. Точки Rein — пустые, по ним тянется повод.</summary>
         public static readonly (string Piece, string Bone)[] Straps =
         {
@@ -84,7 +84,7 @@ namespace Kotd.Game
             }
             if (coat <= 0 || content.HorseCoats == null || coat > content.HorseCoats.Length || content.HorseCoats[coat - 1] == null) return e;
             var skins = new Material[e.MeshMaterials.Length];
-            for (int i = 0; i < skins.Length; i++) skins[i] = content.HorseCoats[coat - 1];
+            for (int i = 0; i < skins.Length; i++) skins[i] = (e.MeshNames[i].Contains("Hair") ? content.HorseManes : content.HorseCoats)[coat - 1];
             return new CharacterEntry { Name = e.Name, Model = e.Model, Scale = e.Scale, Yaw = e.Yaw, Clips = e.Clips, MeshNames = e.MeshNames, MeshMaterials = skins, Far = e.Far };
         }
 

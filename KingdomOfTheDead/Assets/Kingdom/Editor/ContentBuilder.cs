@@ -123,8 +123,8 @@ namespace Kotd.EditorTools
             c.DragonParts = characters.DragonParts(c.Hero);
             c.Royals = characters.Royals(c.Villager);
             c.Folk = FolkBuilder.Build(c.Villager, _report);
-            // Detail уже содержит все пять мастей в ApprovedArt; старые карты нужны только fallback V1.
-            c.HorseCoats = c.Horse.ApprovedArt != null && c.Horse.ApprovedArt.Horse ? null : _materials.Coats;
+            c.HorseCoats = _materials.Coats;
+            c.HorseManes = _materials.Manes;
             c.Beasts = characters.Beasts();
             c.Dragon = characters.Dragon();
             _report.Progress("Карта и интерфейс", 0.8f);

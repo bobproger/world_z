@@ -87,6 +87,7 @@ def occlusion(src, dst, size):
 def write_metas():
     made = 0
     for root, dirs, files in os.walk(ASSETS):
+        dirs[:] = [d for d in dirs if not d.endswith('~')]     # такие папки Unity не читает
         rel_root = os.path.relpath(root, PROJECT).replace(os.sep, '/')
         entries = [(f, False) for f in files if not f.endswith('.meta')] + [(d, True) for d in dirs]
         for name, is_dir in entries:

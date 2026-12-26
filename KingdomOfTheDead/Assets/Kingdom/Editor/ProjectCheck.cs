@@ -93,9 +93,10 @@ namespace Kotd.EditorTools
         static void Steed(GameContent c, Report report)
         {
             Character(c.Horse, SteedActor.Height, report);
+            for (int i = 0; i < c.HorseCoats.Length; i++) if (c.HorseCoats[i] == null || c.HorseManes[i] == null) report.Fail("Нет масти коня " + (i + 1));
             if (c.Horse.ApprovedArt != null)
                 for (int coat = 1; coat <= 5; coat++) ApprovedActor(SteedActor.Coat(c, coat), report);
-            foreach (var (clip, length) in new[] { ("Idle", 3.333f), ("Idle_2", 3.333f), ("Idle_Headlow", 3.333f), ("Eating", 6f), ("Walk", 1.2f), ("Trot", 0.733f), ("Canter", 0.667f), ("Gallop", 0.467f), ("Gallop_Jump", SteedMotion.JumpLength) }) Clip(c.Horse, clip, length, report);
+            foreach (var (clip, length) in new[] { ("Idle", 3.333f), ("Idle_2", 3.333f), ("Idle_Headlow", 3.333f), ("Eating", 6f), ("Walk", 2f), ("Trot", 2f), ("Canter", 2f), ("Gallop", 2f), ("Gallop_Jump", SteedMotion.JumpLength) }) Clip(c.Horse, clip, length, report);
             foreach (var (clip, length) in new[] { ("Ride", 3.3f), ("Ride_Walk", 1.167f), ("Ride_Gallop", 0.6f), ("Ride_Slash_Left", SaddleStrike.Length), ("Ride_Slash_Right", SaddleStrike.Length), ("Mount_Left", HeroActor.MountLength), ("Mount_Right", HeroActor.MountLength) }) Clip(c.Hero, clip, length, report);
             var bones = new Dictionary<string, Transform>();
             foreach (var t in c.Horse.Model.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
