@@ -72,6 +72,9 @@ namespace Kotd.Game
 
         public ZombieActor Find(Enemy e) => _active.TryGetValue(e, out var a) ? a : null;
 
+        /// <summary>Картинка: кому из мертвецов отбрасывать тень на этом качестве.</summary>
+        public void Shade(UnityEngine.Vector3 eye, LodProfile profile) { foreach (var a in _active.Values) a.Shade(eye, a.Def.Radius >= 0.6f ? profile.ShadowDistance : profile.BodyShadow); }
+
         public void Tick(float dt)
         {
             _order.Clear();

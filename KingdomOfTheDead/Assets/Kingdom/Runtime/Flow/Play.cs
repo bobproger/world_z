@@ -455,6 +455,7 @@ namespace Kotd.Game
             Hero.Tick(dt, c, World.Camera.Yaw, -World.Camera.Pitch);
             Meter.Lap("герой");
             Crowd.Tick(dt);
+            Crowd.Shade(World.Camera.Camera.transform.position, World.Profile);
             Meter.Lap("мертвецы");
             Flock.Tick(dt);
             People.Tick(dt);

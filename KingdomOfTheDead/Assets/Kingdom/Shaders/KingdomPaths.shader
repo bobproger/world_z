@@ -89,7 +89,7 @@ Shader "Kingdom/Paths"
                 half3 a=saturate(i.weights.rgb)*_Tint.rgb*detail.rgb*1.12h;
                 half3 N=normalize(i.normalWS), steep=N;
                 half nearby=(half)saturate(1.6-distance(i.positionWS,GetCameraPositionWS())*0.045);
-                if(_KotdGust.z>1.5 && nearby>0.03h) N=KotdBump(i.positionWS,N,dot(detail.rgb,half3(0.012h,0.020h,0.006h))*nearby);
+                if(_KotdGust.z>1.5 && nearby>0.03h) N=KotdBump(i.positionWS,N,dot(SAMPLE_TEXTURE2D_BIAS(_RoadDetail,sampler_RoadDetail,i.metreUVs.xy,3.0).rgb,half3(0.012h,0.020h,0.006h))*nearby);
                 a=KotdWet(a,1.0h);
                 a=lerp(a,KotdSnow*0.8h,(half)_KotdSeason.x*0.55h);
                 float4 shadowCoord=TransformWorldToShadowCoord(i.positionWS);

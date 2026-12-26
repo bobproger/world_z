@@ -192,8 +192,9 @@ namespace Kotd.Game
             }
             _probe = (_probe + 1) % 4;
             BanksShown = shown;
-            var tone = Color.Lerp(RenderSettings.fogColor, light.SunTint, 0.35f * daylight) * 1.08f;
-            tone.a = 0.22f * amount;
+            // Дымка светлее и холоднее берега: иначе на земле она читается как песок.
+            var tone = Color.Lerp(RenderSettings.fogColor, new Color(0.80f, 0.86f, 0.92f), 0.45f) * Mathf.Lerp(0.55f, 1f, daylight);
+            tone.a = 0.17f * amount;
             Draw(_veil, tone, shown, eye, 90f);
         }
 

@@ -490,7 +490,7 @@ namespace Kotd.Game
             _distant = _far != null && distance > (_distant ? from - 1f : from);
             _near.enabled = on && !_distant;
             if (_far != null) _far.enabled = on && _distant;
-            var shadows = distance < profile.ShadowDistance ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            var shadows = distance < profile.BodyShadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var r in _body.Renderers) if (r.shadowCastingMode != shadows) r.shadowCastingMode = shadows;
         }
     }

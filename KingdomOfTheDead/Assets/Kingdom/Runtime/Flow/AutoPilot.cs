@@ -75,13 +75,17 @@ namespace Kotd.Game
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
             Directory.CreateDirectory(_folder);
             Application.logMessageReceived += OnLog;
+            Voices.Said = (line, recorded) => { _said.TryGetValue(line, out int n); _said[line] = n + 1; if (!recorded) _mute.Add(line); };
             Note($"Сборка {Application.version}, Unity {Application.unityVersion}, {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}");
             Note($"{SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, память {SystemInfo.systemMemorySize} МБ, экран {Screen.width}×{Screen.height}, контент {Game.Content.Stamp}");
             if (Has("-kotdFast") || Has("-kotdNights") || Has("-kotdFolk") || Has("-kotdWork") || Has("-kotdSteed") || Has("-kotdTour") || Has("-kotdWorld") || Has("-kotdBuild") || (Has("-kotdHome") || Has("-kotdYard"))) RunFast();
             _steps.Push(Has("-kotdHost") ? HostStory() : Has("-kotdJoin") ? JoinStory() : Has("-kotdWorld") ? WorldStory() : Has("-kotdTour") ? TourStory() : Has("-kotdMic") ? MicStory() : Has("-kotdFx") ? FxStory() : (Has("-kotdHome") || Has("-kotdYard")) ? HomeStory() : Has("-kotdBuild") ? BuildStory() : Has("-kotdNights") ? (Has("-kotdLate") ? LateNights(5, 8) : Has("-kotdLast") ? LateNights(9, WaveTable.Goal) : TenNights()) : Has("-kotdFolk") ? FolkStory() : Has("-kotdWork") ? WorkStory() : Has("-kotdSteed") ? SteedStory() : Scenario());
         }
 
-        void OnDestroy() => Application.logMessageReceived -= OnLog;
+        readonly System.Collections.Generic.SortedDictionary<string, int> _said = new System.Collections.Generic.SortedDictionary<string, int>();
+        readonly System.Collections.Generic.HashSet<string> _mute = new System.Collections.Generic.HashSet<string>();
+
+        void OnDestroy() { Application.logMessageReceived -= OnLog; Voices.Said = null; }
 
         void OnLog(string text, string stack, LogType type)
         {
@@ -163,6 +167,13 @@ namespace Kotd.Game
         void Finish()
         {
             C.Clear();
+            if (_said.Count > 0)
+            {
+                var lines = new System.Collections.Generic.List<string>();
+                foreach (var p in _said) lines.Add($"{p.Key} ×{p.Value}");
+                Note("Сказано вслух: " + string.Join(", ", lines));
+                Check("У каждой реплики есть запись", _mute.Count == 0, string.Join(", ", _mute));
+            }
             Check("Без ошибок Unity в журнале", _errors == 0, _errors.ToString());
             Note($"ИТОГ: прошло {_passed}, не прошло {_failed}. Папка {_folder}");
 #if !UNITY_EDITOR && !UNITY_ANDROID

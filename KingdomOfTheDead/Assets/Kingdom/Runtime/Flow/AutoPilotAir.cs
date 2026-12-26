@@ -114,11 +114,18 @@ namespace Kotd.Game
             if (fire != null)
             {
                 fire.Burn = 400f;
-                Stand(fire.Position + new Vec2(-1.7f, -0.9f)); H.Yaw = 60f;
                 var by = Lookout(fire.Position, 5.6f, 1.9f, 225f);
+                BesideFire(fire, by);
                 yield return Every("night_fire", () => (by.ToWorld(Map.Elevation(by) + 1.9f), fire.Position.ToWorld(fire.Elevation + 0.8f)), 5f);
             }
             _always = null;
+        }
+
+        /// <summary>Герой греется сбоку, между камерой и огнём никого нет.</summary>
+        void BesideFire(Building fire, Vec2 from)
+        {
+            var side = Vec2.FromYaw((from - fire.Position).Yaw + 105f);
+            Stand(fire.Position + side * 1.9f); H.Yaw = side.Yaw + 180f;
         }
 
         /// <summary>Откуда место видно целиком: не из стены, не из-за дома и не из кроны.</summary>
@@ -182,10 +189,11 @@ namespace Kotd.Game
                 // Навстречу солнцу: лучи в кронах.
                 Hour(Season.Summer, Weather.Clear, 0.13f);
                 Stand(bank); eye.Watch = null;
+                yield return Wait(0.3f);
                 var way = Game.World.Light.SunWay.ToMap().Normalized;
                 H.Yaw = way.Yaw;
                 float g = 0f;
-                (Vector3, Vector3) Sunward() { var from = bank - way * (4.6f - g * 0.5f); var at = from.ToWorld(Map.Elevation(from) + 1.6f); return (at, at + (way * 10f).ToWorld(1.4f)); }
+                (Vector3, Vector3) Sunward() { var from = bank - way * (4.6f - g * 0.5f); var at = from.ToWorld(Mathf.Max(Map.Elevation(from), Map.Elevation(bank)) + 1.7f); return (at, at + (way * 10f).ToWorld(1.4f)); }
                 eye.Watch = Sunward;
                 yield return Wait(4f);
                 yield return Film("g", 90, 1, Sunward, () => g += Frame);
@@ -221,10 +229,10 @@ namespace Kotd.Game
             // Ночь у костра: пламя, угли, пепел, светлячки.
             S.Cycle.Restore(DayPhase.Night, S.Cycle.Day, 25f);
             fire.Burn = 400f;
-            Stand(fire.Position + new Vec2(-1.7f, -0.9f)); H.Yaw = 60f;
+            var by = Lookout(fire.Position, 4.6f, 1.5f, 225f);
+            BesideFire(fire, by);
             yield return Wait(4f);
             float n = 0f;
-            var by = Lookout(fire.Position, 4.6f, 1.5f, 225f);
             yield return Film("f", 90, 1, () => { var at = by + (fire.Position - by) * (n * 0.05f); return (at.ToWorld(Map.Elevation(by) + 1.5f), fire.Position.ToWorld(fire.Elevation + 0.75f)); }, () => n += Frame);
         }
     }

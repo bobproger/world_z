@@ -43,6 +43,17 @@ Shader "Kingdom/Painted"
 
         struct Attributes { float4 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uvAux : TEXCOORD1; float2 uvGrain : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
+        /// Пучок травы округлый: к бокам карточки травинки короче, и каждая своей длины. Без этого вдали видны ровные прямоугольники.
+        half Tuft(float2 uv)
+        {
+            if (_Sway < 20.0) return 1.0h;
+            float2 cell = float2(frac(uv.x * 4.0), frac(uv.y * 2.0));
+            half side = (half)abs(cell.x * 2.0 - 1.0), blade = KotdHash(float2(floor(cell.x * 21.0), floor(uv.x * 4.0) + 3.0));
+            // Снизу край тоже рваный: у земли не остаётся ровной черты.
+            half root = (half)(cell.y - 0.17 * KotdHash(float2(floor(cell.x * 34.0) + 7.0, floor(uv.x * 4.0))) * (0.45 + 0.55 * side));
+            return min(root, (half)(1.0 - side * side * (0.35 + 0.65 * side) * (0.62 + 0.36 * blade) - cell.y));
+        }
+
         float3 WorldAt(float3 os)
         {
             float3 ws = TransformObjectToWorld(os);
@@ -111,7 +122,7 @@ Shader "Kingdom/Painted"
                     half dry = (half)(0.5 + 0.5 * sin(g.x * 0.13 + 1.6 * sin(g.y * 0.061)) * cos(g.y * 0.17 - 1.2 * sin(g.x * 0.047)));
                     half away = (half)saturate(distance(o.positionWS, _WorldSpaceCameraPos) * 0.05 - 0.35);
                     half3 tone = lerp(half3(0.80h, 0.94h, 0.82h), half3(1.18h, 1.05h, 0.80h), saturate(dry * 0.75h + o.normalWS.w * 0.35h - 0.05h));
-                    o.grain.yzw = tone * lerp(lerp(0.76h, 1.06h, (half)saturate(v.positionOS.y * 2.6)), 0.84h, away);
+                    o.grain.yzw = tone * lerp(lerp(0.76h, 1.06h, (half)saturate(v.positionOS.y * 2.6)), 1.02h, away);
                 }
                 else if (_Crown > 0.0h) o.grain.yzw = lerp(half3(0.86h, 0.97h, 0.92h), half3(1.12h, 1.03h, 0.80h), o.normalWS.w);
             #endif
@@ -138,7 +149,7 @@ Shader "Kingdom/Painted"
                 half leafy = i.uv.y < 0.5 ? 1.0h : 0.0h, body = 0.5h;
                 // Крона собрана из крупных веток-картинок. Просветы и пятна света дробят их, и плоских лоскутов не видно.
                 if (_Crown > 0.0h && leafy > 0.5h) body = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, i.heightAndOcc.zw).r;
-                clip(min(paint.a - 0.4h - saturate(0.40h - body) * 3.2h, -KotdVeil(i.positionWS, i.positionCS.xy)));
+                clip(min(min(paint.a - 0.4h, Tuft(i.uv)) - saturate(0.40h - body) * 3.2h, -KotdVeil(i.positionWS, i.positionCS.xy)));
                 a *= i.grain.yzw;
                 a *= leafy > 0.5h ? i.grain.x * (0.58h + 0.84h * body) * lerp(half3(0.90h, 0.97h, 1.06h), half3(1.08h, 1.03h, 0.88h), body) : _Bark;
                 // Кора в жизни серее, чем на картинке.
@@ -257,7 +268,7 @@ Shader "Kingdom/Painted"
             half4 DepthFragment(DepthVaryings i) : SV_Target
             {
             #if defined(_ALPHATEST_ON)
-                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4h);
+                clip(min(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4h, Tuft(i.uv)));
             #endif
                 return 0;
             }

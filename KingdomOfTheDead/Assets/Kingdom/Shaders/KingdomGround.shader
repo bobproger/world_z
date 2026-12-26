@@ -133,6 +133,10 @@ Shader "Kingdom/Ground"
                 // Мох и лесная травка: пятна в пять-пятнадцать метров по миру, поэтому не повторяются; палый лист остаётся сверху. То же поле считает GroundCover.Moss: на мху растёт трава.
                 float2 q=i.positionWS.xz;
                 half swell=(half)(sin(q.x*0.43+2.1*sin(q.y*0.19))*sin(q.y*0.39+1.8*sin(q.x*0.23))+0.45*sin(q.x*1.13+q.y*0.71)*sin(q.y*1.07-q.x*0.63));
+                // Дёрн: где на берегу и песке уже растёт трава, земля под ней зелёная, а не светлая. Кромка рваная, кочки не стоят заплатками.
+                half sod=smoothstep(0.05h,0.30h,w.x+0.07h*swell)*0.92h;
+                half verge=(w.w+sand)*sod;
+                w.x+=verge; w.w*=1.0h-sod; sand*=1.0h-sod;
                 half moss=smoothstep(-0.10h,0.75h,swell+(0.075h-litter.r)*3.2h);
                 litter=lerp(litter,turf*half3(0.72h,0.76h,0.66h),moss*0.82h);
                 // Та же подстилка, повёрнутая и крупнее, пятнами вытесняет первую: клеток и повторов не видно даже с холма.
@@ -159,11 +163,14 @@ Shader "Kingdom/Ground"
                 a=lerp(broadPalette*(1.0h+0.88h*rough),a*(1.0h+0.24h*rough),fineDetail);
                 a*=lerp(half3(1,1,1),macro*1.176h,saturate(_MacroStrength));
                 a*=_Tint.rgb;
-                half stripe=i.stripe.x;
+                // Под травой земля в тени стеблей: темнее и зеленее, чем голая. Сильнее всего там, где луг переходит в берег.
+                a*=lerp(half3(1,1,1),half3(0.74h,0.86h,0.40h),saturate(w.x*0.62h+verge)*(1.0h-0.6h*fineDetail));
+                half stripe=i.stripe.x*(1.0h-0.6h*saturate(verge*2.0h));
                 a*=lerp(half3(1,1,1),half3(1.0h+0.27h*stripe,1.0h+0.08h*stripe,1.0h-0.12h*stripe),w.x);
                 half3 N=normalize(i.normalWS), steep=N;
-                // На «Высоком» земля не гладкая: комья, корешки и камни на картинке получают свет и тень.
-                if(_KotdGust.z>1.5 && fineDetail>0.03h) N=KotdBump(i.positionWS,N,dot(a,half3(0.10h,0.20h,0.05h))*fineDetail);
+                // На «Высоком» земля не гладкая: кочки и ямки получают свет и тень. Картинка берётся размытая, иначе вблизи рябит.
+                if(_KotdGust.z>1.5 && fineDetail>0.03h && w.z<0.6h)
+                    N=KotdBump(i.positionWS,N,dot(SAMPLE_TEXTURE2D_BIAS(_ForestFloor,sampler_Meadow,uv*(1.0/7.3),3.5).rgb,half3(0.22h,0.34h,0.12h))*fineDetail);
                 half blot=saturate((macro.r-macro.b)*2.2h+0.5h);
                 // Осень: трава соломенная, лесная подстилка рыжая. Весна: молодая зелень.
                 half tone=saturate(a.g*5.0h);

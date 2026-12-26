@@ -111,7 +111,7 @@ namespace Kotd.Game
         /// <summary>После анимации: копьё стоит у ноги и держится за ладонь.</summary>
         public void Show(float distance, LodProfile profile)
         {
-            bool far = distance > (profile == LodProfile.Low ? 10f : 16f), shadows = distance < profile.ShadowDistance;
+            bool far = distance > (profile == LodProfile.Low ? 10f : 16f), shadows = distance < profile.BodyShadow;
             if (!_body.ArtLod(true, distance, profile)) _body.Lod(true, far);
             _grip?.Show(_workFrame,distance<22f);
             if (_far != null && _near != null && _far.enabled != far) { _far.enabled = far; _near.enabled = !far; }

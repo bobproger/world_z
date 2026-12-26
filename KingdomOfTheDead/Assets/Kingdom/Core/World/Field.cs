@@ -44,6 +44,9 @@ namespace Kotd.Core
         /// <summary>0 — низкое, 1 — среднее, 2 — высокое, 3 — максимальное.</summary>
         public int Level => Array.IndexOf(All, this);
 
+        /// <summary>Докуда тень у людей, коней и мертвецов: в большую ночь это половина всех треугольников кадра.</summary>
+        public float BodyShadow => Level == 0 ? 13f : Level == 1 ? 18f : Level == 2 ? 28f : 45f;
+
         public float Range(FieldClass c) { var r = Ranges[(int)c]; return r[r.Length - 1]; }
         public float MaxRange { get { float m = 0; foreach (var r in Ranges) if (r[r.Length - 1] > m) m = r[r.Length - 1]; return m; } }
     }

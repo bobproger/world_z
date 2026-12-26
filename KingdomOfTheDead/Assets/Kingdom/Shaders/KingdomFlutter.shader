@@ -46,7 +46,7 @@ Shader "Kingdom/Flutter"
                 half3 color = _Color.rgb * i.tint.rgb;
                 half3 lit = MixFog(color, i.uv.z);
                 // Дымка мягкая со всех сторон и чуть прикрывает то, что за ней.
-                if (_Glow > 1.5h) { half wisp = SAMPLE_TEXTURE2D_LOD(_KotdClouds, sampler_KotdClouds, i.wisp, 0).r, veil = soft * soft * (3.0h - 2.0h * soft) * saturate(wisp * 2.4h - 0.35h) * _Color.a * i.tint.r; return half4(MixFog(_Color.rgb, i.uv.z) * veil, veil); }
+                if (_Glow > 1.5h) { half wisp = SAMPLE_TEXTURE2D_LOD(_KotdClouds, sampler_KotdClouds, i.wisp, 0).r, veil = soft * soft * (3.0h - 2.0h * soft) * (0.30h + 0.85h * wisp) * _Color.a * i.tint.r; return half4(MixFog(_Color.rgb, i.uv.z) * veil, veil); }
                 // Огонёк складывается со светом сцены, остальное закрывает её.
                 return _Glow > 0.5h ? half4(color * soft * soft * _Color.a, 0.0h) : half4(lit * _Color.a, _Color.a);
             }

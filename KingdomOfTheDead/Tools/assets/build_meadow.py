@@ -1,7 +1,7 @@
 """Луг вокруг героя: лоскуты 2 м из пучков травы, клевера и цветов, для леса — папоротнички, черника и сухая трава.
 Картинка нарисована здесь же, травинка за травинкой; тон корня равен тону земли, поэтому лоскут не видно на лугу.
 python build_meadow.py   (bpy, numpy, Pillow)"""
-import bpy, json, math, os
+import bpy, json, math, os, sys
 import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFilter
@@ -103,8 +103,8 @@ def atlas():
 
 
 # имя: семя, (клетка, доля, высота, ширина) …, карточек
-PATCHES = {"Meadow_Field_A": (1, [(0, .55, .30, .62), (7, .3, .27, .60), (1, .15, .46, .55)], 15), "Meadow_Field_B": (2, [(0, .45, .28, .62), (1, .3, .50, .58), (4, .25, .17, .42)], 15),
-           "Meadow_Field_C": (3, [(7, .45, .28, .62), (2, .3, .38, .52), (4, .25, .18, .44)], 14), "Meadow_Wood_A": (4, [(6, .4, .40, .60), (3, .35, .30, .5), (4, .25, .16, .42)], 6), "Meadow_Wood_B": (5, [(5, .5, .32, .5), (3, .3, .26, .5), (0, .2, .2, .45)], 7),
+PATCHES = {"Meadow_Field_A": (1, [(0, .55, .30, .62), (7, .3, .27, .60), (1, .15, .46, .55)], 25), "Meadow_Field_B": (2, [(0, .45, .28, .62), (1, .3, .50, .58), (4, .25, .17, .42)], 25),
+           "Meadow_Field_C": (3, [(7, .45, .28, .62), (2, .3, .38, .52), (4, .25, .18, .44)], 24), "Meadow_Wood_A": (4, [(6, .4, .40, .60), (3, .35, .30, .5), (4, .25, .16, .42)], 10), "Meadow_Wood_B": (5, [(5, .5, .32, .5), (3, .3, .26, .5), (0, .2, .2, .45)], 11),
            # Кустики травы самой карты: те же имена и места, только из живых травинок. Они выше лоскутов и видны дальше.
            "Grass_01": (11, [(0, .7, .40, .72), (7, .3, .34, .66)], 6), "Grass_02": (12, [(7, .6, .46, .74), (1, .4, .58, .64)], 7), "Grass_03": (13, [(0, .5, .50, .78), (1, .3, .66, .66), (2, .2, .52, .7)], 8)}
 
@@ -115,7 +115,11 @@ def patch(name):
     share = np.cumsum([k[1] for k in kinds])
     for i in range(count):
         cell, _, tall, wide = kinds[int(np.searchsorted(share, (i + .5) / count))]; x, y = [((s + rng.uniform(.1, .9)) / side * 2 - 1) * wide_patch for s in spots[i]]
-        a = rng.uniform(0, math.pi); tall *= rng.uniform(.82, 1.18); wide *= rng.uniform(.9, 1.15); dx, dy = math.cos(a) * wide / 2, math.sin(a) * wide / 2; back = rng.normal() * .10; k = len(v)
+        low = 1.
+        if not name.startswith("Grass"):
+            # Лоскут — пологая кочка без углов: в середине гуще и выше, к краю реже и ниже, поэтому соседние сливаются.
+            far = math.sqrt((i + .5) / count); turn = i * 2.39996 + seed; x, y = [1.22 * far * q + rng.normal() * .07 for q in (math.cos(turn), math.sin(turn))]; low = 1.14 - .60 * far * far; wide *= .70
+        a = rng.uniform(0, math.pi); tall *= rng.uniform(.82, 1.18) * low; wide *= rng.uniform(.9, 1.15); dx, dy = math.cos(a) * wide / 2, math.sin(a) * wide / 2; back = rng.normal() * .10; k = len(v)
         v += [(x - dx, y - dy, -.03), (x + dx, y + dy, -.03), (x + dx - dy * back * 2, y + dy + dx * back * 2, tall), (x - dx - dy * back * 2, y - dy + dx * back * 2, tall)]
         # Нормаль вверх, как у земли: трава светится вместе с лугом, а не полосит.
         n += [(0, 0, 1)] * 4; f.append((k, k + 1, k + 2, k + 3)); cx, cy = cell % 4 / 4, 1 - (cell // 4 + 1) / 2; flip = rng.random() < .5
@@ -129,7 +133,7 @@ def patch(name):
     bpy.ops.export_scene.fbx(filepath=f"{ROOT}FBX/{name}.fbx", use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL", mesh_smooth_type="OFF", bake_anim=False, use_triangles=True)
 
 
-atlas()
+if "--patches" not in sys.argv: atlas()
 for name in PATCHES: patch(name)
 path = ROOT + "../Map/Asset_Catalog.json"; text = open(path, encoding="utf-8").read(); data = json.loads(text)
 for a in data:

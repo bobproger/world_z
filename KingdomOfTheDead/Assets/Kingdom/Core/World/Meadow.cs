@@ -148,7 +148,7 @@ namespace Kotd.Core
             float wide = 0.80f + (free > 0.97f ? 0.44f : 0.2f) * ((h >> 10 & 255) / 255f);
             // На голой земле — отдельные кустики травы, а не лоскуты.
             if (m.Kind < 3) wide *= 0.52f + 0.48f * Num.SmoothStep(0.3f, 0.8f, meadow);
-            if (m.Low) m.Height *= 0.46f;
+            if (m.Low) { m.Height *= 0.5f; wide *= 0.72f; }
             m.Height *= 0.84f + 0.34f * ((h >> 18 & 127) / 127f);
             m.X = p.X; m.Z = p.Z; m.Cos = MathF.Cos(turn) * wide; m.Sin = MathF.Sin(turn) * wide;
             m.Y = grid.Elevation(p);

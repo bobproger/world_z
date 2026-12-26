@@ -277,6 +277,17 @@ namespace Kotd.Game
             Lift(dt);
         }
 
+        bool _casts = true;
+        /// <summary>Тень только вблизи камеры: у толпы вдали её не видно, а рисовать пришлось бы всех ещё раз.</summary>
+        internal void Shade(Vector3 eye, float reach)
+        {
+            float far = (Transform.position - eye).sqrMagnitude, edge = _casts ? reach + 1.5f : reach;
+            bool casts = far < edge * edge;
+            if (casts == _casts) return;
+            _casts = casts;
+            foreach (var r in _body.Renderers) r.shadowCastingMode = casts ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         void Lift(float dt)
         {
             // NavMesh приблизительный: ступни ставятся на настоящую поверхность под ними.
