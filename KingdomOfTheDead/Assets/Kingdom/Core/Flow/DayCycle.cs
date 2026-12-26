@@ -14,7 +14,7 @@ namespace Kotd.Core
         public float DuskWarning = 120f, AftermathLength = 5f, DawnLength = 20f;
         /// <summary>Тихая ночь без нападения длится столько, с.</summary>
         public float CalmNight = 75f;
-        public float RespawnDelay = 8f, RespawnHealth = 0.5f;
+        public float RespawnDelay = 8f, RespawnHealth = 0.5f, SlowerReturn = 4f;
         /// <summary>Хижина лечит героя внутри и у порога, на таком расстоянии от стен.</summary>
         public float HutHealPerSecond = 4f, HutDistance = 2f;
         public int FarmFood = 3, BagSlots = 25;

@@ -13,6 +13,17 @@ namespace Kotd.Game
         public float Eye;
         public bool FollowCamera, ShowFrames, Haptics;
 
+        /// <summary>Больше всего отбитых нападений за одну партию на этом телефоне.</summary>
+        public static int Best => PlayerPrefs.GetInt("kotd.best", 0);
+        /// <summary>true — это новый рекорд, и он записан.</summary>
+        public static bool Beat(int repelled)
+        {
+            if (repelled <= Best) return false;
+            PlayerPrefs.SetInt("kotd.best", repelled);
+            PlayerPrefs.Save();
+            return true;
+        }
+
         public GameSettings()
         {
             Quality = PlayerPrefs.GetInt("kotd.quality", Guess());

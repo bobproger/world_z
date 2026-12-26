@@ -97,7 +97,7 @@ namespace Kotd.Core
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
-                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["hunger"] = h.Hunger, ["meal"] = s.MealDay, ["homeless"] = s.HomelessNights, ["fx"] = new List<object> { h.Vigor, h.Wrath, h.Stone, h.Dragon, h.Guard, h.Mend }, ["bag"] = Slots(s.Bag)
+                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["hunger"] = h.Hunger, ["meal"] = s.MealDay, ["homeless"] = s.HomelessNights, ["fx"] = new List<object> { h.Vigor, h.Wrath, h.Stone, h.Dragon, h.Guard, h.Mend, h.Rested }, ["bag"] = Slots(s.Bag)
                 },
                 ["steed"] = new Map
                 {
@@ -215,7 +215,7 @@ namespace Kotd.Core
             if (hero["fx"].Exists) foreach (var e in hero["fx"].Items)
             {
                 float left = Num.Clamp(e.Float, 0f, 300f);
-                switch (fx++) { case 0: s.Hero.Vigor = left; break; case 1: s.Hero.Wrath = left; break; case 2: s.Hero.Stone = left; break; case 3: s.Hero.Dragon = left; break; case 4: s.Hero.Guard = left; break; case 5: s.Hero.Mend = left; break; }
+                switch (fx++) { case 0: s.Hero.Vigor = left; break; case 1: s.Hero.Wrath = left; break; case 2: s.Hero.Stone = left; break; case 3: s.Hero.Dragon = left; break; case 4: s.Hero.Guard = left; break; case 5: s.Hero.Mend = left; break; case 6: s.Hero.Rested = Num.Clamp(e.Float, 0f, GameSession.RestLasts(5)); break; }
             }
             s.Bag.Restore(ReadStacks(hero["bag"]));
             if (s.Hero.Tool != ItemId.None && s.Bag.Count(s.Hero.Tool) == 0) s.Hero.Tool = ItemId.None;

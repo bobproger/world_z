@@ -18,13 +18,18 @@ namespace Kotd.Tests
         [OneTimeSetUp] public void Sync()
         {
             Trail.Background = false;
-            // Подбор: KOTD_TUNE="крепость;ярость;первое нападение" меняет числа только на время прогона.
+            // Подбор: KOTD_TUNE="крепость;ярость;первое нападение;сколько прибавляет каждая гибель;есть ли древний дракон" меняет числа только на время прогона.
             var tune = Environment.GetEnvironmentVariable("KOTD_TUNE")?.Split(';');
             if (tune == null) return;
             WaveTable.ToughStep = float.Parse(tune[0], System.Globalization.CultureInfo.InvariantCulture);
             WaveTable.FuryStep = float.Parse(tune[1], System.Globalization.CultureInfo.InvariantCulture);
             if (tune.Length > 2) WaveTable.First = float.Parse(tune[2], System.Globalization.CultureInfo.InvariantCulture);
+            if (tune.Length > 4) _dragon = tune[4] == "1";
+            if (tune.Length > 3) _slower = float.Parse(tune[3], System.Globalization.CultureInfo.InvariantCulture);
         }
+
+        static float _slower = 4f;
+        static bool _dragon = true;
 
         /// <summary>Что успевает игрок за день и как он дерётся.</summary>
         sealed class Style
@@ -51,6 +56,7 @@ namespace Kotd.Tests
             readonly List<Villager> _free = new List<Villager>();
             Building _camp;
             float _people;
+            bool _spoils;
             int _next = 200, _towers, _ballistas;
             const float Radius = 9.6f;
             public readonly List<string> Log = new List<string>();
@@ -60,8 +66,9 @@ namespace Kotd.Tests
             public Game(Style p, int seed)
             {
                 _p = p;
-                _g = new HeadlessGame(TestMap.Fresh(), seed, new GameConfig { DayLength = 30, DuskWarning = 5, Refugees = false });
+                _g = new HeadlessGame(TestMap.Fresh(), seed, new GameConfig { DayLength = 30, DuskWarning = 5, Refugees = false, SlowerReturn = _slower });
                 _g.S.Folk.Enter(_g.Map);
+                if (!_dragon) _g.S.Sky.RestoreGreat(12, true, 0, false, 0);
                 _g.Bot.BlockSkill = p.Shield;
                 _g.Heart(_g.Map.Camps[0].Position);
                 _g.S.Hero.Position = _g.S.Heart.Position + new Vec2(3, 0);
@@ -123,8 +130,16 @@ namespace Kotd.Tests
                 Ring();
 
                 void Make(ItemId item, int from) { if (day < from || S.Bag.Count(item) > 0) return; var r = Array.Find(Recipe.All, x => x.Result.Item == item); if (Pay(r.Cost)) { S.Bag.Add(item, 1); _purse[item] = 1; } }
+                // Сбил дракона — забрал добычу и сделал из неё лучшее.
+                if (S.Sky.GreatSlain && !_spoils && _dragon)
+                {
+                    _spoils = true;
+                    void Take(ItemId id, float n) { _purse.TryGetValue(id, out float have); _purse[id] = have + n; }
+                    Take(ItemId.DragonHeart, 3); Take(ItemId.Gold, 60); Take(ItemId.Crystal, 6);
+                }
                 Make(ItemId.SteelSword, _p.Blade); Make(ItemId.KnightSword, _p.Blade + 4);
                 Make(ItemId.Gambeson, _p.Armor); Make(ItemId.Mail, _p.Armor + 2); Make(ItemId.Plate, _p.Armor + 5); Make(ItemId.IronShield, _p.Armor + 1);
+                Make(ItemId.FireSword, 12); Make(ItemId.DragonArmor, 12);
 
                 _people += _p.People;
                 while (_people >= 1f && _free.Count + S.Folk.Soldiers < _p.Crowd)

@@ -89,17 +89,33 @@ namespace Kotd.Core
             return Owner == null && Folk.Consume(ItemId.Food);
         }
 
+        // ---------------------------------------------------------------- отдых
+
+        float _resting;
+        /// <summary>Столько надо побыть в доме, чтобы отдохнуть, с.</summary>
+        public const float RestTime = 10f;
+        /// <summary>Сколько держится отдых: чем уютнее дом, тем дольше, с.</summary>
+        public static float RestLasts(int comfort) => 120f + 60f * comfort;
+
+        void Rest(int comfort, float dt)
+        {
+            _resting += dt;
+            if (_resting < RestTime) return;
+            if (Hero.Rested <= 0f) Say("Отдохнул: силы вернутся быстрее");
+            Hero.Rested = MathF.Max(Hero.Rested, RestLasts(comfort));
+        }
+
         // ---------------------------------------------------------------- гибель
 
         static readonly ItemId[] Lost = { ItemId.Wood, ItemId.Stone, ItemId.Iron, ItemId.Cloth, ItemId.Food, ItemId.RawMeat, ItemId.Crystal, ItemId.Gold };
         int _falls;
-        /// <summary>За каждую гибель той же ночью возвращаться дольше на столько, но не дольше LongestReturn, с.</summary>
-        public const float SlowerReturn = 4f, LongestReturn = 24f;
+        /// <summary>Каждая новая гибель той же ночью возвращает дольше на Config.SlowerReturn, но не дольше этого, с.</summary>
+        public const float LongestReturn = 24f;
 
         /// <summary>Половина припасов остаётся там, где герой пал: их можно подобрать. Оружие и доспехи при нём.</summary>
         void Spill()
         {
-            Hero.RespawnTimer = MathF.Min(LongestReturn, Config.RespawnDelay + SlowerReturn * _falls++);
+            Hero.RespawnTimer = MathF.Min(LongestReturn, Config.RespawnDelay + Config.SlowerReturn * _falls++);
             if (Config.Endless || Heart == null && AliveFriend == null) return;
             bool any = false;
             foreach (var item in Lost)

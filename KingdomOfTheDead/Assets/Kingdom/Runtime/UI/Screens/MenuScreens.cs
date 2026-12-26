@@ -10,7 +10,7 @@ namespace Kotd.Game
     {
         readonly RectTransform _root;
         readonly Button _continue;
-        readonly Text _saved, _error;
+        readonly Text _saved, _error, _place;
         readonly UiKit _ui;
         readonly RectTransform _body;
 
@@ -31,7 +31,7 @@ namespace Kotd.Game
             body.anchorMin = body.anchorMax = body.pivot = new Vector2(0f, 0.5f);
             body.sizeDelta = new Vector2(560f, 900f);
             UiKit.Top(ui.Label(body, "KINGDOM\nOF THE DEAD", 86, TextAnchor.UpperLeft, UiKit.Ink, true, true), 0f, 0f, 640f, 220f).horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Top(ui.Label(body, "Остров Вейрхольм", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 560f, 54f);
+            _place = UiKit.Top(ui.Label(body, "", 38, TextAnchor.UpperLeft, UiKit.Amber), 4f, 232f, 720f, 54f);
             _continue = UiKit.Top(ui.TextButton(body, "Продолжить", resume, "I_Arrow", 42), 0f, 306f, 520f, 92f);
             _saved = UiKit.Top(ui.Label(body, "", 30, TextAnchor.UpperLeft, UiKit.Dim), 6f, 402f, 620f, 40f);
             UiKit.Top(ui.TextButton(body, "Новая игра", fresh, "I_Heart", 42), 0f, 446f, 520f, 92f);
@@ -43,7 +43,7 @@ namespace Kotd.Game
             UiKit.Show(_root, false);
         }
 
-        public void Show(bool on, string saved = null, string error = null)
+        public void Show(bool on, string saved = null, string error = null, int best = 0)
         {
             UiKit.Show(_root, on);
             if (!on) return;
@@ -51,6 +51,7 @@ namespace Kotd.Game
             _body.anchoredPosition = new Vector2(Mathf.Max(130f, Screen.safeArea.xMin / _ui.Scale + 50f), 0f);
             _continue.interactable = saved != null;
             _saved.text = saved ?? "Сохранений пока нет";
+            _place.text = best > 0 ? "Остров Вейрхольм · рекорд " + best : "Остров Вейрхольм";
             _error.text = error ?? "";
         }
     }
@@ -181,7 +182,7 @@ namespace Kotd.Game
             _menu = ui.TextButton(Panel, "Главное меню", menu);
         }
 
-        public void Set(GameSession s, bool canRetry, bool guest)
+        public void Set(GameSession s, bool canRetry, bool guest, bool record)
         {
             bool win = s.Status == SessionStatus.Victory;
             Title.text = win ? "Двенадцать нападений отбито" : "Королевство пало";
@@ -189,7 +190,7 @@ namespace Kotd.Game
             int nights = win ? s.Cycle.Day : Mathf.Max(0, s.Cycle.Day - 1);
             var time = TimeSpan.FromSeconds(s.PlayTime);
             string reason = win ? "Вейрхольм снова принадлежит живым." : s.Hero.Alive ? "Сердце поселения разрушено." : "Герой пал, и возвращаться ему некуда.";
-            _text.text = $"{reason}\n\nПрожито дней: {nights}\nОтбито нападений: {s.Raids.Repelled}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
+            _text.text = $"{reason}\n\nПрожито дней: {nights}\nОтбито нападений: {s.Raids.Repelled}{(record ? " — рекорд!" : "")}\nУбито мертвецов: {s.Kills}\nВремя: {(int)time.TotalHours}:{time.Minutes:00}";
             _firstText.text = win ? "Играть дальше" : s.Config.Endless ? "Ещё раз" : "Вернуться к вечеру";
             _first.interactable = win || canRetry;
             // Чужой мир возвращает к вечеру его хозяин.

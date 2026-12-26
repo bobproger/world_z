@@ -41,6 +41,40 @@ namespace Kotd.Tests
         }
 
         [Test]
+        public void RestingAtHomeGivesStrengthAndACosyHomeGivesMoreOfIt()
+        {
+            var g = Alone(day: 600f);
+            var s = g.S;
+            var heard = new List<string>();
+            s.Message += heard.Add;
+            foreach (var c in BuildingDef.Get(BuildingType.Hut).Cost.Parts) s.Bag.Add(c.Item, c.Count);
+            var hut = s.Build(BuildingDef.Get(BuildingType.Hut), s.Hero.Position + new Vec2(7f, 0f), 0f, g.Map, out var why);
+            Assert.IsNotNull(hut, why.ToString());
+            for (float t = 0f; t < 15f; t += Dt) g.Step(Dt);
+            Assert.AreEqual(0f, s.Hero.Rested, "вдали от дома не отдохнуть");
+            s.Hero.Position = hut.Position;
+            for (float t = 0f; t < 8f; t += Dt) g.Step(Dt);
+            Assert.AreEqual(0f, s.Hero.Rested, "сел на минутку");
+            for (float t = 0f; t < 4f; t += Dt) g.Step(Dt);
+            Assert.Greater(s.Hero.Rested, GameSession.RestLasts(0) - 5f);
+            Assert.AreEqual(1, heard.Count(t => t.StartsWith("Отдохнул")), "говорится один раз");
+            Assert.Greater(GameSession.RestLasts(5), GameSession.RestLasts(0) * 3f);
+
+            float Regained(float rested)
+            {
+                var h = new HeroState { Rested = rested };
+                h.Drain(80f, 1f);
+                for (float t = 0f; t < 2f; t += Dt) h.Tick(Dt);
+                return h.Stamina - 20f;
+            }
+            Assert.Greater(Regained(60f), Regained(0f) * 1.3f);
+            // Отдых переживает сохранение, а гибель его снимает.
+            Assert.AreEqual(s.Hero.Rested, SaveCodec.Decode(SaveCodec.Encode(s), s.Config, g.Map.Grid).Hero.Rested, 1f);
+            s.Hero.Revive(0.5f);
+            Assert.AreEqual(0f, s.Hero.Rested);
+        }
+
+        [Test]
         public void TheShieldHoldsBestInFrontAndNotAtAllBehind()
         {
             float Through(Vec2 side)

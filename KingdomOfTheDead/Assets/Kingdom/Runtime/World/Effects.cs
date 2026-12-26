@@ -76,14 +76,20 @@ namespace Kotd.Game
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
             heat.color = warm;
             // Струя дракона: из пасти узкая и светлая, у земли широкая и красная.
-            _breath = Particles("Дыхание", new Material(content.Mist) { mainTexture = soft }, 0f, null, false);
+            _breath = Particles("Дыхание", new Material(content.Mist) { mainTexture = Inferno() }, 0f, null, false);
+            var sheet = _breath.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
             _breath.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
             var gush = _breath.sizeOverLifetime;
             gush.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.27f), new Keyframe(0.7f, 0.85f), new Keyframe(1f, 1f)));
             var cools = _breath.colorOverLifetime;
             cools.enabled = true;
             var embers = new Gradient();
-            embers.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.93f, 0.62f), 0f), new GradientColorKey(new Color(1f, 0.6f, 0.16f), 0.35f), new GradientColorKey(new Color(0.92f, 0.24f, 0.05f), 0.8f), new GradientColorKey(new Color(0.3f, 0.12f, 0.08f), 1f) },
+            embers.SetKeys(new[] { new GradientColorKey(new Color(1f, 1f, 0.95f), 0f), new GradientColorKey(new Color(1f, 0.88f, 0.7f), 0.45f), new GradientColorKey(new Color(0.95f, 0.55f, 0.35f), 0.82f), new GradientColorKey(new Color(0.16f, 0.11f, 0.1f), 1f) },
                 new[] { new GradientAlphaKey(0.2f, 0f), new GradientAlphaKey(0.9f, 0.1f), new GradientAlphaKey(0.75f, 0.75f), new GradientAlphaKey(0f, 1f) });
             cools.color = embers;
             _mist = Particles("Пыль", new Material(content.Mist) { mainTexture = soft }, -0.02f, null, false);
@@ -150,6 +156,28 @@ namespace Kotd.Game
                 }
             t.SetPixels32(c);
             t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>Четыре разных клуба пламени: рваные края, белое ядро, рыжие языки и тёмные провалы между ними.</summary>
+        static Texture2D Inferno()
+        {
+            const int N = 96;
+            var t = new Texture2D(N * 2, N * 2, TextureFormat.RGBA32, true) { name = "Пламя дракона", wrapMode = TextureWrapMode.Clamp };
+            var c = new Color32[N * N * 4];
+            for (int y = 0; y < N * 2; y++)
+                for (int x = 0; x < N * 2; x++)
+                {
+                    float seed = (x / N) * 17.3f + (y / N) * 41.7f, u = (x % N + 0.5f) / N * 2f - 1f, v = (y % N + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(u * u + v * v);
+                    // Шум складывается сам с собой: получаются завитки, а не ровные пятна.
+                    float bend = Mathf.PerlinNoise(u * 1.6f + seed, v * 1.6f + 9f) * 1.5f;
+                    float n = 0.55f * Mathf.PerlinNoise(u * 2.4f + bend + seed, v * 2.4f + 3f) + 0.3f * Mathf.PerlinNoise(u * 5.3f + seed, v * 5.3f + bend * 2f) + 0.15f * Mathf.PerlinNoise(u * 11f + bend, v * 11f + seed);
+                    float body = (1f - r) * 1.35f + (n - 0.5f) * 1.9f;
+                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((body - 0.12f) / 0.42f)) * Mathf.Clamp01((1f - r) * 5f), heat = Mathf.Clamp01(body * 0.95f - 0.12f + (n - 0.5f) * 0.9f);
+                    c[y * N * 2 + x] = new Color32((byte)Mathf.Lerp(190f, 255f, heat * 2.5f), (byte)Mathf.Lerp(38f, 246f, heat), (byte)Mathf.Lerp(6f, 190f, heat * heat), (byte)(255f * alpha));
+                }
+            t.SetPixels32(c);
+            t.Apply(true, true);
             return t;
         }
 
@@ -391,8 +419,16 @@ namespace Kotd.Game
         public void Breath(Vector3 from, Vector3 to, float size = 1f)
         {
             float life = Random.Range(0.5f, 0.62f);
-            _breath.Emit(new ParticleSystem.EmitParams { position = from, velocity = (to + Vector3.up * 0.5f - from) / life, startLifetime = life * 1.12f, startSize = Random.Range(2.1f, 3f) * size, rotation = Random.value * 360f, startColor = Color.white }, 1);
+            _breath.Emit(new ParticleSystem.EmitParams { position = from, velocity = (to + Vector3.up * 0.5f - from) / life, startLifetime = life * 1.12f, startSize = Random.Range(2.1f, 3f) * size, rotation = Random.value * 360f, angularVelocity = Random.Range(-150f, 150f), startColor = Color.white }, 1);
+            if (Random.value < 0.08f) Spark(Vector3.Lerp(from, to, Random.Range(0.5f, 1f)));
+            _blaze = Vector3.Lerp(from, to, 0.72f) + Vector3.up;
+            _hot = 1f;
         }
+
+        Vector3 _blaze;
+        float _hot;
+        /// <summary>Большой огонь рядом: струя дракона или земля, которая после неё горит. Сила 0…1.</summary>
+        public (Vector3 At, float Power) Blaze => (_blaze, _hot);
 
         /// <summary>Огонёк, который летит вместе с тем, кто его несёт.</summary>
         public void Ember(Vector3 at, Vector3 along) => _breath.Emit(new ParticleSystem.EmitParams
@@ -411,6 +447,7 @@ namespace Kotd.Game
             var side = Random.insideUnitCircle * 1.5f;
             if (_burning.Count < 40) _burning.Add((at + new Vector3(side.x, 0.1f, side.y), lasts > 0f ? lasts * Random.Range(0.85f, 1.05f) : Random.Range(2.2f, 4f)));
             Stain(at + new Vector3(side.x, 0.3f, side.y), Soot, Random.Range(0.7f, 1.3f));
+            _mist.Emit(new ParticleSystem.EmitParams { position = at + new Vector3(side.x, 1.6f, side.y), velocity = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(1.6f, 2.6f), Random.Range(-0.3f, 0.3f)), startLifetime = Random.Range(1.8f, 2.8f), startSize = Random.Range(2f, 3.4f), startColor = new Color(0.09f, 0.08f, 0.08f, 0.42f) }, 1);
         }
         static readonly Color Soot = new Color(0.09f, 0.075f, 0.065f);
 
@@ -423,6 +460,14 @@ namespace Kotd.Game
                 var b = _burning[i];
                 b.left -= dt;
                 if (b.left <= 0f) _burning.RemoveAt(i); else _burning[i] = b;
+            }
+            // Струя кончилась, но земля горит: свет опускается к ней и слабеет вместе с огнём.
+            var middle = Vector3.zero;
+            foreach (var b in _burning) middle += b.at;
+            if (_burning.Count > 0 && _hot < 0.95f)
+            {
+                _blaze = Vector3.MoveTowards(_blaze, middle / _burning.Count + Vector3.up * 1.4f, 14f * dt);
+                _hot = Mathf.Max(_hot, Mathf.Min(0.55f, _burning.Count * 0.03f));
             }
             for (; _lick >= 1f && _burning.Count > 0; _lick--)
             {
@@ -596,6 +641,7 @@ namespace Kotd.Game
 
         public void Tick(float dt)
         {
+            _hot = Mathf.MoveTowards(_hot, 0f, dt * 1.6f);
             Smoulder(dt);
             for (int i = _falling.Count - 1; i >= 0; i--)
             {

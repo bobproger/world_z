@@ -517,6 +517,7 @@ namespace Kotd.Game
             if (s.Freezing) Sign("I_Snow", "!", trouble);
             Effect(ItemId.DragonPotion, h.Dragon); Effect(ItemId.GuardElixir, h.Guard); Effect(ItemId.LifePotion, h.Mend);
             Effect(ItemId.VigorPotion, h.Vigor); Effect(ItemId.WrathPotion, h.Wrath); Effect(ItemId.StonePotion, h.Stone);
+            if (h.Rested > 0f) Sign("I_Stamina", Mathf.CeilToInt(h.Rested / 60f) + " м", UiKit.Shade);
             for (; shown < _effects.Length; shown++) UiKit.Show(_effects[shown], false);
             _dayHint.color = c.IsDusk ? UiKit.Amber : UiKit.Dim;
             // Цель показывается, когда сменилась, и гаснет: дальше игрок знает сам. Пока нет сердца, она нужна всё время.

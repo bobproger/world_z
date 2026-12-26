@@ -35,6 +35,8 @@ namespace Kotd.Game
         SettingsScreen _options;
         CreditsScreen _credits;
         ResultScreen _result;
+        /// <summary>В этой партии побит рекорд отбитых нападений.</summary>
+        bool _fresh;
         ConfirmScreen _confirm;
         BagScreen _bag;
         MapScreen _map;
@@ -166,7 +168,7 @@ namespace Kotd.Game
             if (_saves.Load(out var s, out string problem))
                 saved = $"День {s.Cycle.Day}, {(int)(s.PlayTime / 3600)}:{(int)(s.PlayTime / 60) % 60:00}, убито мертвецов: {s.Kills}";
             else if (problem != null) error ??= "Сохранение не читается: " + problem;
-            _menu.Show(true, saved, error);
+            _menu.Show(true, saved, error, GameSettings.Best);
             _loading.Show(false);
         }
 
@@ -213,6 +215,7 @@ namespace Kotd.Game
             Play.ScreenWanted += OpenFor;
             Play.HallReading += (title, body) => { _hallReading.Set(title, body); Open(_hallReading); };
             Play.CardWanted += OpenCard;
+            _fresh = false;
             session.StatusChanged += OnStatus;
             _pause.Guest = _guest != null;
             _pause.Trial = Trial;
@@ -485,13 +488,15 @@ namespace Kotd.Game
             if (_ending <= 0f) return;
             _ending -= dt;
             if (_ending > 0f) return;
-            _result.Set(Play.Session, Trial || _saves.Exists, _guest != null);
+            _result.Set(Play.Session, Trial || _saves.Exists, _guest != null, !Trial && _fresh | GameSettings.Beat(Play.Session.Raids.Repelled));
+            _fresh = false;
             Open(_result);
         }
 
         void Keep(float dt)
         {
             var s = Play.Session;
+            if (!Trial && GameSettings.Beat(s.Raids.Repelled)) _fresh = true;
             if (s.Status == SessionStatus.Defeat || _guest != null || Trial) return;
             if (s.Cycle.IsDusk && _eveningDay != s.Cycle.Day && s.Hero.Alive) { _eveningDay = s.Cycle.Day; _saves.SaveEvening(s); }
             _autosave += dt;

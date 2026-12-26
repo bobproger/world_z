@@ -207,6 +207,7 @@ namespace Kotd.Tests
             Ask("ждать светлячков в холод", "Их не будет: только тёплой ночью", "FirefliesGlowOnlyOnWarmNights");
 
             Part("Вдвоём");
+            Ask("погибнуть без друга, но с сердцем", "Встанешь у сердца, но с каждой гибелью за ночь ждать дольше", "FallenHeroLeavesHalfOfHisSuppliesAndReturnsSlowerEachTime");
             Ask("погибнуть, когда рядом живой друг", "Через несколько секунд встанешь рядом с ним, даже без сердца", "TheFallenRisesNextToALivingFriendEvenWithoutAHeart");
             Ask("рубить одно дерево вдвоём", "Срубится один раз и добыча не удвоится", "BothPlayersFinishTheSameRockOnlyOnce");
             Ask("открыть один клад вдвоём", "Достанется одному", "NewLootIsUniqueAndCannotBeCollectedTwice");

@@ -528,10 +528,17 @@ namespace Kotd.Core
 
         void HutTick(float dt)
         {
-            if (!Hero.CanRest || Hero.Health >= HeroState.MaxHealth) return;
+            if (!Hero.CanRest) { _resting = 0f; return; }
             foreach (var e in Enemies) if (e.Alive && e.Brain.State != ZombieState.Asleep && Vec2.SqrDistance(e.Position, Hero.Position) < 64f) return;
             foreach (var b in Buildings)
-                if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance) { Hero.Heal(Config.HutHealPerSecond * (1f + 0.15f * HutRoom.Comfort(b, Buildings)) * dt); return; }
+                if (b.Def.Type == BuildingType.Hut && b.IsAlive && b.Footprint.Distance(Hero.Position) < Config.HutDistance)
+                {
+                    int comfort = HutRoom.Comfort(b, Buildings);
+                    Hero.Heal(Config.HutHealPerSecond * (1f + 0.15f * comfort) * dt);
+                    Rest(comfort, dt);
+                    return;
+                }
+            _resting = 0f;
         }
 
         /// <summary>Убирает из списка тело, которое уже доиграло клип смерти.</summary>

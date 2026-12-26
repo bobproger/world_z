@@ -543,7 +543,7 @@ namespace Kotd.Game
             Vector3? lamp = World.Lamp, fire = Settlement.Torch;
             bool torch = fire.HasValue && (!lamp.HasValue || (fire.Value - Hero.Position).sqrMagnitude < (lamp.Value - Hero.Position).sqrMagnitude);
             if (torch) lamp = fire;
-            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, lamp, torch, Session.Cycle.Daylight, Time.time);
+            World.Light.Fires(Settlement.HeartFire, Session.Heart != null ? Session.Heart.Health / Session.Heart.MaxHealth : 0f, lamp, torch, Session.Cycle.Daylight, Time.time, World.Effects.Blaze);
         }
 
         // ---------------------------------------------------------------- действия

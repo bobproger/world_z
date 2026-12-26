@@ -182,7 +182,7 @@ namespace Kotd.Game
         }
 
         /// <summary>Огонь сердца и ближайший зажжённый фонарь. Больше двух точечных источников на слабом телефоне не держим.</summary>
-        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time)
+        public void Fires(Vector3? heart, float heartHealth, Vector3? lamp, bool torch, float daylight, float time, (Vector3 At, float Power) blaze = default)
         {
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
             // Днём отсвет на земле не виден: солнце ярче огня.
@@ -195,6 +195,16 @@ namespace Kotd.Game
             _lampPower = Mathf.MoveTowards(_lampPower, same ? 1f : 0f, step);
             if (!same && _lampPower <= 0f && lamp.HasValue) _lampAt = lamp.Value;
             float glow = _lampPower * (torch ? 0f : 1f);
+            // Большой огонь забирает себе свет фонаря: рядом с ним фонаря всё равно не видно, а третьего источника телефону не нужно.
+            bool big = blaze.Power > 0.02f;
+            _lamp.range = big ? 21f : 9f;
+            _lamp.color = big ? new Color(1f, 0.43f, 0.13f) : new Color(1f, 0.72f, 0.38f);
+            if (big)
+            {
+                float leap = 0.72f + 0.28f * Mathf.PerlinNoise(time * 11f, 4.2f);
+                Fire(_lamp, _lampGlow, blaze.At, 11f * leap * blaze.Power * Mathf.Lerp(1f, 0.35f, daylight), new Color(1f, 0.42f, 0.13f) * (leap * blaze.Power * Mathf.Lerp(1f, 0.15f, daylight)));
+                return;
+            }
             Fire(_lamp, _lampGlow, _lampPower > 0f ? _lampAt : (Vector3?)null, 2.2f * flicker * dark * _lampPower, new Color(0.42f, 0.33f, 0.21f) * (ground * glow));
         }
 

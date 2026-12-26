@@ -117,6 +117,9 @@ namespace Kotd.Core
         /// <summary>Во сколько раз слабее удар ослабевшего.</summary>
         public float Weakness => Hunger < Starving ? 1f : 0.8f;
 
+        /// <summary>Отдохнул в доме: сколько ещё секунд силы возвращаются быстрее, а раны затягиваются раньше.</summary>
+        public float Rested;
+
         public bool TrySpend(float stamina)
         {
             if (Vigor > 0f) stamina *= 0.35f;
@@ -145,12 +148,13 @@ namespace Kotd.Core
             Stone = MathF.Max(0f, Stone - dt);
             Dragon = MathF.Max(0f, Dragon - dt);
             Guard = MathF.Max(0f, Guard - dt);
+            Rested = MathF.Max(0f, Rested - dt);
             if (Mend > 0f) { Mend = MathF.Max(0f, Mend - dt); Health = MathF.Min(MaxHealth, Health + 3f * dt); }
-            if (_sinceEffort > 0.7f) Stamina += (Blocking ? 9f : 24f) * dt;
+            if (_sinceEffort > 0.7f) Stamina += (Blocking ? 9f : 24f) * (Rested > 0f ? 1.4f : 1f) * dt;
             Stamina = MathF.Min(StaminaRoom, Stamina);
             // Медленное естественное восстановление только после спокойной паузы.
             // Еда, бинты и безопасный отдых ценнее простого бега от врагов.
-            if (_sinceDamage > 18f && Hunger == 0) Health = MathF.Min(MaxHealth, Health + 0.6f * dt);
+            if (_sinceDamage > (Rested > 0f ? 9f : 18f) && Hunger == 0) Health = MathF.Min(MaxHealth, Health + 0.6f * dt);
         }
 
         /// <summary>Холод: отнимает понемногу и не ниже порога. Пока мёрзнешь, раны сами не затягиваются.</summary>
@@ -166,6 +170,6 @@ namespace Kotd.Core
         }
 
         public void Heal(float amount) { if (Alive) Health = MathF.Min(MaxHealth, Health + amount); }
-        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; Vigor = Wrath = Stone = Dragon = Guard = Mend = 0f; }
+        public void Revive(float share) { Health = MaxHealth * share; Stamina = MaxStamina; InvulnerableTime = 2f; _sinceDamage = 0f; Vigor = Wrath = Stone = Dragon = Guard = Mend = Rested = 0f; }
     }
 }
