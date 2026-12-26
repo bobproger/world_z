@@ -263,6 +263,24 @@ namespace Kotd.Tests
             }
         }
 
+        [Test]
+        public void FriendshipFadesWithoutTrade()
+        {
+            var g = Fresh(heart: false);
+            var r = g.S.Realms.All[0];
+            r.Standing = 45f;
+            int day = g.S.Cycle.Day, price = r.Ask(r.Def.Goods[0].Item);
+            for (int d = 0; d < 5; d++) g.S.Realms.Morning(day + d);
+            Assert.That(r.Standing, Is.LessThan(40f), "подарков больше не шлют");
+            for (int d = 5; d < 40; d++) g.S.Realms.Morning(day + d);
+            Assert.AreEqual(10f, r.Standing, 0.01f, "ниже обычного соседства не падает");
+            Assert.AreEqual("сосед", r.Mood);
+            r.Standing = 4f;
+            g.S.Realms.Morning(day + 40);
+            Assert.AreEqual(4f, r.Standing, 0.01f, "и сама не растёт");
+            Assert.Greater(price, 0);
+        }
+
         // ---------------------------------------------------------------- казна
 
         [Test]

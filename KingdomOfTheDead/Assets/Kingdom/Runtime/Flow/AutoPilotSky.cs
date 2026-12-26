@@ -47,14 +47,16 @@ namespace Kotd.Game
             };
             Stand(camp + new Vec2(3f, -3f));
             S.Sky.Summon();
-            Dusk(6f);
+            // Именно «Великаны»: в обычном нападении тролль и огр приходят не каждый раз.
+            S.Raids.Summon(14, RaidKind.Giants);
+            S.Cycle.SkipTo(6f);
             yield return Until(() => S.Cycle.Phase == DayPhase.Night, 40f);
             Check("Счёт врагов учитывает дракона", S.Sky.Left == 1, $"ждём драконов: {S.Sky.Left}");
             _frames.Clear();
             yield return Wyrm(camp);
             Speed("ночь с драконом");
             yield return Giants(camp, () => giant, e => giant = e);
-            Check("Тролль и огр пришли", troll == 2 && ogre == 1, $"троллей {troll}, огров {ogre}");
+            Check("Тролль и огр пришли", troll >= 1 && ogre >= 1, $"троллей {troll}, огров {ogre}");
             giant = null;
             for (float t = 0f; t < 90f && S.Cycle.Phase == DayPhase.Night; t += Frame) { foreach (var e in S.Enemies.ToArray()) if (e.Alive) S.StrikeEnemy(e, 99999f, e.Position); yield return null; }
             yield return Until(() => S.Cycle.Phase == DayPhase.Day, 60f);

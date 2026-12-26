@@ -50,6 +50,36 @@ namespace Kotd.Game
             yield return Wait(1f);
             Check("Ночь наступила сама", S.Cycle.Phase == DayPhase.Night);
             yield return Shot("night_name");
+            yield return HardStory();
+        }
+
+        /// <summary>Отдых в хижине, затем меню: «Новая игра» → «Тяжело», и партия и правда тяжёлая.</summary>
+        IEnumerator HardStory()
+        {
+            S.Cycle.Restore(DayPhase.Day, S.Cycle.Day + 1, 60f);
+            var hut = Raise(BuildingType.Hut, S.Heart.Position + Vec2.FromYaw(110f) * 11f, 0f);
+            if (hut != null)
+            {
+                Stand(hut.Position);
+                yield return Until(() => H.Rested > 0f, 30f);
+                Check("Дома герой отдохнул", H.Rested > 0f, $"{H.Rested:0} с бодрости");
+                yield return Shot("rested");
+            }
+            _always = null;
+            Game.LeaveToMenu();
+            yield return Until(() => !Game.InGame, 5f);
+            yield return Wait(1f);
+            yield return Shot("menu");
+            Tap(b => UiKit.TextOf(b)?.text == "Новая игра");
+            yield return Until(() => Game.Top is BeginScreen, 3f);
+            for (int i = 0; i < 6; i++) yield return null;
+            Check("Новая игра спрашивает сложность", Game.Top is BeginScreen);
+            yield return Shot("begin");
+            Tap(b => UiKit.TextOf(b)?.text == "Тяжело");
+            yield return Until(() => Game.InGame, 60f);
+            yield return Wait(1f);
+            Check("Партия началась на «Тяжело»", Game.InGame && S.Raids.Hard && S.Cycle.Day == 1, $"сила первого нападения {S.Raids.Next.Strength:0.0}");
+            yield return Shot("hard_game");
         }
     }
 }

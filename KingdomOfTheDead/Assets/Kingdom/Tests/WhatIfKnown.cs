@@ -31,6 +31,9 @@ namespace Kotd.Tests
             Ask("бегать кругами, чтобы вылечиться", "Не выйдет: раны заживают только в покое, быстрее — у хижины, едой и повязками", "RecoveryRewardsRestAndConsumablesRatherThanRunning");
             Ask("нажать «Лечиться»", "Герой возьмёт самое слабое средство, которого хватит, и сбережёт дорогое", "HealButtonTakesWeakestThatIsEnough");
 
+            Ask("выбрать «Тяжело» в новой игре", "Каждое нападение на треть сильнее, и так до самой победы. Посреди партии не меняется", "HardRaidsStayStrongerThroughTheWholeGame");
+            Ask("выйти из тяжёлой партии и вернуться", "Она останется тяжёлой", "TheChoiceIsSavedAndOldSavesStayUsual");
+
             Part("День, ночь, победа");
             Ask("ждать темноты", "День длится двенадцать минут, потом ночь", "DayLastsTwelveMinutesThenNightFalls");
             Ask("не добить последнего мертвеца", "Рассвета не будет, сколько ни жди", "NightLastsUntilTheLastZombieFalls");
@@ -186,6 +189,7 @@ namespace Kotd.Tests
             Ask("покупать и тут же продавать", "Останешься в убытке", "PricesFollowStockAndNeverPrintMoney");
             Ask("покупать без золота или места", "Сделки не будет, ничего не пропадёт", "NoMoneyOrNoRoomIsAtomic");
             Ask("не торговать вовсе", "Королевства живут и торгуют друг с другом сами", "RealmsLiveAndTradeWithoutTheHero");
+            Ask("подружиться с королевством и забросить торговлю", "Дружба остывает понемногу: сперва пропадут подарки, потом и скидка", "FriendshipFadesWithoutTrade");
             Ask("нанять людей без повозки", "Не поедут: нужна повозка", "SettlersRideHomeAndVillagersMoveToAnotherKingdom");
             Ask("отвезти жителей в чужой город", "Останутся жить там", "SettlersRideHomeAndVillagersMoveToAnotherKingdom");
             Ask("покупать на рынке с полной сумкой", "Если рядом стоит телега, купленное ляжет в неё", "BoughtGoodsGoToTheCartNearby");

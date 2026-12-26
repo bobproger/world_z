@@ -154,7 +154,7 @@ namespace Kotd.Game
             float yaw = -1f;
             for (int i = 0; i < 12 && yaw < 0f; i++) { var spot = camp + Vec2.FromYaw(i * 30f) * 14f; if (Map.WaterDepth(spot) > 0f) continue; Carry(spot, 0f); yield return Wait(0.6f); yaw = OpenWay(S.Steed.Position, 60f); }
             Check("Открытое место для скачки найдено", yaw >= 0f);
-            S.Cycle.Restore(DayPhase.Day, S.Cycle.Day, S.Config.DayLength * 0.42f);
+            S.Cycle.Restore(DayPhase.Day, S.Cycle.Day, S.Config.DayLength * 0.3f);
             yield return Wait(1.5f);
             foreach (var (tilt, sprint, name, warm, every) in new[] { (0.35f, false, "walk", 2f, 5), (0.6f, false, "trot", 1.6f, 3), (0.95f, false, "canter", 1.6f, 3), (1f, true, "gallop", 1.8f, 2) })
             {

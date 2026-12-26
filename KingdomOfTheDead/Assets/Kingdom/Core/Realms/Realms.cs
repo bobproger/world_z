@@ -71,6 +71,8 @@ namespace Kotd.Core
         void Dispatch(int day)
         {
             var rng = Rng.For(_s.Seed, "trade", day);
+            // Дружба без торговли остывает: кого не видно, того забывают.
+            foreach (var r in All) r.Standing = MathF.Max(MathF.Min(10f, r.Standing), r.Standing - 1.5f);
             // Соседи торгуют между собой и без героя.
             if (All.Count > 1 && Caravans.Count < Most && day - LastBarter >= 1)
             {
