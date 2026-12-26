@@ -3,7 +3,7 @@ function cam(c,x,y,z,o={}){const T=o.T||0,h=o.h??1;c.setTransform(1,0,0,1,W/2,H/
 const id=c=>c.setTransform(1,0,0,1,0,0);
 function full(c,col,op='source-over',a=1){c.save();id(c);c.globalCompositeOperation=op;c.globalAlpha=a;c.fillStyle=col;c.fillRect(0,0,W,H);c.restore()}
 function vig(c,a=.7,x=540,y=860,r0=420,r1=1250){full(c,rg(c,x,y,r0,r1,'rgba(0,0,0,0)',`rgba(0,0,8,${a})`))}
-const mth=(k,T)=>{const l=L[k],q=Math.floor(T*13)/13,i=Math.floor((q-l.e0)*30);if(i<0||i>=l.env.length)return 0;const v=l.env[i];return v<.09?0:clamp(.22+v*.75*(.75+.25*h1(Math.floor(T*13))))};
+const mth=(k,T)=>{const l=LINES.filter(l=>l.id.split('.')[0]===k&&T>=l.e0).at(-1);if(!l)return 0;const q=Math.floor(T*13)/13,i=Math.floor((q-l.e0)*30);if(i<0||i>=l.env.length)return 0;const v=l.env[i];return v<.09?0:clamp(.22+v*.75*(.75+.25*h1(Math.floor(T*13))))};
 const blk=(T,s=0)=>{const p=(T*.31+h1(s)*5)%1,d=.045;return p<d?1-Math.abs(p/d*2-1):0};
 const at=(c,x,y,s,fn)=>{c.save();c.translate(x,y);c.scale(s,s);fn(c);c.restore()};
 const shadow=(c,x,y,rx,a=.5)=>{c.save();c.fillStyle=rg(c,0,0,0,1,`rgba(0,0,0,${a})`,'rgba(0,0,0,0)');c.translate(x,y);c.scale(rx,rx*.17);c.fillStyle=rg(c,0,0,.2,1,`rgba(0,0,0,${a})`,'rgba(0,0,0,0)');c.fillRect(-1,-1,2,2);c.restore()};

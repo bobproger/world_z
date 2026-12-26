@@ -1,0 +1,30 @@
+# English lines: id, who, take, first word, last word, start, captions (text, first word, last word)
+LN=[
+('hook','nar','nar',0,12,.2,[('THERE WAS',0,1),('ONLY *ONE THING*',2,4),('HE WAS *FORBIDDEN*',5,7),('TO DO:',8,9),('*OPEN* THIS CAGE.',10,12)]),
+('n1','nar','nar',13,21,5.85,[('A YOUNG *SCIENTIST*',13,15),('GOT A JOB',16,18),('IN A *SECRET*',19,21),('*LABORATORY.*',22,22)]),
+('n2','nar','nar',23,32,9.5,[('ON HIS VERY',23,25),('*FIRST DAY,*',26,27),('HE WAS SHOWN',28,30),('CHAMBER *006.*',31,32)]),
+('boss','boss','boss',0,6,14.0,[('YOU MAY STUDY',0,2),('*ANY* OBJECT YOU LIKE.',3,6)]),
+('boss.2','boss','boss',7,11,16.35,[('BUT THERE IS',7,9),('*ONE* RULE.',10,11)]),
+('boss.3','boss','boss',12,12,18.1,[('*NEVER.*',12,12)]),
+('boss.4','boss','boss',13,13,19.0,[('NEVER *OPEN*',13,13)]),
+('boss.5','boss','boss',14,15,20.1,[('THIS *CAGE.*',14,15)]),
+('n3','nar','nar',33,41,21.75,[('BUT THE *DIRECTOR*',33,35),("DIDN'T TELL HIM",36,38),('THE *WHOLE TRUTH.*',39,41)]),
+('n4','nar','nar',42,48,26.9,[('THAT *NIGHT,*',42,43),('THE SCIENTIST',44,45),('WAS LEFT *ALONE.*',46,48)]),
+('c1','cre','cre',0,0,30.0,[('HEY...',0,0)]),
+('c2','cre','cre',1,4,31.6,[('CAN YOU',1,2),('*HEAR ME?*',3,4)]),
+('s1','sci','sci',0,2,35.8,[('YOU CAN...',0,1),('*TALK?*',2,2)]),
+('c3','cre','cre',5,13,38.1,[('ONLY TO THOSE',5,7),('WHO ARE *NOT AFRAID*',8,11),('*OF ME.*',12,13)]),
+('c4','cre','cre',14,18,40.95,[('*TURN OFF*',14,15),('THE SECURITY CAMERAS...',16,18)]),
+('c5','cre','cre',19,19,43.0,[('*PLEASE...*',19,19)]),
+('c6','cre','cre',20,23,44.3,[("THEY'RE *NOT*",20,21),('*WATCHING ME.*',22,23)]),
+('c7','cre','cre',24,26,46.3,[("THEY'RE WATCHING",24,25),('*YOU.*',26,26)]),
+('n5','nar','nar',49,51,49.4,[('HE *BELIEVED IT.*',49,51)]),
+('n6','nar','nar',52,56,50.7,[('AND *TURNED OFF*',52,54),('THE CAMERAS.',55,56)]),
+('n7','nar','nar',57,62,54.4,[('THE SCIENTIST',57,58),('GLANCED AT',59,60),('THE *MONITOR.*',61,62)]),
+('n8','nar','nar',63,66,57.0,[('CHAMBER 006',63,64),('WAS *EMPTY.*',65,66)]),
+('n9','nar','nar',67,71,61.0,[('BUT WHEN HE',67,69),('*TURNED AROUND...*',70,71)]),
+('c8','cre2','cre',27,27,64.0,[('*FINALLY...*',27,27)]),
+('c9','cre2','cre',28,31,66.0,[('YOU OPENED',28,29),('*THE DOOR.*',30,31)]),
+]
+# word times measured on the waveform where the transcription was off: (take, word) -> (start, end)
+FIX={('boss_1',14):(7.26,7.56),('boss_1',15):(7.58,7.95),('cre_11',0):(0.1,0.42)}

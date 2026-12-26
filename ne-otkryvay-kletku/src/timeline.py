@@ -29,7 +29,8 @@ LN=[
 ('c8','cre2','cre',23,24,64.0,[('*НАКОНЕЦ-ТО...*',23,24)]),
 ('c9','cre2','cre',25,27,65.85,[('ТЫ ОТКРЫЛ',25,26),('*ДВЕРЬ.*',27,27)]),
 ]
-if VL!='ru': LN=__import__(f'lines_{VL}').LN
+FIX={}
+if VL!='ru': _m=__import__(f'lines_{VL}');LN=_m.LN;FIX=_m.FIX
 END=73.0
 if __name__=='__main__':
     out=[];SR=48000;import librosa
@@ -43,6 +44,9 @@ if __name__=='__main__':
             z0=int(q[1]/.02);z1=int(q[2]/.02);sil=[z for z in range(z0,min(z1,len(en)-1)) if en[z]<.018]
             run=[z for z in sil if z-z0<=(sil.index(z)+3)]
             if len(run)>=4: q[1]=round((run[-1]+1)*.02,2)
+        
+        for (k_,n_),(f0_,f1_) in FIX.items():
+            if k_==tk: w[n_][1]=f0_;w[n_][2]=f1_
         s=w[a][1];e=w[b][2]
         lim=[w[a-1][2] if a else 0, w[b+1][1] if b+1<len(w) else len(x)/sr]
         s0=max(lim[0]+ (0.0 if a==0 else .02),s-.10);e0=min(lim[1]-.02 if b+1<len(w) else lim[1],e+.30)
