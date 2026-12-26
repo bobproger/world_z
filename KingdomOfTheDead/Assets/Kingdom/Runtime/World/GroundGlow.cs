@@ -10,12 +10,15 @@ namespace Kotd.Game
     public sealed class GroundGlow
     {
         const int Rings = 7, Sides = 20;
+        /// <summary>Трава отражает десятую часть света: пятно ярче на столько, чтобы отсвет остался прежним. Tile — как у самой земли.</summary>
+        const float Gain = 2.1f, Tile = 2.4f;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         readonly GameMap _map;
         readonly MeshRenderer _renderer;
         readonly Material _material;
         readonly Mesh _mesh;
         readonly Vector3[] _points = new Vector3[1 + Rings * Sides];
+        readonly Vector2[] _uv = new Vector2[1 + Rings * Sides];
         readonly float _radius;
         Vector3 _at = new Vector3(0f, -10000f, 0f);
 
@@ -57,7 +60,7 @@ namespace Kotd.Game
         {
             if ((fire - _at).sqrMagnitude > 0.04f) Lay(fire);
             _renderer.enabled = true;
-            _material.SetColor(BaseColor, color);
+            _material.SetColor(BaseColor, color * Gain);
         }
 
         void Lay(Vector3 fire)
@@ -74,6 +77,10 @@ namespace Kotd.Game
                 }
             _points[0] = new Vector3(0f, 0.07f, 0f);
             _mesh.vertices = _points;
+            // Рисунок травы в метрах карты; целые повторы отброшены, чтобы на краю карты числа оставались точными.
+            float u = Mathf.Repeat(fire.x, Tile), w = Mathf.Repeat(fire.z, Tile);
+            for (int i = 0; i < _uv.Length; i++) _uv[i] = new Vector2((u + _points[i].x) / Tile, (w + _points[i].z) / Tile);
+            _mesh.uv = _uv;
             _mesh.RecalculateBounds();
             _renderer.transform.position = new Vector3(fire.x, y, fire.z);
         }

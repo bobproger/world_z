@@ -135,6 +135,17 @@ namespace Kotd.Game
                 if (e.Alive) S.HeroStrike(e, 9999f, H.Position);
                 yield return Wait(.8f);
             }
+            // То же глазами игрока: обычная камера, замах, касание и завершение с каждой стороны.
+            foreach (float side in new[] { 90f, -90f })
+            {
+                Game.World.Camera.Snap(S.Steed.Yaw);
+                var e = S.Summon(ZombieType.Ordinary, S.Steed.Position + Vec2.FromYaw(S.Steed.Yaw + side * 0.75f) * 2.2f, S.Steed.Yaw + side + 180f);
+                yield return Wait(.4f);
+                yield return Film(side > 0f ? "sword_eye_right" : "sword_eye_left", 14, 3, null, () => C.AttackHeld = true);
+                C.AttackHeld = false;
+                if (e.Alive) S.HeroStrike(e, 9999f, H.Position);
+                yield return Wait(.8f);
+            }
             C.Dismount = true;
             yield return Until(() => !hero.Riding, 6f);
             yield return Film("sword_dismount", 5, 7, Beside(Horse.Transform, 230f, 4f, 1.7f, 1.2f));

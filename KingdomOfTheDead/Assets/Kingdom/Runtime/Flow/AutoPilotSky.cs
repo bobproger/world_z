@@ -43,7 +43,7 @@ namespace Kotd.Game
                 if (tower != null && tower.IsAlive) tower.Health = tower.MaxHealth;
                 foreach (var v in S.Folk.People) if (v.Settled) v.Health = v.MaxHealth;
                 foreach (var e in S.Enemies.ToArray())
-                    if (e.Alive && (e.Def.Type != ZombieType.Troll && e.Def.Type != ZombieType.Ogre || giant != null && e != giant && giant.Alive)) S.StrikeEnemy(e, 99999f, e.Position);
+                    if (e.Alive && (e.Def.Type != ZombieType.Troll && e.Def.Type != ZombieType.Ogre || giant != null && e != giant && giant.Alive && e.Def.Type == giant.Def.Type)) S.StrikeEnemy(e, 99999f, e.Position);
             };
             Stand(camp + new Vec2(3f, -3f));
             S.Sky.Summon();

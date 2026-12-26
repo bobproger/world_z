@@ -170,6 +170,8 @@ namespace Kotd.EditorTools
             Transparent(light, true);
             Set(light, "_Blend", 2f);
             Set(light, "_DstBlend", (float)BlendMode.One);
+            // Свет ложится на рисунок травы, а не закрашивает землю ровным пятном.
+            Texture(light, "_BaseMap", Paths.Kingdom + "Ground/Meadow_BaseColor.png");
             Glow = Store(light);
             // Пыль и след клинка: полупрозрачные, цвет из вершин.
             var mist = Create("Particles/Unlit", "Mist", null);

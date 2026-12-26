@@ -190,7 +190,7 @@ namespace Kotd.Game
             float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(time * 3.1f, 0.37f), dark = Mathf.Lerp(1f, 0.28f, daylight);
             // Днём отсвет на земле не виден: солнце ярче огня.
             float ground = flicker * Mathf.Lerp(1f, 0.1f, daylight), life = Mathf.Lerp(0.45f, 1f, heartHealth);
-            Fire(_heart, _heartGlow, heart, 3.4f * flicker * dark * life, new Color(0.5f, 0.33f, 0.19f) * (ground * life));
+            Fire(_heart, _heartGlow, heart, 3.4f * flicker * dark * life, new Color(0.66f, 0.46f, 0.3f) * (ground * life));
             // Огонёк переходит от фонаря к факелу не рывком: прежний гаснет, потом разгорается новый.
             float step = Mathf.Clamp(time - _lampTime, 0f, 0.1f) * 5f;
             _lampTime = time;
@@ -209,7 +209,7 @@ namespace Kotd.Game
             {
                 _bonfireGlow.Hide();
                 float leap = 0.72f + 0.28f * Mathf.PerlinNoise(time * 11f, 4.2f);
-                Fire(_lamp, _lampGlow, blaze.At, 11f * leap * blaze.Power * Mathf.Lerp(1f, 0.35f, daylight), new Color(1f, 0.42f, 0.13f) * (leap * blaze.Power * Mathf.Lerp(1f, 0.15f, daylight)));
+                Fire(_lamp, _lampGlow, blaze.At, 11f * leap * blaze.Power * Mathf.Lerp(1f, 0.35f, daylight), new Color(1f, 0.55f, 0.28f) * (leap * blaze.Power * Mathf.Lerp(1f, 0.15f, daylight)));
                 return;
             }
             if (_bonfire > 0f)
@@ -218,12 +218,12 @@ namespace Kotd.Game
                 float breath = 0.78f + 0.16f * Mathf.PerlinNoise(time * 2.3f, 7.1f) + 0.12f * Mathf.PerlinNoise(time * 8.5f, 1.7f);
                 _lamp.range = 13f;
                 _lamp.color = new Color(1f, 0.52f, 0.2f);
-                Fire(_lamp, _bonfireGlow, _bonfireAt, 5.2f * breath * dark * _bonfire, new Color(0.72f, 0.38f, 0.16f) * (breath * _bonfire * Mathf.Lerp(1f, 0.12f, daylight)));
+                Fire(_lamp, _bonfireGlow, _bonfireAt, 5.2f * breath * dark * _bonfire, new Color(0.72f, 0.5f, 0.3f) * (breath * _bonfire * Mathf.Lerp(1f, 0.12f, daylight)));
                 _lampGlow.Hide();
                 return;
             }
             _bonfireGlow.Hide();
-            Fire(_lamp, _lampGlow, _lampPower > 0f ? _lampAt : (Vector3?)null, 2.2f * flicker * dark * _lampPower, new Color(0.42f, 0.33f, 0.21f) * (ground * glow));
+            Fire(_lamp, _lampGlow, _lampPower > 0f ? _lampAt : (Vector3?)null, 2.2f * flicker * dark * _lampPower, new Color(0.55f, 0.46f, 0.32f) * (ground * glow));
         }
 
         static void Fire(Light light, GroundGlow glow, Vector3? at, float intensity, Color color)
