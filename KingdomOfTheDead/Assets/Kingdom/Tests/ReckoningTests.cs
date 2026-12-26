@@ -1,0 +1,346 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kotd.Core;
+using NUnit.Framework;
+
+namespace Kotd.Tests
+{
+    /// <summary>«Что будет, если не…»: у каждого бездействия есть последствие, и о нём предупреждают.</summary>
+    public class ReckoningTests
+    {
+        const float Dt = 0.1f;
+        [OneTimeSetUp] public void Sync() => Trail.Background = false;
+
+        static HeadlessGame Alone(int seed = 5, float day = 40f)
+        {
+            var g = new HeadlessGame(TestMap.Fresh(), seed, new GameConfig { DayLength = day, DuskWarning = 10f, Refugees = false, Wildlife = false }) { Bot = null };
+            g.S.Folk.Enter(g.Map);
+            g.S.Hero.Position = g.Map.Camps[0].Position + new Vec2(4f, 0f);
+            g.S.Hero.Elevation = g.Map.Elevation(g.S.Hero.Position);
+            return g;
+        }
+
+        static void Until(HeadlessGame g, Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += Dt) g.Step(Dt); }
+
+        [Test]
+        public void TheFallenRisesNextToALivingFriendEvenWithoutAHeart()
+        {
+            var g = Alone(day: 600f);
+            var s = g.S;
+            var friend = new Companion(1, "Друг", "device-0001");
+            friend.Shown = new Snap { Position = s.Hero.Position + new Vec2(20f, 0f), Flags = Snap.Alive };
+            friend.Track.Push(friend.Shown);
+            s.Friends.Add(friend);
+            s.Endure(s.Hero.Position + new Vec2(0f, 1f), 500f, false);
+            Assert.IsFalse(s.Hero.Alive);
+            for (float t = 0f; t < 30f && !s.Hero.Alive; t += Dt) { friend.Shown.Flags = Snap.Alive; g.Step(Dt); }
+            Assert.IsTrue(s.Hero.Alive, "поднялся");
+            Assert.AreEqual(SessionStatus.Playing, s.Status);
+            Assert.Less(Vec2.Distance(s.Hero.Position, friend.Position), 2.5f, "рядом с другом");
+        }
+
+        [Test]
+        public void TheShieldHoldsBestInFrontAndNotAtAllBehind()
+        {
+            float Through(Vec2 side)
+            {
+                var g = Alone(day: 600f);
+                var h = g.S.Hero;
+                h.Yaw = 0f; h.Blocking = true;
+                float was = h.Health;
+                g.S.Endure(h.Position + side, 20f, true);
+                return (was - h.Health) / 20f;
+            }
+            Assert.AreEqual(0.12f, Through(new Vec2(0f, 1f)), 0.01f, "в лицо");
+            Assert.AreEqual(0.30f, Through(new Vec2(-1f, 0f)), 0.01f, "слева");
+            Assert.AreEqual(0.55f, Through(new Vec2(1f, 0f)), 0.01f, "справа");
+            Assert.AreEqual(1f, Through(new Vec2(0f, -1f)), 0.01f, "со спины");
+        }
+
+        [Test]
+        public void WithoutAHeartTheDeadComeForTheHeroOnTheVeryFirstNight()
+        {
+            var g = Alone();
+            var s = g.S;
+            var heard = new List<string>();
+            s.Message += heard.Add;
+            Until(g, () => s.Cycle.IsDusk, 60f);
+            Assert.AreEqual("Без сердца ночью мёртвые придут за тобой", s.Objective, "предупреждён до темноты");
+            Until(g, () => s.Cycle.Phase == DayPhase.Night, 60f);
+            Assert.AreEqual(RaidKind.Hunt, s.Wave.Raid.Kind);
+            Assert.AreEqual(4, s.Wave.Total);
+            Assert.IsTrue(heard.Any(t => t.StartsWith("Охота мёртвых")));
+            // Стоит и ничего не делает: до него доходят, и партия кончается.
+            Until(g, () => s.Status != SessionStatus.Playing, 400f);
+            Assert.AreEqual(SessionStatus.Defeat, s.Status, "бездействие без сердца кончается гибелью");
+        }
+
+        [Test]
+        public void EveryNightWithoutAHeartIsHarderAndCountsForNothing()
+        {
+            var g = Alone();
+            var s = g.S;
+            var sizes = new List<int>();
+            for (int night = 0; night < 5; night++)
+            {
+                Until(g, () => s.Cycle.Phase == DayPhase.Night, 80f);
+                sizes.Add(s.Wave.Total);
+                Until(g, () => { s.Hero.Health = 100f; foreach (var e in s.Enemies.ToArray()) if (e.Alive) s.StrikeEnemy(e, 1e5f, s.Hero.Position); return s.Cycle.Phase == DayPhase.Day; }, 400f);
+            }
+            TestContext.WriteLine("охота по ночам: " + string.Join(" ", sizes));
+            // Число может и не вырасти: вместо простых приходят крепкие. Сила растёт всегда.
+            for (int n = 0; n < 7; n++) Assert.Greater(GameSession.HuntOf(n + 1).Strength, GameSession.HuntOf(n).Strength);
+            Assert.Greater(sizes[4], sizes[0]);
+            Assert.AreEqual(0, s.Raids.Repelled, "победу без поселения не зарабатывают");
+            Assert.AreEqual(5, s.HomelessNights);
+            // Сердце поставлено: дальше обычные нападения на поселение.
+            g.Heart(g.Map.Camps[0].Position);
+            Assert.AreNotEqual(RaidKind.Hunt, s.Coming?.Kind ?? RaidKind.Raid);
+            Assert.Greater(s.Raids.NextDay, s.Cycle.Day, "вечером поставил — этой ночью ещё не нападут");
+            var back = SaveCodec.Decode(SaveCodec.Encode(s), s.Config, g.Map.Grid);
+            Assert.AreEqual(5, back.HomelessNights);
+        }
+
+        [Test]
+        public void NobodyOutrunsTheHunt()
+        {
+            var g = Alone();
+            var s = g.S;
+            Until(g, () => s.Cycle.Phase == DayPhase.Night, 80f);
+            Until(g, () => s.Enemies.Count(e => e.Alive) >= 2, 60f);
+            int total = s.Wave.Total;
+            var types = s.Enemies.Select(e => e.Def.Type).ToList();
+            // Ускакал на другой луг: преследователи выходят из леса уже там.
+            s.Hero.Position = g.Map.Camps[1].Position;
+            Assume.That(Vec2.Distance(g.Map.Camps[0].Position, s.Hero.Position), Is.GreaterThan(GameSession.HuntReach + 60f));
+            Until(g, () => s.Enemies.Count(e => e.Alive && Vec2.Distance(e.Position, s.Hero.Position) < 70f) >= 2, 60f);
+            Assert.GreaterOrEqual(s.Enemies.Count(e => e.Alive && Vec2.Distance(e.Position, s.Hero.Position) < 70f), 2);
+            Assert.AreEqual(total, s.Wave.Total, "мертвецов не прибавилось и не убавилось");
+            Assert.AreEqual(s.Enemies.Count(e => e.Alive), s.Wave.Alive);
+        }
+
+        [Test]
+        public void ColdNightHurtsButAFireOrARoofSaves()
+        {
+            foreach (string where in new[] { "лес", "костёр", "дом" })
+            {
+                var g = Alone();
+                var s = g.S;
+                if (where == "дом") s.Hero.Position = g.Map.Village.First(h => Interactor.HasDoor(h.Model)).Position;
+                if (where == "костёр")
+                {
+                    var fire = new Building(900, BuildingDef.Get(BuildingType.Campfire), s.Hero.Position + new Vec2(2.5f, 0f), s.Hero.Elevation, 0f);
+                    s.RestoreBuilding(fire);
+                    fire.Burn = 1e4f;
+                }
+                s.Cycle.Restore(DayPhase.Night, 1, 0f);
+                for (float t = 0f; t < 400f; t += Dt) { s.Tick(Dt); s.Hero.Tick(Dt); if (t > 20f && where == "лес") Assert.Less(s.Hero.Health, 97f, "холод сильнее, чем заживают раны"); }
+                TestContext.WriteLine($"{where}: здоровье {s.Hero.Health:0}, мёрзнет {s.Freezing}");
+                if (where == "лес") { Assert.IsTrue(s.Freezing); Assert.AreEqual(GameSession.ColdFloor, s.Hero.Health, 0.01f, "холод сам не убивает"); }
+                else { Assert.IsFalse(s.Freezing); Assert.AreEqual(100f, s.Hero.Health, 0.01f); }
+            }
+        }
+
+        [Test]
+        public void HungryHeroWeakensAndAMealBringsHimBack()
+        {
+            var g = Alone();
+            var s = g.S;
+            g.Heart(g.Map.Camps[0].Position);
+            float might = s.Might;
+            void Dawn(int day) { s.Cycle.Restore(DayPhase.Day, day, 1f); s.Tick(Dt); s.Tick(Dt); }
+            s.Bag.Add(ItemId.Food, 1);
+            Dawn(2);
+            Assert.AreEqual(0, s.Hero.Hunger); Assert.AreEqual(0, s.Bag.Count(ItemId.Food), "утром съел порцию");
+            Dawn(3);
+            Assert.AreEqual(1, s.Hero.Hunger); Assert.LessOrEqual(s.Hero.Stamina, 65f); Assert.AreEqual(might, s.Might, 0.001f);
+            Assert.AreEqual("Ты голоден: добудь еду", s.Objective);
+            Dawn(4); Dawn(5);
+            Assert.AreEqual(HeroState.Starving, s.Hero.Hunger); Assert.Less(s.Might, might); Assert.LessOrEqual(s.Hero.Stamina, 45f);
+            Assert.AreEqual(100f, s.Hero.Health, 0.01f, "от голода не умирает");
+            var back = SaveCodec.Decode(SaveCodec.Encode(s), s.Config, g.Map.Grid);
+            Assert.AreEqual(2, back.Hero.Hunger);
+            back.Tick(Dt); Assert.AreEqual(2, back.Hero.Hunger, "после загрузки день не считается второй раз");
+            // Еда при полном здоровье: раньше её было не съесть.
+            s.Bag.Add(ItemId.Food, 1);
+            Assert.AreEqual(ItemId.Food, s.BestHeal());
+            Assert.IsTrue(s.Use(ItemId.Food, out string why), why);
+            Assert.AreEqual(0, s.Hero.Hunger); Assert.AreEqual(might, s.Might, 0.001f);
+        }
+
+        [Test]
+        public void FallenHeroLeavesHalfOfHisSuppliesAndReturnsSlowerEachTime()
+        {
+            var g = Alone();
+            var s = g.S;
+            g.Heart(g.Map.Camps[0].Position);
+            var spot = s.Hero.Position = s.Heart.Position + new Vec2(30f, 0f);
+            s.Bag.Add(ItemId.Wood, 41); s.Bag.Add(ItemId.Iron, 1); s.Bag.Add(ItemId.Axe, 1); s.Bag.Add(ItemId.Mail, 1);
+            int wood = s.Bag.Count(ItemId.Wood);
+            s.Cycle.Restore(DayPhase.Night, 2, 0f);
+            s.Endure(spot, 1e4f, false);
+            Assert.IsFalse(s.Hero.Alive);
+            int left = s.Bag.Count(ItemId.Wood), pile = s.Piles.Sum(p => p.Items.Where(i => i.Item == ItemId.Wood).Sum(i => i.Count));
+            Assert.AreEqual(wood, left + pile, "ничего не пропало и не удвоилось"); Assert.AreEqual(wood / 2, pile);
+            Assert.AreEqual(1, s.Bag.Count(ItemId.Axe)); Assert.AreEqual(1, s.Bag.Count(ItemId.Mail)); Assert.AreEqual(1, s.Bag.Count(ItemId.Iron));
+            float first = s.Hero.RespawnTimer;
+            for (float t = 0f; t < 40f && !s.Hero.Alive; t += Dt) s.Tick(Dt);
+            s.Hero.InvulnerableTime = 0f;
+            s.Endure(s.Hero.Position, 1e4f, false);
+            Assert.Greater(s.Hero.RespawnTimer, first);
+        }
+
+        [Test]
+        public void UnfedPeopleWarnThenLeaveButFoodStopsThem()
+        {
+            foreach (bool feed in new[] { false, true })
+            {
+                var g = Alone(day: 200f);
+                var s = g.S;
+                g.Heart(g.Map.Camps[0].Position);
+                var told = new List<string>();
+                s.Message += told.Add;
+                for (int id = 1; id <= 3; id++) { var v = s.Folk.Get(id); v.Stage = VillagerStage.Settled; v.Position = s.Heart.Position + new Vec2(3f + id, 0f); v.Elevation = g.Map.Elevation(v.Position); }
+                s.Folk.Morning(); Assert.IsFalse(told.Any(t => t.Contains("уйдём")));
+                s.Folk.Morning(); Assert.IsTrue(told.Any(t => t.Contains("уйдём")), "предупредили за день");
+                s.Folk.Morning(); Assert.AreEqual(Settlement.PartAtOnce, s.Folk.People.Count(v => v.Leaving));
+                var back = SaveCodec.Decode(SaveCodec.Encode(s), s.Config, g.Map.Grid);
+                Assert.AreEqual(Settlement.PartAtOnce, back.Folk.People.Count(v => v.Leaving)); Assert.AreEqual(3, back.Folk.Get(1).Starved);
+                for (float t = 0f; t < 3f; t += Dt) g.Step(Dt);
+                if (feed) { s.Bag.Add(ItemId.Food, 10); s.Bag.Add(ItemId.Water, 10); foreach (var v in s.Folk.People) v.Brain.Reconsider(); }
+                Until(g, () => s.Folk.Count == 1, 130f);
+                TestContext.WriteLine($"накормили {feed}: осталось {s.Folk.Count}");
+                Assert.AreEqual(feed ? 3 : 1, s.Folk.Count);
+            }
+        }
+
+        // ---------------------------------------------------------------- дракон двенадцатого дня
+
+        static HeadlessGame Town(int seed = 5, int heart = 3)
+        {
+            var g = Alone(seed, 60f);
+            g.Heart(g.Map.Camps[0].Position);
+            g.S.Heart.SetLevel(heart, true);
+            g.S.Hero.Position = g.S.Heart.Position + new Vec2(4f, 0f);
+            return g;
+        }
+
+        [Test]
+        public void GreatDragonIsAnnouncedThreeDaysAheadAndAsksToPrepare()
+        {
+            var g = Town();
+            var s = g.S;
+            var told = new List<string>();
+            s.Message += told.Add;
+            for (int day = 1; day < Skies.GreatDay - Skies.GreatNotice; day++) { s.Cycle.Restore(DayPhase.Day, day, 1f); Assert.IsNull(s.Sky.Advice, "день " + day); }
+            s.Cycle.Restore(DayPhase.Day, Skies.GreatDay - Skies.GreatNotice, 1f);
+            s.Sky.Morning(s.Cycle.Day);
+            Assert.IsTrue(told.Any(t => t.Contains("Через три дня")));
+            Assert.AreEqual("Дракон через 3 дня: сделай лук", s.Objective);
+            s.Bag.Add(ItemId.Bow, 1); Assert.AreEqual("запаси 30 стрел", s.Sky.Lack());
+            s.Bag.Add(ItemId.Arrow, 30); Assert.AreEqual("поставь две баллисты", s.Sky.Lack());
+            for (int i = 0; i < 2; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + new Vec2(8f * (i * 2 - 1), 6f), s.Heart.Elevation, 0f));
+            StringAssert.StartsWith("построй хижину", s.Sky.Lack());
+            s.RestoreBuilding(new Building(910, BuildingDef.Get(BuildingType.Hut), s.Heart.Position + new Vec2(0f, 12f), s.Heart.Elevation, 0f));
+            Assert.AreEqual("обучи двух лучников", s.Sky.Lack());
+            for (int id = 1; id <= 2; id++) { var v = s.Folk.Get(id); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; }
+            Assert.AreEqual("надень доспех", s.Sky.Lack());
+            s.Bag.Add(ItemId.Gambeson, 1); Assert.IsNull(s.Sky.Lack());
+            Assert.AreEqual("Дракон через 3 дня: ты готов", s.Objective);
+        }
+
+        [Test]
+        public void OmenPassesHighTheDayBeforeAndHarmsNobody()
+        {
+            var g = Town();
+            var s = g.S;
+            s.Cycle.Restore(DayPhase.Day, Skies.GreatDay - 1, 0f);
+            float before = s.Heart.Health, low = 999f;
+            int seen = 0;
+            for (float t = 0f; t < 58f; t += Dt)
+            {
+                s.Tick(Dt);
+                foreach (var d in s.Sky.Dragons) { Assert.IsTrue(d.Omen); seen++; low = MathF.Min(low, d.Elevation - s.Heart.Elevation); Assert.AreEqual(0f, s.Sky.Strike(d, 500f, s.Hero.Position).Dealt); Assert.IsNull(s.Sky.InRange(d.Position, 100f)); }
+                Assert.AreEqual(0, s.Sky.Left);
+            }
+            TestContext.WriteLine($"тень видна {seen * Dt:0} с, не ниже {low:0} м");
+            Assert.Greater(seen, 200); Assert.Greater(low, 20f);
+            Assert.AreEqual(before, s.Heart.Health); Assert.AreEqual(100f, s.Hero.Health, .01f);
+        }
+
+        [Test]
+        public void GreatDragonComesOnTheTwelfthNightAloneAndReturnsUntilSlain()
+        {
+            var g = Town();
+            var s = g.S;
+            s.Raids.Restore(3, Skies.GreatDay, 0, RaidKind.Raid, 20f);
+            s.Cycle.Restore(DayPhase.Day, Skies.GreatDay, 59f);
+            Assert.IsFalse(s.Raids.Tonight, "в ночь дракона мёртвые не лезут под его огонь");
+            Until(g, () => s.Cycle.Phase == DayPhase.Night, 10f);
+            Assert.IsFalse(s.Wave.Active); Assert.AreEqual(1, s.Sky.Due);
+            var held = SaveCodec.Decode(SaveCodec.Encode(s), s.Config, g.Map.Grid);
+            for (float t = 0f; t < 60f && held.Sky.Dragons.Count == 0; t += Dt) held.Tick(Dt);
+            Assert.IsTrue(held.Sky.Dragons.Single().Great, "сохранился прямо перед прилётом — прилетит он же");
+            Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; return s.Sky.Dragons.Count > 0; }, 60f);
+            var d = s.Sky.Dragons.Single();
+            Assert.IsTrue(d.Great); Assert.AreEqual(Dragon.GreatHealth, d.Health);
+            Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; return s.Cycle.Phase == DayPhase.Day; }, 500f);
+            Assert.AreEqual(DayPhase.Day, s.Cycle.Phase, "ночь кончается и без лука");
+            Assert.IsFalse(s.Sky.GreatSlain); Assert.AreEqual(Skies.GreatDay + Skies.GreatAgain, s.Sky.GreatDue, "он вернётся");
+            // Вторая ночь: сбили.
+            s.Cycle.Restore(DayPhase.Night, s.Sky.GreatDue, 0f); s.Sky.Begin(s.Cycle.Day);
+            Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; return s.Sky.Dragons.Any(x => x.Great); }, 60f);
+            s.Sky.Strike(s.Sky.Dragons.Single(x => x.Great), 1e5f, s.Hero.Position);
+            Until(g, () => s.Piles.Any(p => p.Items.Any(i => i.Item == ItemId.DragonHeart)), 40f);
+            Assert.AreEqual(3, s.Piles.Sum(p => p.Items.Where(i => i.Item == ItemId.DragonHeart).Sum(i => i.Count)));
+            Assert.IsTrue(s.Sky.GreatSlain);
+            for (int day = 16; day < 30; day++) { s.Cycle.Restore(DayPhase.Night, day, 0f); Assert.IsFalse(s.Sky.GreatTonight); }
+        }
+
+        [Test]
+        public void OldSaveBeyondTheTwelfthDayGetsTimeToPrepare()
+        {
+            var g = Town();
+            g.S.Cycle.Restore(DayPhase.Day, 20, 5f);
+            string old = SaveCodec.Encode(g.S);
+            int at = old.IndexOf("\"great\":", StringComparison.Ordinal), end = old.IndexOf('}', at);
+            old = old.Remove(at, end - at + 2);
+            var back = SaveCodec.Decode(old, g.S.Config, g.Map.Grid);
+            Assert.AreEqual(20 + Skies.GreatNotice, back.Sky.GreatDue);
+            Assert.AreEqual(0, back.Hero.Hunger);
+        }
+
+        /// <summary>Сколько бед приносит древний дракон тому, кто не готовился, и тому, кто готов.</summary>
+        [Test]
+        public void GreatDragonRuinsTheUnpreparedAndFallsToTheReady()
+        {
+            foreach (var (name, heart, ballistas, archers) in new[] { ("не готовился", 1, 0, 0), ("чуть-чуть", 2, 1, 0), ("готов", 3, 3, 4), ("крепость", 4, 5, 8) })
+            {
+                float share = 0f, time = 0f; int slain = 0, lost = 0, falls = 0; const int games = 3;
+                for (int seed = 1; seed <= games; seed++)
+                {
+                    var g = Town(seed, heart);
+                    var s = g.S;
+                    s.HeroDied += () => falls++;
+                    g.Ring(s.Heart.Position, 9f, true);
+                    for (int i = 0; i < ballistas; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + Vec2.FromYaw(i * 360f / ballistas + 20f) * 4.6f, s.Heart.Elevation, i * 72f));
+                    for (int i = 0; i < archers; i++)
+                    {
+                        var tower = new Building(920 + i, BuildingDef.Get(BuildingType.Tower), s.Heart.Position + Vec2.FromYaw(i * 360f / archers) * 7f, s.Heart.Elevation, 0f);
+                        s.RestoreBuilding(tower);
+                        var v = s.Folk.Admit(200 + i); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; v.Health = v.MaxHealth; v.Position = tower.Position + new Vec2(0f, -3f); v.Elevation = tower.Elevation;
+                    }
+                    int built = s.Buildings.Count;
+                    s.Cycle.Restore(DayPhase.Day, Skies.GreatDay, 59.5f);
+                    float night = 0f;
+                    for (float t = 0f; t < 520f && s.Status == SessionStatus.Playing && s.Cycle.Day == Skies.GreatDay; t += Dt) { g.Step(Dt); if (s.Cycle.Phase == DayPhase.Night) night += Dt; }
+                    share += s.Heart != null ? s.Heart.Health / s.Heart.MaxHealth : 0f; time += night; lost += built - s.Buildings.Count; if (s.Sky.GreatSlain) slain++;
+                }
+                TestContext.WriteLine($"{name}: сбит {slain}/{games}, сердце к утру {share / games * 100f:0}%, потеряно построек {lost / games}, пал герой {falls / games}, ночь {time / games:0} с");
+                if (ballistas == 0) { Assert.AreEqual(0, slain); Assert.Less(share / games, 0.6f, "неготовому он наносит настоящий урон"); }
+                if (archers >= 4) Assert.GreaterOrEqual(slain, 2, "готовые его сбивают");
+            }
+        }
+    }
+}

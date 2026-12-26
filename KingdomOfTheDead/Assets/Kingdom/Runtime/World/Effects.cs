@@ -388,10 +388,10 @@ namespace Kotd.Game
         }
 
         /// <summary>Клуб пламени из пасти дракона: долетает до земли ровно к концу жизни.</summary>
-        public void Breath(Vector3 from, Vector3 to)
+        public void Breath(Vector3 from, Vector3 to, float size = 1f)
         {
             float life = Random.Range(0.5f, 0.62f);
-            _breath.Emit(new ParticleSystem.EmitParams { position = from, velocity = (to + Vector3.up * 0.5f - from) / life, startLifetime = life * 1.12f, startSize = Random.Range(2.1f, 3f), rotation = Random.value * 360f, startColor = Color.white }, 1);
+            _breath.Emit(new ParticleSystem.EmitParams { position = from, velocity = (to + Vector3.up * 0.5f - from) / life, startLifetime = life * 1.12f, startSize = Random.Range(2.1f, 3f) * size, rotation = Random.value * 360f, startColor = Color.white }, 1);
         }
 
         /// <summary>Огонёк, который летит вместе с тем, кто его несёт.</summary>
@@ -403,13 +403,13 @@ namespace Kotd.Game
         readonly List<(Vector3 at, float left)> _burning = new List<(Vector3, float)>();
         float _scorch, _lick;
         /// <summary>Земля, по которой прошло пламя: горит ещё несколько секунд и остаётся чёрной.</summary>
-        public void Scorch(Vector3 at, float dt)
+        public void Scorch(Vector3 at, float dt, float lasts = 0f)
         {
             _scorch -= dt;
             if (_scorch > 0f) return;
             _scorch = 0.11f;
             var side = Random.insideUnitCircle * 1.5f;
-            if (_burning.Count < 26) _burning.Add((at + new Vector3(side.x, 0.1f, side.y), Random.Range(2.2f, 4f)));
+            if (_burning.Count < 40) _burning.Add((at + new Vector3(side.x, 0.1f, side.y), lasts > 0f ? lasts * Random.Range(0.85f, 1.05f) : Random.Range(2.2f, 4f)));
             Stain(at + new Vector3(side.x, 0.3f, side.y), Soot, Random.Range(0.7f, 1.3f));
         }
         static readonly Color Soot = new Color(0.09f, 0.075f, 0.065f);

@@ -427,6 +427,8 @@ namespace Kotd.Core
                 w.UInt((uint)s.Raids.NextDay);
                 w.Byte((int)s.Raids.Next.Kind);
                 w.Cm(s.Raids.Next.Strength);
+                w.UInt((uint)s.Sky.GreatDue);
+                w.Bool(s.Sky.GreatSlain);
                 foreach (var h in s.Stud.All) { w.Byte((h.Owned ? 1 : 0) | (h.Seen ? 2 : 0) | (int)h.Errand << 2); w.Byte((int)(h.Trust * 200f)); }
                 w.UInt((uint)s.ResearchMask);
                 w.UInt((uint)s.Lairs.Mask);
@@ -438,9 +440,10 @@ namespace Kotd.Core
                 var phase = (DayPhase)Num.Clamp(r.Byte(), 0, 3);
                 if (day != s.Cycle.Day || phase != s.Cycle.Phase) s.Cycle.Restore(phase, day, 0f);
                 bool active = r.Bool();
-                var raid = new Raid((int)r.UInt(), (RaidKind)Num.Clamp(r.Byte(), 0, 6), r.Cm());
+                var raid = new Raid((int)r.UInt(), (RaidKind)Num.Clamp(r.Byte(), 0, 7), r.Cm());
                 int total = (int)r.UInt(), spawned = (int)r.UInt(), killed = (int)r.UInt();
-                s.Raids.Restore((int)r.UInt(), (int)r.UInt(), 0, (RaidKind)Num.Clamp(r.Byte(), 0, 6), r.Cm());
+                s.Raids.Restore((int)r.UInt(), (int)r.UInt(), 0, (RaidKind)Num.Clamp(r.Byte(), 0, 7), r.Cm());
+                s.Sky.RestoreGreat((int)r.UInt(), r.Bool(), 0, false, 0);
                 if (active) s.Wave.Restore(raid, s.Seed, spawned, killed, total); else if (s.Wave.Active) s.Wave.End();
                 foreach (var h in s.Stud.All) { int bits = r.Byte(); h.Seen = (bits & 2) != 0; h.MirrorWild(r.Byte() / 200f); h.Mirror((bits & 1) != 0, (SteedErrand)Num.Clamp(bits >> 2, 0, 5)); }
                 s.RestoreResearch((int)r.UInt());s.Lairs.Mirror((int)r.UInt());s.MirrorCore(status, kills);

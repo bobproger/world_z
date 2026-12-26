@@ -14,7 +14,7 @@ namespace Kotd.Core
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 17; // Дерево в сводке везёт свой рост: срубленное отрастает у обоих одинаково. Relay protocol is unchanged.
+        public const int Version = 18; // Охота без сердца, голод и древний дракон: день его прилёта идёт в сводке мира. Relay protocol is unchanged.
         public const string ContentRevision = "vey-20261225-beasts"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));

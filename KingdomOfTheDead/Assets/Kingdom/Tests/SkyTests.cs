@@ -60,6 +60,7 @@ namespace Kotd.Tests
             {
                 var g = new HeadlessGame(TestMap.Fresh(), seed) { Bot = null };
                 g.Heart(g.Map.Camps[0].Position);
+                g.S.Sky.RestoreGreat(Skies.GreatDay, true, 1, false, 0); // древний прилетает по расписанию, он проверяется отдельно
                 int when = 0;
                 for (int day = 1; day <= 40; day++)
                 {

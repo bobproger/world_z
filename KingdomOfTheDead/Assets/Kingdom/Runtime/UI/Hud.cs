@@ -480,9 +480,10 @@ namespace Kotd.Game
         {
             var c = s.Cycle;
             bool night = c.IsNight;
-            // Череп вместо солнца: этой ночью нападут.
-            var icon = _ui.Sprite(night ? "I_Moon" : s.Raids.Warned ? "I_Skull" : "I_Sun");
-            if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : s.Raids.Warned ? (Color32)UiKit.Red : (Color32)UiKit.Amber; }
+            // Череп вместо солнца: этой ночью нападут — мертвецы, охота за бездомным или дракон.
+            bool danger = s.Raids.Warned || s.Sky.GreatTonight || s.Heart == null && c.IsDusk;
+            var icon = _ui.Sprite(night ? "I_Moon" : danger ? "I_Skull" : "I_Sun");
+            if (_dayIcon.sprite != icon) { _dayIcon.sprite = icon; _dayIcon.color = night ? new Color32(170, 190, 235, 255) : danger ? (Color32)UiKit.Red : (Color32)UiKit.Amber; }
             UiKit.Set(_day, (night ? "Ночь " : "День ") + c.Day);
             if (c.Phase == DayPhase.Night) UiKit.Set(_dayHint, (s.Wave.Active ? s.Wave.Remaining : 0) + s.Sky.Left is int foes && foes > 0 ? $"врагов {foes}" : "тихо");
             else if (c.Phase == DayPhase.Day)
@@ -499,15 +500,21 @@ namespace Kotd.Game
             if (_weather.sprite != look) _weather.sprite = look;
             // Действуют зелья: что и сколько ещё.
             int shown = 0;
-            void Effect(ItemId item, float time)
+            void Sign(string sprite, string text, Color back)
             {
-                if (time <= 0f || shown >= _effects.Length) return;
-                var picture = _ui.Sprite(Icons.Of(item));
+                if (shown >= _effects.Length) return;
+                var picture = _ui.Sprite(sprite);
                 var e = _effects[shown].transform.GetChild(0).GetComponent<Image>();
                 if (e.sprite != picture) e.sprite = picture;
-                UiKit.Set(_effectTime[shown], Mathf.CeilToInt(time).ToString());
+                _effects[shown].color = back;
+                UiKit.Set(_effectTime[shown], text);
                 UiKit.Show(_effects[shown++], true);
             }
+            void Effect(ItemId item, float time) { if (time > 0f) Sign(Icons.Of(item), Mathf.CeilToInt(time).ToString(), UiKit.Shade); }
+            // Беда видна без слов: голод и холод на красном, чем сильнее голод, тем больше знаков.
+            var trouble = new Color(0.62f, 0.12f, 0.08f, 0.82f);
+            if (h.Hunger > 0) Sign(Icons.Of(ItemId.Food), new string('!', h.Hunger), trouble);
+            if (s.Freezing) Sign("I_Snow", "!", trouble);
             Effect(ItemId.DragonPotion, h.Dragon); Effect(ItemId.GuardElixir, h.Guard); Effect(ItemId.LifePotion, h.Mend);
             Effect(ItemId.VigorPotion, h.Vigor); Effect(ItemId.WrathPotion, h.Wrath); Effect(ItemId.StonePotion, h.Stone);
             for (; shown < _effects.Length; shown++) UiKit.Show(_effects[shown], false);
@@ -590,7 +597,7 @@ namespace Kotd.Game
                 if (!on) continue;
                 float k = 1f / _ui.Scale;
                 UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
-                b.Bar.Set(wyrm != null ? wyrm.Health / Dragon.MaxHealth : b.Actor.Enemy.Health / b.Actor.Enemy.MaxHealth);
+                b.Bar.Set(wyrm != null ? wyrm.Health / wyrm.Most : b.Actor.Enemy.Health / b.Actor.Enemy.MaxHealth);
             }
         }
 

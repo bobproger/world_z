@@ -3,7 +3,7 @@ using System;
 namespace Kotd.Core
 {
     /// <summary>Какое нападение. Числа в сохранениях и сообщениях: не менять.</summary>
-    public enum RaidKind { Raid = 0, Horde = 1, Hardened = 2, Runners = 3, Knights = 4, Giants = 5, Kings = 6 }
+    public enum RaidKind { Raid = 0, Horde = 1, Hardened = 2, Runners = 3, Knights = 4, Giants = 5, Kings = 6, Hunt = 7 }
 
     /// <summary>Одно нападение: которое по счёту, какое и насколько сильное. Из этого и зерна партии получается точный состав.</summary>
     public readonly struct Raid
@@ -35,6 +35,7 @@ namespace Kotd.Core
                     case RaidKind.Knights: return "Мёртвая дружина";
                     case RaidKind.Giants: return "Великаны";
                     case RaidKind.Kings: return "Короли мёртвых";
+                    case RaidKind.Hunt: return "Охота мёртвых";
                     default: return "Нападение";
                 }
             }
@@ -70,7 +71,7 @@ namespace Kotd.Core
         }
 
         /// <summary>Нападут ли этой ночью. Днём это знает только игра: игрок слышит вой в сумерках.</summary>
-        public bool Tonight => _s.Cycle.Day >= NextDay;
+        public bool Tonight => _s.Cycle.Day >= NextDay && !_s.Sky.GreatTonight;
         /// <summary>Знает ли о нападении игрок: вой в сумерках, а с сигнальным постом — с утра.</summary>
         public bool Warned => Tonight && (_s.Cycle.Phase == DayPhase.Night ? _s.Wave.Active : _s.Cycle.IsDusk || _s.Cycle.Phase == DayPhase.Day && _s.HasBuilding(BuildingType.SignalPost));
 
@@ -89,6 +90,9 @@ namespace Kotd.Core
                 return Num.Clamp01(0.3f * Num.Clamp01(walls / 24000f) + 0.35f * Num.Clamp01(_s.Folk.Soldiers / 18f) + 0.2f * Num.Clamp01(posts / 10f) + 0.15f * Num.Clamp01(((_s.Heart?.Level ?? 1) - 1) / 4f));
             }
         }
+
+        /// <summary>Сердце только что поставлено под вечер: мёртвые его ещё не нашли и придут следующей ночью.</summary>
+        internal void Settle() { if (_s.Cycle.Phase != DayPhase.Day || _s.Cycle.Evening(240f)) NextDay = Math.Max(NextDay, _s.Cycle.Day + 1); }
 
         /// <summary>Нападение отбито: решает, когда и с чем придут снова.</summary>
         internal void Repel()

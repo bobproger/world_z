@@ -484,7 +484,7 @@ namespace Kotd.Game
             {
                 _prepare = 0.8f;
                 // Тела ближайшей волны собираются по одному в сумерках, чтобы ночь началась без рывка.
-                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { if (Session.Raids.Tonight) Crowd.Prepare(Session.Raids.Next); if (Session.Sky.Tonight) Flock.Prepare(1); }
+                if (Session.Cycle.Phase == DayPhase.Day && Session.Cycle.TimeToNight < 40f) { if (Session.Coming is Raid raid) Crowd.Prepare(raid); if (Session.Sky.Tonight) Flock.Prepare(1); }
             }
             Meter.Lap("что рядом");
             if (c.Interact) Interact();

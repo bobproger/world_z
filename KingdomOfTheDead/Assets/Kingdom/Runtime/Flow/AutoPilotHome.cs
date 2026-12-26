@@ -24,6 +24,7 @@ namespace Kotd.Game
             Stand(camp + new Vec2(3f, 0f));
             Supply();
             yield return Wait(1f);
+            if (Has("-kotdHunted")) { yield return HuntedStory(camp); yield break; }
             Raise(BuildingType.Heart, camp, 0f);
             Check("Сердце стоит", S.Heart != null);
             if (S.Heart == null) yield break;
@@ -40,6 +41,7 @@ namespace Kotd.Game
             if (Has("-kotdPerf")) { yield return PerfStory(camp); yield break; }
             if (Has("-kotdDawn")) { yield return DawnStory(camp); yield break; }
             if (Has("-kotdLook")) { yield return LookStory(camp); yield break; }
+            if (Has("-kotdGreat")) { yield return GreatStory(camp); yield break; }
             if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }
             if (Has("-kotdArmy")) { yield return ArmyStory(camp); yield break; }
             if (Has("-kotdYard"))

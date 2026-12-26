@@ -51,6 +51,10 @@ namespace Kotd.Core
         public ItemStack Carried;
         /// <summary>Утром не хватило еды или воды: работает вдвое медленнее, пока не накормят.</summary>
         public bool Hungry;
+        /// <summary>Сколько утр подряд ему не дали поесть и попить. Терпит не вечно: см. Settlement.Patience.</summary>
+        public int Starved;
+        /// <summary>Собрался и уходит. Накормили по дороге — остаётся.</summary>
+        public bool Leaving;
         /// <summary>Хижина, в которой он ночует: внутри его не достать.</summary>
         public Building Inside;
         /// <summary>Кровать, в которой он спит, и место в комнате, куда он идёт.</summary>

@@ -48,7 +48,7 @@ namespace Kotd.Core
                     folk.Add(new Map
                     {
                         ["id"] = v.Def.Id, ["stage"] = (int)v.Stage, ["job"] = (int)v.Job, ["x"] = v.Foothold.X, ["z"] = v.Foothold.Z, ["y"] = v.Landing != null ? s.Grid.Elevation(v.Foothold) : v.Elevation, ["yaw"] = v.Yaw,
-                        ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["rested"] = v.Rested, ["hut"] = v.Inside?.Id ?? 0,
+                        ["hp"] = v.Health, ["item"] = (int)v.Carried.Item, ["count"] = v.Carried.Count, ["hungry"] = v.Hungry, ["starved"] = v.Starved, ["leaving"] = v.Leaving, ["rested"] = v.Rested, ["hut"] = v.Inside?.Id ?? 0,
                         ["camp"] = v.Camp?.Id ?? 0, ["trade"] = (int)v.Trade, ["drill"] = v.Drill, ["perch"] = v.Perch?.Id ?? 0, ["seat"] = v.Seat, ["cart"] = v.Cart?.Id ?? 0
                     });
             var plans = new List<object>();
@@ -97,7 +97,7 @@ namespace Kotd.Core
                 ["hero"] = new Map
                 {
                     ["x"] = h.Position.X, ["z"] = h.Position.Z, ["y"] = h.Elevation, ["yaw"] = h.Yaw, ["hp"] = h.Health, ["st"] = h.Stamina,
-                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["fx"] = new List<object> { h.Vigor, h.Wrath, h.Stone, h.Dragon, h.Guard, h.Mend }, ["bag"] = Slots(s.Bag)
+                    ["tool"] = (int)h.Tool, ["station"] = s.HeroStation?.Id ?? 0, ["respawn"] = h.RespawnTimer, ["hunger"] = h.Hunger, ["meal"] = s.MealDay, ["homeless"] = s.HomelessNights, ["fx"] = new List<object> { h.Vigor, h.Wrath, h.Stone, h.Dragon, h.Guard, h.Mend }, ["bag"] = Slots(s.Bag)
                 },
                 ["steed"] = new Map
                 {
@@ -147,6 +147,8 @@ namespace Kotd.Core
                 var item = (ItemId)n["item"].Int;
                 if (n["count"].Int > 0 && Items.IsKnown(item)) v.Carried = new ItemStack(item, n["count"].Int);
                 v.Hungry = n["hungry"].Bool;
+                v.Starved = Num.Clamp(n["starved"].IntOr(0), 0, 99);
+                v.Leaving = n["leaving"].Exists && n["leaving"].Bool;
                 int hut = n["hut"].Int;
                 foreach (var b in s.Buildings) if (hut > 0 && b.Id == hut) v.Inside = b;
                 if (v.Stage == VillagerStage.Travelling && v.Hideout != null) v.Brain.Resume(v.Hideout);
@@ -205,6 +207,10 @@ namespace Kotd.Core
             s.Hero.Tool = (ItemId)hero["tool"].Int;
             s.RestoreStation(hero["station"].IntOr(0));
             s.Hero.RespawnTimer = hero["respawn"].Float;
+            s.Hero.Hunger = Num.Clamp(hero["hunger"].IntOr(0), 0, HeroState.Starving);
+            // В прежних версиях герой не ел: первый завтрак — следующим утром.
+            s.MealDay = hero["meal"].IntOr(root["day"]["n"].IntOr(1));
+            s.HomelessNights = Math.Max(0, hero["homeless"].IntOr(0));
             int fx = 0;
             if (hero["fx"].Exists) foreach (var e in hero["fx"].Items)
             {
@@ -248,7 +254,7 @@ namespace Kotd.Core
             else s.Raids.Convert(s.Cycle.Day);
             if (wave["active"].Bool)
             {
-                var raid = wave["force"].Exists ? new Raid(wave["night"].Int, (RaidKind)Num.Clamp(wave["kind"].IntOr(0), 0, 6), wave["force"].Float) : s.Raids.Next;
+                var raid = wave["force"].Exists ? new Raid(wave["night"].Int, (RaidKind)Num.Clamp(wave["kind"].IntOr(0), 0, 7), wave["force"].Float) : s.Raids.Next;
                 s.Wave.Restore(raid, s.Seed, wave["spawned"].Int, wave["killed"].Int, Math.Max(wave["spawned"].Int, wave["total"].IntOr(0)));
             }
             int alive = 0;
@@ -268,8 +274,11 @@ namespace Kotd.Core
             if (sky.Exists)
             {
                 s.Sky.Restore(sky["due"].IntOr(0), sky["next"].FloatOr(0f), sky["id"].IntOr(1), sky["last"].IntOr(0));
+                var great = sky["great"];
+                if (great.Exists) s.Sky.RestoreGreat(great["due"].Int, great["slain"].Bool, great["visits"].IntOr(0), great["coming"].Bool, great["omen"].IntOr(0));
                 foreach (var n in sky["dragons"].Items) s.Sky.Restore(n["id"].Int, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["hp"].Float);
             }
+            if (!sky.Exists || !sky["great"].Exists) s.Sky.ConvertGreat(s.Cycle.Day);
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
             s.RestoreCore((SessionStatus)Num.Clamp(root["status"].Int, 0, 2), root["kills"].Int, root["time"].Double, root["nextBuilding"].Int, root["nextEnemy"].Int, root["nextPile"].Int);
             s.RestoreResearch(root["research"].IntOr(0));
@@ -355,9 +364,10 @@ namespace Kotd.Core
             var dragons = new List<object>();
             // Сбитый уже засчитан, улетающий больше не вернётся.
             foreach (var d in s.Sky.Dragons)
-                if (d.Alive && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health });
+                if (d.Alive && !d.Omen && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health });
             s.Sky.Save(out int due, out float next, out int id, out int last);
-            return new Map { ["last"] = last, ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };
+            var g = s.Sky.Great;
+            return new Map { ["great"] = new Map { ["due"] = g.due, ["slain"] = g.slain, ["visits"] = g.visits, ["coming"] = g.coming, ["omen"] = g.omened }, ["last"] = last, ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };
         }
 
         static List<object> Slots(Inventory inventory) => Stacks(inventory.Snapshot());

@@ -109,6 +109,14 @@ namespace Kotd.Core
         public bool CanRest => Alive && _sinceDamage >= 6f;
         public Tool ActiveTool => Items.ToolOf(Tool);
 
+        /// <summary>Сколько утр подряд нечего было есть: 0 — сыт, 1 — голоден, 2 — ослаб.</summary>
+        public int Hunger;
+        public const int Starving = 2;
+        /// <summary>Сколько сил у него сейчас бывает самое большее.</summary>
+        public float StaminaRoom => Hunger == 0 ? MaxStamina : Hunger == 1 ? 65f : 45f;
+        /// <summary>Во сколько раз слабее удар ослабевшего.</summary>
+        public float Weakness => Hunger < Starving ? 1f : 0.8f;
+
         public bool TrySpend(float stamina)
         {
             if (Vigor > 0f) stamina *= 0.35f;
@@ -138,11 +146,15 @@ namespace Kotd.Core
             Dragon = MathF.Max(0f, Dragon - dt);
             Guard = MathF.Max(0f, Guard - dt);
             if (Mend > 0f) { Mend = MathF.Max(0f, Mend - dt); Health = MathF.Min(MaxHealth, Health + 3f * dt); }
-            if (_sinceEffort > 0.7f) Stamina = MathF.Min(MaxStamina, Stamina + (Blocking ? 9f : 24f) * dt);
+            if (_sinceEffort > 0.7f) Stamina += (Blocking ? 9f : 24f) * dt;
+            Stamina = MathF.Min(StaminaRoom, Stamina);
             // Медленное естественное восстановление только после спокойной паузы.
             // Еда, бинты и безопасный отдых ценнее простого бега от врагов.
-            if (_sinceDamage > 18f) Health = MathF.Min(MaxHealth, Health + 0.6f * dt);
+            if (_sinceDamage > 18f && Hunger == 0) Health = MathF.Min(MaxHealth, Health + 0.6f * dt);
         }
+
+        /// <summary>Холод: отнимает понемногу и не ниже порога. Пока мёрзнешь, раны сами не затягиваются.</summary>
+        internal void Chill(float amount, float floor) { if (!Alive) return; _sinceDamage = 0f; if (Health > floor) Health = MathF.Max(floor, Health - amount); }
 
         public float Hurt(float amount)
         {

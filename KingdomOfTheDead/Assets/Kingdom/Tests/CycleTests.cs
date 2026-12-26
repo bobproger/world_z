@@ -34,6 +34,7 @@ namespace Kotd.Tests
         public void DayLastsTwelveMinutesThenNightFalls()
         {
             var s = Game.New();
+            Game.Heart(s, TestMap.Shared);
             s.Raids.Summon(1);
             float t = 0;
             while (s.Cycle.Phase == DayPhase.Day) { s.Tick(0.1f); t += 0.1f; }
@@ -102,6 +103,8 @@ namespace Kotd.Tests
             {
                 var s = Game.New(seed);
                 if (seed % 2 == 0) { var h = Game.Heart(s, TestMap.Shared); h.SetLevel(5, true); }
+                // Ночь древнего дракона мёртвые пропускают: здесь считаем одни нападения.
+                s.Sky.RestoreGreat(Skies.GreatDay, true, 1, false, 0);
                 Assert.That(s.Raids.NextDay, Is.InRange(2, 3), "первая ночь тихая");
                 firstDays += s.Raids.NextDay;
                 float plain = 0f; int plainLevel = 0, streak = 1;
@@ -206,12 +209,15 @@ namespace Kotd.Tests
         public void VictoryComesOnceAfterTheTwelfthRepelledRaid()
         {
             var s = Game.New(3, new GameConfig { DayLength = 5, DuskWarning = 1, DawnLength = 1, AftermathLength = 1 });
+            var heart = Game.Heart(s, TestMap.Shared);
             int victories = 0;
             s.StatusChanged += x => { if (x == SessionStatus.Victory) { victories++; Assert.AreEqual(WaveTable.Goal, s.Raids.Repelled); } };
             for (int i = 0; i < 900000 && s.Raids.Repelled < WaveTable.Goal + 1; i++)
             {
                 s.Tick(0.05f);
                 s.Hero.Health = 100;
+                heart.Health = heart.MaxHealth;
+                foreach (var d in s.Sky.Dragons.ToArray()) s.Sky.Strike(d, 9999, s.Hero.Position);
                 for (int k = s.Enemies.Count - 1; k >= 0; k--) { s.StrikeEnemy(s.Enemies[k], 9999, s.Hero.Position); s.Forget(s.Enemies[k]); }
                 if (s.Status == SessionStatus.Victory) s.ContinueAfterVictory();
             }

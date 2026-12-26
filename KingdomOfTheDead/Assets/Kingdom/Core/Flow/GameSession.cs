@@ -183,6 +183,9 @@ namespace Kotd.Core
             HowlTick();
             if (Config.Endless && (_replenish -= dt) <= 0f) { _replenish = 1f; Replenish(); }
             TickArmory(dt);
+            MealTick();
+            ColdTick(dt);
+            HuntTick(dt);
             Reveal();
             SpawnTick(dt);
             BallistaTick(dt);
@@ -264,13 +267,16 @@ namespace Kotd.Core
             switch (phase)
             {
                 case DayPhase.Night:
-                    if (Raids.Tonight) Wave.Begin(Raids.Next, Seed);
+                    var raid = Coming.GetValueOrDefault();
+                    if (Coming.HasValue) Wave.Begin(raid, Seed);
                     Sky.Begin(Cycle.Day);
-                    Tell(Wave.Active ? $"{Wave.Raid.Title}! Отбито: {Raids.Repelled} из {WaveTable.Goal}" : "Тихая ночь");
+                    Tell(!Wave.Active ? Sky.Due > 0 ? "Летит дракон!" : "Тихая ночь" : raid.Kind == RaidKind.Hunt ? "Охота мёртвых: сердца нет, и они идут за тобой" : $"{raid.Title}! Отбито: {Raids.Repelled} из {WaveTable.Goal}");
                     break;
                 case DayPhase.Aftermath:
                     if (!Wave.Active) break;
                     Wave.End();
+                    // Без сердца защищать было нечего: в счёт побед такая ночь не идёт.
+                    if (Wave.Raid.Kind == RaidKind.Hunt) { HomelessNights++; Tell(Heart == null ? "Ты пережил охоту. Без сердца они придут снова" : "Охота окончена"); break; }
                     Raids.Repel();
                     Tell("Нападение отбито");
                     _won = Raids.Repelled == WaveTable.Goal;
@@ -282,9 +288,11 @@ namespace Kotd.Core
                     _won = false;
                     break;
                 case DayPhase.Day:
+                    _falls = 0;
                     HarvestFarms();
                     if (Climate.Of(Cycle.Day) != Climate.Of(Cycle.Day - 1)) Tell(Climate.Name(Climate.Of(Cycle.Day)));
                     Folk.Morning();
+                    Sky.Morning(Cycle.Day);
                     Lairs.Morning(Cycle.Day);
                     Realms.Morning(Cycle.Day);
                     break;
@@ -454,7 +462,7 @@ namespace Kotd.Core
             if (!Hero.Alive)
             {
                 Hero.Blocking = false;
-                Hero.RespawnTimer = Config.RespawnDelay;
+                Spill();
                 if (Steed.Ridden) Steed.Dismount();
                 if (HeroStation != null) ClearBrokenStation(HeroStation);
                 HeroDied?.Invoke();
@@ -689,6 +697,9 @@ namespace Kotd.Core
 
         void Built(Building b)
         {
+            if (b == Heart) Raids.Settle();
+            // Новый костёр сразу горит: первое полено уже в нём.
+            if (Hearth.Is(b)) b.Burn = Hearth.LogTime;
             if (b.Def.Type == BuildingType.Stable) foreach (var h in Stud.All) if (h.Stable == b) h.OnStableBuilt();
         }
 
@@ -960,7 +971,9 @@ namespace Kotd.Core
         /// <summary>Что съесть или приложить прямо сейчас.</summary>
         public ItemId BestHeal()
         {
-            if (!Hero.Alive || Hero.Health >= HeroState.MaxHealth - 1f) return ItemId.None;
+            if (!Hero.Alive) return ItemId.None;
+            if (Hero.Hunger > 0) foreach (var meal in Meals) if (Bag.Count(meal) > 0) return meal;
+            if (Hero.Health >= HeroState.MaxHealth - 1f) return ItemId.None;
             // Самое слабое из того, чего хватит: крепкий отвар бережётся на тяжёлую рану.
             float lack = HeroState.MaxHealth - Hero.Health;
             var strongest = ItemId.None;
@@ -1119,8 +1132,9 @@ namespace Kotd.Core
                     return true;
                 case ItemId.Food:
                 case ItemId.Bandage:
-                    if (Hero.Health >= HeroState.MaxHealth) { problem = "Здоровье полное"; return false; }
+                    if (Hero.Health >= HeroState.MaxHealth && !(item == ItemId.Food && Hero.Hunger > 0)) { problem = "Здоровье полное"; return false; }
                     Bag.Remove(item, 1);
+                    if (item == ItemId.Food) Hero.Hunger = 0;
                     Hero.Heal(item == ItemId.Food ? 22f : 45f);
                     return true;
                 case ItemId.Water:
@@ -1164,12 +1178,14 @@ namespace Kotd.Core
             {
                 if (!Hero.Alive) return Heart != null ? $"Ты пал. Возвращение через {MathF.Ceiling(MathF.Max(0f, Hero.RespawnTimer)):0}" : "Ты пал";
                 if (Cycle.Phase == DayPhase.Night && !Wave.Active && Sky.Quiet) return "Тихая ночь";
+                if (Cycle.Phase == DayPhase.Night && Heart == null) return Freezing ? "Холодно: к костру или под крышу" : $"Охота мёртвых. Врагов: {Wave.Remaining + Sky.Left}";
                 if (Cycle.Phase == DayPhase.Night) return Heart != null ? $"Защити сердце. Врагов: {Wave.Remaining + Sky.Left}" : $"Выживи. Врагов: {Wave.Remaining + Sky.Left}";
                 if (Cycle.Phase != DayPhase.Day) return "Ночь отступает";
                 var lair = Lairs.Fight(Hero.Position, out int foes);
                 if (lair != null) return $"{lair.Site.Name}. Мертвецов: {foes}";
                 if (Heart == null)
                 {
+                    if (Cycle.IsDusk) return "Без сердца ночью мёртвые придут за тобой";
                     var cost = BuildingDef.Get(BuildingType.Heart).Cost;
                     foreach (var p in cost.Parts)
                     {
@@ -1179,6 +1195,9 @@ namespace Kotd.Core
                     return "Выбери место и поставь сердце";
                 }
                 // Предупреждение, уже известное игроку, важнее местной подсказки.
+                var omen = Sky.Advice;
+                if (omen != null) return omen;
+                if (Hero.Hunger > 0) return Bag.Count(ItemId.Food) > 0 ? "Ты голоден: поешь" : "Ты голоден: добудь еду";
                 if (Cycle.IsDusk) return Raids.Warned ? "Ночью нападут: вернись к сердцу" : "Скоро ночь";
                 if (Raids.Warned) return "Сегодня нападение: подготовь оборону";
                 // Показываем контекст посещения, не раскрываем места за туманом и не меняем задания.

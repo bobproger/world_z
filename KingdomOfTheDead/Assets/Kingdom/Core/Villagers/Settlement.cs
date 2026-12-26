@@ -169,6 +169,8 @@ namespace Kotd.Core
         public void Morning()
         {
             int food = 0, water = 0;
+            Villager warned = null;
+            List<Villager> leaving = null;
             foreach (var v in People)
             {
                 if (!v.Ours || v.Riding) continue;
@@ -179,9 +181,44 @@ namespace Kotd.Core
                 if (!ate) food++;
                 if (!drank) water++;
                 v.Hungry = !ate || !drank;
+                v.Starved = v.Hungry ? v.Starved + 1 : 0;
+                if (v.Starved >= Patience) (leaving ??= new List<Villager>()).Add(v);
+                else if (v.Starved == Patience - 1) warned ??= v;
             }
+            Part(leaving, warned);
             if (food + water == 0) return;
             _s.Tell(food == 0 ? $"Жителям не хватило воды: {water}" : water == 0 ? $"Жителям не хватило еды: {food}" : $"Жителям не хватило еды: {food} и воды: {water}");
+        }
+
+        /// <summary>На какое голодное утро подряд человек уходит, и сколько их уходит за одно утро.</summary>
+        public const int Patience = 3, PartAtOnce = 2;
+
+        /// <summary>Голодные уходят: сперва предупреждают, потом собирают вещи — по двое за утро.</summary>
+        void Part(List<Villager> leaving, Villager warned)
+        {
+            if (leaving != null)
+            {
+                for (int i = 0; i < leaving.Count && i < PartAtOnce; i++)
+                {
+                    var v = leaving[i];
+                    if (!v.Carried.IsEmpty) { _s.Drop(v.Carried, v.Position, v.Elevation); v.Carried = default; }
+                    v.Leaving = true;
+                    v.Brain.Reconsider();
+                    _s.Tell(v.Def.Woman ? $"{v.Name} уходит: здесь голодно. Ещё можно накормить" : $"{v.Name} уходит: здесь голодно. Ещё можно накормить");
+                }
+            }
+            else if (warned != null) _s.Tell($"{warned.Name}: ещё один голодный день, и мы уйдём");
+        }
+
+        /// <summary>Дошёл до дороги: теперь живёт в другом месте, и его койка свободна.</summary>
+        internal void Gone(Villager v)
+        {
+            v.Leaving = false;
+            v.Starved = 0;
+            v.Stage = VillagerStage.Gone;
+            v.Camp = null;
+            v.Trade = Job.None;
+            _s.Tell(v.Def.Woman ? $"{v.Name} ушла" : $"{v.Name} ушёл");
         }
 
         /// <summary>Одна порция из запасов: сначала хранилища, потом куча у сердца, и только потом сумка героя.</summary>
@@ -217,11 +254,12 @@ namespace Kotd.Core
         internal Errand Choose(Villager v, bool night)
         {
             if (_s.Heart == null) return v.Brain.Excuse("Ждёт: сердца больше нет");
+            if (v.Fighter && !night && v.Leaving && Choice(v) is Errand far) return far;
             if (v.Soldier) return Serve(v, night);
             if (v.Job == Job.Guard) return Guard(v, night);
             if (Threatened(v)) return Escape(v);
             if (night) return Hide(v);
-            if (v.Hungry && CatchUpMeal()) v.Hungry = false;
+            if (Choice(v) is Errand road) return road;
             // Груз от прежней работы сначала относит.
             if (!v.Carried.IsEmpty && v.Carried.Item != Produce(v.Job)) return Bring(v) ?? Walk(v);
             if (v.Training) return Study(v);
@@ -238,6 +276,13 @@ namespace Kotd.Core
             // Своего дела сейчас нет. Причину видит игрок, а человек пока помогает там, где нужнее.
             if (v.Job != Job.None) v.Brain.Reason = v.Brain.TakeExcuse();
             return Help(v) ?? Relax(v);
+        }
+
+        /// <summary>Голодный сперва поест, если появилось что. Не дождался — уходит.</summary>
+        Errand Choice(Villager v)
+        {
+            if (v.Hungry && CatchUpMeal()) { v.Hungry = v.Leaving = false; v.Starved = 0; }
+            return v.Leaving && Wayside(ArrivalFrom, v.Def.Id, out var road) ? new Depart(_s, v, road) : null;
         }
 
         /// <summary>Дело по его работе. null — сейчас нет, причина записана.</summary>

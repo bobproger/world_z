@@ -23,7 +23,7 @@ namespace Kotd.Game
         public Action<string, Vector3, float> Heard;
         public Vector3 Body => Transform.position;
         /// <summary>Над спиной: здесь полоска здоровья.</summary>
-        public Vector3 Above => Transform.position + Vector3.up * 1.9f;
+        public Vector3 Above => Transform.position + Vector3.up * (1.9f * (Dragon?.Size ?? 1f));
 
         public DragonActor(GameContent content, Transform parent)
         {
@@ -44,6 +44,8 @@ namespace Kotd.Game
             _bank = _pitch = _sink = _fire = 0f;
             _flap = d.Id * 0.31f % 1f;
             _fresh = true;
+            _body.Pivot.localScale = Vector3.one * d.Size;
+            _body.Pivot.localPosition = -Chest * d.Size;
             _player.Stop(0f);
             Transform.gameObject.SetActive(true);
             _player.Run(true);
@@ -108,8 +110,8 @@ namespace Kotd.Game
             }
             if (!_spat) { _spat = true; Heard?.Invoke("Dragon_Fire", from, 1f); }
             var to = d.Hearth.ToWorld(Mathf.Max(0f, map.Grid.Elevation(d.Hearth)));
-            for (_fire += dt * 115f; _fire >= 1f; _fire--) fx.Breath(from, to + new Vector3(UnityEngine.Random.Range(-1f, 1f), 0f, UnityEngine.Random.Range(-1f, 1f)) * 1.3f);
-            fx.Scorch(to, dt);
+            for (_fire += dt * (d.Great ? 150f : 115f); _fire >= 1f; _fire--) fx.Breath(from, to + new Vector3(UnityEngine.Random.Range(-1f, 1f), 0f, UnityEngine.Random.Range(-1f, 1f)) * (d.Wide * 0.55f), d.Size);
+            fx.Scorch(to, dt, d.Great ? Skies.EmberTime : 0f);
         }
     }
 

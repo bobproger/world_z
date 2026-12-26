@@ -144,6 +144,8 @@ namespace Kotd.Core
             PlayTime += dt;
             Hero.Tick(dt);
             Cycle.Glide(dt);
+            MealTick();
+            ColdTick(dt);
             Reveal();
             HutTick(dt);
             Smoulder(dt);

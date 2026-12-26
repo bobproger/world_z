@@ -166,6 +166,13 @@ namespace Kotd.Core
         }
 
         /// <summary>Место не нашлось: вернуть зомби в очередь, а не потерять его.</summary>
+        /// <summary>Этот мертвец отстал и ушёл с острова: выйдет снова в другом месте. Состав волны не меняется.</summary>
+        internal void Recall(ZombieType type)
+        {
+            if (Alive <= 0) return;
+            _queue[--Spawned] = type;
+            _timer = MathF.Min(MathF.Max(_timer, 0.5f), 2f);
+        }
         public void Postpone() { Spawned--; _timer = 0.5f; }
         public void OnKilled()
         {

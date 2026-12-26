@@ -380,6 +380,22 @@ namespace Kotd.Core
         public override string Doing => _text;
     }
 
+    /// <summary>Уйти навсегда: терпение кончилось. Пока идёт, его ещё можно накормить — тогда он вернётся к делам.</summary>
+    public sealed class Depart : Errand
+    {
+        readonly Vec2 _spot;
+        public Depart(GameSession s, Villager v, Vec2 spot) : base(s, v) { _spot = spot; }
+        public override bool Valid => V.Leaving;
+        public override Vec2 Spot => _spot;
+        public override float Close => 1.5f;
+        // Дальше не пускают вода или стены: всё равно ушёл.
+        public override float Near => 25f;
+        public override float Beat => 0.2f;
+        public override bool Strike() { Folk.Gone(V); return true; }
+        public override string Going => "Уходит: здесь голодно";
+        public override string Doing => "Уходит: здесь голодно";
+    }
+
     /// <summary>Дойти до повозки и сесть. Повозка могла отъехать: идёт к тому месту, где она сейчас.</summary>
     public sealed class BoardCart : Errand
     {

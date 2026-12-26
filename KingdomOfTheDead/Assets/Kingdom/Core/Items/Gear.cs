@@ -65,7 +65,7 @@ namespace Kotd.Core
     public sealed partial class GameSession
     {
         /// <summary>Во столько раз удар героя сильнее обычного: меч и зелье — ярости или дракона, что крепче.</summary>
-        public float Might { get { Gear.Blade(Bag, out float might); return might * (Hero.Dragon > 0f ? 2.2f : Hero.Wrath > 0f ? 1.5f : 1f); } }
+        public float Might { get { Gear.Blade(Bag, out float might); return might * Hero.Weakness * (Hero.Dragon > 0f ? 2.2f : Hero.Wrath > 0f ? 1.5f : 1f); } }
         /// <summary>Доля урона, которую не пускают доспех и зелье — каменной кожи или эликсир защиты.</summary>
         public float Ward { get { Gear.Armor(Bag, out float share); return Hero.Guard > 0f ? 1f - (1f - share) * 0.35f : Hero.Stone > 0f ? 1f - (1f - share) * 0.6f : share; } }
 
@@ -77,8 +77,10 @@ namespace Kotd.Core
             problem = null;
             bool sick = Hero.Health < HeroState.MaxHealth, tired = p.Stamina && Hero.Stamina < HeroState.MaxStamina;
             bool lasts = p.Vigor + p.Wrath + p.Stone + p.Might + p.Guard > 0f;
-            if (!lasts && !(p.Heals && sick) && !tired) { problem = "Сейчас не нужно"; return false; }
+            bool meal = Hero.Hunger > 0 && Array.IndexOf(Meals, p.Item) >= 0;
+            if (!lasts && !(p.Heals && sick) && !tired && !meal) { problem = "Сейчас не нужно"; return false; }
             Bag.Remove(p.Item, 1);
+            if (meal) Hero.Hunger = 0;
             if (p.Heals) Hero.Heal(p.Health);
             if (p.Stamina) Hero.Stamina = HeroState.MaxStamina;
             Hero.Vigor = MathF.Max(Hero.Vigor, p.Vigor);

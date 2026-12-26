@@ -128,7 +128,7 @@ namespace Kotd.Core
                 {
                     // Пустой костёр днём не жжёт запас: догорает и гаснет.
                     if ((raw > 0 || Cycle.Phase != DayPhase.Day || Cycle.IsDusk) && b.Storage.Remove(ItemId.Wood, 1)) b.Burn += Hearth.LogTime;
-                    else { b.Burn = 0f; if (raw > 0) Tell("Костёр потух: подбрось дров"); continue; }
+                    else { b.Burn = 0f; if (raw > 0 || Heart == null && Cycle.Phase == DayPhase.Night) Tell("Костёр потух: подбрось дров"); continue; }
                 }
                 if (raw == 0) { b.WorkProgress = 0f; continue; }
                 if (b.Storage.SpaceFor(ItemId.Food) < Hearth.Yield) continue;

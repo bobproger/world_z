@@ -57,6 +57,7 @@ namespace Kotd.Tests
                 farm.WorkProgress = grown;
                 g.S.Cycle.Restore(DayPhase.Night, 3, 0f);
                 g.S.Wave.Restore(3, g.S.Seed, WaveTable.Compose(3, g.S.Seed).Count, WaveTable.Compose(3, g.S.Seed).Count);
+                g.S.MealDay = 99; // Завтрак героя проверяется отдельно: здесь считаем только урожай.
                 int food = g.S.Bag.Count(ItemId.Food);
                 for (float t = 0f; t < 60f && g.S.Cycle.Phase != DayPhase.Day; t += 0.5f) g.S.Tick(0.5f);
                 Assert.AreEqual(DayPhase.Day, g.S.Cycle.Phase);
