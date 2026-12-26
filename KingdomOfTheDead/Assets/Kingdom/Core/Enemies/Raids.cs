@@ -61,8 +61,9 @@ namespace Kotd.Core
         /// <summary>Сколько ночей подряд уже нападали.</summary>
         public int Streak { get; private set; }
         public Raid Next { get; private set; }
-        /// <summary>«Тяжело»: каждое нападение сильнее во столько раз. Дальше сила растёт сама, поэтому хранить её отдельно не нужно.</summary>
-        internal static float HardMight = 1.3f;
+        /// <summary>«Тяжело»: во сколько раз больше мертвецов. Первое нападение чуть сильнее обычного, с четвёртого — вдвое.</summary>
+        internal static float HardFrom = 1.3f, HardMight = 2f;
+        public float Might(int level) => !Hard ? 1f : HardFrom + (HardMight - HardFrom) * Num.Clamp01((level - 1) / 3f);
         /// <summary>Партию начали на «Тяжело». Посреди игры не меняется.</summary>
         public bool Hard { get; private set; }
 
@@ -101,13 +102,13 @@ namespace Kotd.Core
         internal void Harden()
         {
             Hard = true;
-            Next = new Raid(Next.Level, Next.Kind, Next.Strength * HardMight);
+            Next = new Raid(Next.Level, Next.Kind, Next.Strength * Might(Next.Level));
         }
 
         /// <summary>Нападение отбито: решает, когда и с чем придут снова.</summary>
         internal void Repel()
         {
-            float strength = BaseOf(Next) * (GrowthFrom + (GrowthTo - GrowthFrom) * Defence);
+            float strength = BaseOf(Next) / Might(Next.Level) * Might(Next.Level + 1) * (GrowthFrom + (GrowthTo - GrowthFrom) * Defence);
             bool special = Next.Kind != RaidKind.Raid;
             Repelled++;
             var rng = Rng.For(_s.Seed, "raid", Repelled);
@@ -162,7 +163,7 @@ namespace Kotd.Core
         public void Summon(int level, RaidKind kind = RaidKind.Raid)
         {
             var usual = Raid.Usual(level);
-            Restore(level - 1, _s.Cycle.Day, 0, kind, usual.Strength * Surge(kind) * (Hard ? HardMight : 1f), Hard);
+            Restore(level - 1, _s.Cycle.Day, 0, kind, usual.Strength * Surge(kind) * Might(level), Hard);
         }
 
         /// <summary>Партия из прежней версии: там нападали каждую ночь, поэтому отбито столько, сколько ночей прошло.</summary>

@@ -104,6 +104,8 @@ namespace Kotd.Game
             yield return Until(() => Game.Voice.Speaking(1), 30f);
             Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
 
+            yield return WatchRider();
+
             // Сервер пропал и вернулся: комната та же, друг возвращается сам.
             string id = Game.Room.Id;
             Tell("drop");
@@ -132,6 +134,81 @@ namespace Kotd.Game
             yield return Until(() => Mate == null, 60f);
             Check("Друг вышел, и его герой исчез", Mate == null);
             Check("Сумка друга осталась у хозяина", S.Guests.Count == 1);
+        }
+
+        /// <summary>Хозяин смотрит, как друг садится, скачет, рубит, спешивается, меняет оружие и закрывается щитом.</summary>
+        IEnumerator WatchRider()
+        {
+            var home = H.Position;
+            yield return Until(() => Told("horse"), 60f);
+            if (Mate == null) yield break;
+            Stand(S.Steed.Position + new Vec2(4f, 2f));
+            string rode = "", lost = "";
+            bool sat = false, struck = false, bow = false, shield = false;
+            _always = () =>
+            {
+                H.Health = 100f;
+                if (Mate == null || !Mate.Friend.Here) return;
+                bool up = Mate.Friend.Riding;
+                sat |= up;
+                if (up) { struck |= Mate.Acting; if (!rode.Contains(Mate.Sword)) rode += " " + Mate.Sword; if (Mate.Sword == "нет") lost = "верхом"; }
+                else if (sat) { bow |= Mate.Friend.Shown.Tool == ItemId.Bow; shield |= Mate.Friend.Shown.Has(Snap.Block); if (Mate.Sword == "нет") lost = "пешком"; }
+            };
+            yield return Until(() => Told("seated"), 90f);
+            yield return Film("mate_idle", 2, 8, Beside(Mate.Transform, 60f, 4f, 1.6f, 1.4f));
+            yield return Until(() => Told("gallop"), 60f);
+            yield return Film("mate_gallop", 4, 5, Beside(Mate.Transform, 85f, 4.8f, 1.6f, 1.4f));
+            yield return Until(() => Told("cut"), 60f);
+            yield return Film("mate_cut", 8, 4, Beside(Mate.Transform, 45f, 4f, 1.8f, 1.4f));
+            Game.World.Camera.Watch = null;
+            yield return Until(() => Told("afoot"), 90f);
+            yield return Film("mate_afoot", 1, 8, Beside(Mate.Transform, 40f, 3.4f, 1.5f, 1.2f));
+            Game.World.Camera.Watch = null;
+            yield return Until(() => Told("rode"), 60f);
+            _always = null;
+            Check("Друг сел верхом, и меч у него в руке", sat && rode.Contains("в руке") && lost == "", $"меч верхом:{rode}{(lost == "" ? "" : ", пропадал " + lost)}");
+            Check("Видно, как друг рубит с седла", struck);
+            Check("Видно, как друг сменил оружие и закрылся щитом", bow && shield, $"лук {bow}, щит {shield}");
+            Stand(home);
+        }
+
+        /// <summary>Гость едет верхом на глазах у хозяина.</summary>
+        IEnumerator RideForFriend()
+        {
+            var home = H.Position;
+            Stand(Approach(S.Steed.Position, S.Steed.Yaw, 4.5f));
+            yield return Wait(1f);
+            Tell("horse");
+            yield return Wait(2f);
+            yield return Mounting("guest_mount");
+            Tell("seated");
+            if (Game.Play.Hero.Riding)
+            {
+                yield return Wait(3f);
+                float yaw = OpenWay(S.Steed.Position, 40f);
+                Tell("gallop");
+                for (float t = 0f; t < 5f; t += Frame) { Steer(yaw < 0f ? S.Steed.Yaw : yaw, 1f, true); yield return null; }
+                Halt();
+                yield return Wait(1.5f);
+                Tell("cut");
+                for (float t = 0f; t < 6f; t += Frame) { C.AttackHeld = true; yield return null; }
+                C.AttackHeld = false;
+                yield return Wait(1f);
+                C.Dismount = true;
+                yield return Until(() => !Game.Play.Hero.Riding, 8f);
+                Check("Гость слез с коня", !Game.Play.Hero.Riding);
+            }
+            yield return Wait(1f);
+            Tell("afoot");
+            for (float t = 0f; t < 2.5f; t += Frame) { C.Block = true; yield return null; }
+            C.Block = false;
+            S.Bag.Add(ItemId.Bow, 1);
+            Game.Play.Arm(ItemId.Bow);
+            yield return Wait(2f);
+            Game.Play.Arm(ItemId.None);
+            yield return Wait(1.5f);
+            Tell("rode");
+            Stand(home);
         }
 
         IEnumerator JoinStory()
@@ -172,6 +249,8 @@ namespace Kotd.Game
             Hum();
             yield return Until(() => Game.Voice.Speaking(0), 60f);
             Check("Голос друга слышен", Game.Voice.Speaking(0), $"поток звука забрал {Game.Voice.Played} отсчётов");
+
+            yield return RideForFriend();
 
             for (float t = 0f, next = 0f; t < 200f && !Told("night"); t += Frame) { if (t >= next && Game.Voice != null && Game.Room.Open) { next = t + 3f; Hum(); } yield return null; }
             yield return Until(() => S.Enemies.Count > 0, 20f);

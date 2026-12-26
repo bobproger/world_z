@@ -31,7 +31,7 @@ namespace Kotd.Tests
             Ask("бегать кругами, чтобы вылечиться", "Не выйдет: раны заживают только в покое, быстрее — у хижины, едой и повязками", "RecoveryRewardsRestAndConsumablesRatherThanRunning");
             Ask("нажать «Лечиться»", "Герой возьмёт самое слабое средство, которого хватит, и сбережёт дорогое", "HealButtonTakesWeakestThatIsEnough");
 
-            Ask("выбрать «Тяжело» в новой игре", "Каждое нападение на треть сильнее, и так до самой победы. Посреди партии не меняется", "HardRaidsStayStrongerThroughTheWholeGame");
+            Ask("выбрать «Тяжело» в новой игре", "В первое нападение мертвецов больше на треть, с четвёртого — вдвое. Посреди партии не меняется", "HardRaidsStayStrongerThroughTheWholeGame");
             Ask("выйти из тяжёлой партии и вернуться", "Она останется тяжёлой", "TheChoiceIsSavedAndOldSavesStayUsual");
 
             Part("День, ночь, победа");

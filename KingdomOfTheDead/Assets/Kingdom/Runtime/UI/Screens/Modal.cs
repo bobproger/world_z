@@ -72,7 +72,7 @@ namespace Kotd.Game
         public BeginScreen(UiKit ui, Action<bool> start) : base(ui, "Новая игра", 860f, 560f)
         {
             Button("Обычно", "Нападения как есть", 126f, false);
-            Button("Тяжело", "Мертвецов на треть больше", 286f, true);
+            Button("Тяжело", "Мертвецов вдвое больше", 286f, true);
             _lost = UiKit.Top(ui.Label(Panel, "", 30, TextAnchor.MiddleCenter, UiKit.Red), 50f, 452f, 760f, 60f);
             void Button(string name, string about, float top, bool hard)
             {

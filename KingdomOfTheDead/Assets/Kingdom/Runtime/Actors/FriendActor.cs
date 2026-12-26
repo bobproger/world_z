@@ -42,6 +42,9 @@ namespace Kotd.Game
         public Vector3 Head => _body.Pivot.position + Vector3.up * (Friend.Riding ? 1.35f : 2.1f);
         /// <summary>Какой клип играет: для проверки, что друг не скользит.</summary>
         public string Doing => Friend.Riding ? "верхом" : _look.Player.Action > 0 ? "клип " + _look.Player.Action : Friend.Shown.Speed > 0.2f ? "шаг" : "стоит";
+        /// <summary>Где у друга меч и бьёт ли он сейчас: для проверки игры вдвоём.</summary>
+        public string Sword => _look.Sword;
+        public bool Acting => _look.Player.Action > 0 || _look.Player.Upper > 0;
         bool Seated => Friend.Riding && Friend.Alive;
 
         public void Tick(float dt)

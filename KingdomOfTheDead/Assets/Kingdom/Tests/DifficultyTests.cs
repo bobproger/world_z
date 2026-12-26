@@ -18,7 +18,7 @@ namespace Kotd.Tests
                 {
                     Assert.AreEqual(usual.Raids.Next.Kind, hard.Raids.Next.Kind, "виды нападений те же");
                     Assert.AreEqual(usual.Raids.NextDay, hard.Raids.NextDay, "и дни те же");
-                    Assert.AreEqual(1.3f, hard.Raids.Next.Strength / usual.Raids.Next.Strength, 0.04f, $"нападение {i + 1}");
+                    Assert.AreEqual(i == 0 ? 1.3f : i < 3 ? 1.3f + 0.7f * i / 3f : 2f, hard.Raids.Next.Strength / usual.Raids.Next.Strength, 0.06f, $"нападение {i + 1}");
                     usual.Raids.Repel(); hard.Raids.Repel();
                 }
             }
@@ -52,7 +52,7 @@ namespace Kotd.Tests
                     s.Wave.End();
                 }
             }
-            Assert.Greater(hard, usual * 1.15f);
+            Assert.Greater(hard, usual * 1.5f);
         }
     }
 }
