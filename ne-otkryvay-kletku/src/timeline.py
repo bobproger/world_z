@@ -1,6 +1,9 @@
-import json,numpy as np,soundfile as sf,sys
-R='voice/'
-TK=json.load(open('takes.json'))
+import json,os,numpy as np,soundfile as sf,sys
+VL=os.environ.get('VLANG','ru')
+R='voice/' if VL=='ru' else f'voice/{VL}/'
+AD='audio/' if VL=='ru' else f'audio/{VL}/'
+os.makedirs(AD,exist_ok=True)
+TK=json.load(open('takes.json' if VL=='ru' else f'takes_{VL}.json'))
 def W(f): return json.load(open(R+f+'.json'))
 # id, who, take key, first word, last word, start time, captions: (text, firstword, lastword) ; *x* = highlight
 LN=[
@@ -26,6 +29,7 @@ LN=[
 ('c8','cre2','cre',23,24,64.0,[('*НАКОНЕЦ-ТО...*',23,24)]),
 ('c9','cre2','cre',25,27,65.85,[('ТЫ ОТКРЫЛ',25,26),('*ДВЕРЬ.*',27,27)]),
 ]
+if VL!='ru': LN=__import__(f'lines_{VL}').LN
 END=73.0
 if __name__=='__main__':
     out=[];SR=48000;import librosa
@@ -55,5 +59,5 @@ if __name__=='__main__':
         print(id,t0,'->',round(t0+e-s,2),[w[k][0] for k in range(a,b+1)])
     for i in range(len(out)-1):
         if out[i]['t1']>out[i+1]['t0']-.1: print('!! overlap',out[i]['id'],out[i+1]['id'])
-    open('data.js','w').write('const LINES='+json.dumps(out,ensure_ascii=False)+',END='+str(END)+';const L=Object.fromEntries(LINES.map(l=>[l.id,l]));\n')
-    for k,v in st.items(): sf.write(f'audio/v_{k}.wav',v,SR)
+    open('data.js' if VL=='ru' else f'data_{VL}.js','w').write('const LINES='+json.dumps(out,ensure_ascii=False)+',END='+str(END)+';const L=Object.fromEntries(LINES.map(l=>[l.id,l]));\n')
+    for k,v in st.items(): sf.write(AD+f'v_{k}.wav',v,SR)

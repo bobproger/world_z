@@ -1,8 +1,8 @@
-import numpy as np,soundfile as sf,json,librosa,sys
+import os,numpy as np,soundfile as sf,json,librosa,sys
 from scipy.signal import butter,sosfilt,fftconvolve
 SR=48000
 import timeline as TLN
-END=TLN.END;N=int(END*SR);rng=np.random.default_rng(6)
+AD=TLN.AD;END=TLN.END;N=int(END*SR);rng=np.random.default_rng(6)
 T=np.arange(N)/SR
 def flt(x,kind,f,o=2):return sosfilt(butter(o,f,kind,fs=SR,output='sos'),x)
 def lp(x,f,o=2):return flt(x,'low',f,o)
@@ -102,7 +102,7 @@ for k in range(22):
 P(beat(),70.1,.55);P(creak(1.3,34,9),70.75,.42,-.2,.7);P(boom(1.6,60,34),70.98,.4,0,.4);P(beat(),71.7,.5)
 # ---- voices
 def load(k):
-    x=sf.read(f'audio/v_{k}.wav')[0][:N];return np.pad(x,(0,max(0,N-len(x))))
+    x=sf.read(AD+f'v_{k}.wav')[0][:N];return np.pad(x,(0,max(0,N-len(x))))
 def lev(x,db=-19):
     m=np.abs(x)>.02;r=np.sqrt((x[m]**2).mean())if m.any()else 1;return x*(10**(db/20)/r)
 def comp(x,th=.14,ra=3.0):
@@ -120,5 +120,5 @@ V=(vn_*1.05+vb*1.02+vs*1.0+vc*1.0);k0=int(67.85*SR);V[k0:]*=np.exp(-np.arange(N-
 e=np.sqrt(np.maximum(lp((V**2).mean(1),6),0)+1e-9);duck=1/(1+np.clip(e/.05,0,1.1)*.75);duck2=1/(1+np.clip(e/.05,0,1.1)*.30)
 M=V*1.75+mus[:N]*duck[:,None]*1.0+fx[:N]*duck2[:,None]*.62
 M=np.tanh(M*1.05)/1.02;M[-int(.4*SR):]*=np.linspace(1,0,int(.4*SR))[:,None]
-sf.write('audio/mix.wav',M,SR,subtype='PCM_24');sf.write('audio/voice_only.wav',V,SR)
+sf.write(AD+'mix.wav',M,SR,subtype='PCM_24');sf.write(AD+'voice_only.wav',V,SR)
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9);mk=e>.03;print('speech vs bed dB',r(V[mk])+20*np.log10(1.75)-r((mus[:N]*duck[:,None]+fx[:N]*.62*duck2[:,None])[mk]));print('voice',r(V),'mus',r(mus[:N]*duck[:,None]),'fx',r(fx[:N]*.62*duck2[:,None]),'peak',abs(M).max())

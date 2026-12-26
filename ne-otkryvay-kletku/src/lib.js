@@ -23,7 +23,7 @@ function el(c,x,y,rx,ry,fill,ol=0,rot=0,oc=OL){c.beginPath();c.ellipse(x,y,Math.
 function lg(c,x0,y0,x1,y1,...st){const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach((s,i)=>Array.isArray(s)?g.addColorStop(s[0],s[1]):g.addColorStop(i/(st.length-1),s));return g}
 function rg(c,x,y,r0,r1,...st){const g=c.createRadialGradient(x,y,r0,x,y,r1);st.forEach((s,i)=>Array.isArray(s)?g.addColorStop(s[0],s[1]):g.addColorStop(i/(st.length-1),s));return g}
 function glow(c,x,y,r,col,a=1){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=a;c.fillStyle=rg(c,x,y,0,r,col,'rgba(0,0,0,0)');c.fillRect(x-r,y-r,2*r,2*r);c.restore()}
-function txt(c,s,x,y,size,font,col,al='center',ls=0){c.font=`${font.w||400} ${size}px "${font.f}"`;c.textAlign=al;c.textBaseline='middle';c.letterSpacing=ls+'px';c.fillStyle=col;c.fillText(s,x,y);c.letterSpacing='0px'}
+function txt(c,s,x,y,size,font,col,al='center',ls=0){s=tr(s);c.font=`${font.w||400} ${size}px "${font.f}"`;c.textAlign=al;c.textBaseline='middle';c.letterSpacing=ls+'px';c.fillStyle=col;c.fillText(s,x,y);c.letterSpacing='0px'}
 const F={cap:{f:'Montserrat',w:900},sign:{f:'Russo One'},mono:{f:'JetBrains Mono',w:700},mono8:{f:'JetBrains Mono',w:800},ttl:{f:'Rubik Distressed'},gl:{f:'Rubik Glitch'},r8:{f:'Rubik',w:800}};
 function hazard(c,x,y,w,h,st=60,a='#e0a21b',b='#17181c'){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=a;c.fillRect(x,y,w,h);c.fillStyle=b;for(let i=x-h-st*2;i<x+w+st;i+=st*2){c.beginPath();c.moveTo(i,y+h);c.lineTo(i+st,y+h);c.lineTo(i+st+h,y);c.lineTo(i+h,y);c.fill()}c.restore()}
 // baked textures
