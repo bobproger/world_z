@@ -14,7 +14,7 @@ namespace Kotd.Core
     public static class Online
     {
         /// <summary>Растёт, когда меняются сообщения: игроки с разными версиями друг друга не поймут.</summary>
-        public const int Version = 18; // Охота без сердца, голод и древний дракон: день его прилёта идёт в сводке мира. Relay protocol is unchanged.
+        public const int Version = 19; // Дракон крепче и звереет: полное здоровье и состояние «ярость» идут по сети. 18: охота, голод, древний дракон.
         public const string ContentRevision = "vey-20261226-sleipner"; // Increment whenever shared model/map assets change.
         internal const float FrameEvery = 1f / 12f, WorldEvery = 0.3f;
         internal static void Time(WireWriter w, float t) => w.UInt((ulong)MathF.Max(0f, t * 1000f));
@@ -245,7 +245,7 @@ namespace Kotd.Core
             _w.UInt((uint)saddled); _w.Append(_saddles);
             _w.UInt((uint)sent); _w.Append(_actorRows);
             _w.UInt((uint)_s.Sky.Dragons.Count);
-            foreach (var d in _s.Sky.Dragons) { _w.UInt((uint)d.Id); Skies.Pose(d).Write(_w); }
+            foreach (var d in _s.Sky.Dragons) { _w.UInt((uint)d.Id); _w.UInt((uint)d.Most); Skies.Pose(d).Write(_w); }
             _link.Send(_w.ToArray());
         }
 

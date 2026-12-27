@@ -198,7 +198,7 @@ namespace Kotd.Tests
             int total = WaveTable.Compose(9, p.H.Seed).Count;
             p.H.Cycle.Restore(DayPhase.Night, 9, 0f);
             p.H.Wave.Restore(9, p.H.Seed, total, total - 1);
-            p.H.Sky.Restore(7, p.H.Heart.Position + new Vec2(0f, 24f), p.H.Heart.Elevation + 15f, 90f, 60f);
+            p.H.Sky.Restore(7, p.H.Heart.Position + new Vec2(0f, 24f), p.H.Heart.Elevation + 15f, 90f, 1700f, 3333f);
             int came = 0, fell = 0, hurt = 0;
             // Мир гостя появился раньше, поэтому прилёт он слышит сам.
             p.G.Sky.Came += _ => came++; p.G.Sky.Crashed += _ => fell++; p.G.Sky.Wounded += (_, _, _) => hurt++;
@@ -208,6 +208,13 @@ namespace Kotd.Tests
             float gap = 0f;
             for (int i = 0; i < 40; i++) { p.Run(1f / 30f); gap = MathF.Max(gap, Vec2.Distance(mine.Position, seen.Position)); }
             Assert.Less(gap, 4.5f, "у гостя дракон там же, с задержкой сети");
+            Assert.AreEqual(3333f, seen.Most, 1f, "и полоска здоровья у него та же");
+            int raged = 0; p.G.Sky.Enraged += _ => raged++;
+            Assert.AreEqual(0, seen.Anger);
+            while (mine.Anger == 0) p.H.Sky.Strike(mine, 40f, mine.Position);
+            p.Run(1f);
+            Assert.AreEqual(1, raged, "гость видит ярость"); Assert.AreEqual(1, seen.Anger); Assert.AreEqual(DragonState.Fury, seen.State);
+            mine.Health = 20f;
 
             p.G.Bag.Add(ItemId.Bow, 1); p.H.GuestArmory["device-0001"].Grant(ItemId.Arrow, 10); p.G.Use(ItemId.Bow, out _);
             p.G.Hero.Position = p.H.Heart.Position + new Vec2(2f, 8f);

@@ -256,6 +256,7 @@ namespace Kotd.Game
                     (Season.Autumn, Weather.Clear, "autumn_clear"), (Season.Autumn, Weather.Fog, "autumn_fog"), (Season.Autumn, Weather.Wind, "autumn_wind"), (Season.Winter, Weather.Clear, "winter_clear"), (Season.Winter, Weather.Snow, "winter_snow")
                 })
                 {
+                    if (Has("-kotdWinter") && season != Season.Winter) continue;
                     Check($"{Climate.Name(season)}, {weather}", Await(season, weather), $"день {S.Cycle.Day}");
                     Stand(camp + new Vec2(3f, 0f));
                     eye.Yaw = 40f; eye.Pitch = 9f;
@@ -270,6 +271,18 @@ namespace Kotd.Game
                     eye.Yaw = 270f; eye.Pitch = 9f; H.Yaw = 270f;
                     yield return Wait(2.6f);
                     yield return Shot("season_" + name + "_lake");
+                }
+                if (Has("-kotdWinter"))
+                {
+                    // Зимняя ночь: снег не должен сливаться в синие пятна.
+                    Check("Зимняя ночь", Await(Season.Winter, Weather.Clear));
+                    S.Cycle.Restore(DayPhase.Night, S.Cycle.Day, 20f);
+                    foreach (var (at, yaw, pitch, name) in new[] { (camp + new Vec2(3f, 0f), 40f, 5f, "camp"), (Map.Start.Position, 200f, 3f, "wood"), (Map.Start.Position, 20f, -12f, "crowns") })
+                    {
+                        Stand(at); eye.Yaw = yaw; eye.Pitch = pitch;
+                        yield return Wait(1.6f);
+                        yield return Shot("winter_night_" + name);
+                    }
                 }
                 Note($"Дождь растит огород в {S.Climate.Growth:0.00} раза");
             }

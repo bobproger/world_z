@@ -272,13 +272,13 @@ namespace Kotd.Tests
             s.Sky.Morning(s.Cycle.Day);
             Assert.IsTrue(told.Any(t => t.Contains("Через три дня")));
             Assert.AreEqual("Дракон через 3 дня: сделай лук", s.Objective);
-            s.Bag.Add(ItemId.Bow, 1); Assert.AreEqual("запаси 30 стрел", s.Sky.Lack());
-            s.Bag.Add(ItemId.Arrow, 30); Assert.AreEqual("поставь две баллисты", s.Sky.Lack());
-            for (int i = 0; i < 2; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + new Vec2(8f * (i * 2 - 1), 6f), s.Heart.Elevation, 0f));
+            s.Bag.Add(ItemId.Bow, 1); Assert.AreEqual("запаси 60 стрел", s.Sky.Lack());
+            s.Bag.Add(ItemId.Arrow, 60); Assert.AreEqual("поставь три баллисты", s.Sky.Lack());
+            for (int i = 0; i < 3; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + new Vec2(8f * (i - 1), 6f), s.Heart.Elevation, 0f));
             StringAssert.StartsWith("построй хижину", s.Sky.Lack());
             s.RestoreBuilding(new Building(910, BuildingDef.Get(BuildingType.Hut), s.Heart.Position + new Vec2(0f, 12f), s.Heart.Elevation, 0f));
-            Assert.AreEqual("обучи двух лучников", s.Sky.Lack());
-            for (int id = 1; id <= 2; id++) { var v = s.Folk.Get(id); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; }
+            Assert.AreEqual("обучи четырёх лучников", s.Sky.Lack());
+            for (int id = 1; id <= 4; id++) { var v = s.Folk.Get(id) ?? s.Folk.Admit(200 + id); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; }
             Assert.AreEqual("надень доспех", s.Sky.Lack());
             s.Bag.Add(ItemId.Gambeson, 1); Assert.IsNull(s.Sky.Lack());
             Assert.AreEqual("Дракон через 3 дня: ты готов", s.Objective);
@@ -345,26 +345,151 @@ namespace Kotd.Tests
             Assert.AreEqual(0, back.Hero.Hunger);
         }
 
+        /// <summary>Поселение для боя с драконом: столько-то баллист кругом и лучников на башнях.</summary>
+        static HeadlessGame Fort(int seed, int heart, int ballistas, int archers)
+        {
+            var g = Town(seed, heart);
+            var s = g.S;
+            g.Ring(s.Heart.Position, 9f, true);
+            for (int i = 0; i < ballistas; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + Vec2.FromYaw(i * 360f / ballistas + 20f) * 4.6f, s.Heart.Elevation, i * 72f));
+            for (int i = 0; i < archers; i++)
+            {
+                var tower = new Building(920 + i, BuildingDef.Get(BuildingType.Tower), s.Heart.Position + Vec2.FromYaw(i * 360f / archers) * 7f, s.Heart.Elevation, 0f);
+                s.RestoreBuilding(tower);
+                var v = s.Folk.Admit(200 + i); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; v.Health = v.MaxHealth; v.Position = tower.Position + new Vec2(0f, -3f); v.Elevation = tower.Elevation;
+            }
+            return g;
+        }
+
+        /// <summary>
+        /// Герой стреляет сам, как живой игрок: каждые две секунды, только туда, куда достаёт камера, четыре выстрела из пяти попадают.
+        /// Возвращает, сколько секунд дракон держался, и сколько заходов из скольких он довёл до огня.
+        /// </summary>
+        static (float held, int dives, int burns, float heart, int lost, bool slain, float left) Duel(int seed, int heart, int ballistas, int archers, ItemId weapon, bool great, int ammo = 60)
+        {
+            var g = Fort(seed, heart, ballistas, archers);
+            var s = g.S;
+            s.ArmoryObstructed = (a, b, c, d) => false;
+            int built = s.Buildings.Count, dives = 0, burns = 0, shots = 0;
+            s.Sky.Swooped += _ => dives++;
+            if (great) s.Cycle.Restore(DayPhase.Day, Skies.GreatDay, 59.5f);
+            else { s.Sky.RestoreGreat(1, true, 1, false, 0); s.Raids.Restore(3, 99, 0, RaidKind.Raid, 20f); s.Cycle.Restore(DayPhase.Day, 16, 59.5f); s.Sky.Summon(); }
+            float held = 0f, reload = 0f, left = 1f; bool burnt = false;
+            for (float t = 0f; t < 560f && s.Status == SessionStatus.Playing && (s.Cycle.Phase == DayPhase.Night || t < 5f); t += Dt)
+            {
+                g.Step(Dt);
+                s.Hero.Health = 100f;
+                var d = s.Sky.Dragons.FirstOrDefault();
+                if (d == null || !d.Alive) { if (s.Sky.GreatSlain && great || !great && s.Sky.Quiet && held > 0f) break; continue; }
+                if (d.State != DragonState.Leave) held += Dt;
+                left = d.Health / d.Most;
+                if (d.Burns && !burnt) burns++;
+                burnt = d.Burns;
+                reload -= Dt;
+                var to = d.Position - s.Hero.Position;
+                float pitch = MathF.Min(32f, MathF.Atan2(d.Elevation - s.Hero.Elevation - 1.2f, to.Length) * Angles.Rad2Deg);
+                if (weapon == ItemId.None || shots >= ammo || reload > 0f || !GameSession.AimsAt(s.Hero.Position, s.Hero.Elevation, to.Yaw, pitch, ArmoryRules.Range(weapon), d)) continue;
+                reload = 2f;
+                if (++shots % 5 != 0) s.Loose(s.Hero.Position, s.Hero.Elevation + 1.2f, d, ArmoryRules.Damage(weapon), s.Hero, weapon);
+            }
+            return (held, dives, burns, s.Heart != null ? s.Heart.Health / s.Heart.MaxHealth : 0f, built - s.Buildings.Count, !s.Sky.Dragons.Any(d => d.Alive) && s.Sky.Quiet && (great ? s.Sky.GreatSlain : s.Kills > 0), left);
+        }
+
+        /// <summary>Дракона не отбивают за полминуты: даже крепость с метким героем возится с ним минутами, и он успевает жечь.</summary>
+        [Test]
+        public void DragonIsNotDrivenOffQuickly()
+        {
+            var rows = new List<(string name, int heart, int ballistas, int archers, ItemId weapon, bool great)>();
+            foreach (bool great in new[] { true, false })
+            {
+                rows.Add(("один с луком", 2, 0, 0, ItemId.Bow, great));
+                rows.Add(("чуть-чуть + лук", 2, 1, 0, ItemId.Bow, great));
+                rows.Add(("по подсказке", 3, Skies.ReadyGuns, Skies.ReadyArchers, ItemId.Bow, great));
+                rows.Add(("готов + арбалет", 3, 3, 4, ItemId.Crossbow, great));
+                rows.Add(("крепость без героя", 4, 5, 8, ItemId.None, great));
+                rows.Add(("крепость + арбалет", 4, 5, 8, ItemId.Crossbow, great));
+            }
+            const int games = 3;
+            var all = new (float held, int dives, int burns, float heart, int lost, bool slain, float left)[rows.Count * games];
+            System.Threading.Tasks.Parallel.For(0, all.Length, i => { var r = rows[i / games]; all[i] = Duel(i % games + 1, r.heart, r.ballistas, r.archers, r.weapon, r.great); });
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var own = all.Skip(i * games).Take(games).ToArray(); var r = rows[i];
+                TestContext.WriteLine($"{(r.great ? "древний" : "обычный")}, {r.name}: сбит {own.Count(o => o.slain)}/{games}, держался {own.Average(o => o.held):0} с (от {own.Min(o => o.held):0}), заходов {own.Average(o => o.dives):0.0}, дожёг {own.Average(o => o.burns):0.0}, осталось здоровья {own.Average(o => o.slain ? 0f : o.left) * 100f:0}%, сердце {own.Average(o => o.heart) * 100f:0}%, потеряно построек {own.Average(o => o.lost):0.0}");
+                bool ready = r.archers >= 4;
+                if (ready) Assert.GreaterOrEqual(own.Count(o => o.slain), 2, r.name + ": готовый его сбивает");
+                if (ready) Assert.Greater(own.Min(o => o.held), r.great ? 100f : 55f, r.name + ": не за полминуты");
+                if (ready) Assert.Greater(own.Average(o => o.heart), 0.5f, r.name + ": и поселение устояло");
+                if (r.great && r.ballistas < 2) Assert.AreEqual(0, own.Count(o => o.slain), r.name + ": без подготовки его не сбить");
+                Assert.Greater(own.Average(o => o.burns), own.Average(o => o.dives) * 0.5f, r.name + ": больше половины заходов он доводит до огня");
+            }
+        }
+
+        static Dragon Fetch(HeadlessGame g)
+        {
+            var s = g.S;
+            s.Cycle.Restore(DayPhase.Night, Skies.GreatDay, 0f); s.Sky.Begin(s.Cycle.Day);
+            Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; return s.Sky.Dragons.Any(x => x.Great); }, 60f);
+            return s.Sky.Dragons.Single(x => x.Great);
+        }
+
+        [Test]
+        public void ScalesHoldArrowsButTheOpenThroatDoesNot()
+        {
+            var g = Town();
+            var s = g.S;
+            var d = Fetch(g);
+            int raged = 0; s.Sky.Enraged += _ => raged++;
+            Assert.AreEqual(DragonState.Circle, d.State);
+            float closed = s.Sky.Strike(d, 40f, s.Hero.Position).Dealt;
+            Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; return d.State == DragonState.Breathe; }, 90f);
+            float open = s.Sky.Strike(d, 40f, s.Hero.Position).Dealt;
+            Assert.AreEqual(26f, closed, .1f); Assert.AreEqual(60f, open, .1f);
+            for (int stage = 1; stage <= 2; stage++)
+            {
+                while (d.Anger < stage) s.Sky.Strike(d, 40f, s.Hero.Position);
+                Assert.AreEqual(DragonState.Fury, d.State); Assert.AreEqual(stage, raged);
+                float high = d.Elevation, top = high;
+                int burns = 0; bool burnt = false;
+                Until(g, () => { s.Hero.Health = 100f; s.Heart.Health = s.Heart.MaxHealth; top = MathF.Max(top, d.Elevation); if (d.Burns && !burnt) burns++; burnt = d.Burns; return burns > stage; }, 120f);
+                Assert.Greater(top, high + 3f, "уходит вверх, под стрелы не лезет");
+                Assert.AreEqual(stage + 1, burns);
+                // Пока он жжёт свои заходы, никакой обстрел его не свернёт.
+            }
+            Assert.IsTrue(d.Alive);
+        }
+
+        [Test]
+        public void DragonGrowsWithTheSettlementAndTheFriend()
+        {
+            float Most(int ballistas, int archers, bool hard, bool friend)
+            {
+                var g = Fort(5, 3, ballistas, archers);
+                if (hard) typeof(RaidCalendar).GetMethod("Harden", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(g.S.Raids, null);
+                if (friend) g.S.Friends.Add(new Companion(1, "Друг", "device-0001"));
+                var d = Fetch(g);
+                var back = SaveCodec.Decode(SaveCodec.Encode(g.S), g.S.Config, g.Map.Grid).Sky.Dragons.Single();
+                Assert.AreEqual(d.Most, back.Most, 1f, "сохранение помнит и полное здоровье"); Assert.AreEqual(d.Health, back.Health, 1f);
+                return d.Most;
+            }
+            float alone = Most(0, 0, false, false), fort = Most(3, 4, false, false), hardly = Most(0, 0, true, false), both = Most(0, 0, false, true);
+            TestContext.WriteLine($"здоровье: один {alone:0}, поселение {fort:0}, «Тяжело» {hardly:0}, вдвоём {both:0}");
+            Assert.AreEqual(Dragon.GreatHealth, alone, 1f);
+            Assert.AreEqual(alone * 1.42f, fort, 5f); Assert.AreEqual(alone * 1.3f, hardly, 5f); Assert.AreEqual(alone * 1.5f, both, 5f);
+        }
+
         /// <summary>Сколько бед приносит древний дракон тому, кто не готовился, и тому, кто готов.</summary>
         [Test]
         public void GreatDragonRuinsTheUnpreparedAndFallsToTheReady()
         {
-            foreach (var (name, heart, ballistas, archers) in new[] { ("не готовился", 1, 0, 0), ("чуть-чуть", 2, 1, 0), ("готов", 3, 3, 4), ("крепость", 4, 5, 8) })
+            foreach (var (name, heart, ballistas, archers) in new[] { ("не готовился", 1, 0, 0), ("чуть-чуть", 2, 1, 0), ("крепость", 4, 5, 8) })
             {
                 float share = 0f, time = 0f; int slain = 0, lost = 0, falls = 0; const int games = 3;
                 for (int seed = 1; seed <= games; seed++)
                 {
-                    var g = Town(seed, heart);
+                    var g = Fort(seed, heart, ballistas, archers);
                     var s = g.S;
                     s.HeroDied += () => falls++;
-                    g.Ring(s.Heart.Position, 9f, true);
-                    for (int i = 0; i < ballistas; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + Vec2.FromYaw(i * 360f / ballistas + 20f) * 4.6f, s.Heart.Elevation, i * 72f));
-                    for (int i = 0; i < archers; i++)
-                    {
-                        var tower = new Building(920 + i, BuildingDef.Get(BuildingType.Tower), s.Heart.Position + Vec2.FromYaw(i * 360f / archers) * 7f, s.Heart.Elevation, 0f);
-                        s.RestoreBuilding(tower);
-                        var v = s.Folk.Admit(200 + i); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; v.Health = v.MaxHealth; v.Position = tower.Position + new Vec2(0f, -3f); v.Elevation = tower.Elevation;
-                    }
                     int built = s.Buildings.Count;
                     s.Cycle.Restore(DayPhase.Day, Skies.GreatDay, 59.5f);
                     float night = 0f;
@@ -373,7 +498,7 @@ namespace Kotd.Tests
                 }
                 TestContext.WriteLine($"{name}: сбит {slain}/{games}, сердце к утру {share / games * 100f:0}%, потеряно построек {lost / games}, пал герой {falls / games}, ночь {time / games:0} с");
                 if (ballistas == 0) { Assert.AreEqual(0, slain); Assert.Less(share / games, 0.6f, "неготовому он наносит настоящий урон"); }
-                if (archers >= 4) Assert.GreaterOrEqual(slain, 2, "готовые его сбивают");
+                if (archers >= 4) { Assert.GreaterOrEqual(slain, 2, "крепость сбивает его и сама"); Assert.Greater(time / games, 120f, "но не быстро"); }
             }
         }
     }

@@ -148,7 +148,7 @@ namespace Kotd.Game
                 for (float t = 0f; t < 1.3f; t += Frame) { Track(); yield return null; }
                 if (S.Bag.Count(ItemId.Arrow) < 5) S.Bag.Add(ItemId.Arrow, 20);
             }
-            Check("Стрелы героя достают дракона", hits >= 2 && flown >= hits, $"выстрелов {flown}, попаданий {hits}, здоровье {d.Health:0} из {Dragon.MaxHealth:0}");
+            Check("Стрелы героя достают дракона", hits >= 2 && flown >= hits, $"выстрелов {flown}, попаданий {hits}, здоровье {d.Health:0} из {d.Most:0}");
             Check("В полёте не опускается к земле", low > 5f, $"ниже всего {low:0.0} м");
             Check("Летит без скачков", skip < 1.2f, $"самый длинный шаг {skip:0.00} м за кадр");
 

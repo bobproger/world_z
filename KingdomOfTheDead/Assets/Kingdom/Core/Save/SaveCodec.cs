@@ -276,7 +276,7 @@ namespace Kotd.Core
                 s.Sky.Restore(sky["due"].IntOr(0), sky["next"].FloatOr(0f), sky["id"].IntOr(1), sky["last"].IntOr(0));
                 var great = sky["great"];
                 if (great.Exists) s.Sky.RestoreGreat(great["due"].Int, great["slain"].Bool, great["visits"].IntOr(0), great["coming"].Bool, great["omen"].IntOr(0));
-                foreach (var n in sky["dragons"].Items) s.Sky.Restore(n["id"].Int, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["hp"].Float);
+                foreach (var n in sky["dragons"].Items) s.Sky.Restore(n["id"].Int, new Vec2(n["x"].Float, n["z"].Float), n["y"].Float, n["yaw"].Float, n["hp"].Float, n["most"].FloatOr(0f));
             }
             if (!sky.Exists || !sky["great"].Exists) s.Sky.ConvertGreat(s.Cycle.Day);
             if (s.Wave.Active && s.Wave.Alive != alive) throw new FormatException($"Сохранение повреждено: живых врагов {alive}, по счётчику {s.Wave.Alive}");
@@ -364,7 +364,7 @@ namespace Kotd.Core
             var dragons = new List<object>();
             // Сбитый уже засчитан, улетающий больше не вернётся.
             foreach (var d in s.Sky.Dragons)
-                if (d.Alive && !d.Omen && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health });
+                if (d.Alive && !d.Omen && d.State != DragonState.Leave) dragons.Add(new Map { ["id"] = d.Id, ["x"] = d.Position.X, ["z"] = d.Position.Z, ["y"] = d.Elevation, ["yaw"] = d.Yaw, ["hp"] = d.Health, ["most"] = d.Most });
             s.Sky.Save(out int due, out float next, out int id, out int last);
             var g = s.Sky.Great;
             return new Map { ["great"] = new Map { ["due"] = g.due, ["slain"] = g.slain, ["visits"] = g.visits, ["coming"] = g.coming, ["omen"] = g.omened }, ["last"] = last, ["due"] = due, ["next"] = next, ["id"] = id, ["dragons"] = dragons };

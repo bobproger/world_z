@@ -96,7 +96,7 @@ Shader "Kingdom/Paths"
                 Light sun=GetMainLight(shadowCoord,i.positionWS,half4(1,1,1,1));
                 half open=sun.distanceAttenuation*sun.shadowAttenuation*KotdCloud(i.positionWS.xz);
                 half3 direct=sun.color*(saturate(dot(N,sun.direction))*open);
-                half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
+                half3 light=KotdSky(max(half3(0,0,0),SampleSH(N)),i.extraLightAndFog.rgb)+direct+i.extraLightAndFog.rgb;
                 half3 lit=a*light;
                 half wet=(half)_KotdSeason.w;
                 if(wet>0.02h && _KotdGust.z>0.5)

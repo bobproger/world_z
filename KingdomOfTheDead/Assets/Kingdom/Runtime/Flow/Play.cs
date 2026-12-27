@@ -218,6 +218,16 @@ namespace Kotd.Game
                 DragonHurt?.Invoke(actor);
                 if (d.AimId == _loosed && _loosedFor > 0f) Marked(r.Killed);
             };
+            Session.Sky.Enraged += d =>
+            {
+                var at = Skyward(d);
+                var actor = Flock.Find(d);
+                if (actor != null) { actor.Flash(); actor.Rage(); }
+                _sound.Effect("Dragon_Hurt", at, 1f, .85f);
+                _sound.Effect("Dragon_Roar", at, 1f, d.Great ? .74f : .86f);
+                float near = Vec2.Distance(d.Position, Session.Hero.Position);
+                if (near < 60f) World.Camera.Shake(Mathf.Lerp(0.55f, 0.1f, near / 60f));
+            };
             Session.Sky.Crashed += d =>
             {
                 var at = d.Position.ToWorld(d.Elevation - 0.8f);

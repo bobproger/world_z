@@ -221,15 +221,16 @@ namespace Kotd.Tests
             Night(g, 9);
             Fly(g, 90f, () => g.S.Sky.Dragons.Any(d => d.State == DragonState.Dive));
             var dragon = g.S.Sky.Dragons.Single();
-            int hits = 0, crashed = 0, kills = g.S.Kills, piles = g.S.Piles.Count;
+            int hits = 0, crashed = 0, raged = 0, kills = g.S.Kills, piles = g.S.Piles.Count;
             g.S.Sky.Wounded += (_, r, _) => hits++;
             g.S.Sky.Crashed += _ => crashed++;
+            g.S.Sky.Enraged += _ => raged++;
             g.S.ArmoryObstructed = (a, b, c, d) => false;
             g.S.Hero.Tool = ItemId.Bow;
             g.S.Bag.Add(ItemId.Bow, 1);
             float t = 0f, reload = 0f;
             int shots = 0;
-            for (; t < 160f && crashed == 0; t += Dt)
+            for (; t < 330f && crashed == 0; t += Dt)
             {
                 g.S.Sky.Tick(Dt);
                 g.S.Hero.Revive(100f);
@@ -248,6 +249,8 @@ namespace Kotd.Tests
             }
             TestContext.WriteLine($"за {t:0} с: выстрелов {shots}, попаданий {hits}, упал {crashed}");
             Assert.AreEqual(1, crashed);
+            Assert.AreEqual(1, raged, "раненный наполовину, звереет один раз");
+            Assert.That(t, Is.GreaterThan(100f), "из одного лука его не сбить за минуту");
             Assert.That(hits, Is.GreaterThan(shots * 0.6f), "целиться должно быть можно");
             Assert.AreEqual(kills + 1, g.S.Kills);
             Assert.That(g.S.Piles.Count, Is.GreaterThan(piles));
@@ -266,7 +269,7 @@ namespace Kotd.Tests
             while (!g.S.Wave.Cleared) { g.S.Wave.Restore(11, g.S.Seed, g.S.Wave.Total, g.S.Wave.Total); }
             float t = Fly(g, 400f, () => g.S.Sky.Quiet && g.S.Sky.Due == 0, () => g.S.Heart.Health = g.S.Heart.MaxHealth);
             TestContext.WriteLine($"улетели через {t:0} с");
-            Assert.That(t, Is.LessThan(120f));
+            Assert.That(t, Is.InRange(120f, 200f), "сам он улетает, но не сразу");
             Fly(g, 30f, () => g.S.Sky.Dragons.Count == 0);
             Assert.AreEqual(0, g.S.Sky.Dragons.Count);
         }

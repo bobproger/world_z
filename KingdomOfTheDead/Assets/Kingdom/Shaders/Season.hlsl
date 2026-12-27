@@ -5,7 +5,7 @@
 float4 _KotdSeason;   // снег, осень, весна, сырость: 0–1
 float4 _KotdWind;     // сила, накопленное время, направление xz
 
-static const half3 KotdSnow = half3(0.60h, 0.66h, 0.74h);
+static const half3 KotdSnow = half3(0.64h, 0.67h, 0.71h);
 
 half KotdHash(float2 p)
 {
@@ -64,13 +64,20 @@ half3 KotdFoliage(half3 a, half fall, half leaf, half seed)
     return a;
 }
 
+/// Рядом с огнём глаз не видит синевы ночного неба: без этого снег у костра и у сердца розовый.
+half3 KotdSky(half3 sky, half3 fire)
+{
+    const half3 eye = half3(0.35h, 0.50h, 0.15h);
+    return sky * lerp(half3(1, 1, 1), half3(0.95h, 0.74h, 0.42h), saturate(dot(fire, eye) / (dot(sky, eye) + 0.05h) * 0.6h));
+}
+
 /// Снег сверху на всём, что смотрит вверх.
-half3 KotdSnowOn(half3 a, half up, half amount, half blot)
+half KotdSnowLies(half up, half amount, half blot)
 {
     half cover = (half)_KotdSeason.x * amount;
-    half k = saturate((up - 0.86h + cover * 0.72h + (blot - 0.5h) * 0.3h) * 4.0h) * saturate(cover * 2.5h);
-    return lerp(a, KotdSnow, k);
+    return saturate((up - 0.86h + cover * 0.72h + (blot - 0.5h) * 0.3h) * 4.0h) * saturate(cover * 2.5h);
 }
+half3 KotdSnowOn(half3 a, half up, half amount, half blot) { return lerp(a, KotdSnow, KotdSnowLies(up, amount, blot)); }
 
 /// Сырая земля и доски темнее.
 half3 KotdWet(half3 a, half amount) { return a * lerp(1.0h, 0.66h, (half)_KotdSeason.w * amount); }

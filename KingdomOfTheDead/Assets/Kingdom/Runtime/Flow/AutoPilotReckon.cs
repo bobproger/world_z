@@ -107,7 +107,7 @@ namespace Kotd.Game
             Check("В сумерках ждут дракона", S.Objective.StartsWith("Этой ночью дракон"), S.Objective);
             yield return Until(() => S.Sky.Dragons.Count > 0, 120f);
             var d = S.Sky.Dragons.FirstOrDefault();
-            Check("Прилетел древний", d != null && d.Great && d.Health > 2000f, d == null ? "нет" : $"здоровье {d.Health:0}");
+            Check("Прилетел древний", d != null && d.Great && d.Health > 5000f, d == null ? "нет" : $"здоровье {d.Health:0}");
             if (d == null) yield break;
             Check("В эту ночь мертвецов нет", !S.Wave.Active);
             yield return null;
@@ -137,7 +137,18 @@ namespace Kotd.Game
             yield return Wait(12f);
             Check("Баллисты и лучники его бьют", d.Health < hp, $"за 12 с сняли {hp - d.Health:0}");
             yield return Shot("great_battle");
-            yield return Until(() => d.State == DragonState.Circle && Vec2.Distance(d.Position, camp) < 32f, 40f);
+            // Ранен на треть: звереет, ревёт огнём, уходит вверх и возвращается, а жжёт потом заход за заходом.
+            int rages = 0, burns = 0; bool burnt = false;
+            S.Sky.Enraged += _ => rages++;
+            yield return Until(() => d.State == DragonState.Circle && Vec2.Distance(d.Position, camp) < 38f, 60f);
+            if (d.Anger == 0) S.Sky.Strike(d, (d.Health - d.Most * 0.66f) / d.Hide, H.Position);
+            Check("Звереет от ран", rages == 1 && d.Anger == 1 && d.State == DragonState.Fury, $"злость {d.Anger}, состояние {d.State}, здоровье {d.Health:0} из {d.Most:0}");
+            yield return Wait(0.35f);
+            yield return Watching(a, 55f, 14f, 0f, "great_rage", 0.2f);
+            for (float t = 0f; t < 45f && burns < 2; t += Frame) { if (d.Burns && !burnt) burns++; burnt = d.Burns; yield return null; }
+            Check("После ярости жжёт дважды подряд", burns >= 2 && d.Alive, $"заходов {burns}, здоровье {d.Health:0}");
+            yield return Shot("great_after_rage");
+            yield return Until(() => d.State == DragonState.Circle && Vec2.Distance(d.Position, camp) < 40f, 60f);
             S.Sky.Strike(d, 99999f, H.Position);
             yield return Until(() => d.State == DragonState.Down, 10f);
             yield return Watching(a, 60f, 13f, 4.5f, "great_down", 1.8f);

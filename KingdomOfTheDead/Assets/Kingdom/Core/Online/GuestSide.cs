@@ -449,6 +449,7 @@ namespace Kotd.Core
             for (int n = r.Count(8); n > 0; n--)
             {
                 int id = (int)r.UInt();
+                Session.Sky.Mirror(id, (float)r.UInt());
                 _heard.Add(id);
                 if (!_dragons.TryGetValue(id, out var track)) _dragons[id] = track = new Track();
                 track.Push(Snap.Read(r, t));

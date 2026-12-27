@@ -15,7 +15,7 @@ namespace Kotd.Game
         readonly AnimationClip _breath, _roar, _hurt, _fall;
         readonly Transform _jaw;
         DragonState _shown;
-        float _flap, _flight, _bank, _pitch, _yaw, _fire, _sink, _glide, _ember;
+        float _flap, _flight, _bank, _pitch, _yaw, _fire, _sink, _glide, _ember, _rage, _smoke;
         bool _fresh, _spat;
         /// <summary>Где в модели грудь: вокруг неё тело наклоняется и её место сообщает ядро.</summary>
         static readonly Vector3 Chest = new Vector3(0f, 3.67f, 1.26f);
@@ -41,7 +41,7 @@ namespace Kotd.Game
             Dragon = d;
             _shown = DragonState.Circle;
             _yaw = d.Yaw;
-            _bank = _pitch = _sink = _fire = 0f;
+            _bank = _pitch = _sink = _fire = _rage = _smoke = 0f;
             _flap = d.Id * 0.31f % 1f;
             _fresh = true;
             _body.Pivot.localScale = Vector3.one * d.Size;
@@ -56,6 +56,8 @@ namespace Kotd.Game
         public void Dispose() => _player.Dispose();
         public void Flash() => _body.Flash();
         public void Flinch() { if (Dragon.Alive && Dragon.State != DragonState.Breathe) _player.Play(_hurt, 0.12f); }
+        /// <summary>Ревёт и выдыхает огонь перед собой: раненый разозлился.</summary>
+        public void Rage() { Roar(); _rage = 1.6f; }
         public void Roar() { if (Dragon.Alive && Dragon.State != DragonState.Breathe) _player.Play(_roar, 0.2f); }
 
         public void Tick(float dt)
@@ -105,7 +107,15 @@ namespace Kotd.Game
             if (!d.Burns)
             {
                 // В пасти тлеет огонь: ночью по нему видно, где дракон и куда он повернул.
-                if (d.Alive && (_ember += dt * 16f) >= 1f) { _ember = 0f; fx.Ember(from, Vec2.FromYaw(d.Yaw).ToWorld(0f) * d.Speed + Vector3.up * d.Rise); }
+                // Чем он злее, тем ярче: искры сыплются, а из ран тянется дым.
+                if (_rage > 0f && d.Alive)
+                {
+                    _rage -= dt;
+                    var ahead = from + Transform.forward * (6f * d.Size) + Vector3.up * 1.2f;
+                    if (_rage < 1.25f) for (_fire += dt * 70f; _fire >= 1f; _fire--) fx.Breath(from, ahead + UnityEngine.Random.insideUnitSphere * 1.2f, 0.42f);
+                }
+                if (d.Alive && d.Anger > 0 && (_smoke += dt * 7f * d.Anger) >= 1f) { _smoke = 0f; fx.Smoke(Body + UnityEngine.Random.insideUnitSphere * (0.8f * d.Size)); }
+                if (d.Alive && (_ember += dt * (16f + 22f * d.Anger)) >= 1f) { _ember = 0f; fx.Ember(from, Vec2.FromYaw(d.Yaw).ToWorld(0f) * d.Speed + Vector3.up * d.Rise); }
                 return;
             }
             if (!_spat) { _spat = true; Heard?.Invoke("Dragon_Fire", from, 1f); }

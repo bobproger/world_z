@@ -312,7 +312,7 @@ namespace Kotd.Tests
             Ask("дожить до девятого дня", "Утром скажут: через три дня прилетит дракон. Подсказка каждый день говорит, чего не хватает", "GreatDragonIsAnnouncedThreeDaysAheadAndAsksToPrepare");
             Ask("дожить до одиннадцатого дня", "Днём он пройдёт высоко над поселением. Не нападёт, но и достать его нельзя", "OmenPassesHighTheDayBeforeAndHarmsNobody");
             Ask("не готовиться к двенадцатому дню", "Поселение с одним сердцем и частоколом сгорает: сердце падает во всех трёх пробах", "GreatDragonRuinsTheUnpreparedAndFallsToTheReady");
-            Ask("поставить три баллисты и четырёх лучников на башни", "Дракон падает во всех трёх пробах, сердце цело", "GreatDragonRuinsTheUnpreparedAndFallsToTheReady");
+            Ask("поставить три баллисты и четырёх лучников на башни", "Если герой и сам стреляет, дракон падает во всех трёх пробах. Но бой идёт минуты: из десяти заходов девять он доводит до огня", "DragonIsNotDrivenOffQuickly");
             Ask("не сбить его в первую ночь", $"Улетит на рассвете и вернётся через {Skies.GreatAgain} ночи. И так, пока не упадёт", "GreatDragonComesOnTheTwelfthNightAloneAndReturnsUntilSlain");
             Ask("сбить древнего дракона", "Три сердца дракона, 60 золота, 6 кристаллов, железо, ткань и мясо. Больше он не вернётся", "GreatDragonComesOnTheTwelfthNightAloneAndReturnsUntilSlain");
             var d = new Dragon(Dragon.GreatFrom);
@@ -323,7 +323,10 @@ namespace Kotd.Tests
             Ask("не иметь ни лука, ни баллисты", "Ночь всё равно кончится, но дракон останется жив и вернётся", "WithoutABowTheNightStillEnds");
             Ask("выйти из игры прямо перед его прилётом", "После загрузки прилетит он же", "GreatDragonComesOnTheTwelfthNightAloneAndReturnsUntilSlain");
             Ask("загрузить старую партию, где двенадцатый день прошёл", "Даётся три дня на подготовку", "OldSaveBeyondTheTwelfthDayGetsTimeToPrepare");
-            Ask("попасть в дракона из лука один раз", "Он не свернёт: заход прервёт только сильный урон подряд", "ArrowsBringItDownAndItFalls");
+            Ask("попасть в дракона из лука один раз", "Он не свернёт: заход прервёт только сильный урон подряд. А следующие заходы он доведёт до огня, как бы его ни били", "DragonIsNotDrivenOffQuickly");
+            Ask("стрелять в дракона, когда он жжёт", "Глотка открыта: урон в полтора раза больше обычного. В полёте чешуя держит часть удара", "ScalesHoldArrowsButTheOpenThroatDoesNot");
+            Ask("ранить древнего дракона на треть", "Он звереет: ревёт, уходит вверх и бьёт несколько заходов подряд. На второй трети — ещё злее", "ScalesHoldArrowsButTheOpenThroatDoesNot");
+            Ask("играть на «Тяжело» или вдвоём", "Дракон крепче: на «Тяжело» на треть, вдвоём в полтора раза. На сильное поселение тоже прилетает зверь крепче", "DragonGrowsWithTheSettlementAndTheFriend");
             Ask("играть после древнего дракона", "С тринадцатого дня изредка прилетают обычные, по одному, и отдыхают между прилётами", "DragonIsRareComesLaterAndRestsBetweenVisits");
         }
 

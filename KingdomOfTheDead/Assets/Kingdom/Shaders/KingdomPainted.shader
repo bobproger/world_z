@@ -176,11 +176,26 @@ Shader "Kingdom/Painted"
                 if (_Moss > 0.0h) a = lerp(a, half3(0.105h, 0.135h, 0.035h) * (0.55h + 1.5h * a.g), _Moss * (half)smoothstep(0.42, 0.86, N.y + (0.24h - a.g) * 1.1h));
                 half above = (half)saturate((i.heightAndOcc.x - _SnowFrom) * 4.0);
                 half blot = (half)frac(sin(dot(floor(i.positionWS.xz * 1.7), float2(12.9898, 78.233))) * 43758.55);
+            #if defined(_ALPHATEST_ON)
+                if (leafy > 0.5h && _Sway < 20.0)
+                {
+                    // Снег лежит на верхних лапах и крупных ветках, а снизу и в глубине кроны остаётся тёмная хвоя.
+                    half up = N.y * 0.62h - 0.10h + (body - 0.5h) * 0.9h + (dot(paint.rgb, half3(0.3h, 0.6h, 0.1h)) - 0.22h) * 1.2h;
+                    a = lerp(a, KotdSnow * (i.grain.x * (0.70h + 0.60h * body)), KotdSnowLies(up, _SnowCap * above, 0.5h));
+                }
+                else if (_Sway > 20.0)
+                {
+                    // Зимой из-под снега торчит сухая солома, кое-где прихваченная снегом.
+                    half3 straw = half3(0.46h, 0.44h, 0.27h) * (0.35h + 1.9h * dot(paint.rgb, half3(0.3h, 0.6h, 0.1h))) * i.grain.y;
+                    a = lerp(a, lerp(straw, KotdSnow, 0.12h + 0.30h * blot), (half)_KotdSeason.x * _SnowCap);
+                }
+                else
+            #endif
                 a = KotdSnowOn(a, _Cull < 0.5 ? abs(N.y) : N.y, _SnowCap * above, lerp(0.5h, blot, 0.25h));
                 a = KotdWet(a, above * 0.6h);
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 Light sun = GetMainLight(shadowCoord, i.positionWS, half4(1,1,1,1));
-                half3 light = max(half3(0,0,0), SampleSH(N)) * (1.0h - (half)saturate(i.heightAndOcc.y)) + sun.color * (
+                half3 light = KotdSky(max(half3(0,0,0), SampleSH(N)), i.lightAndFog.rgb) * (1.0h - (half)saturate(i.heightAndOcc.y)) + sun.color * (
             #if defined(_ALPHATEST_ON)
                     lerp(saturate(dot(N, sun.direction)), saturate(dot(N, sun.direction) * 0.6h + 0.4h), leafy) *
             #else

@@ -200,7 +200,7 @@ Shader "Kingdom/Ground"
                     sheen=KotdGloss(i.positionWS,M,sun.direction,sun.color*open,wet*lerp(0.26h*saturate(0.4h+tuft),1.0h,pool)*fineDetail,lerp(0.12h,0.96h,pool));
                 }
                 half3 direct=sun.color*(saturate(dot(N,sun.direction))*open);
-                half3 light=max(half3(0,0,0),SampleSH(N))+direct+i.extraLightAndFog.rgb;
+                half3 light=KotdSky(max(half3(0,0,0),SampleSH(N)),i.extraLightAndFog.rgb)+direct+i.extraLightAndFog.rgb;
                 return half4(MixFog(a*light+sheen,i.extraLightAndFog.a),1);
             #endif
             }

@@ -342,6 +342,7 @@ namespace Kotd.Game
             UiKit.Show(g.Root, true);
         }
 
+        static readonly Color Rage = new Color32(255, 158, 44, 255);
         void ShowBar(ZombieActor actor, DragonActor dragon)
         {
             HealthBar bar = null;
@@ -607,7 +608,10 @@ namespace Kotd.Game
                 UiKit.Show(b.Bar.Back, on);
                 if (!on) continue;
                 float k = 1f / _ui.Scale;
-                UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - 62f, p.y * k, 124f, 16f));
+                // У дракона полоска шире, а в ярости раскаляется.
+                float wide = wyrm == null ? 124f : wyrm.Great ? 210f : 164f;
+                UiKit.Put(b.Bar.Back.rectTransform, new HudRect(p.x * k - wide * 0.5f, p.y * k, wide, 16f));
+                b.Bar.Fill.color = wyrm == null || wyrm.Anger == 0 ? UiKit.Red : Color.Lerp(UiKit.Red, Rage, wyrm.State == DragonState.Fury ? 0.5f + 0.5f * Mathf.Sin(Time.time * 9f) : 0.45f * wyrm.Anger);
                 b.Bar.Set(wyrm != null ? wyrm.Health / wyrm.Most : b.Actor.Enemy.Health / b.Actor.Enemy.MaxHealth);
             }
         }

@@ -4,14 +4,14 @@ using System.Collections.Generic;
 namespace Kotd.Core
 {
     /// <summary>Числа идут по сети: не менять.</summary>
-    public enum DragonState { Circle = 1, Dive = 2, Breathe = 3, Climb = 4, Leave = 5, Fall = 6, Down = 7 }
+    public enum DragonState { Circle = 1, Dive = 2, Breathe = 3, Climb = 4, Leave = 5, Fall = 6, Down = 7, Fury = 8 }
 
     /// <summary>Дракон. На землю он не садится никогда: только падает, если его сбили.</summary>
     public sealed class Dragon
     {
         /// <summary>Номера для прицела идут после мертвецов и зверей.</summary>
         public const int AimBase = 1 << 21;
-        public const float MaxHealth = 950f, Radius = 1.7f;
+        public const float MaxHealth = 2400f, Radius = 1.7f;
         /// <summary>Клип огня: пасть раскрыта и пламя идёт между этими мгновениями, с.</summary>
         public const float BreathLength = 3f, FireFrom = 0.8f, FireTo = 2.2f;
         /// <summary>Пламя бьёт вниз и вперёд: так далеко от груди оно достаёт до земли, м.</summary>
@@ -27,25 +27,32 @@ namespace Kotd.Core
         internal object Prey;
         internal float Wait, Sore, Tick;
         internal bool Lined;
+        /// <summary>Сколько заходов он доведёт до огня, как бы его ни били, и сколько ещё сделает подряд, не уходя на круг.</summary>
+        internal int Steady, Passes;
 
         /// <summary>Номера древнего дракона и его тени: по ним его узнают и в сохранении, и на телефоне друга.</summary>
         public const int GreatFrom = 1000, OmenFrom = 2000;
-        public const float GreatHealth = 2600f;
-        /// <summary>Древний дракон двенадцатого дня: втрое крепче, а огонь его жжёт и дома, и латы.</summary>
+        public const float GreatHealth = 4600f;
+        /// <summary>Древний дракон двенадцатого дня: втрое крепче обычного, а огонь его жжёт и дома, и латы.</summary>
         public bool Great => Id >= GreatFrom;
         /// <summary>Тень накануне: пролетает высоко, не нападает, и достать её нельзя.</summary>
         public bool Omen => Id >= OmenFrom;
-        public float Most => Great ? GreatHealth : MaxHealth;
+        /// <summary>Полное здоровье: задаётся при прилёте и приходит к другу по сети.</summary>
+        public float Most { get; internal set; }
+        /// <summary>Насколько он разъярён: с каждой потерянной частью здоровья злее. Древний звереет дважды, обычный — один раз.</summary>
+        public int Anger => Num.Clamp((int)((1f - Health / Most) * (Great ? 3f : 2f) + 1e-4f), 0, Great ? 2 : 1);
+        /// <summary>Какая доля удара проходит: чешуя держит стрелы, но когда он жжёт, глотка открыта.</summary>
+        public float Hide => State == DragonState.Breathe ? 1.5f : State == DragonState.Fury ? 0.35f : Great ? 0.65f : 0.85f;
         /// <summary>Насколько широко льётся пламя, м.</summary>
         public float Wide => Great ? 3.3f : FireRadius;
         /// <summary>Урон за один удар пламени: герою, жителю, постройке.</summary>
         public float Sear => Great ? 21f : 12f;
         public float Burn => Great ? 18f : 11f;
-        public float Raze => Great ? 42f : 15f;
+        public float Raze => Great ? 34f : 15f;
         /// <summary>Во сколько раз он больше обычного на экране.</summary>
         public float Size => Great ? 1.45f : 1f;
 
-        public Dragon(int id) { Id = id; Health = Most; }
+        public Dragon(int id, float most = 0f) { Id = id; Health = Most = most > 0f ? most : Great ? GreatHealth : MaxHealth; }
         public int AimId => AimBase + Id;
         public bool Alive => Health > 0f;
         public bool Burns => State == DragonState.Breathe && StateTime >= FireFrom && StateTime <= FireTo;
@@ -68,9 +75,13 @@ namespace Kotd.Core
         public const int FromDay = 13, RestDays = 4;
         /// <summary>День древнего дракона; за столько дней о нём узнают; через столько ночей он возвращается, если его не сбили.</summary>
         public const int GreatDay = 12, GreatNotice = 3, GreatAgain = 3;
-        const float Ring = 25f, High = 15f, Low = 8f, Cruise = 9.5f, Turn = 62f, FirstAfter = 30f, NextAfter = 18f, Patience = 100f, Sortie = 280f, GreatSortie = 330f;
-        /// <summary>Столько урона за заход — и он бросает атаку, HP.</summary>
-        const float Flinch = 95f;
+        const float Ring = 29f, High = 15f, Low = 8f, Cruise = 9.5f, Turn = 62f, FirstAfter = 30f, NextAfter = 18f, Patience = 170f, Sortie = 340f, GreatSortie = 420f;
+        /// <summary>Такая доля здоровья за один заход — и он бросает атаку. Но следующие заходы доводит до конца.</summary>
+        const float Flinch = 0.11f;
+        /// <summary>Разъярённый, уходит из-под стрел на столько секунд и возвращается сразу в атаку.</summary>
+        const float FuryTime = 7f;
+        /// <summary>Древний кружит дальше баллист и башен: достать его можно на заходе или самому из лука.</summary>
+        const float GreatRing = 33f;
         const float Beat = 0.25f;
 
         readonly GameSession _s;
@@ -84,6 +95,8 @@ namespace Kotd.Core
         public event Action<Dragon> Swooped;
         public event Action<Dragon> Came;
         public event Action<Dragon, HitReport, Vec2> Wounded;
+        /// <summary>Ранен и разъярён: ревёт и уходит вверх, чтобы ударить снова.</summary>
+        public event Action<Dragon> Enraged;
         /// <summary>Сбит и ударился о землю.</summary>
         public event Action<Dragon> Crashed;
         /// <summary>Пламя достало героя этого телефона.</summary>
@@ -112,18 +125,29 @@ namespace Kotd.Core
         bool _great;
         int _omened;
 
+        /// <summary>Чем поселение встретит дракона.</summary>
+        void Guns(out int ballistas, out int archers)
+        {
+            ballistas = archers = 0;
+            foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Ballista) ballistas++;
+            foreach (var v in _s.Folk.People) if (v.Settled && v.Job == Job.Archer) archers++;
+        }
+
+        /// <summary>Столько стрел или болтов, баллист и лучников хватает, чтобы сбить древнего.</summary>
+        public const int ReadyArrows = 60, ReadyBolts = 40, ReadyGuns = 3, ReadyArchers = 4;
+
         /// <summary>Чего не хватает для боя с древним драконом, по порядку важности. null — всё готово.</summary>
         public string Lack()
         {
-            int ballistas = 0, archers = 0, huts = 0;
-            foreach (var b in _s.Buildings) if (b.IsAlive) { if (b.Def.Type == BuildingType.Ballista) ballistas++; else if (b.Def.Type == BuildingType.Hut) huts++; }
-            foreach (var v in _s.Folk.People) if (v.Settled && v.Job == Job.Archer) archers++;
+            Guns(out int ballistas, out int archers);
+            bool roof = false;
+            foreach (var b in _s.Buildings) roof |= b.IsAlive && b.Def.Type == BuildingType.Hut;
             var bag = _s.Bag;
             if (bag.Count(ItemId.Bow) + bag.Count(ItemId.Crossbow) == 0) return "сделай лук";
-            if (bag.Count(ItemId.Bow) > 0 && bag.Count(ItemId.Arrow) < 30 && (bag.Count(ItemId.Crossbow) == 0 || bag.Count(ItemId.Bolt) < 30)) return "запаси 30 стрел";
-            if (ballistas < 2) return ballistas == 0 ? "поставь две баллисты" : "поставь ещё баллисту";
-            if (huts == 0) return "построй хижину: под крышей огонь не достаёт";
-            if (archers < 2) return "обучи двух лучников";
+            if (bag.Count(ItemId.Bow) > 0 && bag.Count(ItemId.Arrow) < ReadyArrows && (bag.Count(ItemId.Crossbow) == 0 || bag.Count(ItemId.Bolt) < ReadyBolts)) return $"запаси {ReadyArrows} стрел";
+            if (ballistas < ReadyGuns) return ballistas == 0 ? "поставь три баллисты" : ballistas == 1 ? "поставь ещё две баллисты" : "поставь ещё баллисту";
+            if (!roof) return "построй хижину: под крышей огонь не достаёт";
+            if (archers < ReadyArchers) return "обучи четырёх лучников";
             return Gear.Armor(bag, out _) == ItemId.None ? "надень доспех" : null;
         }
 
@@ -228,7 +252,10 @@ namespace Kotd.Core
         {
             float yaw = _rng.Range(0f, 360f);
             var at = Centre + Vec2.FromYaw(yaw) * 85f;
-            var d = new Dragon((_great ? Dragon.GreatFrom : 0) + _id++) { Position = at, Yaw = (Centre - at).Yaw, Elevation = Floor(Centre) + High + 14f, Speed = Cruise, Wait = _rng.Range(8f, 12f) };
+            // Чем дальше зашла игра, тем матёрее обычный. Против двоих, на «Тяжело» и на сильное поселение прилетает зверь крепче.
+            Guns(out int ballistas, out int archers);
+            float most = (_great ? Dragon.GreatHealth : Dragon.MaxHealth * Num.Clamp(1f + 0.03f * (_s.Cycle.Day - FromDay), 1f, 1.6f)) * (_s.Raids.Hard ? 1.3f : 1f) * (1f + 0.5f * _s.Friends.Count) * MathF.Min(2.2f, 1f + 0.06f * (ballistas + archers));
+            var d = new Dragon((_great ? Dragon.GreatFrom : 0) + _id++, most) { Position = at, Yaw = (Centre - at).Yaw, Elevation = Floor(Centre) + High + 14f, Speed = Cruise, Wait = _rng.Range(8f, 12f) };
             _great = false;
             Dragons.Add(d);
             _flown = 0f;
@@ -245,7 +272,7 @@ namespace Kotd.Core
             if (d.State == DragonState.Fall) { Drop(d, dt); return; }
             var centre = Centre;
             var out_ = d.Position - centre;
-            float ring = Ring + d.Id % 3 * 3f, high = Floor(centre) + High + d.Id % 3 * 1.8f + (d.Omen ? 13f : 0f), yaw = d.Yaw, height = high, speed = Cruise;
+            float ring = d.Great ? GreatRing : Ring + d.Id % 3 * 3f, high = Floor(centre) + High + d.Id % 3 * 1.8f + (d.Omen ? 13f : 0f), yaw = d.Yaw, height = high, speed = Cruise;
             switch (d.State)
             {
                 case DragonState.Circle:
@@ -274,11 +301,22 @@ namespace Kotd.Core
                     speed = 7f;
                     height = MathF.Max(Floor(d.Position), Floor(d.Hearth)) + Low;
                     if (d.Burns && (d.Tick += dt) >= Beat) { d.Tick -= Beat; Scorch(d); }
-                    if (d.StateTime >= Dragon.BreathLength) Recover(d);
+                    if (d.StateTime >= Dragon.BreathLength) { d.Steady = Math.Max(0, d.Steady - 1); Recover(d); }
+                    break;
+                case DragonState.Fury:
+                    yaw = d.StateTime < 3.5f ? out_.Yaw : Orbit(out_, ring + 8f, d.Id % 2 == 0 ? 1f : -1f);
+                    height = high + 9f;
+                    speed = 12f;
+                    if (d.StateTime > FuryTime) Again(d);
                     break;
                 case DragonState.Climb:
                     if (d.StateTime > 2.5f) yaw = Orbit(out_, ring, d.Id % 2 == 0 ? 1f : -1f);
-                    if (d.StateTime > 5f) { d.Enter(DragonState.Circle); d.Wait = d.Great ? _rng.Range(3f, 6f) : _rng.Range(5f, 9f); }
+                    if (d.StateTime > 5f)
+                    {
+                        // Злой не кружит между заходами: развернулся — и снова в атаку.
+                        if (d.Passes > 0) { d.Passes--; Again(d); }
+                        else { d.Enter(DragonState.Circle); d.Wait = d.Great ? _rng.Range(3f, 6f) : _rng.Range(5f, 9f); d.Passes = d.Anger; }
+                    }
                     break;
                 case DragonState.Leave:
                     yaw = out_.Yaw;
@@ -303,6 +341,7 @@ namespace Kotd.Core
         }
 
         void Recover(Dragon d) { d.Enter(DragonState.Climb); d.Prey = null; }
+        void Again(Dragon d) { if (Pick(d)) { d.Enter(DragonState.Dive); d.Lined = false; } else { d.Enter(DragonState.Circle); d.Wait = 1f; } }
 
         void Drop(Dragon d, float dt)
         {
@@ -431,7 +470,8 @@ namespace Kotd.Core
         public HitReport Strike(Dragon d, float damage, Vec2 from)
         {
             if (d == null || !d.Alive || d.Omen || _s.Owner != null) return default;
-            float dealt = MathF.Min(d.Health, damage);
+            float dealt = MathF.Min(d.Health, damage * d.Hide);
+            int anger = d.Anger;
             d.Health -= dealt;
             d.Sore += dealt;
             if (d.Health <= 0.01f)
@@ -445,8 +485,18 @@ namespace Kotd.Core
                 Wounded?.Invoke(d, last, from);
                 return last;
             }
-            bool broke = d.Sore > (d.Great ? 3f : 1f) * Flinch && (d.State == DragonState.Dive || d.State == DragonState.Breathe);
-            if (broke) { d.Sore = 0f; Recover(d); }
+            bool broke = d.Steady == 0 && d.Sore > d.Most * Flinch && (d.State == DragonState.Dive || d.State == DragonState.Breathe);
+            if (d.Anger > anger && d.State != DragonState.Leave)
+            {
+                broke = true;
+                d.Enter(DragonState.Fury);
+                d.Prey = null;
+                d.Passes = d.Steady = d.Anger + 1;
+                _s.Tell(d.Anger == 1 ? "Дракон в ярости! Бей, когда он жжёт: глотка открыта" : "Дракон в ярости!");
+                Enraged?.Invoke(d);
+            }
+            else if (broke) { d.Steady = 1 + d.Anger; Recover(d); }
+            if (broke) d.Sore = 0f;
             var r = new HitReport(true, dealt, false, broke);
             Wounded?.Invoke(d, r, from);
             return r;
@@ -475,9 +525,9 @@ namespace Kotd.Core
             var d = Get(id);
             bool fresh = d == null;
             if (fresh) Dragons.Add(d = new Dragon(id) { Health = MathF.Max(0f, s.Extra) });
-            var state = (DragonState)Num.Clamp(s.Act, 1, 7);
+            var state = (DragonState)Num.Clamp(s.Act, 1, 8);
             float was = d.Health;
-            bool swoops = state == DragonState.Dive && d.State != DragonState.Dive, crashes = state == DragonState.Down && d.State != DragonState.Down;
+            bool swoops = state == DragonState.Dive && d.State != DragonState.Dive, crashes = state == DragonState.Down && d.State != DragonState.Down, rages = state == DragonState.Fury && d.State != DragonState.Fury;
             d.Rise = (s.Elevation - d.Elevation) * 8f;
             d.Position = s.Position; d.Elevation = s.Elevation; d.Yaw = s.Yaw; d.Speed = s.Speed;
             d.Health = MathF.Max(0f, s.Extra);
@@ -485,8 +535,11 @@ namespace Kotd.Core
             if (fresh) { Came?.Invoke(d); return; }
             if (swoops) Swooped?.Invoke(d);
             if (d.Health < was - 0.5f) Wounded?.Invoke(d, new HitReport(true, was - d.Health, !d.Alive, false), d.Position);
+            if (rages) Enraged?.Invoke(d);
             if (crashes) Crashed?.Invoke(d);
         }
+        /// <summary>Полное здоровье, присланное хозяином: без него полоска у друга врёт.</summary>
+        internal void Mirror(int id, float most) { var d = Get(id); if (d != null && most > 1f) d.Most = most; }
 
         internal void Lose(Predicate<Dragon> gone) => Dragons.RemoveAll(gone);
 
@@ -498,8 +551,12 @@ namespace Kotd.Core
 
         internal void Save(out int due, out float next, out int id, out int last) { due = Due; next = _next; id = _id; last = LastDay; }
         internal void Restore(int due, float next, int id, int last = 0) { LastDay = Math.Max(0, last); Due = Math.Max(0, Math.Min(due, 5)); _next = next; _id = Math.Max(1, id); }
-        internal void Restore(int id, Vec2 at, float elevation, float yaw, float health) =>
-            Dragons.Add(new Dragon(id) { Position = at, Elevation = elevation, Yaw = yaw, Speed = Cruise, Health = Num.Clamp(health, 1f, id >= Dragon.GreatFrom ? Dragon.GreatHealth : Dragon.MaxHealth), Wait = 6f });
+        internal void Restore(int id, Vec2 at, float elevation, float yaw, float health, float most = 0f)
+        {
+            var d = new Dragon(id, most) { Position = at, Elevation = elevation, Yaw = yaw, Speed = Cruise, Wait = 6f };
+            d.Health = Num.Clamp(health, 1f, d.Most);
+            Dragons.Add(d);
+        }
     }
 
     public sealed partial class GameSession
