@@ -346,15 +346,24 @@ namespace Kotd.Tests
         }
 
         /// <summary>Поселение для боя с драконом: столько-то баллист кругом и лучников на башнях.</summary>
-        static HeadlessGame Fort(int seed, int heart, int ballistas, int archers)
+        static HeadlessGame Fort(int seed, int heart, int ballistas, int archers, int level = 1)
         {
             var g = Town(seed, heart);
             var s = g.S;
             g.Ring(s.Heart.Position, 9f, true);
-            for (int i = 0; i < ballistas; i++) s.RestoreBuilding(new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + Vec2.FromYaw(i * 360f / ballistas + 20f) * 4.6f, s.Heart.Elevation, i * 72f));
+            for (int i = 0; i < ballistas; i++)
+            {
+                var gun = new Building(900 + i, BuildingDef.Get(BuildingType.Ballista), s.Heart.Position + Vec2.FromYaw(i * 360f / ballistas + 20f) * (ballistas > 5 ? 10.4f : 4.6f), s.Heart.Elevation, i * 72f);
+                gun.SetLevel(level, true);
+                s.RestoreBuilding(gun);
+            }
             for (int i = 0; i < archers; i++)
             {
-                var tower = new Building(920 + i, BuildingDef.Get(BuildingType.Tower), s.Heart.Position + Vec2.FromYaw(i * 360f / archers) * 7f, s.Heart.Elevation, 0f);
+                // Восемь башен вокруг сердца, остальные — вторым кольцом.
+                int near = Math.Min(8, archers), far = archers - near;
+                var spot = i < near ? Vec2.FromYaw(i * 360f / near) * 7f : Vec2.FromYaw((i - near) * 360f / far + 22f) * 14.5f;
+                var tower = new Building(920 + i, BuildingDef.Get(BuildingType.Tower), s.Heart.Position + spot, s.Heart.Elevation, 0f);
+                tower.SetLevel(level, true);
                 s.RestoreBuilding(tower);
                 var v = s.Folk.Admit(200 + i); v.Stage = VillagerStage.Settled; v.Job = Job.Archer; v.Health = v.MaxHealth; v.Position = tower.Position + new Vec2(0f, -3f); v.Elevation = tower.Elevation;
             }
@@ -365,16 +374,16 @@ namespace Kotd.Tests
         /// Герой стреляет сам, как живой игрок: каждые две секунды, только туда, куда достаёт камера, четыре выстрела из пяти попадают.
         /// Возвращает, сколько секунд дракон держался, и сколько заходов из скольких он довёл до огня.
         /// </summary>
-        static (float held, int dives, int burns, float heart, int lost, bool slain, float left) Duel(int seed, int heart, int ballistas, int archers, ItemId weapon, bool great, int ammo = 60)
+        static (float held, int dives, int burns, float heart, int lost, bool slain, float left, float most) Duel(int seed, int heart, int ballistas, int archers, ItemId weapon, bool great, int ammo = 60, int level = 1)
         {
-            var g = Fort(seed, heart, ballistas, archers);
+            var g = Fort(seed, heart, ballistas, archers, level);
             var s = g.S;
             s.ArmoryObstructed = (a, b, c, d) => false;
             int built = s.Buildings.Count, dives = 0, burns = 0, shots = 0;
             s.Sky.Swooped += _ => dives++;
             if (great) s.Cycle.Restore(DayPhase.Day, Skies.GreatDay, 59.5f);
             else { s.Sky.RestoreGreat(1, true, 1, false, 0); s.Raids.Restore(3, 99, 0, RaidKind.Raid, 20f); s.Cycle.Restore(DayPhase.Day, 16, 59.5f); s.Sky.Summon(); }
-            float held = 0f, reload = 0f, left = 1f; bool burnt = false;
+            float held = 0f, reload = 0f, left = 1f, most = 0f; bool burnt = false;
             for (float t = 0f; t < 560f && s.Status == SessionStatus.Playing && (s.Cycle.Phase == DayPhase.Night || t < 5f); t += Dt)
             {
                 g.Step(Dt);
@@ -382,7 +391,7 @@ namespace Kotd.Tests
                 var d = s.Sky.Dragons.FirstOrDefault();
                 if (d == null || !d.Alive) { if (s.Sky.GreatSlain && great || !great && s.Sky.Quiet && held > 0f) break; continue; }
                 if (d.State != DragonState.Leave) held += Dt;
-                left = d.Health / d.Most;
+                left = d.Health / d.Most; most = d.Most;
                 if (d.Burns && !burnt) burns++;
                 burnt = d.Burns;
                 reload -= Dt;
@@ -392,7 +401,7 @@ namespace Kotd.Tests
                 reload = 2f;
                 if (++shots % 5 != 0) s.Loose(s.Hero.Position, s.Hero.Elevation + 1.2f, d, ArmoryRules.Damage(weapon), s.Hero, weapon);
             }
-            return (held, dives, burns, s.Heart != null ? s.Heart.Health / s.Heart.MaxHealth : 0f, built - s.Buildings.Count, !s.Sky.Dragons.Any(d => d.Alive) && s.Sky.Quiet && (great ? s.Sky.GreatSlain : s.Kills > 0), left);
+            return (held, dives, burns, s.Heart != null ? s.Heart.Health / s.Heart.MaxHealth : 0f, built - s.Buildings.Count, !s.Sky.Dragons.Any(d => d.Alive) && s.Sky.Quiet && (great ? s.Sky.GreatSlain : s.Kills > 0), left, most);
         }
 
         /// <summary>Дракона не отбивают за полминуты: даже крепость с метким героем возится с ним минутами, и он успевает жечь.</summary>
@@ -410,7 +419,7 @@ namespace Kotd.Tests
                 rows.Add(("крепость + арбалет", 4, 5, 8, ItemId.Crossbow, great));
             }
             const int games = 3;
-            var all = new (float held, int dives, int burns, float heart, int lost, bool slain, float left)[rows.Count * games];
+            var all = new (float held, int dives, int burns, float heart, int lost, bool slain, float left, float most)[rows.Count * games];
             System.Threading.Tasks.Parallel.For(0, all.Length, i => { var r = rows[i / games]; all[i] = Duel(i % games + 1, r.heart, r.ballistas, r.archers, r.weapon, r.great); });
             for (int i = 0; i < rows.Count; i++)
             {
@@ -423,6 +432,45 @@ namespace Kotd.Tests
                 if (r.great && r.ballistas < 2) Assert.AreEqual(0, own.Count(o => o.slain), r.name + ": без подготовки его не сбить");
                 Assert.Greater(own.Average(o => o.burns), own.Average(o => o.dives) * 0.5f, r.name + ": больше половины заходов он доводит до огня");
             }
+        }
+
+        /// <summary>Владелец: «будет армия, лучников и башен по десять и больше, каждый бьёт, и я». Большая армия не должна сбивать его быстрее малой.</summary>
+        [Test]
+        public void ArmyDoesNotShredTheDragon()
+        {
+            var rows = new List<(int heart, int ballistas, int archers, int level, bool great)>();
+            foreach (bool great in new[] { true, false }) foreach (var r in new[] { (4, 0, 10, 1), (4, 10, 10, 1), (4, 5, 10, 3), (5, 10, 15, 6), (5, 10, 20, 9) }) rows.Add((r.Item1, r.Item2, r.Item3, r.Item4, great));
+            const int games = 3;
+            var all = new (float held, int dives, int burns, float heart, int lost, bool slain, float left, float most)[rows.Count * games];
+            System.Threading.Tasks.Parallel.For(0, all.Length, i => { var r = rows[i / games]; all[i] = Duel(i % games + 1, r.heart, r.ballistas, r.archers, ItemId.Crossbow, r.great, 90, r.level); });
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var own = all.Skip(i * games).Take(games).ToArray(); var r = rows[i];
+                string who = $"{(r.great ? "древний" : "обычный")} баллист {r.ballistas}, башен с лучниками {r.archers}, уровень {r.level}";
+                TestContext.WriteLine($"{who}: сбит {own.Count(o => o.slain)}/{games}, держался {string.Join("/", own.Select(o => o.held.ToString("0")))} с, заходов {own.Average(o => o.dives):0.0}, дожёг {own.Average(o => o.burns):0.0}, сердце {own.Average(o => o.heart) * 100f:0}%, потеряно {own.Average(o => o.lost):0.0}, жизни {own[0].most:0}");
+                Assert.AreEqual(games, own.Count(o => o.slain), who + ": армия его всё же сбивает");
+                Assert.Greater(own.Min(o => o.held), r.great ? 140f : 85f, who + ": но не расстреливает на подлёте");
+                Assert.Greater(own.Average(o => o.heart), 0.6f, who + ": поселение стоит");
+                if (i > 0 && rows[i - 1].great == r.great) Assert.Greater(own[0].most, all[(i - 1) * games].most, who + ": против большей силы жизни больше");
+            }
+        }
+
+        [Test]
+        public void BetterBallistaReallyHitsHarder()
+        {
+            Assert.AreEqual(1f, SiegeRules.Power(1)); Assert.AreEqual(1.5f, SiegeRules.Power(3)); Assert.AreEqual(2.25f, SiegeRules.Power(Levels.Max), .01f);
+            float First(int level)
+            {
+                var g = Fort(5, 5, 5, 0, level);
+                var d = Fetch(g);
+                float full = d.Health, hide = 1f;
+                Until(g, () => { g.S.Hero.Health = 100f; g.S.Heart.Health = g.S.Heart.MaxHealth; if (d.Health < full) return true; hide = d.Hide; return false; }, 90f);
+                Assert.Less(d.Health, full);
+                return (full - d.Health) / hide;
+            }
+            float weak = First(1), strong = First(9);
+            TestContext.WriteLine($"первый болт: {weak:0} и {strong:0}");
+            Assert.AreEqual(SiegeRules.OwnDamage, weak, 1f); Assert.AreEqual(SiegeRules.OwnDamage * SiegeRules.Power(9), strong, 2f);
         }
 
         static Dragon Fetch(HeadlessGame g)
@@ -475,7 +523,7 @@ namespace Kotd.Tests
             float alone = Most(0, 0, false, false), fort = Most(3, 4, false, false), hardly = Most(0, 0, true, false), both = Most(0, 0, false, true);
             TestContext.WriteLine($"здоровье: один {alone:0}, поселение {fort:0}, «Тяжело» {hardly:0}, вдвоём {both:0}");
             Assert.AreEqual(Dragon.GreatHealth, alone, 1f);
-            Assert.AreEqual(alone * 1.42f, fort, 5f); Assert.AreEqual(alone * 1.3f, hardly, 5f); Assert.AreEqual(alone * 1.5f, both, 5f);
+            Assert.Greater(fort, alone * 1.5f); Assert.AreEqual(alone * 1.3f, hardly, 5f); Assert.AreEqual(alone * 1.5f, both, 5f);
         }
 
         /// <summary>Сколько бед приносит древний дракон тому, кто не готовился, и тому, кто готов.</summary>

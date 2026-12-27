@@ -17,6 +17,8 @@ namespace Kotd.Core
         public const float Reach = 1.2f, ClimbSeconds = 2.9f, DescendSeconds = 2.3f, ChargeSeconds = .9f, RecoverSeconds = 1.1f, AimArc = 58f;
         /// <summary>Выстрел с рук сильнее и точнее, чем у взведённой, которая бьёт сама.</summary>
         public const float Damage = 95f, Range = 48f, OwnDamage = 44f, OwnRange = 27f, OwnEvery = 3.6f;
+        /// <summary>Во сколько раз сильнее бьёт улучшенная баллиста: третий уровень — в 1,5, пятнадцатый — в 2,25.</summary>
+        public static float Power(int level) => 1f + 0.25f * (Levels.Rank(level) - 1f);
         public static bool Station(Building b) => b != null && (b.Def.Type == BuildingType.Tower || b.Def.Type == BuildingType.Ballista);
         public static bool Station(BuildingType type) => type == BuildingType.Tower || type == BuildingType.Ballista;
         /// <summary>Где стоят перед лестницей башни или ложем баллисты.</summary>
@@ -104,11 +106,11 @@ namespace Kotd.Core
                     // Сначала ложе доворачивается, потом летит болт.
                     wait = SiegeRules.OwnEvery;
                     var from = Muzzle(b, b.Turret.Value, out float height);
-                    if (wyrm != null) Loose(from, height, wyrm, SiegeRules.OwnDamage, b, ItemId.Crossbow, true);
+                    if (wyrm != null) Loose(from, height, wyrm, SiegeRules.OwnDamage * SiegeRules.Power(b.Level), b, ItemId.Crossbow, true);
                     else
                     {
                         var shot = new ArmoryShot(ItemId.Crossbow, from, height, target.Position, target.Elevation + target.Def.Height * 0.55f, ArmoryRules.Travel(Vec2.Distance(from, target.Position)), true);
-                        _armoryShots.Add(new PendingArmory { By = b, Target = target, Shot = shot, Left = shot.Duration, Damage = SiegeRules.OwnDamage, Slack = .8f + shot.Duration * target.Def.RunPace });
+                        _armoryShots.Add(new PendingArmory { By = b, Target = target, Shot = shot, Left = shot.Duration, Damage = SiegeRules.OwnDamage * SiegeRules.Power(b.Level), Slack = .8f + shot.Duration * target.Def.RunPace });
                         OnArmoryLaunched(shot);
                     }
                 }

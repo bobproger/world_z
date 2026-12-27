@@ -11,7 +11,8 @@ namespace Kotd.Core
     {
         /// <summary>Номера для прицела идут после мертвецов и зверей.</summary>
         public const int AimBase = 1 << 21;
-        public const float MaxHealth = 2400f, Radius = 1.7f;
+        /// <summary>Здоровье против одного героя. Против поселения к нему прибавляется доля за каждого, кто будет стрелять.</summary>
+        public const float MaxHealth = 2600f, Radius = 1.7f;
         /// <summary>Клип огня: пасть раскрыта и пламя идёт между этими мгновениями, с.</summary>
         public const float BreathLength = 3f, FireFrom = 0.8f, FireTo = 2.2f;
         /// <summary>Пламя бьёт вниз и вперёд: так далеко от груди оно достаёт до земли, м.</summary>
@@ -32,8 +33,8 @@ namespace Kotd.Core
 
         /// <summary>Номера древнего дракона и его тени: по ним его узнают и в сохранении, и на телефоне друга.</summary>
         public const int GreatFrom = 1000, OmenFrom = 2000;
-        public const float GreatHealth = 4600f;
-        /// <summary>Древний дракон двенадцатого дня: втрое крепче обычного, а огонь его жжёт и дома, и латы.</summary>
+        public const float GreatHealth = 4000f;
+        /// <summary>Древний дракон двенадцатого дня: заметно крепче обычного, а огонь его жжёт и дома, и латы.</summary>
         public bool Great => Id >= GreatFrom;
         /// <summary>Тень накануне: пролетает высоко, не нападает, и достать её нельзя.</summary>
         public bool Omen => Id >= OmenFrom;
@@ -131,6 +132,33 @@ namespace Kotd.Core
             ballistas = archers = 0;
             foreach (var b in _s.Buildings) if (b.IsAlive && b.Def.Type == BuildingType.Ballista) ballistas++;
             foreach (var v in _s.Folk.People) if (v.Settled && v.Job == Job.Archer) archers++;
+        }
+
+        /// <summary>За каждую единицу урона в секунду, которую по нему выдаст поселение, он прилетает на столько крепче.</summary>
+        const float GreatHeft = 160f, Heft = 100f;
+
+        /// <summary>
+        /// Сколько урона в секунду поселение в самом деле положит в дракона: каждый лучник, которому хватает места на башне, и каждая
+        /// баллиста, с учётом уровней. Башня достаёт его чуть больше трети времени, высокая — половину, баллиста — пятую часть.
+        /// Предела нет: десять башен или тридцать — жизни у него на всех хватит.
+        /// </summary>
+        public float Firepower()
+        {
+            Guns(out _, out int archers);
+            float sum = 0f;
+            var towers = new List<Building>();
+            foreach (var b in _s.Buildings)
+            {
+                if (!b.IsAlive) continue;
+                if (b.Def.Type == BuildingType.Ballista) sum += 0.22f * SiegeRules.OwnDamage * SiegeRules.Power(b.Level) / SiegeRules.OwnEvery;
+                else if (b.Def.Type == BuildingType.Tower && Vec2.Distance(b.Position, Centre) <= Settlement.SeatRange) towers.Add(b);
+            }
+            // Лучники расходятся по одному на башню, потом занимают вторые и третьи места. Сильные башни считаются первыми.
+            towers.Sort((a, b) => b.Level.CompareTo(a.Level));
+            for (int seat = 0; seat < 4 && archers > 0; seat++)
+                foreach (var b in towers)
+                    if (archers > 0 && seat < CampRules.Seats(b)) { archers--; sum += (0.38f + 0.045f * (Levels.Rank(b.Level) - 1f)) * VillagerBrain.Might(b.Level); }
+            return sum;
         }
 
         /// <summary>Столько стрел или болтов, баллист и лучников хватает, чтобы сбить древнего.</summary>
@@ -237,7 +265,7 @@ namespace Kotd.Core
             {
                 var d = Dragons[i];
                 d.StateTime += dt;
-                d.Sore = MathF.Max(0f, d.Sore - 22f * dt);
+                d.Sore = MathF.Max(0f, d.Sore - 0.004f * d.Most * dt);
                 bool leaves = d.Omen ? d.StateTime > 38f : home || (d.Great ? _flown > GreatSortie : tired);
                 if (leaves && d.Alive && d.State != DragonState.Leave && d.State != DragonState.Breathe) d.Enter(DragonState.Leave);
                 Fly(d, dt);
@@ -252,9 +280,9 @@ namespace Kotd.Core
         {
             float yaw = _rng.Range(0f, 360f);
             var at = Centre + Vec2.FromYaw(yaw) * 85f;
-            // Чем дальше зашла игра, тем матёрее обычный. Против двоих, на «Тяжело» и на сильное поселение прилетает зверь крепче.
-            Guns(out int ballistas, out int archers);
-            float most = (_great ? Dragon.GreatHealth : Dragon.MaxHealth * Num.Clamp(1f + 0.03f * (_s.Cycle.Day - FromDay), 1f, 1.6f)) * (_s.Raids.Hard ? 1.3f : 1f) * (1f + 0.5f * _s.Friends.Count) * MathF.Min(2.2f, 1f + 0.06f * (ballistas + archers));
+            // Чем дальше зашла игра, тем матёрее обычный. Друг и «Тяжело» делают зверя крепче, а каждый стрелок поселения — ещё крепче.
+            float own = (_great ? Dragon.GreatHealth : Dragon.MaxHealth * Num.Clamp(1f + 0.03f * (_s.Cycle.Day - FromDay), 1f, 1.6f)) * (1f + 0.5f * _s.Friends.Count);
+            float most = (own + (_great ? GreatHeft : Heft) * Firepower()) * (_s.Raids.Hard ? 1.3f : 1f);
             var d = new Dragon((_great ? Dragon.GreatFrom : 0) + _id++, most) { Position = at, Yaw = (Centre - at).Yaw, Elevation = Floor(Centre) + High + 14f, Speed = Cruise, Wait = _rng.Range(8f, 12f) };
             _great = false;
             Dragons.Add(d);

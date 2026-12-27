@@ -9,7 +9,9 @@ namespace Kotd.Core
     /// </summary>
     public sealed partial class Settlement
     {
-        const float ArcherRange = 16f, StayLeash = 15f, FollowLeash = 11f, SeatRange = 45f;
+        const float ArcherRange = 16f, StayLeash = 15f, FollowLeash = 11f;
+        /// <summary>Дальше от сердца лучники на башни не ходят.</summary>
+        internal const float SeatRange = 45f;
 
         /// <summary>Бойцы и ученики этого лагеря.</summary>
         public int Enlisted(Building camp) { int n = 0; foreach (var v in People) if (v.Camp == camp && (v.Soldier || v.Training)) n++; return n; }

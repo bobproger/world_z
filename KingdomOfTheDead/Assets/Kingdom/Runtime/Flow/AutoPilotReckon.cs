@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Kotd.Core;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace Kotd.Game
 {
     /// <summary>
     /// «Что будет, если не…» на настоящей сборке. Ключ -kotdHome -kotdHunted: ночь без сердца — холод, охота, погоня, голод.
-    /// Ключ -kotdHome -kotdGreat: тень накануне и древний дракон двенадцатого дня. Дни пропущены правкой сохранения.
+    /// Ключ -kotdHome -kotdLegion: древний против армии. Ключ -kotdHome -kotdGreat: тень накануне и древний дракон двенадцатого дня. Дни пропущены правкой сохранения.
     /// </summary>
     public sealed partial class AutoPilot
     {
@@ -66,6 +67,64 @@ namespace Kotd.Game
             Check("Поел — и снова сыт", S.Use(ItemId.Food, out _) && H.Hunger == 0);
         }
 
+        /// <summary>
+        /// Ключ -kotdHome -kotdLegion: древний дракон против армии. Десять каменных башен, на каждой лучник, пять баллист и герой с
+        /// арбалетом. Здоровье ему никто не снимает: только настоящие стрелы. Дракон обязан держаться долго и всё же упасть.
+        /// </summary>
+        IEnumerator LegionStory(Vec2 camp)
+        {
+            Clear(camp, 24f);
+            Supply();
+            Put(BuildingType.Hut, camp, 10f, 200f);
+            Check("Сердце крепости", Promote(S.Heart, 3) && S.Heart.Level == 3);
+            var towers = new List<Building>();
+            for (int i = 0; i < 10; i++) { Supply(); var t = Put(BuildingType.Tower, camp, i < 5 ? 9f : 16f, 10f + i * 72f + (i < 5 ? 0f : 36f)); if (t != null && Promote(t, 3)) towers.Add(t); }
+            int guns = 0;
+            for (int i = 0; i < 5; i++) { Supply(); var b = Put(BuildingType.Ballista, camp, 6f, 40f + i * 72f); if (b != null && Promote(b, 3)) guns++; }
+            int archers = 0;
+            foreach (var v in S.Folk.People.ToArray()) if (archers < 10 && towers.Count > 0) { Hire(v.Def.Id, Job.Archer, S.Anchor(towers[archers % towers.Count]).Entry); archers++; }
+            archers = S.Folk.People.Count(v => v.Settled && v.Job == Job.Archer);
+            Check("Армия собрана", towers.Count == 10 && guns == 5 && archers == 10, $"башен {towers.Count}, баллист {guns}, лучников {archers}");
+            Stand(camp + new Vec2(3f, -3f));
+            S.Bag.Add(ItemId.Crossbow, 1); S.Bag.Add(ItemId.Bolt, 60);
+            var guard = _always = () => { S.Heart.Health = S.Heart.MaxHealth; H.Health = Mathf.Max(H.Health, 60f); };
+            S.Sky.SummonGreat();
+            S.Cycle.SkipTo(30f);
+            yield return Until(() => S.Folk.People.Count(v => v.Perch != null) >= 9 && S.Cycle.Phase == DayPhase.Night, 60f);
+            foreach (var v in S.Folk.People) if (v.Job == Job.Archer) Note($"  {v.Name}: {v.Stage}, {v.Brain.Errand?.GetType().Name ?? "без дела"}, «{v.Brain.Status}», башня {(v.Perch != null ? "да" : "нет")}, до ближайшего входа {towers.Min(t => Vec2.Distance(S.Anchor(t).Entry, v.Position)):0.0} м");
+            Note("  входы свободны: " + string.Join(" ", towers.Select(t => S.Anchor(t).Valid ? "да" : "нет")));
+            Note($"  на башнях {S.Folk.People.Count(v => v.Perch != null)} из {archers}, огневая сила {S.Sky.Firepower():0.0}");
+            yield return Until(() => S.Sky.Dragons.Exists(x => x.Great), 120f);
+            var d = S.Sky.Dragons.FirstOrDefault(x => x.Great);
+            Check("Против армии прилетел крепкий", d != null && d.Most > 15000f, d == null ? "нет" : $"жизни {d.Most:0}");
+            if (d == null) yield break;
+            yield return null;
+            var a = Game.Play.Flock.Find(d);
+            int mine = 0, hits = 0, burns = 0, rages = 0; float held = 0f; bool burnt = false;
+            S.Sky.Enraged += _ => rages++;
+            S.Sky.Wounded += (_, _, from) => { hits++; if (Vec2.Distance(from, H.Position) < 1f) mine++; };
+            _always = () => { guard(); if (!d.Alive) return; if (d.State != DragonState.Leave) held += Frame; if (d.Burns && !burnt) burns++; burnt = d.Burns; };
+            if (S.Hero.Tool != ItemId.Crossbow) Game.Play.Use(ItemId.Crossbow, out _);
+            var look = Game.World.Camera;
+            void Track() { look.Yaw = (d.Position - H.Position).Yaw; look.Pitch = -Mathf.Atan2(d.Elevation - H.Elevation - 1.4f, Vec2.Distance(d.Position, H.Position)) * Mathf.Rad2Deg; }
+            int shown = 0;
+            for (float t = 0f; t < 400f && d.Alive && d.State != DragonState.Leave; )
+            {
+                C.Attack = C.AttackHeld = true; Track(); yield return null; C.Attack = false;
+                for (float k = 0f; k < 1.4f && d.Alive; k += Frame) { t += Frame; C.AttackHeld = true; Track(); yield return null; }
+                if (shown == 0 && held > 12f || shown == 1 && d.Health < d.Most * 0.5f) { shown++; yield return Shot("army_aim_" + shown); if (d.Alive) yield return Watching(a, 65f, 17f, 3f, "army_dragon_" + shown); }
+                Track(); C.AttackHeld = false; C.AttackReleased = true; yield return null; C.AttackReleased = false;
+                for (float k = 0f; k < 1.3f && d.Alive; k += Frame) { t += Frame; Track(); yield return null; }
+                if (S.Bag.Count(ItemId.Bolt) < 5) S.Bag.Add(ItemId.Bolt, 20);
+            }
+            C.AttackHeld = C.Attack = false;
+            Check("Держится долго и против армии", held >= 100f, $"держался {held:0} с, попаданий {hits}, из них моих {mine}, заходов с огнём {burns}, яростей {rages}, осталось {d.Health:0} из {d.Most:0}");
+            Check("Армия его всё же сбила", !d.Alive && S.Sky.GreatSlain, d.State.ToString());
+            yield return Until(() => d.State == DragonState.Down, 10f);
+            if (d.State == DragonState.Down) yield return Watching(a, 60f, 13f, 4.5f, "army_down", 1.2f);
+            _always = null;
+        }
+
         IEnumerator GreatStory(Vec2 camp)
         {
             Clear(camp, 16f);
@@ -107,7 +166,7 @@ namespace Kotd.Game
             Check("В сумерках ждут дракона", S.Objective.StartsWith("Этой ночью дракон"), S.Objective);
             yield return Until(() => S.Sky.Dragons.Count > 0, 120f);
             var d = S.Sky.Dragons.FirstOrDefault();
-            Check("Прилетел древний", d != null && d.Great && d.Health > 5000f, d == null ? "нет" : $"здоровье {d.Health:0}");
+            Check("Прилетел древний", d != null && d.Great && d.Health > 7000f, d == null ? "нет" : $"здоровье {d.Health:0}, лучников {S.Folk.People.Count(v => v.Job == Job.Archer)}");
             if (d == null) yield break;
             Check("В эту ночь мертвецов нет", !S.Wave.Active);
             yield return null;

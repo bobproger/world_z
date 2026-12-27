@@ -42,6 +42,7 @@ namespace Kotd.Game
             if (Has("-kotdDawn")) { yield return DawnStory(camp); yield break; }
             if (Has("-kotdAir") || Has("-kotdAirFilm")) { yield return AirStory(camp); yield break; }
             if (Has("-kotdLook")) { yield return LookStory(camp); yield break; }
+            if (Has("-kotdLegion")) { yield return LegionStory(camp); yield break; }
             if (Has("-kotdGreat")) { yield return GreatStory(camp); yield break; }
             if (Has("-kotdSky")) { yield return SkyStory(camp); yield break; }
             if (Has("-kotdArmy")) { yield return ArmyStory(camp); yield break; }
@@ -131,7 +132,8 @@ namespace Kotd.Game
             v.Stage = VillagerStage.Settled;
             v.Position = at;
             v.Elevation = Map.Elevation(at);
-            S.Folk.Assign(v, job);
+            // Бойцом в игре становятся только через лагерь: здесь обучение пропущено.
+            if (CampRules.Teaches(job)) { v.Job = job; v.Health = v.MaxHealth; } else S.Folk.Assign(v, job);
             return v;
         }
 

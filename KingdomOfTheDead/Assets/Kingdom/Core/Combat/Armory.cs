@@ -143,7 +143,7 @@ namespace Kotd.Core
             if (enemyId >= Dragon.AimBase) wyrm = Sky.Get(enemyId - Dragon.AimBase);
             else if (enemyId >= Beast.AimBase) { game = Wild.Get(enemyId - Beast.AimBase); if (game != null && !(game.Present && game.Alive)) game = null; }
             else foreach (var e in Enemies) if (e.Id == enemyId && e.Alive) { target = e; break; }
-            float power = ArmoryRules.Power(state.Pull), damage = (siege ? SiegeRules.Damage : ArmoryRules.Damage(weapon)) * power;
+            float power = ArmoryRules.Power(state.Pull), damage = (siege ? SiegeRules.Damage * SiegeRules.Power(station.Level) : ArmoryRules.Damage(weapon)) * power;
             float reach = siege ? SiegeRules.Range : ArmoryRules.Range(weapon, state.Pull), fromHeight = height + 1.2f;
             // Друг целится в то, что видит с задержкой сети: ему прощается лишний метр.
             float ease = state == Armory ? 0.1f : 1.1f;
