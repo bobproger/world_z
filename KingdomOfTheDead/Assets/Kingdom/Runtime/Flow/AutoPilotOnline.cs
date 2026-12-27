@@ -104,8 +104,8 @@ namespace Kotd.Game
             Check("Постройка друга стоит и здесь", S.Buildings.Exists(b => b.Def.Type == BuildingType.Chest));
             yield return Shot("chest");
             Hum();
-            yield return Until(() => Game.Voice.Speaking(1), 30f);
-            Check("Голос друга слышен", Game.Voice.Speaking(1), $"поток звука забрал {Game.Voice.Played} отсчётов");
+            yield return Until(() => Game.Voice.Turns(1) > 0, 30f);
+            Check("Голос друга слышен", Game.Voice.Turns(1) > 0, $"фраз {Game.Voice.Turns(1)}, поток звука забрал {Game.Voice.Played} отсчётов");
 
             yield return Meadow(camp);
             Tell("heard");
@@ -275,8 +275,8 @@ namespace Kotd.Game
             Check("Мой сундук построен у друга и вернулся сюда", chest != null);
             Tell("built");
             Hum();
-            yield return Until(() => Game.Voice.Speaking(0), 60f);
-            Check("Голос друга слышен", Game.Voice.Speaking(0), $"поток звука забрал {Game.Voice.Played} отсчётов");
+            yield return Until(() => Game.Voice.Turns(0) > 0, 60f);
+            Check("Голос друга слышен", Game.Voice.Turns(0) > 0, $"фраз {Game.Voice.Turns(0)}, поток звука забрал {Game.Voice.Played} отсчётов");
 
             // Говорит, пока хозяин не услышит, и только потом едет.
             for (float t = 0f, next = 0f; t < 60f && !Told("heard"); t += Frame) { if (t >= next) { next = t + 1.5f; Hum(); } yield return null; }

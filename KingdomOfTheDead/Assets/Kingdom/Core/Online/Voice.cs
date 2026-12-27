@@ -237,6 +237,9 @@ namespace Kotd.Core
         float _spare = 0.1f, _waited, _a, _b, _at = 1f, _fade, _level;
 
         public bool Speaking { get { lock (_ring) return _on; } }
+        /// <summary>Сколько раз речь друга начинала звучать: короткую фразу взгляд раз в кадр может не застать.</summary>
+        public int Turns { get { lock (_ring) return _turns; } }
+        int _turns;
         /// <summary>Запас, с.</summary>
         public float Spare { get { lock (_ring) return _spare; } }
         /// <summary>Сколько речи ждёт очереди, с.</summary>
@@ -280,7 +283,7 @@ namespace Kotd.Core
                 {
                     // Короткое слово меньше запаса: дальше запаса оно ждать не станет.
                     _waited += (float)frames / rate;
-                    if (_count >= _spare * Rate || _waited >= _spare) { _on = true; _waited = 0f; }
+                    if (_count >= _spare * Rate || _waited >= _spare) { _on = true; _turns++; _waited = 0f; }
                 }
                 float loud = 0f;
                 if (_on || _fade > 0f)

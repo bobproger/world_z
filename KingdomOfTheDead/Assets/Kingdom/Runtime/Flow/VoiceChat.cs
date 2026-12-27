@@ -116,6 +116,7 @@ namespace Kotd.Game
 
         /// <summary>Для проверки: запас речи друга и громкость, с которой он звучит.</summary>
         public string Ear(int who) => _voices.TryGetValue(who, out var q) ? $"запас {q.Waiting * 1000f:0} из {q.Spare * 1000f:0} мс, громкость {q.Level:0.000}, провалов {q.Cuts}" : "друг молчит";
+        public int Turns(int who) => _voices.TryGetValue(who, out var q) ? q.Turns : 0;
         public bool Speaking(int who) => _voices.TryGetValue(who, out var q) && q.Speaking;
         void AudioChanged(bool changed) { _rate = AudioSettings.outputSampleRate; foreach (var q in _mix) q.Clear(); }
         void SendFrame()
