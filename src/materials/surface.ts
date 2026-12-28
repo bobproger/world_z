@@ -280,7 +280,9 @@ const FRAG_SURFACE = /* glsl */ `
 
   #ifdef BLEND_GROUND
   {
-    vec4 m = texture2D(uGroundMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw);
+    // Маска крупнее зерна: вблизи её координаты сдвигает шум, иначе мелкие трещины выглядят ровными мазками.
+    vec2 mw = camDist < 9.0 ? (vec2(vnoise(vWPos.xz * 37.0), vnoise(vWPos.zx * 37.0 + 17.0)) - 0.5) * 0.020 * smoothstep(9.0, 4.0, camDist) : vec2(0.0);
+    vec4 m = texture2D(uGroundMask, (vWPos.xz + mw - uGroundRect.xy) * uGroundRect.zw);
     float brk = vnoise(vWPos.xz * 21.0) * 0.6 + vnoise(vWPos.xz * 67.0) * 0.4;
     #ifdef LAYER_D
       // Износ: где выкрошилось вяжущее, проступает старый растрескавшийся слой; переход идёт по зерну.
@@ -299,7 +301,7 @@ const FRAG_SURFACE = /* glsl */ `
     s.color *= mix(0.70, 1.26, smoothstep(0.24, 0.76, stain));
     // Трещина: поле расстояний ломается крошкой, внутри видны стенка и тёмное дно.
     float cd = m.a + (brk - 0.5) * 0.05 + (0.5 - s.h) * 0.05 + (vnoise(vWPos.xz * 1.9 + 11.0) - 0.50) * 0.09;
-    float crack = 1.0 - smoothstep(0.030, 0.095, cd);
+    float crack = 1.0 - smoothstep(mix(0.046, 0.030, smoothstep(1.0, 6.0, camDist)), mix(0.072, 0.095, smoothstep(1.0, 6.0, camDist)), cd);
     vec2 cg = vec2(dFdx(m.a), dFdy(m.a));
     s.color *= mix(vec3(1.0), vec3(0.40, 0.36, 0.31) + 0.20 * brk, crack);
     s.n.xy += clamp(cg * 9.0, -0.8, 0.8) * (1.0 - smoothstep(0.05, 0.22, cd));
@@ -398,6 +400,9 @@ const FRAG_SURFACE = /* glsl */ `
   surfaceGloss *= contact;
   float surfaceAO = vPaint.r * contact * mix(0.62 + 0.38 * smoothstep(0.0, 0.6, s.h), 1.0, waterK);
   surfaceSunOcclusion *= min(mix(1.0, contact, 0.5), smoothstep(0.24, 0.62, contact)) * mix(0.74 + 0.26 * smoothstep(0.05, 0.5, s.h), 1.0, waterK);
+  #endif
+  #ifdef INDOOR
+    if (vBase > 0.1 && vBase < 0.5) surfaceSunOcclusion = 0.0; // в теневой модели дома окон нет: солнце на полу комнаты было бы ошибкой
   #endif
   float specularOpen = uRough.z;
   diffuseColor.rgb = s.color;

@@ -399,12 +399,18 @@ def main():
     area = lambda n: (q.uniform(x0 + .3, x0 + w - .3, n), q.uniform(z0 + .3, z0 + h - .3, n))
     lie = lambda x, z, s, t=.10: np.stack([x, np.where(M.at(M.asph, x, z), ground.surface_height(x, z), ground.soil(x, z)), z, q.uniform(0, 6.28, len(x)), s, q.normal(0, t, len(x)), q.normal(0, t, len(x))], 1)
     grow = lambda x, z: np.where(M.at(M.lawn, x, z), M.at(M.R, x, z), 0)
+    # Под двумя деревьями из трёх у ствола вытоптано и темно: трава отступает и видны корни; у остальных её просто не выкосили.
+    trunks = cKDTree(tp[:, :2]); bare = np.random.default_rng(91).random(len(tp)) < .67
+
+    def shade(x, z, r):
+        d, j = trunks.query(np.stack([x, z], 1))
+        return np.where(bare[j], np.clip((d - r * .62) / (r * .75), 0, 1), 1)
 
     # Трава: низкая держится там, где есть дёрн; высокая — у стен, оград, стволов и кустов, куда не достаёт коса.
     x, z = area(760000)
     g, inn, wl, nr, tr_ = grow(x, z), M.at(M.inner, x, z), M.at(M.walld, x, z), M.at(M.near, x, z), M.at(M.trod, x, z)
     lush = N.fbm(x, z, .21, 4)
-    p = np.clip((g - .12) * 1.75, 0, 1) * np.clip(.80 + .8 * lush, .20, 1) * (inn > .05) * (1 - .8 * np.exp(-(nr / .28) ** 2))
+    p = np.clip((g - .12) * 1.75, 0, 1) * np.clip(.80 + .8 * lush, .20, 1) * (inn > .05) * (1 - .8 * np.exp(-(nr / .28) ** 2)) * shade(x, z, .72)
     k = q.random(len(x)) < p
     P0 = lie(x[k], z[k], (np.clip(.62 + g[k] * .55 + .55 * lush[k], .4, 1.35) * q.uniform(.72, 1.28, k.sum())) * (.55 + .45 * np.clip(inn[k] / .45, 0, 1)))  # вдоль бордюра траву сбивают косой и ногами
     # травинки в швах бордюра и у кромки асфальта
@@ -422,7 +428,7 @@ def main():
     g, inn, wl, nr, tr_ = grow(x, z), M.at(M.inner, x, z), M.at(M.walld, x, z), M.at(M.near, x, z), M.at(M.trod, x, z)
     db = cKDTree(bp).query(np.stack([x, z], 1))[0]; df = free.query(np.stack([x, z], 1))[0]
     wild = N.fbm(x, z, .16, 4)
-    p = M.at(M.lawn, x, z) * (1 - tr_) * np.clip(.50 * np.clip(wild * 3.2 - .18, 0, 1) + .55 * np.exp(-((wl - .9) / .8) ** 2) + .60 * np.exp(-((nr - .55) / .40) ** 2) + .55 * np.exp(-(db / .9) ** 2) + .5 * np.exp(-(df / .7) ** 2) + .22 * np.exp(-inn / .30), 0, 1) * (g > .10) * (inn > .07)
+    p = M.at(M.lawn, x, z) * (1 - tr_) * np.clip(.50 * np.clip(wild * 3.2 - .18, 0, 1) + .55 * np.exp(-((wl - .9) / .8) ** 2) + .60 * np.exp(-((nr - .55) / .40) ** 2) + .55 * np.exp(-(db / .9) ** 2) + .5 * np.exp(-(df / .7) ** 2) + .22 * np.exp(-inn / .30), 0, 1) * (g > .10) * (inn > .07) * shade(x, z, 1.15)
     k = q.random(len(x)) < p * .62
     field('grass1', 'grass1', lie(x[k], z[k], np.clip(.68 + wild[k] * .7 + .25 * q.normal(0, 1, k.sum()), .42, 1.45)), 5.5, 'grass', 3.6)
     say('травы', len(P0), int(k.sum()))
@@ -458,6 +464,9 @@ def main():
         n = int(len(F) * .30 * cw)
         j = q.integers(0, len(F), n); c = F[j] + q.normal(0, .035, (n, 2))
         P.append(lie(c[:, 0], c[:, 1], q.lognormal(-.75, .45, n).clip(.2, 1.4), 1.5))
+        if cw > .7:  # крошка вдоль самой кромки
+            n = int(len(F) * .55 * cw); j = q.integers(0, len(F), n); c = F[j] + q.normal(0, .016, (n, 2))
+            P.append(lie(c[:, 0], c[:, 1], q.lognormal(-1.15, .40, n).clip(.14, .8), 1.5))
     for hx, hz, hr, ha, _ in ground.POTHOLES:
         n = int(420 * hr); a = q.uniform(0, 6.28, n); rr = hr * (1.0 + np.abs(q.normal(0, .42, n)))
         P.append(lie(hx + np.cos(a) * rr, hz + np.sin(a) * rr * .8, q.lognormal(-.15, .55, n).clip(.25, 3.0), 1.5))

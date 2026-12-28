@@ -231,7 +231,7 @@ def window(g, d, f, rng, cu, v0, W, H, kind, wall, grille=False, sill=True, fine
                 x0 = a0 if tilt else a0 - a1
                 room(g, a0, a1, b0, b1, zf - 0.03, apt)
                 g.push(hinge)
-                sash_frame(g, d, mat, x0, x0 + w, 0, h, 0, sw, pt, gp, cu - W / 2 if tilt else -a1 + 0, v0 - b0, W, H, f, moved=True, fine=fine)
+                sash_frame(g, d, mat, x0, x0 + w, 0, h, 0, sw, pt, gp, u0 if tilt else u0 - a1, v0 - b0, W, H, f, moved=True, fine=fine)
                 g.pop()
             else:
                 sash_frame(g, d, mat, a0, a1, b0, b1, zf + (0.012 if sash else 0), sw, pt, gp, u0, v0, W, H, f, fine=fine)

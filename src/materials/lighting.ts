@@ -184,7 +184,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
       vec3 bakedE = bakedIrradiance( vWPos, inverseTransformDirection( geometryNormal, viewMatrix ) );
       #ifdef INDOOR
-        bakedE = mix( vec3( 0.20, 0.21, 0.23 ) * uLightScale.w, bakedE, step( 0.5, vBase ) );
+        if ( vBase < 0.5 ) bakedE = vec3( 0.20, 0.21, 0.23 ) * uLightScale.w; // именно условие: внутри стен сетка проб даёт 0/0, и смешивание оставило бы черноту
       #endif
       irradiance += bakedE * surfaceAO;
       #ifdef FOLIAGE

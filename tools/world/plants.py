@@ -469,6 +469,24 @@ def leaf_strip(g, base, yaw, L, wid, cell, lean, arch, segs, rng, ao=.45, lift=0
     strip(g, 'weed', C, s, np.full(segs + 1, wid / 2), WCELL(cell), (.25, .25), n, np.stack([ao + (1 - ao) * t, np.full(segs + 1, rng.random()), t ** 2 * .5 + lift, np.full(segs + 1, rng.random())], 1), rng.random() < .5)
 
 
+def round_leaf(g, at, yaw, L, cell, rng):
+    """Круглый лист на черешке: воронка с провисшими краями, у каждого листа свой наклон."""
+    u, v = np.meshgrid([-1., 0., 1.], [-1., 0., 1.]); r2 = (u ** 2 + v ** 2) / 2
+    wave = rng.normal(0, .10, (3, 3)); wave[1, 1] = 0
+    y = r2 * rng.uniform(.10, .38) + wave - .10 * u * v * rng.normal(0, 1)
+    P = np.stack([u, y, v], -1).reshape(-1, 3) * L / 2
+    N = norm(np.stack([-u * .75, np.ones_like(u), -v * .75], -1).reshape(-1, 3))
+    tilt, ax = rng.uniform(.10, .62), yaw + rng.normal(0, .7)  # лист отворачивается от середины куста к свету
+    c, s = math.cos(tilt), math.sin(tilt); k = np.array([math.sin(ax), 0, -math.cos(ax)])
+    R = np.eye(3) * c + s * np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]) + (1 - c) * np.outer(k, k)
+    cy, sy = math.cos(yaw), math.sin(yaw); Y = np.array([[cy, 0, -sy], [0, 1, 0], [sy, 0, cy]])
+    M_ = R @ Y
+    c0 = np.array(WCELL(cell)); uv = np.stack([c0[0] + .005 + (u.ravel() + 1) / 2 * .24, c0[1] + .005 + (v.ravel() + 1) / 2 * .24], 1)
+    I = [t for i in (0, 1) for j in (0, 1) for q in [i * 3 + j] for t in ([q, q + 3, q + 4], [q, q + 4, q + 1])]
+    pt = np.tile([.95, rng.random(), .45, rng.random()], (9, 1)); pt[4, 0] = .62
+    g.add('weed', P @ M_.T + at, N @ M_.T, uv, np.array(I), pt)
+
+
 def stalk(g, P, w, paint=(.8, .5, .3, .5)):
     """Стебель: узкая трёхгранная трубка с фактурой зелёного черешка."""
     P = np.asarray(P, float)
@@ -501,7 +519,7 @@ def weed(kind, seed, lod=0):
             if lod == 0:
                 stalk(g, [top * [.15, 0, .15], top * [.55, .6, .55], top], .0014)
             L = rng.uniform(.07, .105)
-            leaf_strip(g, top - np.array([math.cos(a), 0, math.sin(a)]) * L * .45, a + rng.normal(0, .5), L, L, int(rng.integers(7, 10)), 1.35 + rng.normal(0, .12), .25, 2, rng, .85, .4)
+            round_leaf(g, top, a + rng.normal(0, .5), L * rng.uniform(.62, 1.05), int(rng.integers(7, 10)), rng)
     elif kind == 'gout':
         for i in range(11 if lod == 0 else 5):
             leaf_strip(g, (rng.normal(0, .05), 0, rng.normal(0, .05)), i * GOLD, rng.uniform(.22, .42), .24 * rng.uniform(.8, 1.2), int(rng.integers(10, 12)), rng.uniform(.15, .75), rng.uniform(.35, .9), sg, rng, .4)

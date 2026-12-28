@@ -11,7 +11,7 @@ CARS = {
     'car_2107': ('91270dab9d1a47c7ba7ffaaf8c8b0beb', 4.145, 0, ('Windows', 'Details_Transparent'), (), (15000, 4200, 900), 2048),
     'car_logan': ('e4f9463f6e004b90bb977d12f6375b9c', 4.25, 0, ('glass',), (), (17000, 4500, 900), 2048),
     'car_volga': ('784ffea507354f70adf94d7fe0fd4b2a', 4.735, 0, ('Glass',), ('Cutter',), (15000, 4200, 900), 1024),
-    'car_2105': ('300e85f5786f48b3abd5f8ab3851c3a1', 4.13, 0, (), (), (10094, 3600, 900), 2048),
+    'car_2105': ('300e85f5786f48b3abd5f8ab3851c3a1', 4.13, 0, ('Стекло',), (), (15000, 4300, 900), 2048),
     'car_2104': ('ba563a31b4754a66a5f0e7f893145922', 4.115, 0, ('Glass',), (), (16000, 4300, 900), 2048),
     'car_uaz': ('4f45aa2e9180437b9687b3d567069ca9', 4.36, 0, ('Uaz_glass',), (), (7970, 3400, 900), 2048),
     'car_sedan': ('7fd6e15785fa4aa9bfd6e31eb7c97ba6', 4.55, 0, ('solar_glass',), (), (12862, 4000, 900), 2048),
@@ -37,6 +37,55 @@ def repaint(col, mode, target):
 
 
 cv = lambda g: g[::2, ::2]
+
+
+def plain(name, rgb, rough):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough
+    return m
+
+
+def cut_painted_glass(ms, donor, shift):
+    """У 2105 стёкла нарисованы на кузове. Грани с голубой краской становятся настоящим стеклом, под крышей появляется обивка,
+    а салон берём у 2107: кузов у этих машин общий, размеры и места сидений совпадают."""
+    glass, lining = plain('Стекло', (.02, .02, .02), .05), plain('Обивка', (.105, .098, .085), .92)
+    for o in list(ms):
+        me = o.data
+        n = next(n for n in me.materials[0].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node
+        while n.type != 'TEX_IMAGE':
+            n = next(i for i in n.inputs if i.is_linked).links[0].from_node
+        w, h = n.image.size
+        a = np.empty(w * h * 4, np.float32); n.image.pixels.foreach_get(a); a = a.reshape(h, w, 4)[..., :3]
+        a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+        blue = (a[..., 2] > a[..., 0] * 2.2) & (a[..., 2] > a[..., 1] * 1.12)
+        uv = me.uv_layers[0].data
+        P = np.array([v.co[:] for v in me.vertices])
+        me.materials.append(glass); me.materials.append(lining)
+        rng = np.random.default_rng(1)
+        top = []
+        for p in me.polygons:
+            q = np.array([uv[i].uv[:] for i in p.loop_indices])
+            r = rng.dirichlet(np.ones(len(q)), 24) @ q
+            c = P[list(p.vertices)]
+            if c[:, 2].min() > 90 and c[:, 2].max() > 95 and blue[(r[:, 1] % 1 * h).astype(int) % h, (r[:, 0] % 1 * w).astype(int) % w].mean() > .40:
+                p.material_index = len(me.materials) - 2
+            elif c[:, 2].min() > 62 and -112 < c[:, 1].mean() < 138:
+                top.append(p.index)
+        # Изнанка кузова: в игре у граней одна сторона, без обивки сквозь стекло было бы видно небо.
+        N = np.array([v.normal[:] for v in me.vertices])
+        used = sorted({v for i in top for v in me.polygons[i].vertices}); at = {v: k for k, v in enumerate(used)}
+        if top:
+            m = bpy.data.meshes.new('Обивка'); m.from_pydata((P[used] - N[used] * 1.3).tolist(), [], [[at[v] for v in me.polygons[i].vertices][::-1] for i in top])
+            m.materials.append(lining); m.uv_layers.new(name='UVMap')
+            x = bpy.data.objects.new('Обивка', m); bpy.context.scene.collection.objects.link(x); ms.append(x)
+    old = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=f'{SRC}/{donor}.glb'); bpy.context.view_layer.update()
+    for o in [o for o in bpy.context.scene.objects if o not in old]:
+        if o.type == 'MESH' and o.data.materials[0].name.split('.')[0] == 'Interior':
+            o.data = o.data.copy(); o.data.transform(Matrix.Translation(shift) @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); ms.append(o)
+        elif o.type == 'MESH':
+            bpy.data.objects.remove(o)
 
 
 def base_input(mat, name):
@@ -126,6 +175,8 @@ def run(name):
         o.data = o.data.copy(); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix()
         if o.matrix_world.determinant() < 0:
             o.data.flip_normals()
+    if name == 'car_2105':
+        cut_painted_glass(ms, CARS['car_2107'][0], (0, -24.8, -1.5))
     # Масштаб и ориентация
     P = []
     for o in ms:  # габарит без выброшенных вспомогательных деталей
@@ -202,9 +253,9 @@ def run(name):
     ao = bake(body, 'AO', S // 2, mats, samples=24)[..., 0]
     if name in REPAINT:
         col = repaint(col, *REPAINT[name])
-    if name == 'car_2105':  # стёкла этой модели — голубая краска на кузове: делаем их тёмным стеклом
+    if name == 'car_2105':  # остатки голубой краски по краям стёкол — резиновый уплотнитель
         g = (col[..., 2] > col[..., 0] * 2.2) & (col[..., 2] > col[..., 1] * 1.12)
-        col[g] = (.012, .015, .016); metal[g] = 0; rough[cv(g)] = .05
+        col[g] = (.012, .015, .016); metal[g] = 0; rough[cv(g)] = .55
     # Глушитель и днище ниже порогов — не краска, а грязный металл.
     low = np.zeros((S, S), bool)
     at = body.data.uv_layers['atlas'].data

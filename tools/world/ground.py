@@ -430,9 +430,11 @@ def crack_cut(lines, masks, limit=95):
         if hasattr(q, 'geoms'):
             q = max(q.geoms, key=lambda a: a.area)
         if w > .7:  # кромка крупной трещины выкрошена по зерну щебня
-            r = np.array(q.exterior.segmentize(.013).coords)[:-1]
+            r = np.array(q.exterior.segmentize(.010).coords)[:-1]
             big = np.stack([np.convolve(rng.normal(0, 1, len(r)), np.ones(5) / 5, 'same') for _ in (0, 1)], 1)
-            q2 = Polygon(r + (big * .0042 + rng.normal(0, .0011, r.shape)) * min(1.6, wide)).buffer(0)
+            bite = np.convolve((rng.random(len(r)) < .05) * rng.uniform(.4, 1, len(r)), [.35, 1, 1, .5], 'same')  # выпавшие зёрна и сколы кромки
+            T = norm(np.roll(r, -1, 0) - np.roll(r, 1, 0)); out_ = np.stack([-T[:, 1], T[:, 0]], 1) * (-1 if q.exterior.is_ccw else 1)
+            q2 = Polygon(r + (big * .0042 + rng.normal(0, .0019, r.shape) + out_ * bite[:, None] * .0075) * min(1.6, wide)).buffer(0)
             q2 = max(q2.geoms, key=lambda a: a.area) if hasattr(q2, 'geoms') else q2
             if q2.is_valid and q2.area > q.area * .7:
                 q = Polygon(q2.exterior)
@@ -445,7 +447,7 @@ def crack_trench(g, cuts, rng):
     """Стенки трещины и её дно: внутри темно и лежит крошка, глубина меняется с взглядом."""
     for q, F, w in cuts:
         for r in [q.exterior, *q.interiors]:
-            E = np.array(r.segmentize(.03 if w > .7 else .05).coords)
+            E = np.array(r.segmentize(.014 if w > .9 else .03 if w > .7 else .05).coords)
             n = len(E)
             y = surface_height(E[:, 0], E[:, 1])
             d = np.hypot(*np.diff(E, axis=0).T).cumsum()
@@ -455,10 +457,17 @@ def crack_trench(g, cuts, rng):
             half = np.minimum(.007, np.sqrt(q.area / max(q.length, 1e-3)) * .22)
             E1 = E + O * s * (half * rng.uniform(.10, .55, n))[:, None]  # осыпавшийся уступ, ниже — отвесная стенка
             V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
-            N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .07, (3 * n, 3))
-            A = np.concatenate([np.tile(p, (n, 1)) for p in ([.58, .20, .1, .5], [.30, .45, .15, .5], [.05, .85, .2, .5])])
+            N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .16 if w > .9 else .10, (3 * n, 3))
+            A = np.concatenate([np.tile(p, (n, 1)) for p in ([.44, .06, .1, .5], [.17, .20, .15, .5], [.03, .60, .2, .5])])
             U = np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1)
             m = 3
+            if w > .9:  # излом крупной трещины идёт по щебню: зёрна выступают, между ними провалы
+                fr = np.array([.42]); mid = [np.stack([E1[:, 0] + O[:, 0] * s * b, y - .009 - (dep - .009) * f + rng.normal(0, .0016, n), E1[:, 1] + O[:, 1] * s * b], 1) for f, b in ((f, rng.normal(0, .0030, n)) for f in fr)]
+                V = np.concatenate([V[:2 * n], *mid, V[2 * n:]])
+                N = np.concatenate([N[:2 * n], np.repeat(N[n:2 * n], 1, 0) + rng.normal(0, .30, (n, 3)), N[2 * n:]])
+                A = np.concatenate([A[:2 * n], np.tile([.08, .30, .16, .5], (n, 1)), A[2 * n:]])
+                U = np.stack([np.tile(np.r_[0, d], 4), np.repeat([0, .009, .009, .009], n) - V[:, 1]], 1)
+                m = 4
             if w <= .8:  # узкой щели уступ не виден
                 m = 2; keep = np.r_[0:n, 2 * n:3 * n]; V, N, A, U = V[keep], N[keep], A[keep], U[keep]
             i = np.arange(n - 1)
