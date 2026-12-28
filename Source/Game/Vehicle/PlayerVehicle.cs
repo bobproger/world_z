@@ -295,6 +295,7 @@ namespace Shashki.Vehicle
             }
             visual.SetSteering((float)(steer / _spec.MaxSteerDeg * 420));
             visual.SetGauges((float)Math.Abs(Telemetry.SpeedKmh), (float)Telemetry.Rpm);
+            visual.FollowDamage();
         }
 
         /// <summary>Поза между двумя последними шагами.</summary>

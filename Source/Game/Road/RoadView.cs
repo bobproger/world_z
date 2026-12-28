@@ -24,6 +24,10 @@ namespace Shashki.Road
             public EmptyActor Root;
             public StaticModel Road, Detail, CityRight, CityLeft;
             public readonly StaticModel[] Dress = new StaticModel[4];
+            /// <summary>Те же дома и деревья грубым уровнем: рисуются только в карту теней.</summary>
+            public StaticModel CityRightShadow, CityLeftShadow;
+            public readonly StaticModel[] DressShadow = new StaticModel[4];
+            public readonly ParkedCars.Row[] Parked = new ParkedCars.Row[4];
         }
 
         private readonly RoadSpec _road;
@@ -34,6 +38,7 @@ namespace Shashki.Road
         private readonly Model[] _roads = new Model[RoadVariants], _details = new Model[DetailVariants], _dress = new Model[DressVariants], _parks = new Model[2];
         private readonly EmptyActor _root;
         private readonly StaticModel _skyline;
+        private readonly ParkedCars _parked = new();
         private readonly ulong _seed;
         private double _originS;
 
@@ -72,7 +77,16 @@ namespace Shashki.Road
                 slot.CityRight = Add(slot, _city[0, 0], RightX, 0, false);
                 slot.CityLeft = Add(slot, _city[0, 0], LeftX, 0, true);
                 for (int k = 0; k < slot.Dress.Length; k++)
-                    slot.Dress[k] = Add(slot, _dress[0], k < LeftDress ? RightX : LeftX, k % 2 == 0 ? -half : half, k >= LeftDress);
+                {
+                    float x = k < LeftDress ? RightX : LeftX, z = k % 2 == 0 ? -half : half;
+                    slot.Dress[k] = Lit(Add(slot, _dress[0], x, z, k >= LeftDress));
+                    slot.DressShadow[k] = Caster(Add(slot, _dress[0], x, z, k >= LeftDress), 1);
+                    slot.Parked[k] = _parked.Create(slot.Dress[k]);
+                }
+                Lit(slot.CityRight);
+                Lit(slot.CityLeft);
+                slot.CityRightShadow = Caster(Add(slot, _city[0, 0], RightX, 0, false), 2);
+                slot.CityLeftShadow = Caster(Add(slot, _city[0, 0], LeftX, 0, true), 2);
             }
             _skyline = new StaticModel { Name = "Горизонт", Model = GameAssets.Load<Model>("Game/Street/street_skyline"), Parent = _root };
             Flat(_skyline);
@@ -114,6 +128,7 @@ namespace Shashki.Road
         {
             _ring.Placed -= OnPlaced;
             FlaxEngine.Object.Destroy(_root);
+            _parked.Dispose();
         }
 
         private void OnPlaced(int index, long segment)
@@ -128,11 +143,16 @@ namespace Shashki.Road
             slot.CityRight.Model = plan.Transition ? _parks[plan.District == 2 || plan.LeftDistrict == 2 ? 1 : 0] : _city[plan.District, plan.RightVariant];
             var before = _planner.Plan(segment - 1);
             slot.CityLeft.Model = before.Transition ? _parks[before.District == 2 || before.LeftDistrict == 2 ? 1 : 0] : _city[plan.LeftDistrict, plan.LeftVariant];
+            slot.CityRightShadow.Model = slot.CityRight.Model;
+            slot.CityLeftShadow.Model = slot.CityLeft.Model;
             for (int k = 0; k < slot.Dress.Length; k++)
             {
                 var set = DressByDistrict[k < LeftDress ? plan.District : plan.LeftDistrict];
                 bool park = k < LeftDress ? plan.Transition : before.Transition;
                 slot.Dress[k].Model = _dress[park ? 3 : set[(Pick(segment, 20 + k / 2, set.Length) + k % 2 * 2) % set.Length]];
+                slot.DressShadow[k].Model = slot.Dress[k].Model;
+                // У варианта 1 посередине автобусная остановка
+                _parked.Place(slot.Parked[k], new DeterministicRandom(DeterministicRandom.Hash(_seed + 401 + (ulong)k, segment)), slot.Dress[k].Model == _dress[1]);
             }
         }
 
@@ -147,6 +167,19 @@ namespace Shashki.Road
         private static StaticModel Add(Slot slot, Model model, float x, float z, bool turned)
         {
             return new StaticModel { Model = model, Parent = slot.Root, LocalPosition = new Vector3(x, 0, z), LocalOrientation = turned ? Quaternion.Euler(0, 180, 0) : Quaternion.Identity };
+        }
+
+        private static StaticModel Lit(StaticModel actor)
+        {
+            actor.DrawModes = DrawPass.Default & ~DrawPass.Depth;
+            return actor;
+        }
+
+        private static StaticModel Caster(StaticModel actor, int lod)
+        {
+            actor.DrawModes = DrawPass.Depth;
+            actor.ForcedLOD = lod;
+            return actor;
         }
 
         /// <summary>Плоские поверхности тень не отбрасывают - незачем рисовать их в каскадах.</summary>

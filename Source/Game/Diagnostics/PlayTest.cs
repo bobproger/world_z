@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using FlaxEngine;
+using Shashki.Core;
+using Shashki.Session;
+
+namespace Shashki.Diagnostics
+{
+    /// <summary>
+    /// Проверки настоящей игры по ключам запуска. Без ключа <c>-play=</c> ничего не делает.
+    /// <c>-play=0.5:play;4:shot,name;9:pause;...</c> - действия по времени игры в секундах; <c>-pilot=км/ч</c> сажает за руль автопилот;
+    /// <c>-size=1600x720</c>, <c>-quality=Low|Medium|High</c>, <c>-view=Chase|Hood|Cabin</c>;
+    /// <c>-film=папка -fps=30</c> пишет каждый кадр с постоянным шагом.
+    /// </summary>
+    public sealed class PlayTest : Script
+    {
+        private readonly List<(double Time, string Action, string Value)> _script = new();
+        private GameRoot _game;
+        private Autopilot _pilot;
+        private string _folder, _film;
+        private double _time, _frame;
+        private int _next, _shot;
+
+        /// <inheritdoc />
+        public override void OnStart()
+        {
+            _game = Actor.GetScript<GameRoot>();
+            var script = LaunchArgs.Get("play");
+            _folder = LaunchArgs.Get("shots") ?? ".";
+            _film = LaunchArgs.Get("film");
+            if (LaunchArgs.Has("step") || _film != null)
+                _game.FixedFrame = _frame = 1.0 / LaunchArgs.Number("fps", 30);
+            _game.SeedOverride = (ulong)LaunchArgs.Number("seed", 0);
+            if (LaunchArgs.Has("pilot"))
+                _game.Driver = _pilot = new Autopilot(_game.World, LaunchArgs.Number("pilot", 120)) { Mode = LaunchArgs.Get("pilotmode") };
+            var size = LaunchArgs.Get("size")?.Split('x');
+            if (size != null)
+                Screen.Size = new Float2(int.Parse(size[0]), int.Parse(size[1]));
+            if (Enum.TryParse<GraphicsQualityLevel>(LaunchArgs.Get("quality"), true, out var level))
+            {
+                _game.Save.Settings.Quality = level;
+                _game.ApplySettings();
+            }
+            if (Enum.TryParse<CameraMode>(LaunchArgs.Get("view"), true, out var view))
+            {
+                _game.Save.Settings.Camera = view;
+                _game.ApplySettings();
+            }
+            if (script == null)
+            {
+                Enabled = false;
+                return;
+            }
+            ProfilingTools.Enabled = true;
+            foreach (var item in script.Split(';'))
+            {
+                var parts = item.Split(':');
+                var action = parts[1].Split(',');
+                _script.Add((double.Parse(parts[0], CultureInfo.InvariantCulture), action[0], action.Length > 1 ? action[1] : null));
+            }
+        }
+
+        /// <inheritdoc />
+        public override void OnLateUpdate()
+        {
+            _time += _frame > 0 ? _frame : Time.UnscaledDeltaTime;
+            if (_film != null)
+                Screenshot.Capture(_film + "/" + (_shot++).ToString("D5") + ".png");
+            while (_next < _script.Count && _time >= _script[_next].Time)
+                Run(_script[_next++]);
+        }
+
+        private void Run((double Time, string Action, string Value) item)
+        {
+            GameLog.Info(FormattableString.Invariant($"PLAY {item.Time:F2} {item.Action} {item.Value}"));
+            switch (item.Action)
+            {
+            case "play": _game.Play(); break;
+            case "pause": _game.Pause(); break;
+            case "resume": _game.Resume(); break;
+            case "menu": _game.ToMenu(); break;
+            case "camera": _game.NextCamera(); break;
+            case "mode": _pilot.Mode = item.Value; break;
+            case "speed": _pilot.SpeedKmh = double.Parse(item.Value, CultureInfo.InvariantCulture); break;
+            case "shot": Screenshot.Capture(_folder + "/" + item.Value + ".png"); break;
+            case "state": Report(); break;
+            case "census": Census(); break;
+            case "exit": Engine.RequestExit(); break;
+            default: throw new ArgumentException("Неизвестное действие " + item.Action);
+            }
+        }
+
+        /// <summary>Сколько треугольников даёт каждая модель в кадре: тот же выбор уровня, что в RenderTools::ComputeModelLOD.</summary>
+        private void Census()
+        {
+            var view = MainRenderTask.Instance.View;
+            var projection = view.Projection;
+            float multiple = 0.5f * Mathf.Max(projection.M11, projection.M22);
+            var frustum = _game.View.Frustum;
+            var sums = new Dictionary<string, (long Tris, int Count)>();
+            long total = 0;
+            foreach (var actor in Level.GetActors<StaticModel>(true))
+            {
+                var sphere = actor.Sphere;
+                if (!actor.Model || (actor.DrawModes & DrawPass.GBuffer) == 0 || !frustum.Intersects(ref sphere))
+                    continue;
+                var lods = actor.Model.LODs;
+                float size = multiple * (float)sphere.Radius / Mathf.Max(1, (float)Vector3.Distance(sphere.Center, _game.View.Position));
+                int lod = lods.Length - 1;
+                while (lod > 0 && lods[lod].ScreenSize * 0.5f < size)
+                    lod--;
+                if (actor.ForcedLOD >= 0)
+                    lod = Mathf.Min(actor.ForcedLOD, lods.Length - 1);
+                int tris = 0;
+                foreach (var mesh in lods[lod].Meshes)
+                    tris += mesh.TriangleCount;
+                var key = System.IO.Path.GetFileNameWithoutExtension(actor.Model.Path) + "/" + lod;
+                sums.TryGetValue(key, out var old);
+                sums[key] = (old.Tris + tris, old.Count + 1);
+                total += tris;
+            }
+            GameLog.Info("CENSUS total " + total);
+            foreach (var pair in System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(sums, p => p.Value.Tris), 26))
+                GameLog.Info("CENSUS " + pair.Key + " x" + pair.Value.Count + " = " + pair.Value.Tris);
+        }
+
+        private void Report()
+        {
+            var w = _game.World;
+            var stats = ProfilingTools.Stats;
+            var gpu = stats.DrawStats;
+            GameLog.Info(FormattableString.Invariant($"STATE phase={_game.State.Phase} score={w.Score.Total} overtakes={w.Score.Overtakes} chain={w.Score.Chain} dist={w.Score.DistanceCm / 100:F0} m speed={w.Car.Telemetry.SpeedKmh:F1} x={w.Player.X:F0} damage={w.Judge.DamageFraction:F2} traffic={w.Traffic.ActiveCount} bodies={w.Bodies.LiveCount} shifts={w.OriginShifts} steps={w.Steps} tris={gpu.Triangles} draws={gpu.DrawCalls} gpu={stats.DrawGPUTimeMs:F1} ms particles={_game.Effects.Alive} voices={_game.Sound.Voices}"));
+        }
+    }
+}

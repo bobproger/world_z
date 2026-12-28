@@ -15,7 +15,7 @@ namespace Shashki.EditorTools
     {
         internal static IEnumerator<int> Run()
         {
-            foreach (var step in new Action[] { BuildBoot, BuildProbe, BuildStudio, BuildStreet, BuildVehicle })
+            foreach (var step in new Action[] { BuildBoot, BuildProbe, BuildStudio, BuildStreet, BuildVehicle, BuildMain })
             {
                 step();
                 yield return 2;
@@ -114,6 +114,18 @@ namespace Shashki.EditorTools
             camera.AddScript<Diagnostics.ShotCamera>().DefaultViews = "road:175,205,0:175,110,1000:58";
             actors.Add(camera);
             Save("Test/Street", actors);
+        }
+
+        private static void BuildMain()
+        {
+            var actors = Atmosphere(true);
+            var camera = new Camera { Name = "Камера", FieldOfView = 58, NearPlane = 12, FarPlane = 250000, Position = new Vector3(175, 205, -560) };
+            actors.Add(camera);
+            var root = new EmptyActor { Name = "Игра" };
+            root.AddScript<Session.GameRoot>().View = camera;
+            root.AddScript<Diagnostics.PlayTest>();
+            actors.Add(root);
+            Save("Game/Main", actors);
         }
 
         private static void BuildVehicle()

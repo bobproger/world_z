@@ -30,7 +30,10 @@ namespace Shashki.Vehicle
         private readonly StaticModel _body, _cabin, _steering, _speedNeedle, _tachNeedle;
         private readonly StaticModel[] _wheels = new StaticModel[4], _calipers = new StaticModel[4];
         private readonly MaterialInstance _paint, _parts, _mirror;
+        private readonly DamageSkin _damage = new();
+        private readonly StaticModel _contact;
         private CarLamps _lamps;
+        private bool _damaged;
         private bool _cabinView;
 
         /// <summary>Собирает машину под корневым актёром.</summary>
@@ -54,6 +57,9 @@ namespace Shashki.Vehicle
                 _calipers[i] = Add("Суппорт " + i, "hero_caliper", _root);
                 SetWheel(i, RestPosition(i), 0, 0);
             }
+            _contact = Add("Тень под днищем", "car_contact", _root);
+            _contact.LocalTransform = new Transform(new Vector3(0, 2.5f, 0), Quaternion.Identity, new Float3(2.3f, 1, 5.1f));
+            NoShadow(_contact);
             _lamps = CarLamps.Day;
             _lamps.Apply(_parts);
             SetGauges(0, 850);
@@ -101,7 +107,45 @@ namespace Shashki.Vehicle
             if (_lamps.Near(lamps))
                 return;
             _lamps = lamps;
+            _lamps.Apply(_damaged ? _damage.Parts : _parts);
+        }
+
+        /// <summary>Цвет кузова. Меняется в меню.</summary>
+        public void SetPaint(Color color, Float4 finish)
+        {
+            _paint.SetParameterValue("Color", color);
+            _paint.SetParameterValue("Finish", finish);
+        }
+
+        /// <summary>Оставляет след удара в точке мира.</summary>
+        /// <param name="depth">Глубина вмятины, см.</param>
+        public void AddDamage(Vector3 point, float depth)
+        {
+            if (!_damaged)
+            {
+                _damaged = true;
+                _damage.Begin((Color)_paint.GetParameterValue("Color"), (Float4)_paint.GetParameterValue("Finish"));
+                _damage.Wear(_body);
+                _lamps.Apply(_damage.Parts);
+            }
+            _damage.Add((Float3)_root.Transform.WorldToLocal(point), depth);
+        }
+
+        /// <summary>Возвращает целый кузов перед новым заездом.</summary>
+        public void Repair()
+        {
+            if (!_damaged)
+                return;
+            _damaged = false;
+            Dress(_body);
             _lamps.Apply(_parts);
+        }
+
+        /// <summary>Вызывается после установки позы: следы ударов едут вместе с кузовом.</summary>
+        public void FollowDamage()
+        {
+            if (_damaged)
+                _damage.Follow(_root.Transform);
         }
 
         /// <summary>Вид из салона: подробный салон и приборы видны, при внешней камере рисуется только упрощённый.</summary>
@@ -111,6 +155,16 @@ namespace Shashki.Vehicle
             _cabin.ForcedLOD = on ? 0 : 1;
             _steering.IsActive = on || _body.ForcedLOD == 0;
             _speedNeedle.IsActive = _tachNeedle.IsActive = on;
+        }
+
+        /// <summary>Подробный кузов нужен в меню, на капоте и после аварии; в погоне с шести метров хватает среднего уровня.</summary>
+        public void SetClose(bool on)
+        {
+            int lod = on ? 0 : 1;
+            if (_body.ForcedLOD == lod)
+                return;
+            _body.ForcedLOD = lod;
+            _steering.IsActive = on || _cabinView;
         }
 
         /// <summary>Включён ли вид из салона.</summary>
@@ -123,6 +177,7 @@ namespace Shashki.Vehicle
             Object.Destroy(_paint);
             Object.Destroy(_parts);
             Object.Destroy(_mirror);
+            _damage.Dispose();
         }
 
         private static void PlaceNeedle(StaticModel needle, float x, float fraction)
@@ -143,14 +198,15 @@ namespace Shashki.Vehicle
         private StaticModel Add(string name, string model, Actor parent)
         {
             var actor = new StaticModel { Name = name, Model = GameAssets.Load<Model>("Game/Cars/" + model), Parent = parent, Layer = parent.Layer, LocalTransform = Transform.Identity };
+            Dress(actor);
+            return actor;
+        }
+
+        private void Dress(StaticModel actor)
+        {
             var slots = actor.Model.MaterialSlots;
             for (int i = 0; i < slots.Length; i++)
-            {
-                var own = slots[i].Name switch { "Paint" => _paint, "Parts" => _parts, "Mirror" => _mirror, _ => null };
-                if (own)
-                    actor.SetMaterial(i, own);
-            }
-            return actor;
+                actor.SetMaterial(i, slots[i].Name switch { "Paint" => _paint, "Parts" => _parts, "Mirror" => _mirror, _ => null });
         }
     }
 }

@@ -23,7 +23,7 @@ namespace Shashki.EditorTools
             public string Source;
             /// <summary>Путь ассета относительно Content, без расширения.</summary>
             public string Asset;
-            /// <summary>model, color, colora, normal, linear, gray, hdr, ui, sound, music.</summary>
+            /// <summary>model, color, colora, normal, linear, gray, hdr, ui, font, loop, sound, music.</summary>
             public string Kind;
             /// <summary>Наибольшая сторона текстуры, 0 - без ограничения.</summary>
             public int MaxSize;
@@ -122,22 +122,26 @@ namespace Shashki.EditorTools
                 failed = Editor.Import(source, output, o);
                 break;
             }
+            case "font":
+                failed = Editor.Import(source, output);
+                break;
+            case "loop":
             case "sound":
             case "music":
             {
                 var o = AudioTool.Options.Default;
-                o.Format = AudioFormat.Vorbis;
-                o.Quality = 0.6f;
-                o.DisableStreaming = entry.Kind == "sound";
-                o.Is3D = false;
+                // Петли хранятся без сжатия: кодек сместил бы шов на доли миллисекунды
+                o.Format = entry.Kind == "loop" ? AudioFormat.Raw : AudioFormat.Vorbis;
+                o.Quality = 0.7f;
+                o.DisableStreaming = entry.Kind != "music";
+                o.Is3D = entry.Asset.Contains("/traffic_");
                 failed = Editor.Import(source, output, o);
                 break;
             }
             default:
             {
                 var o = TextureTool.Options.Default;
-                o.GenerateMipMaps = entry.Kind != "ui";
-                o.NeverStream = entry.Kind == "ui";
+                                o.NeverStream = entry.Kind == "ui";
                 o.Compress = true;
                 if (entry.MaxSize > 0)
                     o.MaxSize = entry.MaxSize;
