@@ -3,12 +3,17 @@
   "asphalt": {
    "color": "tex/s_asphalt_c.ktx2",
    "nrh": "tex/s_asphalt_n.ktx2",
-   "size": 1.6
+   "size": 1.25
   },
   "asphalt_new": {
    "color": "tex/s_asphalt_new_c.ktx2",
    "nrh": "tex/s_asphalt_new_n.ktx2",
-   "size": 1.4
+   "size": 1.3
+  },
+  "asphalt_raw": {
+   "color": "tex/s_asphalt_raw_c.ktx2",
+   "nrh": "tex/s_asphalt_raw_n.ktx2",
+   "size": 2.1
   },
   "grit": {
    "color": "tex/s_grit_c.ktx2",
@@ -43,7 +48,22 @@
   "soil": {
    "color": "tex/s_soil_c.ktx2",
    "nrh": "tex/s_soil_n.ktx2",
-   "size": 2.2
+   "size": 1.5
+  },
+  "turf": {
+   "color": "tex/s_turf_c.ktx2",
+   "nrh": "tex/s_turf_n.ktx2",
+   "size": 1.7
+  },
+  "leafmat": {
+   "color": "tex/s_leafmat_c.ktx2",
+   "nrh": "tex/s_leafmat_n.ktx2",
+   "size": 1.6
+  },
+  "moss": {
+   "color": "tex/s_moss_c.ktx2",
+   "nrh": "tex/s_moss_n.ktx2",
+   "size": 1.1
   },
   "painted": {
    "color": "tex/s_painted_c.ktx2",
@@ -58,12 +78,17 @@
   "bark_rough": {
    "color": "tex/s_bark_rough_c.ktx2",
    "nrh": "tex/s_bark_rough_n.ktx2",
-   "size": 0.5
+   "size": 0.8
   },
   "bark_smooth": {
    "color": "tex/s_bark_smooth_c.ktx2",
    "nrh": "tex/s_bark_smooth_n.ktx2",
-   "size": 0.5
+   "size": 0.7
+  },
+  "bark_brown": {
+   "color": "tex/s_bark_brown_c.ktx2",
+   "nrh": "tex/s_bark_brown_n.ktx2",
+   "size": 1.0
   },
   "bark_birch": {
    "color": "tex/s_bark_birch_c.ktx2",
@@ -139,8 +164,17 @@
    "color": "tex/f_small_c.ktx2",
    "normal": "tex/f_small_n.ktx2"
   },
+  "shrub": {
+   "color": "tex/f_shrub_c.ktx2",
+   "normal": "tex/f_shrub_n.ktx2"
+  },
   "grass": {
-   "color": "tex/f_grass_c.ktx2"
+   "color": "tex/f_grass_c.ktx2",
+   "normal": "tex/f_grass_n.ktx2"
+  },
+  "weed": {
+   "color": "tex/f_weed_c.ktx2",
+   "normal": "tex/f_weed_n.ktx2"
   },
   "litter": {
    "color": "tex/f_litter_c.ktx2",
@@ -154,9 +188,9 @@
   "asphalt": {
    "light": "ground",
    "a": "asphalt",
-   "tint": 14868440,
    "b": "asphalt_new",
    "c": "grit",
+   "d": "asphalt_raw",
    "blend": "ground",
    "puddles": true,
    "parallax": true,
@@ -167,10 +201,29 @@
   "soil": {
    "light": "ground",
    "a": "soil",
+   "b": "turf",
+   "c": "leafmat",
+   "blend": "soil",
    "antiTile": true,
    "parallax": true,
-   "normal": 0.9,
-   "wet": 0.1
+   "depth": 0.014,
+   "normal": 1.1,
+   "wet": 0.12
+  },
+  "clod": {
+   "light": "probe",
+   "a": "soil",
+   "normal": 1.0,
+   "wet": 0.15,
+   "vertexTint": true
+  },
+  "curb": {
+   "light": "probe",
+   "a": "concrete",
+   "b": "moss",
+   "blend": "moss",
+   "normal": 1.2,
+   "vertexTint": true
   },
   "plaster": {
    "light": "wall",
@@ -237,17 +290,30 @@
   "bark_rough": {
    "light": "probe",
    "a": "bark_rough",
-   "normal": 1.3
+   "b": "moss",
+   "blend": "moss",
+   "normal": 1.25
+  },
+  "bark_brown": {
+   "light": "probe",
+   "a": "bark_brown",
+   "b": "moss",
+   "blend": "moss",
+   "normal": 1.2
   },
   "bark_smooth": {
    "light": "probe",
    "a": "bark_smooth",
-   "normal": 1.0
+   "b": "moss",
+   "blend": "moss",
+   "normal": 1.1
   },
   "bark_birch": {
    "light": "probe",
    "a": "bark_birch",
-   "normal": 0.8
+   "b": "moss",
+   "blend": "moss",
+   "normal": 0.9
   },
   "car_2104": {
    "light": "probe",
@@ -310,31 +376,50 @@
   "leaf_broad": {
    "set": "broad",
    "kind": "tree",
-   "transmission": 10336314
+   "transmission": 11848776
   },
   "leaf_maple": {
    "set": "maple",
    "kind": "tree",
-   "transmission": 11584058
+   "transmission": 12635204
   },
   "leaf_small": {
    "set": "small",
    "kind": "tree",
-   "transmission": 10927942
+   "transmission": 12110936
+  },
+  "leaf_shrub": {
+   "set": "shrub",
+   "kind": "tree",
+   "transmission": 11323468
   },
   "grass": {
    "set": "grass",
    "kind": "grass",
-   "transmission": 11059280,
-   "alphaTest": 0.1,
-   "a2c": false
+   "transmission": 12110936,
+   "alphaTest": 0.34
+  },
+  "weed": {
+   "set": "weed",
+   "kind": "grass",
+   "transmission": 11586640,
+   "alphaTest": 0.4,
+   "sway": 0.6
   },
   "litter": {
    "set": "litter",
    "kind": "litter",
    "transmission": 12615744,
    "sway": 0,
-   "roughness": 0.6
+   "roughness": 0.55,
+   "cells": 4
+  },
+  "litter_fly": {
+   "set": "litter",
+   "kind": "litter",
+   "transmission": 12615744,
+   "sway": 0,
+   "roughness": 0.55
   }
  }
 }

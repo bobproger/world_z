@@ -35,7 +35,7 @@ export interface WorldDef {
     probe: { url: string; dims: V3; min: V3; size: V3; scale: number };
     open: number;
   };
-  masks: { ground: string; walls: string };
+  masks: { ground: string; detail: string; walls: string };
   water: { file: string; dims: [number, number]; rect: [number, number, number, number]; planes: Array<[number, number, number]> };
   pvs?: { file: string; cell: number; origin: [number, number]; dims: [number, number]; ids: string[] };
   colliders: ColliderSetJson;

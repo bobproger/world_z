@@ -20,7 +20,7 @@ cy.use_adaptive_sampling = False; cy.caustics_reflective = cy.caustics_refractiv
 sc.render.threads_mode = 'AUTO'
 
 ALB = dict(plaster=(.5, .43, .34), plinth=(.24, .22, .2), concrete=(.26, .25, .235), painted=(.16, .18, .16), rust=(.09, .05, .035), interior=(.3, .28, .23), asphalt=(.10, .099, .096), soil=(.055, .062, .030),
-           bark_rough=(.10, .08, .06), bark_smooth=(.17, .16, .14), bark_birch=(.45, .43, .38), grass=(.07, .11, .025), litter=(.2, .12, .04), glass_window=(.05, .055, .06), brick=(.22, .09, .05))
+           bark_rough=(.10, .08, .06), bark_smooth=(.17, .16, .14), bark_birch=(.42, .40, .36), bark_brown=(.075, .062, .05), curb=(.24, .23, .21), clod=(.06, .045, .03), weed=(.07, .12, .03), grass=(.07, .11, .025), litter=(.2, .12, .04), glass_window=(.05, .055, .06), brick=(.22, .09, .05))
 
 
 def material(n):
@@ -68,7 +68,7 @@ def load(url, keep):
 for s in w['statics']:
     if s['id'].startswith('x_'):  # трещины на рассеянный свет не влияют
         continue
-    load(s['url'], lambda n: not n.startswith(('sun_', 'nocast')))
+    load(s['url'], lambda n: not n.startswith(('sun_', 'nocast', 'whole_')))
 say('архитектура')
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # Y вверх → Z вверх
 for k, v in w['instances'].items():

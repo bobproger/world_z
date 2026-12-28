@@ -8,9 +8,9 @@ const LOOK = /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {
   color = AgXToneMapping( color );
   vec3 v = pow( max( color, vec3( 0.0 ) ), vec3( 0.80 ) );       // к воспринимаемой шкале
-  v = mix( v, v * v * ( 3.0 - 2.0 * v ), 0.34 );
+  v = mix( v, v * v * ( 3.0 - 2.0 * v ), 0.24 );
   float l = dot( v, vec3( 0.2126, 0.7152, 0.0722 ) );
-  v = max( vec3( 0.0 ), mix( vec3( l ), v, 1.20 ) );
+  v = max( vec3( 0.0 ), mix( vec3( l ), v, 1.14 ) );
   v *= mix( vec3( 0.985, 1.0, 1.02 ), vec3( 1.015, 1.0, 0.975 ), smoothstep( 0.15, 0.85, l ) );
   return saturate( pow( v, vec3( 1.25 ) ) );
 }`;

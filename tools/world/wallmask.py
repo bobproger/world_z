@@ -36,7 +36,7 @@ def paint(facades, atlas, base_y, floor, seed=4):
         peel += .30 * low * (.5 + 1.3 * (mid + .3)); grime += .34 * low; wet += .50 * np.exp(-np.maximum(Y - .35, 0) / .5) * np.clip(.6 + mid * 2, 0, 1)
         # Верх под парапетом: протечки.
         top = np.exp(-(f.H - Y) / .7)
-        grime += .34 * top * np.clip(.4 + streaky, 0, 1.3); peel += .16 * top
+        grime += .60 * np.exp(-(f.H - Y) / 1.3) * np.clip(streaky * 2.2 - .75, 0, 1.2) + .20 * top; peel += .16 * top
 
         def drip(cx, wd, y0, ln, a, p=0.0):
             """Подтёк вниз от точки: сужается, рвётся по вертикальному шуму."""
@@ -51,7 +51,7 @@ def paint(facades, atlas, base_y, floor, seed=4):
 
         for cu, v0, W, H, d in f.windows:
             for s in (-1, 1):  # вода стекает с углов отлива
-                drip(cu + s * (W / 2 + .02), .055, v0, rng.uniform(.6, 1.9), rng.uniform(.35, .85), .10)
+                drip(cu + s * (W / 2 + .02), .055, v0, rng.uniform(.7, 2.3), rng.uniform(.5, 1.15), .10)
             drip(cu, W * .36, v0, rng.uniform(.4, 1.0), .28)
             q = np.exp(-((np.maximum(np.abs(X - cu) - W / 2, 0)) ** 2 + np.maximum(np.maximum(v0 - Y, Y - v0 - H), 0) ** 2) / .012)
             peel += .10 * q * (rng.random() < .5)
@@ -64,6 +64,9 @@ def paint(facades, atlas, base_y, floor, seed=4):
             for s in (-1, 1):
                 drip(cu + s * W / 2, .08, v0 - .1, rng.uniform(.8, 2.0), .7, .22)
             peel += .16 * np.exp(-((np.maximum(np.abs(X - cu) - W / 2, 0)) ** 2 + (Y - v0) ** 2) / .05)
+        for cu, cv, r_ in f.spalls:  # вокруг скола краска тоже отстаёт, вниз тянется пыльный след
+            peel += .30 * np.exp(-(np.hypot(X - cu, Y - cv) / (r_ * 1.35)) ** 4) * np.clip(.55 + 1.6 * mid + fine, 0, 1.2)
+            drip(cu, r_ * .7, cv - r_ * .5, 1.1, .45)
         # Швы: по кромкам панелей краска держится хуже.
         dv = np.min([np.abs(X - u) for u in f.seams_v], 0) if f.seams_v else np.full_like(X, 9)
         dh = np.abs((Y - base_y + floor / 2) % floor - floor / 2)

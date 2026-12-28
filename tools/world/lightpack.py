@@ -28,7 +28,7 @@ def png(name, a):
 def calm(a):
     """Глаз и камера подстраиваются под тень: синеву неба оставляем, но слабее."""
     y = (a @ LUM)[..., None]
-    return y + (a - y) * .70
+    return y + (a - y) * .60
 
 
 g = calm(np.load(R + 'light_ground.npy').astype(np.float32))

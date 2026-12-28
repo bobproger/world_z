@@ -12,7 +12,7 @@ export interface MaterialsJson {
   scans: Record<string, { color: string; nrh: string; size: number }>;
   foliage: Record<string, { color: string; normal?: string }>;
   images: Record<string, string>;
-  surfaces: Record<string, Omit<SurfaceSpec, 'name' | 'a' | 'b' | 'c' | 'mask'> & { a: string; b?: string; c?: string }>;
+  surfaces: Record<string, Omit<SurfaceSpec, 'name' | 'a' | 'b' | 'c' | 'd' | 'mask'> & { a: string; b?: string; c?: string; d?: string }>;
   leaves: Record<string, Omit<FoliageSpec, 'name' | 'color' | 'normal'> & { set: string }>;
 }
 
@@ -36,8 +36,9 @@ export class MaterialLibrary {
   }
 
   /** Загружает только материалы, которые действительно встречаются в мире. */
-  async prepare(names: Iterable<string>, masks: { ground: Texture; walls: Texture }): Promise<void> {
+  async prepare(names: Iterable<string>, masks: { ground: Texture; detail: Texture; walls: Texture }): Promise<void> {
     this.shared.extra['uGroundMask'] = { value: masks.ground };
+    this.shared.extra['uDetailMask'] = { value: masks.detail };
     const scan = async (id: string): Promise<ScanSet> => {
       const s = this.json.scans[id];
       if (!s) throw new Error(`Нет скана «${id}» в materials.json`);
@@ -47,8 +48,8 @@ export class MaterialLibrary {
     await Promise.all([...names].map(async (name) => {
       const sf = this.json.surfaces[name], lf = this.json.leaves[name];
       if (sf) {
-        const [a, b, c] = await Promise.all([scan(sf.a), sf.b ? scan(sf.b) : undefined, sf.c ? scan(sf.c) : undefined]);
-        this.mats.set(name, createSurface({ ...sf, name, a, b, c, mask: masks.walls }, this.shared));
+        const [a, b, c, d] = await Promise.all([scan(sf.a), sf.b ? scan(sf.b) : undefined, sf.c ? scan(sf.c) : undefined, sf.d ? scan(sf.d) : undefined]);
+        this.mats.set(name, createSurface({ ...sf, name, a, b, c, d, mask: masks.walls }, this.shared));
       } else if (lf) {
         const set = this.json.foliage[lf.set]!;
         const [color, normal] = await Promise.all([this.load(set.color, true, false), set.normal ? this.load(set.normal, false, false) : undefined]);

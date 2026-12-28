@@ -13,7 +13,8 @@ export interface SurfaceSpec {
   a: ScanSet;
   b?: ScanSet;
   c?: ScanSet;
-  blend?: 'wall' | 'ground' | 'vertex';
+  d?: ScanSet;
+  blend?: 'wall' | 'ground' | 'soil' | 'moss';
   mask?: Texture;              // стены: R облупленность, G грязь, B сырость, A швы и трещины
   tint?: number;
   gain?: number;               // скан нормирован к серому, цвет приходит из вершины
@@ -24,6 +25,7 @@ export interface SurfaceSpec {
   wet?: number;                // постоянная влажность поверхности
   puddles?: boolean;
   parallax?: boolean;
+  depth?: number;         // глубина рельефа для параллакса, м
   detail?: boolean;
   antiTile?: boolean;
   clearcoat?: number;
@@ -62,6 +64,9 @@ const VERT_MAIN = /* glsl */ `
   vWNormal = normalize( mat3( modelMatrix ) * wn );
   vMUv = uv;
   vPaint = paint;
+  #ifdef USE_INSTANCING
+    vPaint.a = fract( vPaint.a + instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.71 ); // двух одинаковых предметов рядом не бывает
+  #endif
   vTint = tint.rgb * tint.rgb; // в вершине хранится корень из линейного альбедо
   #ifdef LIT_WALL
     vWallUv = uv1;
@@ -81,12 +86,19 @@ uniform sampler2D bColor; uniform sampler2D bNrh; uniform float bSize; uniform v
 #ifdef LAYER_C
 uniform sampler2D cColor; uniform sampler2D cNrh; uniform float cSize;
 #endif
+#ifdef LAYER_D
+uniform sampler2D dColor; uniform sampler2D dNrh; uniform float dSize;
+#endif
 uniform vec3 uTint; uniform vec4 uRough; uniform vec3 uCam;
 #ifdef BLEND_WALL
 uniform sampler2D uMask;
 #endif
-#ifdef BLEND_GROUND
-uniform sampler2D uGroundMask; // R старая заплатка, G грязь и песок, B глубина воды, A расстояние до трещины
+#if defined(BLEND_GROUND) || defined(BLEND_SOIL)
+// Асфальт: R старая заплатка, G грязь и песок, B глубина воды, A расстояние до трещины.
+// Газон:   R дёрн, G прелая листва, B сырость, A натоптано.
+uniform sampler2D uGroundMask;
+// Общая: R следы шин и масло, G мох в стыках, B затенение у опор, стволов и под машинами.
+uniform sampler2D uDetailMask;
 #endif
 #ifdef PLANAR_REFLECT
 uniform sampler2D uReflect; uniform mat4 uReflectMatrix; uniform float uReflectLod; uniform float uReflectOn;
@@ -132,10 +144,11 @@ const FRAG_SURFACE = /* glsl */ `
   vec2 muv = vMUv;
   float camDist = distance(vWPos, uCam);
   vec3 gN = normalize(vWNormal + vec3(1e-5, 2e-5, 0.0)) * (gl_FrontFacing ? 1.0 : -1.0);
-  float surfaceSunOcclusion = 1.0;
+  float surfaceSunOcclusion = mix(0.30, 1.0, smoothstep(0.12, 0.62, vPaint.r)); // в щелях и под кромками прямого солнца почти нет
   float wetK = uRough.w + vPaint.b * 0.8;
   float dirtK = vPaint.g;
   float waterK = 0.0;
+  float contact = 1.0;
   #ifdef PARALLAX
     // Рельеф вблизи: 12 шагов луча по высоте скана, глубина ограничена, под острым углом гаснет.
     if (camDist < 5.0) {
@@ -185,41 +198,94 @@ const FRAG_SURFACE = /* glsl */ `
   }
   #endif
 
+  #ifdef BLEND_MOSS
+  {
+    // Мох держится у земли, на теневой стороне и в углублениях; граница идёт по рельефу скана.
+    vec3 wN = normalize(vWNormal);
+    float north = smoothstep(-0.3, 0.9, dot(wN.xz, vec2(-0.67, -0.74))) * 0.55 + max(0.0, wN.y) * 0.45;
+    float mk = vPaint.b * (0.62 + 0.70 * north) + (vnoise(vWPos.xz * 3.1 + vWPos.y * vec2(4.0, 2.7)) - 0.5) * 0.85 + (0.5 - s.h) * 0.45;
+    float k = smoothstep(0.50, 0.72, mk) * step(0.02, vPaint.b);
+    #ifdef LAYER_B
+      Scan mo = readScan(bColor, bNrh, muv / bSize); mo.color *= uTintB * (0.72 + 0.6 * vnoise(vWPos.xz * 11.0 + vWPos.y * 9.0));
+      mixScan(s, mo, k);
+    #endif
+  }
+  #endif
+
+  #ifdef BLEND_SOIL
+  {
+    vec4 m = texture2D(uGroundMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw);
+    float brk = vnoise(vWPos.xz * 7.0) * 0.45 + vnoise(vWPos.xz * 23.0) * 0.35 + vnoise(vWPos.xz * 71.0) * 0.20;
+    // Натоптанная земля глаже, светлее и суше; дёрн держится на буграх, прелая листва — в ямках.
+    s.n.xy *= 1.0 - 0.55 * m.a; s.color *= 1.0 + 0.45 * m.a;
+    #ifdef LAYER_B
+      float turf = smoothstep(0.42, 0.60, m.r + (brk - 0.5) * 0.62 + (s.h - 0.5) * 0.22);
+      Scan tf = readScanFree(bColor, bNrh, vWPos.xz / bSize, vnoise(vWPos.zx * 0.7));
+      tf.color *= uTintB * mix(vec3(1.10, 1.0, 0.80), vec3(0.80, 1.0, 0.92), vnoise(vWPos.xz * 0.37 + 4.0));
+      mixScan(s, tf, turf);
+    #endif
+    #ifdef LAYER_C
+      float leafK = smoothstep(0.46, 0.62, m.g + (brk - 0.5) * 0.60 + (0.5 - s.h) * 0.25);
+      mixScan(s, readScan(cColor, cNrh, rot(vWPos.xz) / cSize), leafK * 0.96);
+    #endif
+    wetK += m.b * (0.75 + 0.5 * brk);
+    contact = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).b;
+  }
+  #endif
+
   #ifdef BLEND_GROUND
   {
     vec4 m = texture2D(uGroundMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw);
     float brk = vnoise(vWPos.xz * 21.0) * 0.6 + vnoise(vWPos.xz * 67.0) * 0.4;
+    #ifdef LAYER_D
+      // Износ: где выкрошилось вяжущее, проступает старый растрескавшийся слой; переход идёт по зерну.
+      float wear = vnoise(vWPos.xz * 0.19 + 9.0) * 0.52 + vnoise(vWPos.xz * 0.63) * 0.30 + vnoise(vWPos.xz * 2.3) * 0.18;
+      float dk = smoothstep(0.47, 0.60, wear + (0.5 - s.h) * 0.16 + (1.0 - smoothstep(0.0, 0.5, m.a)) * 0.10);
+      mixScan(s, readScan(dColor, dNrh, rot(vWPos.xz) / dSize), dk);
+    #endif
     #ifdef LAYER_B
       float k = smoothstep(0.46, 0.54, m.r + (brk - 0.5) * 0.10);
-      mixScan(s, readScanFree(bColor, bNrh, vWPos.xz / bSize, vnoise(vWPos.zx * 0.6)), k);
+      mixScan(s, readScan(bColor, bNrh, vWPos.xz / bSize), k);
       float seam = 1.0 - smoothstep(0.0, 0.10, abs(m.r + (brk - 0.5) * 0.10 - 0.5));
-      s.color *= 1.0 - seam * 0.28;
+      s.color *= 1.0 - seam * 0.34;
     #endif
+    // Пятна: масло, старая копоть, выгоревшие полосы — тон гуляет на масштабе от ладони до машины.
+    float stain = vnoise(vWPos.xz * 0.47 + 21.0) * 0.45 + vnoise(vWPos.xz * 1.7 + 3.0) * 0.33 + vnoise(vWPos.xz * 6.1) * 0.22;
+    s.color *= mix(0.70, 1.26, smoothstep(0.24, 0.76, stain));
     // Трещина: поле расстояний ломается крошкой, внутри видны стенка и тёмное дно.
-    float cd = m.a + (brk - 0.5) * 0.05 + (0.5 - s.h) * 0.05 + (vnoise(vWPos.xz * 1.9 + 11.0) - 0.42) * 0.11;
-    float crack = 1.0 - smoothstep(0.045, 0.135, cd);
+    float cd = m.a + (brk - 0.5) * 0.05 + (0.5 - s.h) * 0.05 + (vnoise(vWPos.xz * 1.9 + 11.0) - 0.50) * 0.09;
+    float crack = 1.0 - smoothstep(0.030, 0.095, cd);
     vec2 cg = vec2(dFdx(m.a), dFdy(m.a));
-    s.color *= mix(vec3(1.0), vec3(0.36, 0.34, 0.31) + 0.16 * brk, crack);
+    s.color *= mix(vec3(1.0), vec3(0.40, 0.36, 0.31) + 0.20 * brk, crack);
     s.n.xy += clamp(cg * 9.0, -0.8, 0.8) * (1.0 - smoothstep(0.05, 0.22, cd));
     s.h -= crack * 0.8; s.rough = mix(s.rough, 0.95, crack);
     surfaceSunOcclusion *= 1.0 - crack * 0.55;
     #ifdef LAYER_C
       // Песок оседает в углублениях и вдоль бордюров.
-      float sand = smoothstep(0.50, 0.64, m.g + (0.5 - s.h) * 0.45 + (brk - 0.5) * 0.18);
-      mixScan(s, readScan(cColor, cNrh, vWPos.xz / cSize), sand * 0.92);
+      float sand = smoothstep(0.50, 0.66, m.g + (0.5 - s.h) * 0.50 + (brk - 0.5) * 0.22);
+      mixScan(s, readScan(cColor, cNrh, vWPos.xz / cSize), sand * 0.94);
     #endif
-    dirtK += m.g * 0.25;
+    dirtK += m.g * 0.22;
+    vec3 dm = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).rgb;
+    contact = dm.b;
+    // Накатанная резина ложится на верхушки камней: они темнее и глаже, впадины остаются светлыми.
+    float tyre = dm.r * smoothstep(0.25, 0.65, s.h + (brk - 0.5) * 0.35);
+    s.color *= 1.0 - 0.46 * tyre; s.rough = mix(s.rough, 0.50, tyre * 0.55);
+    // Зелёный налёт и мох в стыках и трещинах, где дольше стоит влага.
+    float algae = smoothstep(0.34, 0.80, dm.g * (0.75 + 0.6 * brk) + crack * 0.25 + (0.5 - s.h) * 0.30);
+    s.color = mix(s.color, s.color * vec3(0.62, 0.72, 0.38) + vec3(0.006, 0.010, 0.002), algae * 0.75);
     // Вода заполняет низины: уровень сравнивается с высотой зёрен, поэтому кромка рваная.
     float level = m.b * 1.9 - 0.62;
-    float depth = level - (s.h - 0.5) * 0.42 - (brk - 0.5) * 0.05;
+    float depth = level - (s.h - 0.5) * 0.46 - (brk - 0.5) * 0.06;
     wetK += smoothstep(-0.62, 0.02, level + (macro - 0.5) * 0.3);
     // После дождя асфальт сохнет пятнами: в мелких просадках и под деревьями влага держится дольше.
-    float damp = vnoise(vWPos.xz * 0.31 + 5.1) * 0.6 + vnoise(vWPos.xz * 1.13) * 0.28 + vnoise(vWPos.xz * 4.7) * 0.12;
-    wetK += smoothstep(0.50, 0.66, damp + (0.5 - s.h) * 0.10) * 0.42;
+    float damp = vnoise(vWPos.xz * 0.27 + 5.1) * 0.56 + vnoise(vWPos.xz * 0.93) * 0.28 + vnoise(vWPos.xz * 4.7) * 0.16;
+    wetK += smoothstep(0.34, 0.60, damp + (0.5 - s.h) * 0.14) * 0.72;
     #ifdef PUDDLES
-      waterK = smoothstep(0.0, 0.10, depth);
-      float film = smoothstep(0.0, 0.55, depth);
-      s.color *= mix(vec3(1.0), vec3(0.30, 0.305, 0.295), film);
+      waterK = smoothstep(0.0, 0.09, depth);
+      float film = smoothstep(0.0, 0.75, depth);
+      // Мутная дождевая вода: дно видно у берега, в глубине его закрывает взвесь.
+      s.color *= mix(vec3(1.0), vec3(0.36, 0.35, 0.31), film * 0.9);
     #endif
   }
   #endif
@@ -245,24 +311,45 @@ const FRAG_SURFACE = /* glsl */ `
 
   wetK = clamp(wetK, 0.0, 1.0);
   // Грязная поверхность уже тёмная: влага почти не затемняет её дальше, иначе сырой цоколь в тени становится чёрной дырой.
-  s.color *= mix(1.0, 0.50, wetK * smoothstep(0.25, 0.8, s.rough) * (1.0 - 0.75 * dirtK));
-  s.rough = mix(s.rough, max(0.32, s.rough * 0.50), wetK);
+  s.color *= mix(1.0, 0.46, wetK * smoothstep(0.25, 0.8, s.rough) * (1.0 - 0.75 * dirtK));
+  s.rough = mix(s.rough, max(0.30, s.rough * 0.48), wetK);
   vec2 ripple = vec2(0.0);
   #ifdef PUDDLES
     if (waterK > 0.0) {
       vec2 rp = vWPos.xz * 7.0;
-      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.020;
+      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.0055;
       s.n.xy = mix(s.n.xy, ripple, waterK);
-      s.rough = mix(s.rough, 0.025, waterK);
+      s.rough = mix(s.rough, 0.03, waterK);
     }
   #endif
   #ifdef ATLAS
     float surfaceAO = vPaint.r * s.h;
+    #ifdef CAR
+    {
+      // Кузов: лак блестит, но на горизонталях лежит пыль, низ и колёса в засохшей грязи, после дождя — капли.
+      vec3 wN = normalize(vWNormal);
+      float grain = vnoise(vWPos.xz * 31.0 + vWPos.y * 23.0) * 0.5 + vnoise(vWPos.xz * 7.0 + vWPos.y * 5.0) * 0.5;
+      float lacquer = smoothstep(0.72, 0.42, s.rough);
+      s.rough = mix(s.rough, 0.10 + 0.30 * s.rough, lacquer);
+      float dust = clamp(0.10 + 0.22 * max(0.0, wN.y) + 0.95 * vPaint.g, 0.0, 1.0) * smoothstep(0.18, 0.75, grain + vPaint.g * 0.7);
+      s.color = mix(max(s.color, vec3(0.012)), vec3(0.135, 0.115, 0.090), dust * 0.62);
+      s.rough = mix(s.rough, 0.82, dust * 0.75);
+      if (camDist < 4.5 && wN.y > 0.35) { // капли собираются на капоте и крыше
+        vec2 g = vWPos.xz * 95.0, id = floor(g), q = fract(g) - 0.5;
+        float r0 = hash12(id), rad = 0.10 + 0.30 * r0 * r0;
+        q -= (vec2(hash12(id + 7.0), hash12(id + 13.0)) - 0.5) * (0.9 - 2.0 * rad);
+        float dd = length(q), on = step(0.45, hash12(id + 3.0)) * smoothstep(4.5, 2.0, camDist);
+        float bead = smoothstep(rad, rad * 0.75, dd) * on;
+        gN = normalize(gN + vec3(q.x, 0.0, q.y) / rad * 0.75 * bead);
+        s.rough = mix(s.rough, 0.04, bead); s.color *= 1.0 - 0.25 * bead;
+      }
+    }
+    #endif
     surfaceSunOcclusion = 1.0;
     float atlasMetal = texture2D(aColor, muv / aSize).a;
   #else
-  float surfaceAO = vPaint.r * mix(0.62 + 0.38 * smoothstep(0.0, 0.6, s.h), 1.0, waterK);
-  surfaceSunOcclusion *= mix(0.74 + 0.26 * smoothstep(0.05, 0.5, s.h), 1.0, waterK);
+  float surfaceAO = vPaint.r * contact * mix(0.62 + 0.38 * smoothstep(0.0, 0.6, s.h), 1.0, waterK);
+  surfaceSunOcclusion *= mix(1.0, contact, 0.5) * mix(0.74 + 0.26 * smoothstep(0.05, 0.5, s.h), 1.0, waterK);
   #endif
   float specularOpen = uRough.z;
   diffuseColor.rgb = s.color;
@@ -312,15 +399,19 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   };
   if (spec.b) defs['LAYER_B'] = 1;
   if (spec.c) defs['LAYER_C'] = 1;
+  if (spec.d) defs['LAYER_D'] = 1;
   if (spec.blend === 'wall') defs['BLEND_WALL'] = 1;
   if (spec.blend === 'ground') defs['BLEND_GROUND'] = 1;
+  if (spec.blend === 'soil') defs['BLEND_SOIL'] = 1;
+  if (spec.blend === 'moss') defs['BLEND_MOSS'] = 1;
   if (spec.antiTile) defs['ANTI_TILE'] = 1;
   if (spec.puddles) defs['PUDDLES'] = 1;
   if (planar) defs['PLANAR_REFLECT'] = 1;
   if (spec.atlas) defs['ATLAS'] = 1;
+  if (spec.name.startsWith('car_')) defs['CAR'] = 1;
   if (spec.vertexTint) defs['VERTEX_TINT'] = 1;
   if (spec.detail !== false && sh.detail) defs['DETAIL'] = 1;
-  if (spec.parallax && sh.parallax) { defs['PARALLAX'] = 1; defs['PARALLAX_DEPTH'] = '0.018'; }
+  if (spec.parallax && sh.parallax) { defs['PARALLAX'] = 1; defs['PARALLAX_DEPTH'] = (spec.depth ?? 0.004).toFixed(4); }
   mat.defines = { ...mat.defines, ...defs };
 
   const [ro, rm] = spec.rough ?? [0, 1];
@@ -331,6 +422,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   };
   if (spec.b) Object.assign(uniforms, { bColor: { value: spec.b.color }, bNrh: { value: spec.b.nrh }, bSize: { value: spec.b.size } });
   if (spec.c) Object.assign(uniforms, { cColor: { value: spec.c.color }, cNrh: { value: spec.c.nrh }, cSize: { value: spec.c.size } });
+  if (spec.d) Object.assign(uniforms, { dColor: { value: spec.d.color }, dNrh: { value: spec.d.nrh }, dSize: { value: spec.d.size } });
   if (spec.mask) uniforms['uMask'] = { value: spec.mask };
 
   mat.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {

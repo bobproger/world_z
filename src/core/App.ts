@@ -150,12 +150,13 @@ export class App {
     this.assets.stage(0.14, 0.60);
     // Маска земли 2816×4224: при пределе текстуры 4096 (старые телефоны, эмулятор) она не загрузилась бы, и пропали бы лужи и трещины.
     const fit = (url: string): string => (this.host.gl.capabilities.maxTextureSize < 8192 ? url.replace('.ktx2', '.half.ktx2') : url);
-    const [gm, wm] = await Promise.all([
+    const [gm, dm, wm] = await Promise.all([
       this.assets.texture(fit(this.def.masks.ground), { repeat: false, anisotropy: this.quality.anisotropy }),
+      this.assets.texture(fit(this.def.masks.detail), { repeat: false, anisotropy: this.quality.anisotropy }),
       this.assets.texture(fit(this.def.masks.walls), { repeat: false, anisotropy: this.quality.anisotropy }),
     ]);
     this.lib = new MaterialLibrary(this.assets, mats, this.light, this.extra, this.quality);
-    await this.lib.prepare(new Set([...Object.keys(mats.surfaces), ...Object.keys(mats.leaves), 'glass_window', 'glass_car', 'lamp_on']), { ground: gm, walls: wm });
+    await this.lib.prepare(new Set([...Object.keys(mats.surfaces), ...Object.keys(mats.leaves), 'glass_window', 'glass_car', 'lamp_on']), { ground: gm, detail: dm, walls: wm });
     this.assets.stage(0.60, 0.95);
     this.world = new World(this.def, this.scene, this.assets, this.lib, this.quality);
     await this.world.loadBase(new Vector3(...this.def.spawn.p));

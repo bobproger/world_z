@@ -1,16 +1,29 @@
-"""Небо: sky.py <вход.exr> <выход каталога>. Находит солнце, вырезает его диск (прямой свет даёт отдельный источник) и поворачивает панораму."""
+"""Небо: sky.py <вход.exr|hdr> <выход каталога> [высота солнца°] [насыщенность] [освещённость от неба].
+Находит солнце, вырезает его диск (прямой свет даёт отдельный источник), поворачивает панораму и приводит её яркость к шкале игры."""
 import json, math, os, sys
 import cv2
 import numpy as np
 import OpenEXR
 AZ = math.atan2(.62, .56)  # куда поставить солнце: atan2(z, x) мира — светит на фасады вдоль двора
 src, out = sys.argv[1:3]
-ch = OpenEXR.File(src).channels()
-im = (ch['RGB'].pixels if 'RGB' in ch else ch['RGBA'].pixels if 'RGBA' in ch else np.stack([ch[c].pixels for c in 'RGB'], -1))[..., :3].astype(np.float32)
+EL, SAT, SKYE = [float(sys.argv[i]) if len(sys.argv) > i else d for i, d in ((3, 0.), (4, 1.), (5, 0.))]
+if src.endswith('.exr'):
+    ch = OpenEXR.File(src).channels()
+    im = (ch['RGB'].pixels if 'RGB' in ch else ch['RGBA'].pixels if 'RGBA' in ch else np.stack([ch[c].pixels for c in 'RGB'], -1))[..., :3].astype(np.float32)
+else:
+    im = cv2.imread(src, cv2.IMREAD_UNCHANGED)[..., 2::-1].astype(np.float32)
 H, W = im.shape[:2]
 lum = im @ np.array([.2126, .7152, .0722], np.float32)
 v, u = np.unravel_index(np.argmax(cv2.GaussianBlur(lum, (0, 0), 1.2)), lum.shape)
 el = math.pi / 2 - (v + .5) / H * math.pi
+if EL:  # небо плавно растягивается по высоте, чтобы солнце встало на нужный угол; горизонт и зенит на месте
+    e0, e1 = math.degrees(el), EL
+    want = 90 - (np.arange(H) + .5) / H * 180
+    have = np.interp(want, [-90, 0, e1 * .5, e1, 90], [-90, 0, e0 * .5, e0, 90])
+    row = np.repeat(((90 - have) / 180 * H - .5)[:, None], W, 1).astype(np.float32)
+    im = cv2.remap(im, np.tile(np.arange(W, dtype=np.float32), (H, 1)), row, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    lum = im @ np.array([.2126, .7152, .0722], np.float32)
+    el = math.radians(EL)
 roll = int(round(((AZ / (2 * math.pi) + .5) * W - (u + .5))))
 im = np.roll(im, roll, 1); lum = np.roll(lum, roll, 1)
 th = (np.arange(H) + .5) / H * math.pi
@@ -25,6 +38,11 @@ cap = np.percentile(im[ring], 90, axis=0) if im[ring].ndim > 1 else 8
 near = d < math.radians(6)
 rest = np.where(near[..., None], np.minimum(im, cap), im)
 sunE = ((im - rest) * dw[..., None]).sum((0, 1))  # энергия диска, освещённость поверхности, повёрнутой к солнцу
+y = (rest @ np.array([.2126, .7152, .0722], np.float32))[..., None]
+rest = np.maximum(y + (rest - y) * SAT, 0)
+if SKYE:  # дальше все величины — в единицах игры
+    k = SKYE / float((rest * dw[..., None] * np.clip(np.sin(el2), 0, None)[..., None]).sum((0, 1)) @ np.array([.2126, .7152, .0722]))
+    rest = rest * k; sunE = sunE * k
 # Нижняя половина панорамы — зеркальная заглушка; ставим тёмную землю, чтобы отражения не светились снизу.
 g = np.array([.055, .052, .046], np.float32) * float((rest[:H // 2] * dw[:H // 2, :, None]).sum() / 3 / math.pi)
 k = np.clip((-el2) / math.radians(2.0), 0, 1)[..., None]

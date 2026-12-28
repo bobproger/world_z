@@ -5,7 +5,9 @@
 import math
 from dataclasses import dataclass, field
 import numpy as np
+from shapely.geometry import Polygon
 from geo import Geo, trs, norm, resample
+from ground import tri_mesh
 
 FLOOR = 2.7
 BASE = 0.92
@@ -47,6 +49,7 @@ class Facade:
     balconies: list = field(default_factory=list)
     seams_v: list = field(default_factory=list)
     entrances: list = field(default_factory=list)
+    spalls: list = field(default_factory=list)
     style: dict = field(default_factory=dict)
 
     def uv1(self, P):
@@ -85,6 +88,92 @@ def panel(g, f, mat, u0, u1, v0, v1, holes, var, z=0.0):
     for k in range(4):
         m = (k + 1) % 4
         wquad(g, f, mat, a[k], a[m], b[m], b[k], q)
+
+
+def blob(rng, cu, cv, a, b, n=44, rough=.16):
+    """Контур отвалившегося куска: крупная форма и мелкие зубцы излома."""
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    r = np.ones(n)
+    for k, q in ((2, .20), (3, .16), (5, .10), (9, .05)):
+        r += q * np.sin(k * t + rng.uniform(0, 6.28)) * rng.uniform(.5, 1)
+    r += rng.normal(0, rough * .28, n)
+    return np.stack([cu + np.cos(t) * a * r, cv + np.sin(t) * b * r], 1)
+
+
+def flat(g, f, mat, poly, z, paint, area, step=.3, bump=0., rng=None):
+    """Плоский кусок стены по контуру; bump — неровность в метрах."""
+    for V, T in tri_mesh(poly, area, step):
+        P = np.column_stack([V, np.full(len(V), z)])
+        N = np.tile([0, 0, 1.], (len(V), 1))
+        if bump:
+            P[:, 2] += rng.normal(0, bump, len(V)); N[:, :2] += rng.normal(0, .30, (len(V), 2))
+        a, b, c = P[T[0]]
+        if np.cross(b - a, c - a)[2] < 0:
+            T = T[:, ::-1]
+        g.add(mat, P, norm(N), V, T, paint, f.uv1(P))
+
+
+def spall(g, f, mat, rng, cu, cv, w, h, var, zp=0., core='spall'):
+    """Скол штукатурки: проём в лицевом слое, рваная кромка толщиной 12–20 мм и шершавый бетон под ней."""
+    E = blob(rng, cu, cv, w * .33, h * .33)
+    E = np.clip(E, (cu - w / 2 + .01, cv - h / 2 + .01), (cu + w / 2 - .01, cv + h / 2 - .01))
+    q = Polygon(E).buffer(0)
+    q = max(getattr(q, 'geoms', [q]), key=lambda a: a.area)
+    E = np.array(q.exterior.coords)[:-1]
+    n, dep = len(E), rng.uniform(.012, .020)
+    flat(g, f, mat, Polygon([(cu - w / 2, cv - h / 2), (cu + w / 2, cv - h / 2), (cu + w / 2, cv + h / 2), (cu - w / 2, cv + h / 2)], [E]), zp, (1, .05, 0, var), .05)
+    c = E.mean(0)
+    rows = [(1, 0, (.95, .1)), (.975, -.35, (.75, .2)), (.93, -.62, (.62, .3)), (.90, -1, (.50, .4))]
+    V, N, A = [], [], []
+    d = norm(c - E)
+    for k, (m, z, (ao, di)) in enumerate(rows):
+        Q = c + (E - c) * (m + rng.normal(0, .008, n) * (k > 0))[:, None]
+        V.append(np.column_stack([Q, np.full(n, zp + z * dep)])); N.append(np.column_stack([d * .75, np.full(n, .66)])); A.append(np.tile([ao, di, 0, .85], (n, 1)))
+    V, N, A = np.concatenate(V), np.concatenate(N) + rng.normal(0, .12, (4 * n, 3)), np.concatenate(A)
+    i = np.arange(n); j = (i + 1) % n
+    I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + j, (k + 1) * n + j], 1), np.stack([k * n + i, (k + 1) * n + j, (k + 1) * n + i], 1)]) for k in range(3)])
+    fl = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])[:, 2] < 0
+    I[fl] = I[fl][:, ::-1]
+    g.add(core, V, norm(N), V[:, :2], I, A, f.uv1(V))
+    inner = Polygon(V[3 * n:, :2]).buffer(0)
+    if not inner.is_empty:
+        flat(g, f, core, inner, zp - dep, (.72, .25, .1, rng.random()), .0022, .06, .0022, rng)
+    f.spalls.append((cu, cv, max(w, h) * .4))
+
+
+def repair(g, f, rng, cu, cv, a, b, mat):
+    """След ремонта: тонкий слой другого раствора или закрашенная надпись, край выступает на 2–4 мм."""
+    z = rng.uniform(.0022, .0042)
+    if rng.random() < .5:
+        k = rng.normal(0, .012, 24)
+        x = np.r_[np.linspace(-a, a, 7), np.full(5, a), np.linspace(a, -a, 7), np.full(5, -a)]; y = np.r_[np.full(7, -b), np.linspace(-b, b, 5), np.full(7, b), np.linspace(b, -b, 5)]
+        q = Polygon(np.stack([cu + x + k, cv + y + np.roll(k, 5)], 1)).buffer(0)
+    else:
+        q = Polygon(blob(rng, cu, cv, a, b, 36, .08)).buffer(0)
+    q = max(getattr(q, 'geoms', [q]), key=lambda t: t.area)
+    flat(g, f, mat, q, z, (1, .08, 0, rng.random()), .04, .12)
+    E = np.array(q.exterior.coords); n = len(E)
+    V = np.concatenate([np.column_stack([E, np.zeros(n)]), np.column_stack([E, np.full(n, z)])])
+    i = np.arange(n - 1)
+    I = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+    o = norm(E - E.mean(0)); N = np.tile(np.column_stack([o, np.full(n, .3)]), (2, 1))
+    fl = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I[:, 0]]) < 0
+    I[fl] = I[fl][:, ::-1]
+    g.add(mat, V, norm(N), V[:, :2], I, (.8, .2, 0, .5), f.uv1(V))
+
+
+def clip_run(d, mat, P, r, step, bmat='metal_rust', seg=6, paint=(.95, .25, .1, .5)):
+    """Труба или кабель по стене на скобах с двумя дюбелями."""
+    P = np.asarray(P, float)
+    d.tube(mat, P, r, seg, paint, cap=False)
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    for q in np.arange(step * .4, L[-1], step):
+        c = np.array([np.interp(q, L, P[:, k]) for k in range(3)])
+        k = min(len(P) - 2, int(np.searchsorted(L, q) - 1))
+        t = norm(P[k + 1] - P[k]); s = np.array([-t[1], t[0], 0])
+        d.box(bmat, (c[0], c[1], c[2] / 2 + r * .5), (abs(s[0]) * (r * 5) + abs(t[0]) * .022, abs(s[1]) * (r * 5) + abs(t[1]) * .022, c[2] + r), .001, (.9, .5, .1, .5), skip='z-')
+        for e in (-1, 1):
+            d.bolt(bmat, c + s * e * r * 2.0 + [0, 0, -c[2] + .002], (0, 0, 1), .0055, .004, False)
 
 
 FRAMES = {'pvc': ('metal_white', 0.062, 0.05), 'wood': ('wood_frame', 0.052, 0.045), 'brown': ('wood_brown', 0.052, 0.045)}
@@ -577,6 +666,7 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
         f = Facade(length, top, atlas.alloc(length, top, ppm if det else ppm * .45), M @ FM, atlas.w, atlas.h, style=style)
         facades.append(f)
         base.push(M @ FM)
+        w2 = np.random.default_rng([len(facades), 91])  # свой поток: следы износа не меняют окон и балконов
         u = 0.0
         ent = 0
         for bi, (w, kind) in enumerate(bays):
@@ -611,7 +701,26 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                 clipped = []
                 for hh in holes:
                     clipped.append((hh[0], hh[1], max(hh[2], y0 + .011), min(hh[3], y1 - .011)))
-                panel(base, f, wall, u, u + w, y0, y1, clipped, .35 + .3 * rng.random())
+                var = .35 + .3 * rng.random()
+                free = lambda a, b, a2, b2: all(b + .05 < q[0] or a - .05 > q[1] or b2 + .05 < q[2] or a2 - .05 > q[3] for q in clipped)
+                bad = []
+                if kind != 'S' or not front:
+                    for _ in range(int(w2.random() < ((.75 if fl == 0 else .16) if det else 0)) + int(w2.random() < (.30 if det and fl == 0 else 0))):
+                        for _ in range(12):
+                            sw, sh = w2.uniform(.22, .75), w2.uniform(.18, .60)
+                            low = fl == 0 and w2.random() < .65
+                            cu, cv = w2.uniform(u + sw / 2 + .05, u + w - sw / 2 - .05), (y0 + .03 + sh / 2 if low else w2.uniform(y0 + sh / 2 + .04, y1 - sh / 2 - .04))
+                            if free(cu - sw / 2, cu + sw / 2, cv - sh / 2, cv + sh / 2):
+                                clipped.append((cu - sw / 2, cu + sw / 2, cv - sh / 2, cv + sh / 2)); bad.append((cu, cv, sw, sh)); break
+                panel(base, f, wall, u, u + w, y0, y1, clipped, var)
+                for q in bad:
+                    spall(base, f, wall, w2, *q, var)
+                if det and w2.random() < (.42 if fl == 0 else .13):
+                    for _ in range(8):
+                        a_, b_ = w2.uniform(.18, .62), w2.uniform(.14, .42)
+                        cu, cv = w2.uniform(u + a_ + .08, u + w - a_ - .08), w2.uniform(y0 + b_ + .06, y1 - b_ - .06)
+                        if free(cu - a_ * 1.4, cu + a_ * 1.4, cv - b_ * 1.4, cv + b_ * 1.4):
+                            repair(base, f, w2, cu, cv, a_, b_, str(w2.choice([wall + '_fix', 'fix_grey', 'fix_light'], p=[.5, .3, .2]))); break
                 for i, (cu, b, a, h) in enumerate(wins):
                     k = rng.random()
                     fk = 'wood' if kind == 'S' else 'pvc' if k < .62 else 'wood' if k < .88 else 'brown'
@@ -635,7 +744,14 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                 m = max(1, int((b - a) / .65))
                 xs = np.linspace(a, b, m + 1)
                 for i in range(m):
-                    wquad(base, f, 'plinth', (xs[i], -.35, zp), (xs[i + 1], -.35, zp), (xs[i + 1], BASE - .07, zp), (xs[i], BASE - .07, zp), (.9, .5, .4, .5))
+                    if det and w2.random() < .16:  # цоколь отбит: проём в облицовке и сырой бетон
+                        xa, xb = xs[i], xs[i + 1]
+                        sh = w2.uniform(.24, .46); cv = w2.uniform(.10 + sh / 2, BASE - .10 - sh / 2); sw = min(xb - xa - .02, w2.uniform(.3, .62)); cu = (xa + xb) / 2
+                        for q in ((xa, xb, -.35, cv - sh / 2), (xa, xb, cv + sh / 2, BASE - .07), (xa, cu - sw / 2, cv - sh / 2, cv + sh / 2), (cu + sw / 2, xb, cv - sh / 2, cv + sh / 2)):
+                            wquad(base, f, 'plinth', (q[0], q[2], zp), (q[1], q[2], zp), (q[1], q[3], zp), (q[0], q[3], zp), (.9, .5, .4, .5))
+                        spall(base, f, 'plinth', w2, cu, cv, sw, sh, .5, zp)
+                    else:
+                        wquad(base, f, 'plinth', (xs[i], -.35, zp), (xs[i + 1], -.35, zp), (xs[i + 1], BASE - .07, zp), (xs[i], BASE - .07, zp), (.9, .5, .4, .5))
                     wquad(base, f, 'plinth', (xs[i], BASE - .07, zp), (xs[i + 1], BASE - .07, zp), (xs[i + 1], BASE, 0), (xs[i], BASE, 0), (.9, .6, .4, .5))
             if not hole and kind != 'S' and det:
                 vent(base, dg, f, c + .5, .42, zp)
@@ -655,6 +771,25 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                 if len(dg.stack) == 1:
                     dg.push(M @ FM)
                 downpipe(base, dg, f, rng, min(x, length - .25), H + .1)
+            for s in range(sections if length > 20 else 0):  # газовая труба над окнами первого этажа и связки кабелей
+                dg = details[(len(facades) - 1, s)]
+                a, b = s * 17.4 + .4, (s + 1) * 17.4 - .4
+                y = BASE + FLOOR * 1 + .02
+                if style.get('gas', True) and front:
+                    clip_run(dg, 'metal_gas', [(a - .4, y + .22, .075), (b + .4, y + .22, .075)], .0215, 2.2, seg=8)
+                    for q in f.windows:
+                        if a < q[0] < b and q[1] < BASE + 1.2 and w2.random() < .5:  # отвод в кухню с краном
+                            x = q[0] - q[2] / 2 - .16
+                            dg.tube('metal_gas', [(x, y + .22, .075), (x, y - .10, .075), (x, y - .14, .06), (x, y - .15, -.02)], .0125, 7, (.95, .25, .1, .5))
+                            dg.tube('metal_grey', [(x, y + .06, .075), (x, y + .11, .075)], .02, 8, (.9, .4, 0, .5)); dg.box('metal_rust', (x + .035, y + .085, .078), (.07, .012, .006), .002)
+                for k in range(int(w2.integers(1, 4))):
+                    y1_ = BASE + FLOOR * (2 + int(w2.integers(0, 3))) - .16 + k * .016
+                    X = np.linspace(a, b, 22)
+                    clip_run(dg, 'cable', np.stack([X, y1_ - .030 * np.abs(np.sin((X - a) * 1.7)) + w2.normal(0, .003, 22), np.full(22, .014)], 1), .0045, 1.85, 'metal_grey', 4)
+                x = a + w2.uniform(.2, 1.2)
+                if front and all(abs(x - q[0]) > q[2] / 2 + .1 for q in f.windows):
+                    Y = np.linspace(.9, H, 14)
+                    clip_run(dg, 'cable', np.stack([x + w2.normal(0, .006, 14), Y, np.full(14, .016)], 1), .007, 1.3, 'metal_grey', 5)
         base.pop()
         return f
 

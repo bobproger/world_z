@@ -248,8 +248,10 @@ def resample(path, step):
 # Значения — линейное альбедо, измеренное для похожих поверхностей, без чистого белого и чёрного.
 REMAP = {
     'plaster_a': ('plaster', (.60, .48, .36)), 'plaster_b': ('plaster', (.52, .50, .46)), 'plaster_c': ('plaster', (.62, .53, .33)), 'plaster_d': ('plaster', (.47, .44, .41)),
+    'plaster_a_fix': ('plaster', (.55, .47, .38)), 'plaster_b_fix': ('plaster', (.44, .43, .41)), 'plaster_c_fix': ('plaster', (.55, .49, .36)), 'plaster_d_fix': ('plaster', (.54, .50, .44)), 'fix_grey': ('plaster', (.36, .355, .34)), 'fix_light': ('plaster', (.63, .61, .56)),
+    'spall': ('plinth', (.60, .55, .48)), 'metal_gas': ('painted', (.50, .33, .06)),
     'sealant': ('plinth', (.55, .52, .48)), 'mastic': ('plinth', (.80, .78, .74)), 'plinth': ('plinth', (.66, .62, .57)),
-    'concrete_rough': ('concrete', (.80, .77, .72)), 'curb': ('concrete', (.88, .86, .82)), 'paving': ('concrete', (.74, .71, .66)),
+    'concrete_rough': ('concrete', (.80, .77, .72)), 'curb': ('curb', (.84, .81, .76)), 'paving': ('curb', (.72, .69, .64)), 'stone': ('concrete', (.66, .62, .57)),
     'metal_white': ('painted', (.66, .65, .61)), 'metal_white_old': ('painted', (.55, .52, .45)), 'metal_grey': ('painted', (.23, .24, .24)), 'metal_green': ('painted', (.045, .16, .085)), 'metal_blue': ('painted', (.10, .17, .27)),
     'metal_brown': ('painted', (.105, .045, .033)), 'metal_yellow': ('painted', (.52, .36, .07)), 'metal_door': ('painted', (.115, .10, .085)), 'metal_sheet': ('painted', (.36, .40, .35)), 'metal_sill': ('painted', (.40, .39, .36)),
     'metal_garage': ('painted', (.12, .17, .13)), 'wood_frame': ('painted', (.50, .46, .37)), 'wood_brown': ('painted', (.17, .085, .045)), 'wood_green': ('painted', (.09, .17, .10)),

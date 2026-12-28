@@ -46,6 +46,9 @@ uniform vec4 uGroundRect;
 uniform vec4 uLightScale;
 uniform float uTime;
 varying vec3 vWPos;
+#ifndef SUN_SOFT
+#define SUN_SOFT 1.0
+#endif
 
 vec3 decodeLight(vec3 c) { return c * c; }
 
@@ -70,13 +73,16 @@ float staticSun(vec3 p, vec3 n) {
   vec4 c = uSunMatrix * vec4(p + n * uSunParams.z, 1.0);
   c.xyz /= c.w;
   if (any(lessThan(c.xy, vec2(0.001))) || any(greaterThan(c.xy, vec2(0.999))) || c.z > 1.0) return 1.0;
-  return pcfSun(c.xy, c.z - uSunParams.y, uSunParams.x * uSunParams.w);
+  return pcfSun(c.xy, c.z - uSunParams.y, uSunParams.x * uSunParams.w * SUN_SOFT);
 }
 
 float sunShadow(vec3 p, vec3 n, float nearShadow) {
   float s = staticSun(p, n);
   if (uNear.w > 0.5) {
     float d = distance(p.xz, uNear.xy) / uNear.z;
+    #ifdef FOLIAGE
+      nearShadow = mix(nearShadow, s, 0.45); // в кроне резкая тень соседнего листа превращается в рябь
+    #endif
     s = mix(nearShadow, s, smoothstep(0.72, 0.95, d));
   }
   return s;
@@ -123,23 +129,38 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
     float sunVis = sunShadow( vWPos, geoN, nearSun ) * surfaceSunOcclusion;
     directLight.color *= sunVis;
     #ifdef FOLIAGE
-      float back = saturate( dot( -geometryNormal, directLight.direction ) * 0.75 + 0.25 );
-      float glow = pow( saturate( dot( -geometryViewDir, directLight.direction ) ), 5.0 );
-      reflectedLight.directDiffuse += directLight.color * leafTransmission * ( back * 0.85 + glow * 0.6 ) * RECIPROCAL_PI;
+      // Лист тонкий: если солнце с нашей стороны, видно отражённый свет, если с обратной — просвет.
+      vec3 faceN = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) );
+      vec3 leafN = normalize( faceN + ( geometryNormal - nonPerturbedNormal ) * 1.2 );
+      float side = dot( leafN, directLight.direction );
+      float glow = pow( saturate( dot( -geometryViewDir, directLight.direction ) ), 4.0 );
+      float crown = mix( 0.42, 1.0, smoothstep( -0.35, 0.75, dot( nonPerturbedNormal, directLight.direction ) ) );
+      directLight.color *= crown;
+      reflectedLight.directDiffuse += directLight.color * leafTransmission * ( saturate( -side * 0.85 + 0.15 ) + glow * 0.45 ) * RECIPROCAL_PI;
+      vec3 bentN = geometryNormal;
+      geometryNormal = normalize( leafN + bentN * 0.35 );
     #endif
     ` + begin.slice(loop);
+
+  // Рассеянный свет дальше считается уже по нормали кроны, а не отдельной карточки.
+  const call = begin.indexOf(';', begin.indexOf('RE_Direct( directLight', begin.indexOf('sunVis'))) + 1;
+  begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN;\n    #endif' + begin.slice(call);
 
   let maps = chunk('lights_fragment_maps');
   maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
       vec3 bakedE = bakedIrradiance( vWPos, inverseTransformDirection( geometryNormal, viewMatrix ) );
       irradiance += bakedE * surfaceAO;
       #ifdef FOLIAGE
-        irradiance += bakedIrradiance( vWPos, -inverseTransformDirection( geometryNormal, viewMatrix ) ) * 0.25;
+        // Свет с обратной стороны проходит сквозь лист и выходит жёлто-зелёным.
+        reflectedLight.indirectDiffuse += bakedIrradiance( vWPos, -inverseTransformDirection( geometryNormal, viewMatrix ) ) * leafTransmission * surfaceAO * 0.42 * RECIPROCAL_PI;
       #endif`);
   // Затенённые места не должны отражать открытое небо: отражение гасится по запечённому свету.
   maps = must(maps, 'radiance += iblRadiance;', /* glsl */ `
       float openness = saturate( luminance( bakedE ) / uLightScale.w * 1.35 );
       iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 );
+      #ifdef FOLIAGE
+        iblRadiance *= 0.22; // восковой блеск неба делал кроны серыми
+      #endif
       radiance += iblRadiance;`);
   fragment = must(fragment, '#include <lights_fragment_begin>', begin);
   return must(fragment, '#include <lights_fragment_maps>', maps);

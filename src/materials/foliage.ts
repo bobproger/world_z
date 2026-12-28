@@ -16,6 +16,7 @@ export interface FoliageSpec {
   roughness?: number;
   sway?: number;
   a2c?: boolean;
+  cells?: number;          // атлас из cells × cells рисунков: какой достанется экземпляру, решает его место
 }
 
 /**
@@ -69,7 +70,9 @@ export function createFoliage(spec: FoliageSpec, sh: SurfaceShared): FoliageMate
   if (spec.normal) { mat.normalMap = spec.normal; mat.normalScale.set(1, 1); }
   mat.alphaToCoverage = spec.a2c ?? true;
   mat.envMapIntensity = 0.30;
-  mat.defines = { ...mat.defines, FOLIAGE: 1, LEAF_BIAS: spec.kind === 'tree' ? '-1.1' : '-0.5', LIT_PROBE: 1, SUN_TAPS: sh.sunTaps };
+  mat.defines = { ...mat.defines, FOLIAGE: 1, LIT_PROBE: 1, SUN_TAPS: sh.sunTaps, SUN_SOFT: spec.kind === 'tree' ? '2.4' : '1.3' };
+  if (spec.kind === 'tree') mat.defines['CROWN'] = 1;
+  if (spec.cells) mat.defines['CELLS'] = spec.cells.toFixed(1);
   const trans = new Color(spec.transmission ?? 0x9db83a);
   mat.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, sh.light, wind, { uTrans: { value: trans } });
@@ -80,19 +83,33 @@ export function createFoliage(spec: FoliageSpec, sh: SurfaceShared): FoliageMate
         #ifdef USE_INSTANCING
           wp = instanceMatrix * wp; vVar = fract(instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.71);
         #endif
+        #if defined(CELLS) && defined(USE_INSTANCING)
+          vMapUv += floor(fract(vec2(instanceMatrix[3].x * 7.13 + instanceMatrix[3].z * 2.91, instanceMatrix[3].x * 1.37 + instanceMatrix[3].z * 9.73)) * CELLS) / CELLS;
+        #endif
         vWPos = (modelMatrix * wp).xyz; vPaint = paint; }`);
     let f = s.fragmentShader;
     f = must(f, '#include <common>', `#include <common>\nvarying vec4 vPaint; varying float vVar; uniform vec3 uTrans;\n${LIGHT_PARS}`);
     f = must(f, '#include <map_fragment>', /* glsl */ `
-      // Берём mip на уровень резче: сглаживание краёв даёт MSAA, а листья не слипаются в одно пятно.
-      vec4 leaf = texture2D(map, vMapUv, LEAF_BIAS);
-      vec3 hue = mix(vec3(0.84, 0.93, 0.86), vec3(1.18, 1.06, 0.84), vPaint.a * 0.65 + vVar * 0.35);
+      vec4 leaf = texture2D(map, vMapUv);
+      // На мелких mip-уровнях альфа усредняется до доли листвы в пикселе. С одним порогом карточка вдали либо слиплась бы
+      // в сплошной лоскут, либо рассыпалась бы в точки; у каждой карточки порог свой, и крона в сумме сохраняет плотность.
+      vec2 tsz = vec2(textureSize(map, 0)), tdx = dFdx(vMapUv) * tsz, tdy = dFdy(vMapUv) * tsz;
+      float lod = max(0.0, 0.5 * log2(max(1e-8, max(dot(tdx, tdx), dot(tdy, tdy)))));
+      #ifdef CROWN
+        float own = fract(vPaint.a * 7.13 + vPaint.g * 3.71 + vVar);
+        leaf.a = leaf.a * (1.0 + 0.05 * min(lod, 4.0)) + (0.42 - mix(0.40, 0.20 + 0.44 * own, smoothstep(1.5, 4.0, lod)));
+      #else
+        leaf.a *= 1.0 + min(lod, 6.0) * 0.16;
+      #endif
+      vec3 hue = mix(vec3(0.86, 0.95, 0.90), vec3(1.16, 1.05, 0.84), vPaint.a * 0.6 + vVar * 0.4);
       diffuseColor.rgb *= leaf.rgb * hue; diffuseColor.a *= leaf.a;
-      float surfaceAO = vPaint.r; float surfaceSunOcclusion = mix(0.55, 1.0, vPaint.r); float specularOpen = 0.0;
+      float surfaceAO = vPaint.r; float surfaceSunOcclusion = mix(0.62, 1.0, vPaint.r); float specularOpen = 0.0;
       vec3 leafTransmission = leaf.rgb * uTrans * 2.1 * mix(0.6, 1.0, vPaint.r);`);
+    // Нормаль листа указывает, откуда к нему приходит свет, а не куда повёрнута карточка: у обеих сторон она одна.
+    f = must(f, '#include <normal_fragment_begin>', must(ShaderChunk.normal_fragment_begin, 'gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     s.fragmentShader = patchLighting(f, (n) => ShaderChunk[n as keyof typeof ShaderChunk]);
   };
-  mat.customProgramCacheKey = () => `foliage:${grass}:${!!spec.normal}:${sh.sunTaps}`;
+  mat.customProgramCacheKey = () => `foliage:${spec.kind}:${!!spec.normal}:${sh.sunTaps}:${spec.cells ?? 0}`;
 
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: spec.color, alphaTest: (spec.alphaTest ?? 0.42) * 0.9, side: DoubleSide });
   depth.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {

@@ -1,8 +1,9 @@
 """Сборка квартала: build.py <каталог вывода> <sky.json>. Детерминирована: одинаковый seed даёт одинаковый мир."""
-import json, math, os, sys, time
+import hashlib, json, math, os, pickle, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 from shapely import contains_xy
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
@@ -22,13 +23,24 @@ STYLES = {'a': dict(wall='plaster_a', age=.62), 'b': dict(wall='plaster_b', age=
 
 def do_plant(kv):
     k, s = kv
-    lods, info = plants.tree(**s, density=3.0 if 'bush' not in k else 1.9)
+    lods, info = plants.tree(**s)
     write_glb(f'{RAW}/{k}.glb', {f'lod{i}': g for i, g in enumerate(lods)})
     return k, info
 
 
 def do_ground(_):
-    return ground.build(np.random.default_rng(3))
+    """Земля собирается около 45 секунд, поэтому готовая лежит в кэше, пока не изменились её исходники."""
+    d = os.path.dirname(os.path.abspath(__file__))
+    key = hashlib.sha1(b''.join(open(f'{d}/{f}', 'rb').read() for f in ('ground.py', 'layout.py', 'geo.py', 'trees.json'))).hexdigest()[:16]
+    f = f'{RAW}/ground.{key}.pickle'
+    if not os.path.exists(f):
+        for o in os.listdir(RAW):
+            if o.startswith('ground.') and o.endswith('.pickle'):
+                os.unlink(f'{RAW}/{o}')
+        G = ground.build(np.random.default_rng(3))
+        with open(f, 'wb') as h:
+            pickle.dump(G, h, protocol=5)
+    return f
 
 
 def do_prop(k):
@@ -114,12 +126,13 @@ def main():
     say('маска фасадов')
 
     # --- земля ---
-    G = fg.result()
+    with open(fg.result(), 'rb') as h:
+        G = pickle.load(h)
     M = G['masks']
     say('земля', sum(c.tris() for c in G['cells'].values()), '+', G['extra'].tris(), 'треугольников; трещин с геометрией', G['cracks'])
     for (i, j), g in G['cells'].items():
         if g.tris():
-            static(f'g_{i}_{j}', {'ground': g})
+            static(f'g_{i}_{j}', {'ground': g, 'whole_ground': G['whole'][(i, j)]})
     ex = {}
     for m, l in G['extra'].parts.items():  # бордюры, плитка и трещины режутся на те же ячейки
         for p in l:
@@ -128,58 +141,37 @@ def main():
     for (i, j), g in ex.items():
         curb = Geo(); fine = Geo()
         for m, l in g.parts.items():
-            (fine if m == 'asphalt' else curb).parts[m] = l
+            (fine if m in ('asphalt', 'soil') else curb).parts[m] = l
         if curb.tris():
             static(f'c_{i}_{j}', {'curb': curb})
         if fine.tris():
-            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 13)
-    Image.fromarray((M.image() * 255 + .5).astype('u1')).save(f'{RAW}/mask_ground.png', compress_level=1)
+            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 14)
     say('ячейки земли')
 
     # --- растения ---
     lawns = [l['poly'] for l in G['lawns']]
     built = unary_union(G['walls'])
     routes = unary_union([LineString(l) for l, _ in layout.ROUTES.values()])
-    trees, bushes = [], []
-    ok = lambda dmin, dmax=99: (lambda x, z: dmin < built.distance(Point(x, z)) < dmax)
-    for l in lawns:
-        inner = l.buffer(-.9)
-        if inner.is_empty:
-            continue
-        near_wall = built.distance(l) < 1.2
-        for q in (inner.geoms if hasattr(inner, 'geoms') else [inner]):
-            if q.area < 6:
-                continue
-            big = q.area > 600
-            t = poisson(q, 6.4 if big else 5.2, rng, test=ok(3.0 if not big else 5.0), have=trees)
-            trees += t
-            bushes += poisson(q, 1.5, rng, test=lambda x, z: built.distance(Point(x, z)) < 3.4 and rng.random() < .75, have=bushes) if near_wall else []
-            bushes += poisson(q, 5.5, rng, test=lambda x, z: rng.random() < .30, have=bushes)
+    # Места деревьев и кустов заморожены в trees.json: под ними построены корневые бугры, опад и проплешины.
     frame = layout.RECT
     inside = lambda x, z: frame[0] + 2 < x < frame[0] + frame[2] - 2 and frame[1] + 2 < z < frame[1] + frame[3] - 2
-    kinds = ['linden_a', 'linden_b', 'maple_a', 'birch_a', 'poplar_a', 'sapling']
-    treep, crowns = [], []
-    for x, z in trees:
-        if not inside(x, z):
-            continue
-        k = str(rng.choice(kinds, p=[.27, .22, .20, .13, .08, .10]))
-        s = rng.uniform(.84, 1.14)
-        y = float(ground.soil(x, z)) - .03
-        put(k, x, y, z, rng.uniform(0, 6.28), s, rng.normal(0, .02), rng.normal(0, .02))
-        r = plants.SPECIES[k]['r_trunk'] * s
-        out.setdefault('cyl', []).append(dict(p=[R(x), R(y + 1.2), R(z)], r=R(max(.05, r * 1.1)), h=2.6, s=2))
-        treep.append((x, z, plants.SPECIES[k]['radii'] * s))
-        crowns.append(dict(x=R(x, 2), z=R(z, 2), top=R(plants.SPECIES[k]['height'] * s, 1), r=R(plants.SPECIES[k]['radii'] * s * .8, 1), ground=R(y + .03, 2)))
-    for x, z in bushes:
-        if inside(x, z):
-            put('bush_a' if rng.random() < .6 else 'bush_b', x, float(ground.soil(x, z)) - .03, z, rng.uniform(0, 6.28), rng.uniform(.7, 1.25))
-    # Ряд деревьев за оградой закрывает горизонт
-    for k in range(60):
-        a = k / 60 * 2 * math.pi
-        x, z = 6 + 62 * math.cos(a) * rng.uniform(.98, 1.12), -14 + 80 * math.sin(a) * rng.uniform(.98, 1.1)
-        if not inside(x, z):
-            put(str(rng.choice(['linden_a', 'poplar_a', 'birch_a'])), x, -.1, z, rng.uniform(0, 6.28), rng.uniform(.95, 1.35))
-    say('деревьев', len(treep), 'кустов', len(bushes))
+    treep, crowns, bushp = [], [], []
+    for k, l in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trees.json'))).items():
+        for x, y, z, yaw, s, tx, tz in l:
+            if not inside(x, z):  # ряд за оградой закрывает горизонт
+                put(k, x, -.1, z, yaw, s)
+                continue
+            y = float(ground.soil(x, z)) - .02
+            put(k, x, y, z, yaw, s, tx, tz)
+            if 'bush' in k:
+                bushp.append((x, z)); M.shade(x, z, .45 * s, .45 * s, 0, .30, 1.2)
+                continue
+            q = plants.SPECIES[k]
+            r = q['r_trunk'] * s
+            out.setdefault('cyl', []).append(dict(p=[R(x), R(y + 1.2), R(z)], r=R(max(.05, r * 1.1)), h=2.6, s=2))
+            treep.append((x, z, q['radii_'] * s))
+            crowns.append(dict(x=R(x, 2), z=R(z, 2), top=R(q['height'] * s, 1), r=R(q['radii_'] * s * .8, 1), ground=R(y + .03, 2)))
+    say('деревьев', len(treep), 'кустов', len(bushp))
 
     # --- предметы ---
     box = lambda x, y, z, hx, hy, hz, yaw=0., s=1: colliders.append(dict(p=[R(x), R(y), R(z)], h=[R(hx), R(hy), R(hz)], q=[0, R(math.sin(yaw / 2), 5), 0, R(math.cos(yaw / 2), 5)], s=s))
@@ -193,7 +185,7 @@ def main():
             q = p + np.array([t[1], -t[0]]) * side * (w / 2 + .75)
             if any(contains_xy(l.buffer(-.25), *q) for l in lawns):
                 yaw = math.atan2(-t[1] * side, t[0] * side)
-                put('lamp_post', q[0], gy(*q), q[1], yaw); out['cyl'].append(dict(p=[R(q[0]), 2.0, R(q[1])], r=.15, h=4.4, s=1)); lampp.append(q)
+                put('lamp_post', q[0], gy(*q), q[1], yaw); M.shade(q[0], q[1], .14, .14, 0, .55, 1.4); out['cyl'].append(dict(p=[R(q[0]), 2.0, R(q[1])], r=.15, h=4.4, s=1)); lampp.append(q)
             s += gap + rng.uniform(-3, 3)
     # Провода: провисают по параболе между столбами, от крайних уходят на дома
     wires, wrng = Geo(), np.random.default_rng(77)
@@ -242,24 +234,24 @@ def main():
         for side in ((-1, 1) if rng.random() < .5 else (1,)):
             p = f.world(u + side * 1.35, 0, 4.4)
             if rng.random() < .8:
-                put('bench', p[0], float(ground.dry(p[0], p[2])), p[2], yaw - side * math.pi / 2); box(p[0], .4, p[2], .9, .45, .24, yaw - side * math.pi / 2, 1)
+                put('bench', p[0], float(ground.dry(p[0], p[2])), p[2], yaw - side * math.pi / 2); M.shade(p[0], p[2], .80, .20, yaw - side * math.pi / 2, .42, .8); box(p[0], .4, p[2], .9, .45, .24, yaw - side * math.pi / 2, 1)
         p = f.world(u + 1.75, 0, 3.3)
-        put('bin', p[0], float(ground.dry(p[0], p[2])), p[2]); out['cyl'].append(dict(p=[R(p[0]), .27, R(p[2])], r=.23, h=.55, s=1))
+        put('bin', p[0], float(ground.dry(p[0], p[2])), p[2]); M.shade(p[0], p[2], .20, .20, 0, .6, 1.0); out['cyl'].append(dict(p=[R(p[0]), .27, R(p[2])], r=.23, h=.55, s=1))
     for x, z, yaw in ((-3.0, 4.5, 1.57), (-3.0, 9.0, 1.57), (-4.1, 14.5, -1.57), (-8.0, -34.9, 0), (-1.5, -37.2, 3.14)):
-        put('bench', x, gy(x, z), z, yaw); box(x, .45, z, .9, .45, .24, yaw, 1)
+        put('bench', x, gy(x, z), z, yaw); M.shade(x, z, .80, .20, yaw, .42, .8); box(x, .45, z, .9, .45, .24, yaw, 1)
     for x, z, yaw in ((5.5, 9.0, .3), (6.4, 14.2, .2)):
         put('swing' if z < 10 else 'rug_rack', x, gy(x, z), z, yaw); box(x, .9, z, 1.2, .9, .08, yaw, 5)
     put('rug_rack', -8.5, gy(-8.5, -14.0), -14.0, .5); box(-8.5, .9, -14.0, 1.2, .9, .05, .5, 5)
     p, t, _ = layout.along('driveN', 27)
     for k in range(3):
         x, z = 11.8 + k * .02, -40.4 - k * 1.75
-        put('dumpster', x, float(ground.dry(x, z)), z, 1.57 + rng.normal(0, .05)); box(x, .65, z, .55, .65, .7, 0, 5)
+        put('dumpster', x, float(ground.dry(x, z)), z, 1.57 + rng.normal(0, .05)); M.shade(x, z, .62, .75, 0, .72, .5); box(x, .65, z, .55, .65, .7, 0, 5)
     for name, s, o in (('driveW', 20, .4), ('driveW', 48, -.7), ('cross', 12, .6), ('street', 20, 1.0), ('street', 52, -1.3), ('street', 84, .9), ('driveS', 15, .3), ('driveN', 15, .2), ('sidewalkW', 40, .2)):
         p, t, _ = layout.along(name, s)
         q = p + np.array([t[1], -t[0]]) * o
         put('manhole', q[0], float(ground.surface_height(np.array(q[0]), np.array(q[1]))) + .004, q[1], rng.uniform(0, 6.28))
     for x, z, yaw in ((-22.6, -47.2, 1.57), (15.8, 26.8, 3.0)):
-        put('cabinet', x, gy(x, z), z, yaw); box(x, .75, z, .46, .75, .24, yaw, 5)
+        put('cabinet', x, gy(x, z), z, yaw); M.shade(x, z, .46, .25, yaw, .6, .7); box(x, .75, z, .46, .75, .24, yaw, 5)
     for k in range(5):  # гаражи замыкают северный проезд
         x, z = -31.5, -77.5 + k * 3.45
         put('garage', x, float(ground.dry(x, z)) - .02, z, math.pi / 2 + rng.normal(0, .02)); box(x, 1.1, z, 2.85, 1.2, 1.65, 0, 5)
@@ -279,6 +271,11 @@ def main():
         tz = math.atan2((H[1, 1] + H[-1, 1] - H[1, -1] - H[-1, -1]) / 2, 2 * b2)
         y = sum(H.values()) / 4
         put(k, x, y - .008, z, yaw, 1, tx, tz)
+        M.shade(x, z, d[0] / 2 * .92, d[2] / 2 * .95, yaw, .78, .42)  # под днищем почти темно
+        for i in (-1, 1):
+            for j in (-1, 1):
+                w_ = q + f2 * a * i + s2 * b2 * j
+                M.shade(w_[0], w_[1], .10, .14, yaw, .70, .9)
         box(x, y + ph * .42, z, d[0] / 2 - .10, ph * .42, d[2] / 2 - .03, yaw, 5)
         box(x, y + ph * .78, z, d[0] / 2 - .30, ph * .22, d[2] * .27, yaw, 5)
     for k, z in (('car_2107', 12.7), ('car_hatch', 15.3), ('car_logan', 18.2)):
@@ -325,47 +322,105 @@ def main():
         P.astype('<f4').tofile(f'{OUT}/geo/{id}.bin')
         scatter.append(dict(proto=proto, file=f'geo/{id}.bin', count=len(P), cell=size, radius=kind, lodSplit=split))
     os.makedirs(f'{OUT}/geo', exist_ok=True)
-    N = ground.N2
-    for v, (h0, n, thr) in enumerate(((.17, 150000, -.24), (.34, 34000, .02))):
-        x, z = rng.uniform(x0, x0 + w, n * 2), rng.uniform(z0, z0 + h, n * 2)
-        d = N.fbm(x, z, .28, 4) + .35 * N(x, z, 1.7)
-        keep = M.at(M.lawn, x, z) & (d + rng.normal(0, .10, len(x)) > thr) & ~M.at(M.wall, x, z)
-        x, z, d = x[keep][:n], z[keep][:n], d[keep][:n]
-        y = ground.soil(x, z)
-        s = np.clip(.75 + d * 1.1, .45, 1.5) * rng.uniform(.75, 1.25, len(x))
-        field(f'grass{v}', f'grass{v}', np.stack([x, y, z, rng.uniform(0, 6.28, len(x)), s, rng.normal(0, .10, len(x)), rng.normal(0, .10, len(x))], 1), 5.5, 'grass', 4.5)
-        say('травы', v, len(x))
-    tp = np.array(treep)
-    for v in range(3):  # листья лежат под кронами, их сносит к бордюрам, в лужи они почти не попадают
-        i = rng.integers(0, len(tp), 26000)
-        a, rr = rng.uniform(0, 6.28, len(i)), tp[i, 2] * 1.7 * np.sqrt(rng.random(len(i)))
-        x, z = tp[i, 0] + np.cos(a) * rr, tp[i, 1] + np.sin(a) * rr
-        e = M.at(M.edge, x, z); as_ = M.at(M.asph, x, z)
-        keep = ~M.at(M.wall, x, z) & (rng.random(len(x)) < np.where(as_, .10 + .9 * np.exp(-e / .22), .30)) & (x > x0) & (x < x0 + w) & (z > z0) & (z < z0 + h) & (M.at(M.pave, x, z) | (e > .06) | M.at(M.lawn, x, z))
-        x, z, as_ = x[keep], z[keep], as_[keep]
-        y = np.where(as_, ground.surface_height(x, z), ground.soil(x, z) + .012) + .001
-        field(f'leaves{v}', f'litter{v}', np.stack([x, y, z, rng.uniform(0, 6.28, len(x)), rng.uniform(.6, 1.25, len(x)), rng.normal(0, .12, len(x)), rng.normal(0, .12, len(x))], 1), 5.5, 'debris', 4)
-        say('листьев', v, len(x))
-    x, z = rng.uniform(x0, x0 + w, 260000), rng.uniform(z0, z0 + h, 260000)
-    g = M.at(M.G, x, z)
-    keep = M.at(M.asph, x, z) & (rng.random(len(x)) < g ** 2 * .55) & (M.at(M.edge, x, z) > .05)
-    x, z = x[keep], z[keep]
-    field('stones', 'stone', np.stack([x, ground.surface_height(x, z) - .001, z, rng.uniform(0, 6.28, len(x)), rng.lognormal(-.25, .5, len(x)).clip(.3, 2.6), rng.uniform(-3, 3, len(x)), rng.uniform(-3, 3, len(x))], 1), 5.5, 'debris', 3)
-    say('камешков', len(x))
-    for v, (bl, hh, sp, sg) in enumerate(((17, .17, .13, 3), (13, .34, .10, 4))):
-        write_glb(f'{RAW}/grass{v}.glb', {'lod0': plants.grass_clump(40 + v, bl, hh, sp, sg), 'lod1': plants.grass_clump(50 + v, max(5, bl // 3), hh, sp, 2, .010)})
-    for v in range(3):
-        write_glb(f'{RAW}/litter{v}.glb', {'lod0': plants.leaf_litter(60 + v, cell=v * 3)})
-    st = Geo()
-    q = np.random.default_rng(8)
-    st.box('concrete', (0, 0, 0), (.016, .011, .013), .004, (.95, .3, .2, .5), jitter=.0018, rng=q)
-    write_glb(f'{RAW}/stone.glb', {'lod0': st})
+    q = np.random.default_rng(501)  # свой поток случайных чисел: россыпь не сдвигает предметы
+    N, tp, bp = ground.N2, np.array(treep), np.array(bushp)
+    free = cKDTree(np.array([(p[0], p[2]) for k, v in inst.items() if k in ('bench', 'bin', 'cabinet', 'lamp_post', 'dumpster') for p in np.array(v).reshape(-1, 8)]))
+    area = lambda n: (q.uniform(x0 + .3, x0 + w - .3, n), q.uniform(z0 + .3, z0 + h - .3, n))
+    lie = lambda x, z, s, t=.10: np.stack([x, np.where(M.at(M.asph, x, z), ground.surface_height(x, z), ground.soil(x, z)), z, q.uniform(0, 6.28, len(x)), s, q.normal(0, t, len(x)), q.normal(0, t, len(x))], 1)
+    grow = lambda x, z: np.where(M.at(M.lawn, x, z), M.at(M.R, x, z), 0)
+
+    # Трава: низкая держится там, где есть дёрн; высокая — у стен, оград, стволов и кустов, куда не достаёт коса.
+    x, z = area(520000)
+    g, inn, wl, nr, tr_ = grow(x, z), M.at(M.inner, x, z), M.at(M.walld, x, z), M.at(M.near, x, z), M.at(M.trod, x, z)
+    lush = N.fbm(x, z, .21, 4)
+    p = np.clip((g - .16) * 1.75, 0, 1) * np.clip(.75 + .9 * lush, .12, 1) * (inn > .05) * (1 - .8 * np.exp(-(nr / .28) ** 2))
+    k = q.random(len(x)) < p
+    P0 = lie(x[k], z[k], (np.clip(.62 + g[k] * .55 + .55 * lush[k], .4, 1.35) * q.uniform(.72, 1.28, k.sum())))
+    # травинки в швах бордюра и у кромки асфальта
+    J = []
+    for l in G['lawns']:
+        for r in [l['poly'].exterior, *l['poly'].interiors]:
+            for side, n in ((l['curb'] / 2 + .012, 1.5), (-l['curb'] / 2 - .02, 5.0)):
+                C, _ = ground.edge_strip(r, side, .12)
+                c = C[(q.random(len(C)) < .12 * n * np.clip(.5 + 2.2 * N.fbm(C[:, 0], C[:, 1], .8, 3), 0, 1.5))] if len(C) else C
+                if len(c):
+                    J.append(lie(c[:, 0], c[:, 1], q.uniform(.38, .85, len(c)) * (1 if side < 0 else .72)))
+    P0 = np.concatenate([P0, *J])
+    field('grass0', 'grass0', P0, 5.5, 'grass', 5.0)
+    x, z = area(420000)
+    g, inn, wl, nr, tr_ = grow(x, z), M.at(M.inner, x, z), M.at(M.walld, x, z), M.at(M.near, x, z), M.at(M.trod, x, z)
+    db = cKDTree(bp).query(np.stack([x, z], 1))[0]; df = free.query(np.stack([x, z], 1))[0]
+    wild = N.fbm(x, z, .16, 4)
+    p = M.at(M.lawn, x, z) * (1 - tr_) * np.clip(.50 * np.clip(wild * 3.2 - .18, 0, 1) + .55 * np.exp(-((wl - .9) / .8) ** 2) + .60 * np.exp(-((nr - .55) / .40) ** 2) + .55 * np.exp(-(db / .9) ** 2) + .5 * np.exp(-(df / .7) ** 2) + .22 * np.exp(-inn / .30), 0, 1) * (g > .10) * (inn > .07)
+    k = q.random(len(x)) < p * .62
+    field('grass1', 'grass1', lie(x[k], z[k], np.clip(.68 + wild[k] * .7 + .25 * q.normal(0, 1, k.sum()), .42, 1.45)), 5.5, 'grass', 5.0)
+    say('травы', len(P0), int(k.sum()))
+
+    # Сорняки растут пятнами и каждый в своём месте: подорожник по тропинкам, крапива и сныть у стен и в тени кустов.
+    x, z = area(300000)
+    g, inn, wl, nr, tr_, cr_ = grow(x, z), M.at(M.inner, x, z), M.at(M.walld, x, z), M.at(M.near, x, z), M.at(M.trod, x, z), M.at(M.crown, x, z)
+    db = cKDTree(bp).query(np.stack([x, z], 1))[0]
+    lw = M.at(M.lawn, x, z) & (inn > .08) & (nr > .30)
+    pt = lambda f, o, t, a: np.clip((N.fbm(x + o, z - o, f, 3) - t) * a, 0, 1)
+    for v, p in enumerate((pt(.42, 31, .02, 4) * (g > .25) * .085, pt(.5, 57, -.05, 4) * (.030 + .11 * np.exp(-((tr_ - .35) / .28) ** 2)) + .05 * np.exp(-inn / .22), pt(.38, 77, .05, 5) * (.06 + .10 * np.exp(-(wl / 2.0) ** 2)), pt(.30, 93, .0, 4) * (.22 * np.exp(-((wl - 1.0) / 1.0) ** 2) + .16 * np.exp(-(db / 1.1) ** 2) + .035 * np.clip(cr_ - .6, 0, 1)))):
+        k = lw & (q.random(len(x)) < p)
+        field(f'weed{v}', f'weed{v}', lie(x[k], z[k], q.uniform(.62, 1.32, k.sum()), .07), 5.5, 'grass', 6.0)
+        say('сорняков', v, int(k.sum()))
+
+    # Опавшие листья лежат под кронами, ветер сносит их к бордюрам и в ямки, в лужах почти нет.
+    i = q.integers(0, len(tp), 170000)
+    a, rr = q.uniform(0, 6.28, len(i)), tp[i, 2] * 1.9 * np.sqrt(q.random(len(i)))
+    x, z = np.clip(tp[i, 0] + np.cos(a) * rr, x0 + .2, x0 + w - .2), np.clip(tp[i, 1] + np.sin(a) * rr, z0 + .2, z0 + h - .2)
+    e, as_, lw = M.at(M.edge, x, z), M.at(M.asph, x, z), M.at(M.lawn, x, z)
+    k = ~M.at(M.wall, x, z) & (q.random(len(x)) < np.where(as_, .07 + .93 * np.exp(-e / .20), np.where(lw, .10 + .62 * M.at(M.G, x, z), .35))) & (M.at(M.pave, x, z) | (as_ & (e > .05)) | (lw & (M.at(M.inner, x, z) > .05))) & (M.at(M.depth, x, z) < .004)
+    x, z = x[k], z[k]
+    P = lie(x, z, q.lognormal(-.12, .26, len(x)).clip(.45, 1.7), .16); P[:, 1] += np.where(M.at(M.pave, x, z), .05, .003) - M.at(M.pave, x, z) * (P[:, 1] - ground.dry(x, z))
+    field('leaves', 'litter', P, 5.5, 'debris', 0)
+    say('листьев', len(x))
+
+    # Камешки: в песке у бордюров, на тропинках, крошка вдоль трещин и осыпь вокруг выбоин.
+    x, z = area(520000)
+    g = M.at(M.G, x, z); as_ = M.at(M.asph, x, z); lw = M.at(M.lawn, x, z) & (M.at(M.inner, x, z) > .05)
+    k = (as_ & (q.random(len(x)) < g ** 2 * .42) & (M.at(M.edge, x, z) > .05)) | (lw & (q.random(len(x)) < .035 + .16 * M.at(M.trod, x, z)))
+    P = [lie(x[k], z[k], q.lognormal(-.32, .55, k.sum()).clip(.28, 3.0), 1.5)]
+    for F, cw in G['crack_lines']:
+        n = int(len(F) * .30 * cw)
+        j = q.integers(0, len(F), n); c = F[j] + q.normal(0, .035, (n, 2))
+        P.append(lie(c[:, 0], c[:, 1], q.lognormal(-.75, .45, n).clip(.2, 1.4), 1.5))
+    for hx, hz, hr, ha, _ in ground.POTHOLES:
+        n = int(420 * hr); a = q.uniform(0, 6.28, n); rr = hr * (1.0 + np.abs(q.normal(0, .42, n)))
+        P.append(lie(hx + np.cos(a) * rr, hz + np.sin(a) * rr * .8, q.lognormal(-.15, .55, n).clip(.25, 3.0), 1.5))
+    P = np.concatenate(P); P[:, 1] -= .001
+    field('stones', 'stone', P, 5.5, 'debris', 2.6)
+    x, z = area(160000)
+    lw = M.at(M.lawn, x, z) & (M.at(M.inner, x, z) > .04)
+    k = lw & (q.random(len(x)) < .62 * np.clip(.62 - grow(x, z), 0, 1) * (1 - .55 * M.at(M.trod, x, z)) + .10 * np.exp(-M.at(M.inner, x, z) / .15))
+    field('clods', 'clod', lie(x[k], z[k], q.lognormal(-.35, .55, k.sum()).clip(.25, 2.4), 1.2), 5.5, 'debris', 3.2)
+    say('камешков', len(P), 'комьев', int(k.sum()))
+    i = q.integers(0, len(tp), 15000); a, rr = q.uniform(0, 6.28, len(i)), tp[i, 2] * 1.3 * np.sqrt(q.random(len(i)))
+    x, z = np.clip(tp[i, 0] + np.cos(a) * rr, x0 + .2, x0 + w - .2), np.clip(tp[i, 1] + np.sin(a) * rr, z0 + .2, z0 + h - .2)
+    k = (M.at(M.lawn, x, z) & (M.at(M.inner, x, z) > .12)) | (M.at(M.asph, x, z) & (q.random(len(x)) < .10) & (M.at(M.edge, x, z) > .15))
+    field('sticks', 'stick', lie(x[k], z[k], q.lognormal(-.25, .45, k.sum()).clip(.35, 2.2), .05), 5.5, 'debris', 0)
+
+    MIX = lambda *l: (lambda g: [g.merge(x) for x in l] and g)(Geo())
+    for v, (bl, hh, sp, sg, tf, tc, wd) in enumerate(((7, .15, .11, 3, 3, (0, 1, 2, 5, 7), .30), (8, .36, .10, 4, 3, (0, 2, 3, 4, 5, 6), .42))):
+        write_glb(f'{RAW}/grass{v}.glb', {'lod0': plants.grass_clump(40 + v, bl, hh, sp, sg, tf, tc, wd), 'lod1': plants.grass_clump(50 + v, 0, hh, sp, 2, 2, tc, wd * 1.15)})
+    for v, l in enumerate((('dandelion',), ('plantain',), ('mallow',), ('gout', 'nettle'))):
+        write_glb(f'{RAW}/weed{v}.glb', {f'lod{d}': MIX(*[plants.weed(n, 70 + v + i, d) for i, n in enumerate(l)]) for d in (0, 1)})
+    write_glb(f'{RAW}/litter.glb', {'lod0': plants.leaf_litter(60, n=3)})
+    write_glb(f'{RAW}/stone.glb', {'lod0': plants.pebble(8, 'stone', .008, 1), 'lod1': plants.pebble(8, 'stone', .008, 0)})
+    write_glb(f'{RAW}/clod.glb', {'lod0': plants.pebble(9, 'clod', .017, 1, .62, .34), 'lod1': plants.pebble(9, 'clod', .017, 0, .62, .34)})
+    write_glb(f'{RAW}/stick.glb', {'lod0': plants.stick(10)})
+
+    M.M2[..., 0] = np.clip(M.M2[..., 0], 0, 1)
+    Image.fromarray((M.image() * 255 + .5).astype('u1')).save(f'{RAW}/mask_ground.png', compress_level=1)
+    Image.fromarray((np.clip(M.M2, 0, 1) * 255 + .5).astype('u1')).save(f'{RAW}/mask_detail.png', compress_level=1)
 
     # --- описания моделей ---
     protos = {}
     for k, info in fp:
         b = 'bush' in k or k == 'sapling'
-        protos[k] = dict(url=f'geo/{k}.glb', radius=R(info['radius']), height=R(info['height']), lods=[dict(node='lod0', screen=.95 if not b else .60), dict(node='lod1', screen=.36 if not b else .20), dict(node='lod2', screen=.15 if not b else .07), dict(node='lod3', screen=0)],
+        protos[k] = dict(url=f'geo/{k}.glb', radius=R(info['radius']), height=R(info['height']), lods=[dict(node='lod0', screen=1.0 if not b else .50), dict(node='lod1', screen=.38 if not b else .18), dict(node='lod2', screen=.15 if not b else .06), dict(node='lod3', screen=0)],
                          shadowLod=1, sunLod=1, reflectLod=3, minScreen=.012)
     for k, r, ph in fr:
         big = k in ('garage', 'gate', 'concrete_fence', 'lamp_post')
@@ -376,7 +431,7 @@ def main():
             protos[k].update(shadowLod=0 if k.startswith('fence') or k == 'bench' else 1, sunLod=1, reflectLod=1)
     for k, r, ph, _ in fc:
         protos[k] = dict(url=f'geo/{k}.glb', radius=R(r), height=R(ph), lods=[dict(node='lod0', screen=.42), dict(node='lod1', screen=.15), dict(node='lod2', screen=0)], shadowLod=1, sunLod=1, reflectLod=2, minScreen=.006)
-    for k in ('grass0', 'grass1', 'litter0', 'litter1', 'litter2', 'stone'):
+    for k in ('grass0', 'grass1', 'weed0', 'weed1', 'weed2', 'weed3', 'litter', 'stone', 'clod', 'stick'):
         protos[k] = dict(url=f'geo/{k}.glb', radius=.3, height=.3, lods=[dict(node='lod0', screen=0)])
 
     # --- столкновения ---
@@ -451,10 +506,10 @@ def main():
             drips.append([R(a[0]), R(a[1], 2), R(a[2]), R(b2[1], 2)])
     ov = [[R(v, 2) for v in f2.world(u2, 1.6, .4)] for f2, u2 in doors]
 
-    world = dict(version=1, bounds=dict(min=[x0, -1, z0], max=[x0 + w, 17, z0 + h]), sun=dict(dir=SKY['dir'], color=0xfff3e2, intensity=8.0, skyIntensity=1.0, skyRotation=0), exposure=1.06,
+    world = dict(version=1, bounds=dict(min=[x0, -1, z0], max=[x0 + w, 17, z0 + h]), sun=dict(dir=SKY['dir'], color=0xffeed8, intensity=8.0, skyIntensity=1.0, skyRotation=0), exposure=1.42,
                  spawn=dict(p=views[0]['p'][:1] + [R(gy(*s0) + .05)] + views[0]['p'][2:], yaw=views[0]['yaw'], pitch=0), views=views, statics=statics, protos=protos, instances=inst, scatter=scatter,
                  light=dict(ground=dict(url='tex/light_ground.ktx2', rect=[x0, z0, 1 / w, 1 / h], scale=1), walls=dict(url='tex/light_walls.ktx2', scale=1), probe=dict(url='geo/probe.bin', dims=[int(w / 2), 14, int(h / 2)], min=[x0, -.4, z0], size=[w, 17.5, h], scale=1), open=1),
-                 masks=dict(ground='tex/mask_ground.ktx2', walls='tex/mask_walls.ktx2'), water=dict(file='geo/water.bin', dims=[M.nx // q, M.nz // q], rect=[x0, z0, 1 / w, 1 / h], planes=M.planes),
+                 masks=dict(ground='tex/mask_ground.ktx2', detail='tex/mask_detail.ktx2', walls='tex/mask_walls.ktx2'), water=dict(file='geo/water.bin', dims=[M.nx // q, M.nz // q], rect=[x0, z0, 1 / w, 1 / h], planes=M.planes),
                  pvs=dict(file='geo/pvs.bin', cell=S, origin=[x0, z0], dims=[nx, nz], ids=[]), colliders=dict(boxes=[c for c in colliders if c], cylinders=out['cyl'], meshes=meshes), sounds={}, beds=[], emitters=[], reflectionProbes=[],
                  life=dict(crowns=[c for c in crowns if c['top'] > 4], drips=drips),
                  audioHints=dict(ac=ac_pos, doors=ov, trees=[[R(t[0], 1), R(t[1], 1)] for t in treep]))

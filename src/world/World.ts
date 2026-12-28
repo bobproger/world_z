@@ -62,9 +62,9 @@ export class World {
       (async () => { if (w.pvs) this.pvs = new Uint8Array(await this.assets.binary(w.pvs.file)); })(),
     ]);
     if (w.life) {
-      const model = w.protos['litter0'] ? await this.assets.model(w.protos['litter0'].url) : null;
+      const model = w.protos['litter'] ? await this.assets.model(w.protos['litter'].url) : null;
       let leaf: { geometry: Mesh['geometry']; material: Material } | null = null;
-      model?.traverse((o) => { if (!leaf && (o as Mesh).isMesh) leaf = { geometry: (o as Mesh).geometry, material: this.lib.resolve(o as Mesh).material }; });
+      model?.traverse((o) => { if (!leaf && (o as Mesh).isMesh) leaf = { geometry: (o as Mesh).geometry, material: this.lib.get('litter_fly') }; }); // рисунок летящего листа не зависит от места
       this.life = new Life(this.scene, w.life.crowns, w.life.drips, leaf, this.q.grassDensity);
     }
     for (const x of this.fields) x.f.prime(spawn, x.kind === 'grass' ? this.q.grassRadius : this.q.debrisRadius);
