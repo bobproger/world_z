@@ -235,7 +235,7 @@ if __name__ == '__main__':
         'curb': dict(light='probe', a='concrete_old', b='moss', blend='moss', normal=1.2, vertexTint=True),
         'plaster': dict(light='wall', a='plaster', b='plaster_old', c='aggregate', blend='wall', gain=tint, antiTile=True, normal=1.1),
         'plinth': dict(light='wall', a='plinth', b='aggregate', blend='wall', antiTile=True, normal=1.2),
-        'concrete': dict(light='probe', a='concrete', normal=1.1, vertexTint=True),
+        'concrete': dict(light='probe', a='concrete', normal=.5, vertexTint=True),
         'tyre': dict(light='probe', a='grit', normal=.35, rough=[.42, .5], vertexTint=True),
         'painted': dict(light='probe', a='painted', b='rust', blend='rust', gain=tint, rough=[0, 1], vertexTint=True),
         'wire': dict(light='probe', a='painted', gain=tint, detail=False, wire=True),

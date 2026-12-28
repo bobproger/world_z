@@ -104,6 +104,9 @@ float leafHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.097
         float shine = (mix(leafHash(c0 + 19.0), leafHash(c1 + 43.0), oF) - 0.5) / sqrt(oF * oF + (1.0 - oF) * (1.0 - oF));
         leaf.a = leaf.a * (1.0 + 0.05 * min(leafLod, 4.0)) + (0.42 - mix(0.40, 0.12 + 0.66 * fleck, far));
         leaf.rgb *= 1.0 + shine * far * 1.05;
+        // Карточка, повёрнутая к нам ребром, сжимает листья в штрихи: такие плавно убираем, их место закрывают соседние.
+        float edgeOn = abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition)));
+        leaf.a *= smoothstep(0.04, 0.36, edgeOn);
       #else
         leaf.a *= 1.0 + min(leafLod, 6.0) * 0.16;
       #endif

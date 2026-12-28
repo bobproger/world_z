@@ -236,8 +236,8 @@ const FRAG_SURFACE = /* glsl */ `
     float bare = smoothstep(th, th + 0.022, e), lip = smoothstep(th - 0.030, th, e) * (1.0 - bare), halo = smoothstep(th - 0.16, th, e);
     #ifdef LAYER_B
       Scan ru = readScan(bColor, bNrh, muv / bSize);
-      ru.color = vBase > 0.75 ? ru.color * vec3(0.80, 0.68, 0.60) : vec3(0.21, 0.185, 0.15) * (0.55 + 0.9 * vnoise(muv * vec2(210.0, 9.0)));
-      s.color *= mix(vec3(1.0), vBase > 0.75 ? vec3(0.78, 0.62, 0.50) : vec3(0.80), halo * 0.55) * (1.0 + 0.10 * lip);
+      ru.color = vBase > 0.75 ? ru.color * vec3(0.66, 0.80, 0.78) : vec3(0.21, 0.185, 0.15) * (0.55 + 0.9 * vnoise(muv * vec2(210.0, 9.0)));
+      s.color *= mix(vec3(1.0), vBase > 0.75 ? vec3(0.76, 0.66, 0.54) : vec3(0.80), halo * 0.55) * (1.0 + 0.10 * lip);
       vec2 eg = vec2(dFdx(e), dFdy(e));
       s.n.xy -= clamp(eg * 7.0, -0.5, 0.5) * lip;
       mixScan(s, ru, bare);
