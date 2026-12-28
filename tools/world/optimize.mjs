@@ -14,7 +14,7 @@ const need = new Set([...world.statics.map((s) => s.url), ...Object.values(world
 mkdirSync(join(dst, 'geo'), { recursive: true });
 for (const f of readdirSync(join(dst, 'geo'))) rmSync(join(dst, 'geo', f)); // каталог целиком создаётся этим скриптом
 let a = 0, b = 0, tris = 0, nearT = 0;
-const farT = [0, 0];
+const farT = [0, 0], stat = [];
 const statics = new Set(world.statics.filter((s) => s.detailRadius === undefined).map((s) => s.url.split('/').pop()));
 /**
  * Ближний вариант: убирает треугольники, которые меняют форму меньше чем на два миллиметра.
@@ -67,6 +67,29 @@ function compact(doc) {
   }
 }
 /**
+ * Делит треугольники фасада на связные детали. Общий допуск в 4,5 см рвал двери и съедал перила, которые с десяти метров ещё видны:
+ * стены упрощаются смело, планки и прутки — осторожно, простые коробки остаются как есть, мелочь меньше 13 см исчезает целиком.
+ */
+function byPart(I, P) {
+  const n = P.length / 3, up = new Int32Array(n).map((_, i) => i), at = new Map();
+  const root = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+  for (let i = 0; i < n; i++) { const k = `${Math.round(P[i * 3] * 1e3)},${Math.round(P[i * 3 + 1] * 1e3)},${Math.round(P[i * 3 + 2] * 1e3)}`; if (at.has(k)) up[i] = root(at.get(k)); else at.set(k, i); }
+  for (let t = 0; t < I.length; t += 3) { const r = root(I[t]); up[root(I[t + 1])] = r; up[root(I[t + 2])] = r; }
+  const parts = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const r = root(I[t]); let q = parts.get(r); if (!q) parts.set(r, q = { t: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
+    for (let c = 0; c < 3; c++) { const v = I[t + c]; q.t.push(v); for (let a = 0; a < 3; a++) { const x = P[v * 3 + a]; if (x < q.lo[a]) q.lo[a] = x; if (x > q.hi[a]) q.hi[a] = x; } }
+  }
+  const big = [], thin = [], keep = [];
+  for (const q of parts.values()) {
+    const e = q.lo.map((l, a) => q.hi[a] - l).sort((x, y) => y - x);
+    if (e[0] < 0.13) continue;
+    const to = q.t.length <= 36 ? keep : e[1] > 0.45 && e[0] > 3.2 ? big : thin;
+    for (const v of q.t) to.push(v);
+  }
+  return { big, thin, keep };
+}
+/**
  * Упрощённые варианты постоянной геометрии: те же вершины, более короткий список треугольников.
  * far_* — середина улицы, mirror_* — самая даль и отражения в лужах (землю в них не видно).
  */
@@ -94,7 +117,10 @@ function addFar(doc, file) {
         const w = l ? 0.3 : 1; // вдали важен силуэт, а не цвет каждой планки
         const wt = [0.02 * w, 0.02 * w, 0.02 * w, 0.03 * w, 0.03 * w, 0.03 * w, 2, 2, 0.02 * w, 0.02 * w, 0.02 * w, 0.02 * w];
         // Самой дали хватает силуэта: прутки и бруски тоньше пары дециметров сливаются в плоскости.
-        const [J] = glass ? [I] : l && p.getMaterial()?.getName() !== 'plaster' && I.length > 9000 ? MeshoptSimplifier.simplifySloppy(I, P, 3, null, 0, 0.17 / MeshoptSimplifier.getScale(P, 3)) : MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, k, wt, null, 0, err, kind === 'g' ? ['LockBorder', 'ErrorAbsolute'] : ['ErrorAbsolute', 'Prune']);
+        const run = (T, e) => (T.length ? MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(T), P, 3, A, k, wt, null, 0, e, ['ErrorAbsolute'])[0] : []);
+        const S = kind === 'b' && !l && !glass ? byPart(I, P) : null;
+        if (S) stat.push(S.big.length / 3, S.thin.length / 3, S.keep.length / 3);
+        const [J] = S ? [new Uint32Array([...run(S.big, err), ...run(S.thin, 0.009), ...S.keep])] : glass ? [I] : l && p.getMaterial()?.getName() !== 'plaster' && I.length > 9000 ? MeshoptSimplifier.simplifySloppy(I, P, 3, null, 0, 0.17 / MeshoptSimplifier.getScale(P, 3)) : MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, k, wt, null, 0, err, kind === 'g' ? ['LockBorder', 'ErrorAbsolute'] : ['ErrorAbsolute', 'Prune']);
         farT[l] += J.length / 3;
         if (!J.length) return;
         const q = doc.createPrimitive().setMaterial(p.getMaterial()).setIndices(doc.createAccessor().setType('SCALAR').setArray(cnt > 65535 ? J : new Uint16Array(J)).setBuffer(buf));
@@ -127,5 +153,6 @@ if (existsSync(join(dst, 'audio.json'))) Object.assign(world, JSON.parse(readFil
 delete world.audioHints;
 writeFileSync(join(dst, 'world.json'), JSON.stringify(world));
 const all = readdirSync(join(dst, 'geo')).reduce((s, f) => s + statSync(join(dst, 'geo', f)).size, 0);
+console.log('фасады: стены, прутки, коробки', [0, 1, 2].map((k) => stat.filter((_, i) => i % 3 === k).reduce((s, v) => s + v, 0) | 0).join(' / '));
 console.log(`дальние варианты: ${nearT | 0} → ${farT[0] | 0}, самая даль ${farT[1] | 0} треугольников`);
 console.log(`моделей ${need.size}, треугольников ${tris | 0}, ${(a / 1e6).toFixed(1)} → ${(b / 1e6).toFixed(1)} МБ; каталог geo ${(all / 1e6).toFixed(1)} МБ`);

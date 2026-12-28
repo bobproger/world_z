@@ -134,7 +134,7 @@ vec3 surroundings(vec3 p, vec3 d, float rough, vec3 sky, vec3 sun) {
   vec4 wall = blockedBy(p, d, rough);
   vec2 w = vec2(dot(p.xz + dir * 20.0, vec2(-wall.z, wall.x)), p.y + d.y / flat1 * 20.0);
   float win = step(0.55, fract(w.x / 2.9)) * step(0.45, fract(w.y / 2.8)) * (1.0 - smoothstep(0.08, 0.3, rough)); // ряды окон на доме напротив
-  vec3 wallRad = vec3(0.42, 0.38, 0.32) * 0.318 * (vec3(0.40, 0.45, 0.58) * uLightScale.w + sun * max(0.0, dot(wall.xyz, uSunDir)) * 0.45) * (1.0 - 0.6 * win);
+  vec3 wallRad = vec3(0.42, 0.38, 0.32) * 0.318 * (vec3(0.40, 0.45, 0.58) * uLightScale.w + sun * max(0.0, dot(wall.xyz, uSunDir)) * 0.45) * (1.0 - 0.38 * win);
   vec3 rad = mix(sky, wallRad, wall.w);
   vec2 at = p.xz + dir * 14.0; float ry = p.y + d.y / flat1 * 14.0;
   float top = 1.5 + 10.0 * smoothstep(0.15, 0.75, vnoise(at * 0.17)) + 2.0 * vnoise(at * 0.9 + ry * 0.4) + 1.1 * vnoise(at * 3.1 + ry * 1.3);
