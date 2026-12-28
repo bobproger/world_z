@@ -4,7 +4,7 @@
 #   Tools/editor.sh -shashki=settings,import,scenes
 #   Tools/editor.sh -t 600 -build=Release.Linux
 set -euo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd); ENGINE=${FLAX_ENGINE:?укажите FLAX_ENGINE - корень исходников Flax Engine 1.13}
+ROOT=$(cd "$(dirname "$0")/.." && pwd); [ -f "$ROOT/Tools/local.env" ] && . "$ROOT/Tools/local.env"; ENGINE=${FLAX_ENGINE:?укажите FLAX_ENGINE - корень исходников Flax Engine 1.13}
 LIMIT=240; [ "${1:-}" = -t ] && { LIMIT=$2; shift 2; }
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/tmp/shashki-xdg}
 mkdir -p "$XDG_RUNTIME_DIR" "$ROOT/Logs"; chmod 700 "$XDG_RUNTIME_DIR"

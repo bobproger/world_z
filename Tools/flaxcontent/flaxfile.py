@@ -25,6 +25,13 @@ def guid_bytes(g: str) -> bytes:
     return struct.pack('<4I', *(int(g[i:i + 8], 16) for i in range(0, 32, 8)))
 
 
+def read_asset_id(path: str) -> str:
+    """Идентификатор первого ассета хранилища (его мог назначить импортёр Flax)."""
+    with open(path, 'rb') as f:
+        head = f.read(44)
+    return ''.join(f'{x:08x}' for x in struct.unpack('<4I', head[28:44]))
+
+
 def _hash(g: str, version: int, custom_len: int) -> int:
     a, b, c, d = (int(g[i:i + 8], 16) for i in range(0, 32, 8))
     h = (a ^ b ^ c ^ d) & U32
@@ -226,6 +233,7 @@ class Material:
         return Pin(n, 4)
 
     def code(self, hlsl: str, inputs: list[Pin], outputs: int = 1):
+        if len(inputs) > 8 or outputs > 4: raise ValueError('узел Custom Code принимает до 8 входов и 4 выходов')
         boxes = {i: 'Float4' for i in range(12)}
         n = self._add(1, 8, boxes, [hlsl, (300.0, 200.0)])
         for i, p in enumerate(inputs):
@@ -272,7 +280,9 @@ class Material:
 
     def save(self, path: str, asset_id: str):
         d, b, s, feat, decal, tl, pp, cull, mt, ot = self.info
-        header = struct.pack('<i', 0)  # GraphVersion=0: движок сгенерирует шейдер при загрузке
+        # Версия на единицу меньше текущей (187): движок сгенерирует шейдер при загрузке, но не примет граф за старый.
+        # При версии ниже 177 он вставляет узел пересчёта Specular: блики слабеют вдвое, а редактор 1.13 падает на висячих указателях.
+        header = struct.pack('<i', 186)
         header += struct.pack('<BBBxIIBBBBffB3xi', d, b, s, 0, feat, decal, tl, pp, cull, mt, ot, 0, 15)
         write_asset(path, asset_id, 'FlaxEngine.Material', 20, {14: self.surface()}, header)
 
