@@ -500,7 +500,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.puddles) defs['PUDDLES'] = 1;
   if (planar) defs['PLANAR_REFLECT'] = 1;
   if (spec.atlas) defs['ATLAS'] = 1;
-  if (spec.name.startsWith('car_')) defs['CAR'] = 1;
+  if (spec.name.startsWith('car_')) defs['CAR'] = defs['SURROUND'] = 1;
   if (spec.vertexTint) defs['VERTEX_TINT'] = 1;
   if (spec.detail !== false && sh.detail) defs['DETAIL'] = 1;
   if (spec.parallax && sh.parallax) { defs['PARALLAX'] = 1; defs['PARALLAX_DEPTH'] = (spec.depth ?? 0.004).toFixed(4); }

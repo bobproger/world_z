@@ -2,6 +2,10 @@ import { Color, MeshStandardMaterial, ShaderChunk, type IUniform, type Texture, 
 import { LIGHT_PARS, must, patchLighting } from './lighting';
 import type { SurfaceShared } from './surface';
 
+const VNOISE = /* glsl */ `
+float vh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vnoise(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), q.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + 1.0), q.x), q.y); }`;
+
 /**
  * Оконное стекло: за ним неглубокая комната, рассчитанная в шейдере (interior mapping),
  * занавески и жалюзи по индивидуальной вариации окна, пыль и подтёки меняют шероховатость.
@@ -11,7 +15,7 @@ export function createWindowGlass(dirt: Texture, plant: Texture, sh: SurfaceShar
   const mat = new MeshStandardMaterial({ name: 'glass_window', roughness: 0.05, metalness: 0, color: new Color(1, 1, 1) });
   if (env) mat.envMap = env;
   mat.envMapIntensity = 1;
-  mat.defines = { ...mat.defines, LIT_PROBE: 1, SUN_TAPS: sh.sunTaps };
+  mat.defines = { ...mat.defines, LIT_PROBE: 1, SURROUND: 1, OWN_SUN_DIR: 1, SUN_TAPS: sh.sunTaps };
   const u: Record<string, IUniform> = { uDirt: { value: dirt }, uPlant: { value: plant }, uCam: sh.light.uCam };
   mat.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, sh.light, u);
@@ -25,10 +29,9 @@ export function createWindowGlass(dirt: Texture, plant: Texture, sh: SurfaceShar
         vWPos = (modelMatrix * wp).xyz; vWNormal = normalize(mat3(modelMatrix) * objectNormal); vMUv = uv; vPaint = paint; vOpen = uv1; }`);
     let f = s.fragmentShader;
     f = must(f, '#include <common>', `#include <common>
-      varying vec3 vWNormal; varying vec2 vMUv; varying vec4 vPaint; varying vec2 vOpen; uniform sampler2D uDirt; uniform sampler2D uPlant; uniform vec3 uCam;\n${LIGHT_PARS}
+      varying vec3 vWNormal; varying vec2 vMUv; varying vec4 vPaint; varying vec2 vOpen; uniform sampler2D uDirt; uniform sampler2D uPlant; uniform vec3 uCam; uniform vec3 uSunDir;\n${LIGHT_PARS}\n${VNOISE}
       float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
       float n21(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); float a = h11(i.x + i.y * 57.0), b = h11(i.x + 1.0 + i.y * 57.0), c = h11(i.x + i.y * 57.0 + 57.0), e = h11(i.x + i.y * 57.0 + 58.0); return mix(mix(a, b, q.x), mix(c, e, q.x), q.y); }
-      uniform vec3 uSunDir;
       float slab(vec2 p, vec2 a, vec2 b) { vec2 q = step(a, p) * step(p, b); return q.x * q.y; }
       // Комната за стеклом: обои, пол, потолок, шкаф, картина, дверь, лампа. Луч идёт до первой стенки, мебель стоит на ней.
       vec3 roomColor(vec2 uv, vec2 size, vec3 d, float id) {
@@ -139,7 +142,7 @@ export function createWindowGlass(dirt: Texture, plant: Texture, sh: SurfaceShar
 /** Автомобильное стекло: салон виден сквозь него, под острым углом оно почти зеркальное. */
 export function createCarGlass(sh: SurfaceShared): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ name: 'glass_car', roughness: 0.035, metalness: 0, color: new Color(0.012, 0.014, 0.014), transparent: true, depthWrite: false });
-  mat.defines = { ...mat.defines, LIT_PROBE: 1, SUN_TAPS: sh.sunTaps };
+  mat.defines = { ...mat.defines, LIT_PROBE: 1, SURROUND: 1, SUN_TAPS: sh.sunTaps };
   mat.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, sh.light);
     s.vertexShader = must(s.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vWPos;');
@@ -150,7 +153,7 @@ export function createCarGlass(sh: SurfaceShared): MeshStandardMaterial {
         #endif
         vWPos = (modelMatrix * wp).xyz; }`);
     let f = s.fragmentShader;
-    f = must(f, '#include <common>', `#include <common>\n${LIGHT_PARS}`);
+    f = must(f, '#include <common>', `#include <common>\n${LIGHT_PARS}\n${VNOISE}`);
     f = must(f, '#include <map_fragment>', 'float surfaceAO = 1.0; float surfaceSunOcclusion = 1.0; float specularOpen = 0.35; vec3 leafTransmission = vec3(0.0);');
     f = patchLighting(f, (n) => ShaderChunk[n as keyof typeof ShaderChunk]);
     // Отражение не должно слабеть вместе с прозрачностью, поэтому делится на итоговую альфу.

@@ -99,7 +99,11 @@ float sunShadow(vec3 p, vec3 n, float nearShadow) {
 
 #ifdef LIT_GROUND
 uniform sampler2D uGroundLight;
+#endif
+#if defined(LIT_GROUND) || defined(SURROUND)
+#ifndef OWN_SUN_DIR
 uniform vec3 uSunDir;
+#endif
 uniform vec4 uBlocks[6];
 uniform vec2 uBlockDir[6];
 // Карта неба не знает про дома: без этой проверки мокрый асфальт в тени фасада отражал бы белое небо сквозь стену.
@@ -120,6 +124,29 @@ vec4 blockedBy(vec3 p, vec3 d, float rough) {
   }
   return hit;
 }
+#endif
+#ifdef SURROUND
+float vnoise(vec2 p); // тело — в шейдере материала
+// Что видит в отражении лак, хром или стекло: внизу мокрый асфальт с пятнами солнца, у горизонта дома и кроны, выше небо.
+vec3 surroundings(vec3 p, vec3 d, float rough, vec3 sky, vec3 sun) {
+  float flat1 = max(length(d.xz), 0.05), soft = 0.04 + rough * 1.1;
+  vec2 dir = d.xz / flat1;
+  vec4 wall = blockedBy(p, d, rough);
+  vec2 w = vec2(dot(p.xz + dir * 20.0, vec2(-wall.z, wall.x)), p.y + d.y / flat1 * 20.0);
+  float win = step(0.55, fract(w.x / 2.9)) * step(0.45, fract(w.y / 2.8)) * (1.0 - smoothstep(0.08, 0.3, rough)); // ряды окон на доме напротив
+  vec3 wallRad = vec3(0.42, 0.38, 0.32) * 0.318 * (vec3(0.40, 0.45, 0.58) * uLightScale.w + sun * max(0.0, dot(wall.xyz, uSunDir)) * 0.45) * (1.0 - 0.6 * win);
+  vec3 rad = mix(sky, wallRad, wall.w);
+  vec2 at = p.xz + dir * 14.0; float ry = p.y + d.y / flat1 * 14.0;
+  float top = 1.5 + 10.0 * smoothstep(0.15, 0.75, vnoise(at * 0.17)) + 2.0 * vnoise(at * 0.9 + ry * 0.4) + 1.1 * vnoise(at * 3.1 + ry * 1.3);
+  float k = (1.0 - smoothstep(top - soft * 9.0, top + soft * 9.0, ry)) * 0.94;
+  rad = mix(rad, vec3(0.056, 0.070, 0.031) * uLightScale.w * (0.35 + 1.3 * vnoise(at * 1.7 + ry * 1.5)), k);
+  float t = max(p.y, 0.05) / max(-d.y, 0.02); vec2 g = p.xz + d.xz * t;
+  float reach = length(d.xz) * t; // под самим кузовом темно
+  vec3 ground = vec3(0.105, 0.100, 0.092) * 0.318 * (uLightScale.w * 0.55 + sun * 0.45 * smoothstep(0.42, 0.62, vnoise(g * 0.8))) * smoothstep(0.0, 1.1, reach);
+  return mix(ground, rad, smoothstep(-soft, soft, d.y + 0.01));
+}
+#endif
+#ifdef LIT_GROUND
 vec3 bakedIrradiance(vec3 p, vec3 n) {
   return decodeLight(texture2D(uGroundLight, (p.xz - uGroundRect.xy) * uGroundRect.zw).rgb) * uLightScale.x;
 }
@@ -194,6 +221,10 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   // Затенённые места не должны отражать открытое небо: отражение гасится по запечённому свету.
   maps = must(maps, 'radiance += iblRadiance;', /* glsl */ `
       float openness = saturate( luminance( bakedE ) / uLightScale.w * 1.35 );
+      #ifdef SURROUND
+        iblRadiance = surroundings( vWPos, inverseTransformDirection( reflect( -geometryViewDir, geometryNormal ), viewMatrix ), material.roughness, iblRadiance * mix( openness, 1.0, 0.55 ), directionalLights[ 0 ].color );
+        openness = 1.0;
+      #endif
       iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 ) * surfaceGloss;
       #ifdef LIT_GROUND
         vec4 wallHit = blockedBy( vWPos, inverseTransformDirection( reflect( -geometryViewDir, geometryNormal ), viewMatrix ), material.roughness );
