@@ -230,9 +230,10 @@ if __name__ == '__main__':
     tint = 2.0
     M['surfaces'] = {
         'asphalt': dict(light='ground', a='asphalt', b='asphalt_new', c='grit', d='asphalt_raw', blend='ground', puddles=True, parallax=True, antiTile=True, normal=1.0, specularOpen=.35),
+        'crack': dict(light='ground', a='asphalt', b='asphalt_new', c='grit', d='asphalt_raw', blend='ground', puddles=True, parallax=True, antiTile=True, lip=True, normal=1.0, specularOpen=.35),
         'soil': dict(light='ground', a='soil', b='turf', c='leafmat', blend='soil', antiTile=True, parallax=True, depth=.008, normal=1.15, wet=.12),
         'clod': dict(light='probe', a='soil', normal=1.0, wet=.15, vertexTint=True),
-        'curb': dict(light='probe', a='concrete_old', b='moss', blend='moss', normal=1.2, vertexTint=True),
+        'curb': dict(light='probe', a='concrete_old', b='moss', blend='moss', normal=.7, vertexTint=True),
         'plaster': dict(light='wall', a='plaster', b='plaster_old', c='aggregate', blend='wall', gain=tint, antiTile=True, normal=1.1),
         'plinth': dict(light='wall', a='plinth', b='aggregate', blend='wall', antiTile=True, normal=1.2),
         'concrete': dict(light='probe', a='concrete', normal=.5, vertexTint=True),

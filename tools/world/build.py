@@ -212,7 +212,7 @@ def main():
     for (i, j), g in ex.items():
         curb = Geo(); fine = Geo()
         for m, l in g.parts.items():
-            (fine if m in ('asphalt', 'soil') else curb).parts[m] = l
+            (fine if m in ('asphalt', 'soil') else curb).parts['crack' if m == 'asphalt' else m] = l
         if curb.tris():
             static(f'c_{i}_{j}', {'curb': curb})
         if fine.tris():
@@ -471,6 +471,7 @@ def main():
         n = int(420 * hr); a = q.uniform(0, 6.28, n); rr = hr * (1.0 + np.abs(q.normal(0, .42, n)))
         P.append(lie(hx + np.cos(a) * rr, hz + np.sin(a) * rr * .8, q.lognormal(-.15, .55, n).clip(.25, 3.0), 1.5))
     P = np.concatenate(P); P[:, 1] -= .001
+    P = P[~contains_xy(G['crack_area'], P[:, 0], P[:, 2])]  # над щелью камешек висел бы в воздухе
     field('stones', 'stone', P, 5.5, 'debris', 2.6)
     x, z = area(160000)
     lw = M.at(M.lawn, x, z) & (M.at(M.inner, x, z) > .04)

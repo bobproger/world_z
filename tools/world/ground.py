@@ -399,6 +399,9 @@ def pothole_mesh(g, p, rng, coll):
     return lv
 
 
+LIP = .012  # м: на такую ширину кромка нависает над щелью и крошится по камням
+
+
 def crack_cut(lines, masks, limit=95):
     """Крупные трещины вырезаются из асфальта насквозь: контур шириной 5–22 мм, у каждой свой рисунок."""
     from shapely.geometry import MultiPolygon
@@ -429,12 +432,13 @@ def crack_cut(lines, masks, limit=95):
         q = q.buffer(0)
         if hasattr(q, 'geoms'):
             q = max(q.geoms, key=lambda a: a.area)
-        if w > .7:  # кромка крупной трещины выкрошена по зерну щебня
-            r = np.array(q.exterior.segmentize(.010).coords)[:-1]
+        if w > .7:  # крупные сколы — контуром, зерно щебня вырежет шейдер по высоте скана на кромке шириной LIP
+            q = Polygon(q.buffer(LIP * .5, join_style='mitre').exterior)
+            r = np.array([q.exterior.interpolate(t, True).coords[0] for t in np.linspace(0, 1, max(12, int(q.exterior.length / .017)), endpoint=False)])
             big = np.stack([np.convolve(rng.normal(0, 1, len(r)), np.ones(5) / 5, 'same') for _ in (0, 1)], 1)
             bite = np.convolve((rng.random(len(r)) < .05) * rng.uniform(.4, 1, len(r)), [.35, 1, 1, .5], 'same')  # выпавшие зёрна и сколы кромки
             T = norm(np.roll(r, -1, 0) - np.roll(r, 1, 0)); out_ = np.stack([-T[:, 1], T[:, 0]], 1) * (-1 if q.exterior.is_ccw else 1)
-            q2 = Polygon(r + (big * .0042 + rng.normal(0, .0019, r.shape) + out_ * bite[:, None] * .0075) * min(1.6, wide)).buffer(0)
+            q2 = Polygon(r + (big * .0050 + rng.normal(0, .0010, r.shape) + out_ * bite[:, None] * .010) * min(1.6, wide)).buffer(0).buffer(-.0008, join_style='mitre').buffer(.0008, join_style='mitre').simplify(.0012)  # без перемычек толщиной в волос: на них падает триангуляция
             q2 = max(q2.geoms, key=lambda a: a.area) if hasattr(q2, 'geoms') else q2
             if q2.is_valid and q2.area > q.area * .7:
                 q = Polygon(q2.exterior)
@@ -447,16 +451,21 @@ def crack_trench(g, cuts, rng):
     """Стенки трещины и её дно: внутри темно и лежит крошка, глубина меняется с взглядом."""
     for q, F, w in cuts:
         for r in [q.exterior, *q.interiors]:
-            E = np.array(r.segmentize(.014 if w > .9 else .03 if w > .7 else .05).coords)
+            E = np.array(r.segmentize(.024 if w > .9 else .03 if w > .7 else .05).coords)
             n = len(E)
             y = surface_height(E[:, 0], E[:, 1])
             d = np.hypot(*np.diff(E, axis=0).T).cumsum()
             dep = .024 + .014 * w + .006 * np.sin(np.r_[0, d] * 5)
             T = norm(np.gradient(E, axis=0)); O = np.stack([-T[:, 1], T[:, 0]], 1)
             s = 1 if contains_xy(q, *(E[n // 2] + O[n // 2] * .002)) else -1
+            if w > .7:
+                L_ = np.concatenate([np.stack([E[:, 0] - O[:, 0] * s * .004, y + .0004, E[:, 1] - O[:, 1] * s * .004], 1), np.stack([E[:, 0] + O[:, 0] * s * LIP, y - .0012, E[:, 1] + O[:, 1] * s * LIP], 1)])
+                i = np.arange(n - 1); I = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+                c = np.cross(L_[I[:, 1]] - L_[I[:, 0]], L_[I[:, 2]] - L_[I[:, 0]])[:, 1] < 0; I[c] = I[c][:, ::-1]
+                g.add('asphalt', L_, np.concatenate([np.tile([0., 1, 0], (n, 1)), np.stack([O[:, 0] * s * .25, np.ones(n), O[:, 1] * s * .25], 1)]), L_[:, [0, 2]], I, np.repeat([[1, 0, 0, .5], [1, 0, 0, 1.]], n, 0))
             half = np.minimum(.007, np.sqrt(q.area / max(q.length, 1e-3)) * .22)
             E1 = E + O * s * (half * rng.uniform(.10, .55, n))[:, None]  # осыпавшийся уступ, ниже — отвесная стенка
-            V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
+            V = np.concatenate([np.stack([E[:, 0], y + (.0004 if w <= .7 else -.0010), E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
             N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .16 if w > .9 else .10, (3 * n, 3))
             A = np.concatenate([np.tile(p, (n, 1)) for p in ([.32, .06, .1, .5], [.10, .20, .15, .5], [.03, .60, .2, .5])])
             U = np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1)
@@ -527,7 +536,8 @@ def tri_mesh(poly, area, step):
             if ri > 0:  # только внутренние кольца — дыры
                 q = Polygon(r).representative_point()
                 H.append((q.x, q.y))
-        d = dict(vertices=np.array(V), segments=np.array(S))
+        V, u = np.unique(np.array(V), axis=0, return_inverse=True); S = u.ravel()[np.array(S)]  # касания колец: одинаковые вершины роняют triangle
+        d = dict(vertices=V, segments=S[S[:, 0] != S[:, 1]])
         if H:
             d['holes'] = np.array(H)
         t = triangle.triangulate(d, f'pq20a{area:.4f}Q')
@@ -764,4 +774,4 @@ def build(rng):
             for q in runs(M.at(M.lawn, *(C + O * .10).T)):
                 berm(extra, C[q], O[q], np.maximum(soil(*C[q].T), dry(*C[q].T) + (.132 if l['curb'] > .1 else .052)), 'soil', pr, .10, .012, (.8, .2, .2, .5), lift=soil, cover=.62)
     del M.X, M.Z
-    return dict(cells=cells, whole=whole, extra=extra, masks=M, lawns=lawns, paving=paving, walls=walls, stones=stones, coll=coll, cracks=len(cuts), crack_lines=[(F, w_) for _, F, w_ in cuts])
+    return dict(cells=cells, whole=whole, extra=extra, masks=M, lawns=lawns, paving=paving, walls=walls, stones=stones, coll=coll, cracks=len(cuts), crack_area=cracks, crack_lines=[(F, w_) for _, F, w_ in cuts])

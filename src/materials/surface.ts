@@ -34,6 +34,7 @@ export interface SurfaceSpec {
   specularOpen?: number;
   vertexTint?: boolean;
   indoor?: boolean;            // комнаты за открытыми окнами: запечённого света внутри стен нет
+  lip?: boolean;          // тонкая кромка трещины: край обрезается по зёрнам скана
   wire?: boolean;              // провода: вдали не тоньше пикселя, иначе они рассыпаются в пунктир
   doubleSide?: boolean;
   triplanar?: boolean;
@@ -200,6 +201,7 @@ const FRAG_SURFACE = /* glsl */ `
   float macro = vnoise(muv * 0.23 + 3.7) * 0.6 + vnoise(muv * 0.071) * 0.4;
   Scan s = readScanFree(aColor, aNrh, muv / aSize, vnoise(muv * 0.55));
   s.color *= uTint * vTint;
+  float grainH = s.h;
 
   #ifdef BLEND_WALL
   {
@@ -294,12 +296,12 @@ const FRAG_SURFACE = /* glsl */ `
     // Маска крупнее зерна: вблизи её координаты сдвигает шум, иначе мелкие трещины выглядят ровными мазками.
     vec2 mw = camDist < 9.0 ? (vec2(vnoise(vWPos.xz * 37.0), vnoise(vWPos.zx * 37.0 + 17.0)) - 0.5) * 0.020 * smoothstep(9.0, 4.0, camDist) : vec2(0.0);
     vec4 m = texture2D(uGroundMask, (vWPos.xz + mw - uGroundRect.xy) * uGroundRect.zw);
-    float brk = vnoise(vWPos.xz * 21.0) * 0.6 + vnoise(vWPos.xz * 67.0) * 0.4;
+    float brk = vnoise(vMUv * 21.0) * 0.6 + vnoise(vMUv * 67.0) * 0.4; // по развёртке: на отвесной стенке трещины мировые XZ тянулись бы полосами
     #ifdef LAYER_D
       // Износ: где выкрошилось вяжущее, проступает старый растрескавшийся слой; переход идёт по зерну.
       float wear = vnoise(vWPos.xz * 0.19 + 9.0) * 0.52 + vnoise(vWPos.xz * 0.63) * 0.30 + vnoise(vWPos.xz * 2.3) * 0.18;
       float dk = smoothstep(0.47, 0.60, wear + (0.5 - s.h) * 0.16 + (1.0 - smoothstep(0.0, 0.5, m.a)) * 0.10);
-      mixScan(s, readScan(dColor, dNrh, rot(vWPos.xz) / dSize), dk);
+      mixScan(s, readScan(dColor, dNrh, rot(vMUv) / dSize), dk);
     #endif
     #ifdef LAYER_B
       float k = smoothstep(0.46, 0.54, m.r + (brk - 0.5) * 0.10);
@@ -324,7 +326,9 @@ const FRAG_SURFACE = /* glsl */ `
       mixScan(s, readScan(cColor, cNrh, vWPos.xz / cSize), sand * 0.94);
     #endif
     s.color *= mix(0.34, 1.0, smoothstep(0.12, 0.72, vPaint.r)); // дно щели сырое и забито грязью
-    float trench = 1.0 - smoothstep(0.55, 0.90, vPaint.r); s.n.xy *= 1.0 - 0.6 * trench; s.rough = mix(s.rough, 0.98, trench);
+    float trench = 1.0 - smoothstep(0.55, 0.90, vPaint.r); s.n.xy *= 1.0 + 0.5 * trench; s.rough = mix(s.rough, 0.98, trench);
+    surfaceGloss *= 1.0 - 0.8 * trench;
+    s.color *= mix(1.0, 0.55 + 0.95 * smoothstep(0.35, 0.8, vnoise(vMUv * 105.0)), trench); // в изломе видны отдельные камни в вяжущем
     dirtK += m.g * 0.22;
     vec3 dm = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).rgb;
     contact = dm.b;
@@ -417,6 +421,21 @@ const FRAG_SURFACE = /* glsl */ `
   #endif
   float specularOpen = uRough.z;
   diffuseColor.rgb = s.color;
+  #ifdef CRACK_LIP
+    float lipT = (vPaint.a - 0.5) * 2.0; // 0 — у вырезанного края, 1 — над щелью
+    if (lipT > 0.01) {
+      float stone = clamp((vnoise(vMUv * 118.0) * 0.50 + vnoise(vMUv * 271.0) * 0.22 + grainH * 0.40 - 0.56) * 2.0 + 0.56, 0.0, 1.12);
+      float keep = stone - lipT * 1.14;
+      diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(0.0, 0.24, keep));
+      surfaceGloss *= 1.0 - 0.85 * lipT; // мокрый блеск на самой кромке выглядел бы белой каймой
+      #ifdef ALPHA_TO_COVERAGE
+        diffuseColor.a = clamp(keep / max(fwidth(keep), 1e-4) + 0.5, 0.0, 1.0);
+        if (diffuseColor.a <= 0.0) discard;
+      #else
+        if (keep < 0.0) discard;
+      #endif
+    }
+  #endif
   vec3 leafTransmission = vec3(0.0);
 `;
 
@@ -451,6 +470,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
     ? new MeshPhysicalMaterial({ clearcoat: spec.clearcoat, clearcoatRoughness: 0.06 })
     : new MeshStandardMaterial();
   mat.name = spec.name;
+  mat.alphaToCoverage = !!spec.lip;
   mat.metalness = spec.metal ?? 0;
   mat.roughness = 1;
   mat.side = spec.doubleSide ? DoubleSide : FrontSide;
@@ -470,6 +490,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.blend === 'soil') defs['BLEND_SOIL'] = 1;
   if (spec.indoor) defs['INDOOR'] = 1;
   if (spec.wire) defs['WIRE'] = 1;
+  if (spec.lip) defs['CRACK_LIP'] = 1;
   if (spec.blend === 'rust') defs['BLEND_RUST'] = 1;
   if (spec.blend === 'moss') defs['BLEND_MOSS'] = 1;
   if (spec.antiTile) defs['ANTI_TILE'] = 1;

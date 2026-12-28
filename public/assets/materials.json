@@ -203,6 +203,20 @@
    "normal": 1.0,
    "specularOpen": 0.35
   },
+  "crack": {
+   "light": "ground",
+   "a": "asphalt",
+   "b": "asphalt_new",
+   "c": "grit",
+   "d": "asphalt_raw",
+   "blend": "ground",
+   "puddles": true,
+   "parallax": true,
+   "antiTile": true,
+   "lip": true,
+   "normal": 1.0,
+   "specularOpen": 0.35
+  },
   "soil": {
    "light": "ground",
    "a": "soil",
@@ -227,7 +241,7 @@
    "a": "concrete_old",
    "b": "moss",
    "blend": "moss",
-   "normal": 1.2,
+   "normal": 0.7,
    "vertexTint": true
   },
   "plaster": {
