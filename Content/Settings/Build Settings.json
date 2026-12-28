@@ -12,7 +12,9 @@
 	"AdditionalAssets": null,
 	"AdditionalScenes": null,
 	"AdditionalAssetFolders": [
-		"Content/Game"
+		"Content/Game",
+		"Content/Materials",
+		"Content/Test"
 	],
 	"ShadersNoOptimize": false,
 	"ShadersGenerateDebugData": false,

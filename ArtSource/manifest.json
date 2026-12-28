@@ -1,3 +1,27 @@
 [
-	{ "Source": "build/control_cube.glb", "Asset": "Test/ControlCube", "Kind": "model", "Bounds": [100, 100, 100], "Lods": 1 }
+	{"Source": "build/control_cube.glb", "Asset": "Test/ControlCube", "Kind": "model", "Bounds": [100, 100, 100], "Lods": 1},
+	{"Source": "build/studio_ball.glb", "Asset": "Test/StudioBall", "Kind": "model", "Bounds": [100, 100, 100], "Lods": 1},
+	{"Source": "build/studio_plate.glb", "Asset": "Test/StudioPlate", "Kind": "model", "Bounds": [100, 100, 3], "Lods": 1},
+	{"Source": "textures/noise.png", "Asset": "Game/Textures/Noise", "Kind": "linear"},
+	{"Source": "textures/tyre_n.png", "Asset": "Game/Textures/Tyre_Normal", "Kind": "normal"},
+	{"Source": "textures/tyre_m.png", "Asset": "Game/Textures/Tyre_Mask", "Kind": "gray"},
+	{"Source": "textures/plates.png", "Asset": "Game/Textures/Plates", "Kind": "color"},
+	{"Source": "textures/cluster.png", "Asset": "Game/Textures/Cluster", "Kind": "color"},
+	{"Source": "textures/screen.png", "Asset": "Game/Textures/Screen", "Kind": "color"},
+	{"Source": "textures/sky.png", "Asset": "Game/Textures/Sky", "Kind": "color"},
+	{"Source": "textures/Leather_NormalDX.jpg", "Asset": "Game/Textures/Leather_NormalDX", "Kind": "normal"},
+	{"Source": "build/car_hatch.glb", "Asset": "Game/Cars/car_hatch", "Kind": "model", "Bounds": [197.29, 133.23, 406.41], "Lods": 4, "LodSizes": [1.0, 0.2, 0.075, 0.028]},
+	{"Source": "build/wheel_hatch.glb", "Asset": "Game/Cars/wheel_hatch", "Kind": "model", "Bounds": [21.5, 61.0, 61.0], "Lods": 2, "LodSizes": [1.0, 0.045]},
+	{"Source": "build/car_sedan.glb", "Asset": "Game/Cars/car_sedan", "Kind": "model", "Bounds": [202.05, 130.4, 465.64], "Lods": 4, "LodSizes": [1.0, 0.2, 0.075, 0.028]},
+	{"Source": "build/wheel_sedan.glb", "Asset": "Game/Cars/wheel_sedan", "Kind": "model", "Bounds": [21.5, 63.0, 63.0], "Lods": 2, "LodSizes": [1.0, 0.045]},
+	{"Source": "build/car_cross.glb", "Asset": "Game/Cars/car_cross", "Kind": "model", "Bounds": [203.21, 145.57, 443.97], "Lods": 4, "LodSizes": [1.0, 0.2, 0.075, 0.028]},
+	{"Source": "build/wheel_cross.glb", "Asset": "Game/Cars/wheel_cross", "Kind": "model", "Bounds": [21.5, 71.0, 71.0], "Lods": 2, "LodSizes": [1.0, 0.045]},
+	{"Source": "build/car_van.glb", "Asset": "Game/Cars/car_van", "Kind": "model", "Bounds": [211.24, 214.39, 557.4], "Lods": 4, "LodSizes": [1.0, 0.2, 0.075, 0.028]},
+	{"Source": "build/wheel_van.glb", "Asset": "Game/Cars/wheel_van", "Kind": "model", "Bounds": [21.5, 68.0, 68.0], "Lods": 2, "LodSizes": [1.0, 0.045]},
+	{"Source": "build/hero_body.glb", "Asset": "Game/Cars/hero_body", "Kind": "model", "Bounds": [202.69, 126.62, 450.8], "Lods": 2, "LodSizes": [1.0, 0.16]},
+	{"Source": "build/hero_cabin.glb", "Asset": "Game/Cars/hero_cabin", "Kind": "model", "Bounds": [197.68, 118.62, 286.03], "Lods": 2, "LodSizes": [1.0, 0.9]},
+	{"Source": "build/hero_wheel.glb", "Asset": "Game/Cars/hero_wheel", "Kind": "model", "Bounds": [23.5, 63.92, 63.92], "Lods": 3, "LodSizes": [1.0, 0.1, 0.03]},
+	{"Source": "build/hero_caliper.glb", "Asset": "Game/Cars/hero_caliper", "Kind": "model", "Bounds": [6.0, 8.17, 17.5], "Lods": 1, "LodSizes": [1.0]},
+	{"Source": "build/hero_steering.glb", "Asset": "Game/Cars/hero_steering", "Kind": "model", "Bounds": [39.5, 37.25, 6.35], "Lods": 1, "LodSizes": [1.0]},
+	{"Source": "build/hero_needle.glb", "Asset": "Game/Cars/hero_needle", "Kind": "model", "Bounds": [1.7, 6.0, 0.55], "Lods": 1, "LodSizes": [1.0]}
 ]

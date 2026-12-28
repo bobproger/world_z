@@ -1,0 +1,270 @@
+{
+	"ID": "954c24cab9a71e4cc734adf4de213d23",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7015,
+	"Data": [
+		{
+			"ID": "954c24cab9a71e4cc734adf4de213d23",
+			"TypeName": "FlaxEngine.Scene",
+			"Name": "Studio",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "089f80020799c5874b9fc8ccebfa767a",
+			"TypeName": "FlaxEngine.DirectionalLight",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Солнце",
+			"Transform": {
+				"Orientation": {
+					"X": -0.410064697265625,
+					"Y": 0.21925565600395203,
+					"Z": -0.10224059969186783,
+					"W": -0.8793865442276001
+				}
+			},
+			"Color": {
+				"R": 1.0,
+				"G": 0.9449999928474426,
+				"B": 0.8600000143051147,
+				"A": 1.0
+			},
+			"Brightness": 9.0,
+			"ShadowsDistance": 9000.0,
+			"ShadowsFadeDistance": 1200.0,
+			"ShadowsDepthBias": 0.004999999888241291,
+			"ShadowsNormalOffsetScale": 8.0,
+			"CascadeCount": 3
+		},
+		{
+			"ID": "089f8002079a1c6c4b9fcb39ebfa8ebe",
+			"TypeName": "FlaxEngine.Skybox",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Небо",
+			"CustomMaterial": "b164ee7362257acccd520b6d3a52f6f9"
+		},
+		{
+			"ID": "089f800207a7d1424b9fcd5febfaa43a",
+			"TypeName": "FlaxEngine.SkyLight",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Рассеянный свет",
+			"Color": {
+				"R": 1.0,
+				"G": 0.9300000071525574,
+				"B": 0.8299999833106995,
+				"A": 1.0
+			},
+			"Brightness": 2.200000047683716,
+			"Radius": 100000000.0,
+			"CustomTexture": "6c4ebc2e2905e54d8a99d321009757bd"
+		},
+		{
+			"ID": "089f800207a88a014b9fcde8ebfaa99a",
+			"TypeName": "FlaxEngine.EnvironmentProbe",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Отражения улицы",
+			"Radius": 100000000.0,
+			"Brightness": 1.350000023841858,
+			"IsCustomProbe": true,
+			"ProbeID": "6c4ebc2e2905e54d8a99d321009757bd"
+		},
+		{
+			"ID": "089f800207a944024b9fced0ebfab2a4",
+			"TypeName": "FlaxEngine.PostFxVolume",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Постобработка",
+			"IsBounded": false,
+			"Settings": {
+				"AO": {
+					"OverrideFlags": 27,
+					"Intensity": 0.6000000238418579,
+					"Power": 0.0,
+					"FadeOutDistance": 6000.0,
+					"FadeDistance": 0.0,
+					"DepthResolution": 0
+				},
+				"GI": {},
+				"Bloom": {
+					"OverrideFlags": 7,
+					"Intensity": 0.3499999940395355,
+					"Threshold": 2.5,
+					"ThresholdKnee": 0.0,
+					"Clamp": 0.0,
+					"BaseMix": 0.0,
+					"HighMix": 0.0
+				},
+				"ToneMapping": {
+					"OverrideFlags": 4,
+					"WhiteTemperature": 0.0
+				},
+				"ColorGrading": {},
+				"EyeAdaptation": {
+					"OverrideFlags": 25,
+					"SpeedUp": 0.0,
+					"SpeedDown": 0.0,
+					"MinBrightness": 0.0,
+					"MaxBrightness": 0.0,
+					"HistogramLowPercent": 0.0,
+					"HistogramHighPercent": 0.0
+				},
+				"CameraArtifacts": {
+					"OverrideFlags": 73,
+					"VignetteIntensity": 0.0,
+					"VignetteColor": {
+						"X": 0.0,
+						"Y": 0.0,
+						"Z": 0.0
+					},
+					"VignetteShapeFactor": 0.0,
+					"GrainAmount": 0.0,
+					"GrainParticleSize": 0.0,
+					"GrainSpeed": 0.0
+				},
+				"LensFlares": {},
+				"DepthOfField": {},
+				"MotionBlur": {
+					"OverrideFlags": 1,
+					"Scale": 0.0,
+					"SampleCount": 0,
+					"MotionVectorsResolution": 0
+				},
+				"SSR": {
+					"OverrideFlags": 1,
+					"Intensity": 0.0,
+					"DepthResolution": 0,
+					"RayTracePassResolution": 0,
+					"BRDFBias": 0.0,
+					"RoughnessThreshold": 0.0,
+					"WorldAntiSelfOcclusionBias": 0.0,
+					"ResolvePassResolution": 0,
+					"ResolveSamples": 0,
+					"EdgeFadeFactor": 0.0,
+					"FadeOutDistance": 0.0,
+					"FadeDistance": 0.0,
+					"UseColorBufferMips": false,
+					"TemporalEffect": false,
+					"TemporalScale": 0.0,
+					"TemporalResponse": 0.0
+				},
+				"AA": {
+					"OverrideFlags": 1,
+					"Mode": 1,
+					"TAA_JitterSpread": 0.0,
+					"TAA_Sharpness": 0.0,
+					"TAA_StationaryBlending": 0.0,
+					"TAA_MotionBlending": 0.0,
+					"CAS_EdgeSharpening": 0.0,
+					"CAS_MinEdgeThreshold": 0.0,
+					"CAS_OverBlurLimit": 0.0
+				},
+				"PostFxMaterials": {}
+			}
+		},
+		{
+			"ID": "089f800207aa71574b9fd294ebfad84e",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Пол",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": -5.0,
+					"Z": 0.0
+				},
+				"Scale": {
+					"X": 6000.0,
+					"Y": 10.0,
+					"Z": 6000.0
+				}
+			},
+			"Model": "252930128420b59b072c5eaf0b6db582",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "089f800207ab54f34b9fd30febfadd22",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Шар",
+			"Transform": {
+				"Translation": {
+					"X": 220.0,
+					"Y": 0.0,
+					"Z": 60.0
+				}
+			},
+			"Model": "089f800203fe5c1d34c971e5079b135a",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "089f800207af47f04b9fd3b5ebfae398",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Плоскость",
+			"Transform": {
+				"Translation": {
+					"X": -230.0,
+					"Y": 8.0,
+					"Z": 60.0
+				},
+				"Orientation": {
+					"X": 0.03015369176864624,
+					"Y": 0.969846248626709,
+					"Z": 0.1710100620985031,
+					"W": -0.1710100769996643
+				}
+			},
+			"Model": "089f8002042027923a8ae4db41299f16",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "089f800207b321324b9fd936ebfb1a9c",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "954c24cab9a71e4cc734adf4de213d23",
+			"Name": "Камера",
+			"FOV": 40.0,
+			"Near": 5.0,
+			"Far": 200000.0
+		},
+		{
+			"ID": "089f800207b474c54b9fdaf3ebfb2c02",
+			"TypeName": "Shashki.Diagnostics.Studio",
+			"ParentID": "089f800207b321324b9fd936ebfb1a9c",
+			"V": {}
+		}
+	]
+}

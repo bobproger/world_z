@@ -1,0 +1,34 @@
+{
+	"ID": "1d5ba7ac3a74cecf2efd97b603f2f341",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7015,
+	"Data": [
+		{
+			"ID": "1d5ba7ac3a74cecf2efd97b603f2f341",
+			"TypeName": "FlaxEngine.Scene",
+			"Name": "Boot",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "089f8002076968bf4b999572ebbc74f0",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "1d5ba7ac3a74cecf2efd97b603f2f341",
+			"Name": "Выбор сцены"
+		},
+		{
+			"ID": "089f8002076abe274b9996b6ebbc81a6",
+			"TypeName": "Shashki.Session.SceneSelector",
+			"ParentID": "089f8002076968bf4b999572ebbc74f0",
+			"V": {}
+		}
+	]
+}

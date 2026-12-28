@@ -1,0 +1,67 @@
+{
+ "cross": {
+  "front": 136,
+  "name": "cross",
+  "radius": 35.5,
+  "rear": -131,
+  "size": [
+   203.21,
+   145.57,
+   443.97
+  ],
+  "track": 160,
+  "wheelbase": 267
+ },
+ "hatch": {
+  "front": 126,
+  "name": "hatch",
+  "radius": 30.5,
+  "rear": -128,
+  "size": [
+   197.29,
+   133.23,
+   406.41
+  ],
+  "track": 152,
+  "wheelbase": 254
+ },
+ "hero": {
+  "front": 141,
+  "name": "hero",
+  "radius": 32,
+  "rear": -129,
+  "size": [
+   202.69,
+   126.62,
+   450.8
+  ],
+  "track": 158,
+  "wheelbase": 270
+ },
+ "sedan": {
+  "front": 141,
+  "name": "sedan",
+  "radius": 31.5,
+  "rear": -131,
+  "size": [
+   202.05,
+   130.4,
+   465.64
+  ],
+  "track": 156,
+  "wheelbase": 272
+ },
+ "van": {
+  "front": 182,
+  "name": "van",
+  "radius": 34,
+  "rear": -148,
+  "size": [
+   211.24,
+   214.39,
+   557.4
+  ],
+  "track": 172,
+  "wheelbase": 330
+ }
+}
