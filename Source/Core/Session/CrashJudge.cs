@@ -8,7 +8,7 @@ public enum ImpactClass { None, Scrape, Light, Medium, Fatal }
 public sealed class CrashConfig
 {
     /// <summary>Изменение скорости игрока за удар (импульс / масса), км/ч, при котором заезд заканчивается сразу.</summary>
-    public double FatalDeltaKmh = 26;
+    public double FatalDeltaKmh = 30;
     public double MediumDeltaKmh = 9;
     public double LightDeltaKmh = 2.2;
     /// <summary>Запас прочности: сумма повреждений, после которой заезд тоже заканчивается.</summary>

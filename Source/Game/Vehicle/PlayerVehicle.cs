@@ -11,7 +11,7 @@ namespace Shashki.Vehicle
         public double SpeedKmh, Rpm, Load, LongitudinalG, LateralG, SteerDeg, YawRateDeg, HeadingDeg, RollDeg, PitchDeg, MaxLongitudinalSlip, MaxLateralSlip;
         public int Gear, WheelsOnGround, ShiftCount;
         public double BrakeInput, ThrottleInput;
-        public bool Reversing, AbsActive;
+        public bool Reversing, AbsActive, Stuck;
     }
 
     /// <summary>Удар кузова игрока, готовый к оценке игровыми правилами.</summary>
@@ -50,6 +50,7 @@ namespace Shashki.Vehicle
         private Quaternion _previousOrientation, _orientation;
         private readonly double[] _abs = { 1, 1 };
         private double _reverseTimer;
+        private readonly StuckWatch _stuck = new();
         private readonly float[] _wheelRoll = new float[4], _previousWheelRoll = new float[4], _jounce = new float[4], _previousJounce = new float[4];
 
         /// <summary>Создаёт физическую машину под родителем и сразу ставит её на колёса.</summary>
@@ -58,7 +59,7 @@ namespace Shashki.Vehicle
             _spec = spec.Validate();
             _engine = new Powertrain(spec);
             _steering = new SteeringModel(spec);
-            _surface = GamePhysics.Surface(0.22f, 0.10f);
+            _surface = GamePhysics.Surface(0.10f, 0.50f); // с кузовом потока среднее 0,3: бампер пружинит, и после лёгкого удара остаётся зазор для объезда
             _px = new WheeledVehicle.EngineSettings { MOI = PxInertia, MaxTorque = 0, MaxRotationSpeed = PxMaxRpm };
             double radius = spec.WheelRadiusCm / 100, total = spec.MassKg * spec.MaxDecelerationG * 9.81 * radius;
             _maxBrakeTorque = total;
@@ -139,6 +140,7 @@ namespace Shashki.Vehicle
             BarrierContacts = 0;
             _abs[0] = _abs[1] = 1;
             _reverseTimer = 0;
+            _stuck.Reset();
             _car.Position = new Vector3((float)x, 0.5f, (float)z);
             _car.Orientation = Quaternion.Identity;
             _car.LinearVelocity = new Vector3(0, 0, (float)speedCms);
@@ -230,6 +232,7 @@ namespace Shashki.Vehicle
             if (v > 0.05)
                 _car.AddForce(velocity / velocity.Length * (float)(-drag * 100));
 
+            Telemetry.Stuck = _stuck.Step(h, input.Throttle, Units.CmsToKmh(speed));
             Telemetry.SteerDeg = angle;
             Telemetry.BrakeInput = input.Brake;
             Telemetry.ThrottleInput = input.Throttle;

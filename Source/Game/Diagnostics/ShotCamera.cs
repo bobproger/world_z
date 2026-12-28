@@ -7,6 +7,7 @@ namespace Shashki.Diagnostics
     /// <summary>
     /// Снимает кадры запущенной игры с заданных точек и завершает её.
     /// Ключи: <c>-shots=папка -views=имя:глазX,Y,Z:цельX,Y,Z:угол;...</c>. Без <c>-shots</c> камера стоит на месте.
+    /// <c>-hide=Шар,Плоскость</c> прячет объекты сцены.
     /// </summary>
     public sealed class ShotCamera : Script
     {
@@ -27,6 +28,11 @@ namespace Shashki.Diagnostics
             _folder = LaunchArgs.Get("shots");
             _views = (LaunchArgs.Get("views") ?? DefaultViews).Split(';');
             _next = WarmupFrames;
+            foreach (var name in (LaunchArgs.Get("hide") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var actor = Actor.Scene.FindActor(name) ?? throw new ArgumentException("-hide: в сцене нет объекта '" + name + "'");
+                actor.IsActive = false;
+            }
         }
 
         /// <inheritdoc />

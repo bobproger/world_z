@@ -27,12 +27,20 @@ namespace Shashki
         }
 
         /// <summary>Физический материал на время работы игры. Хозяин обязан его уничтожить.</summary>
-        public static JsonAsset Surface(float friction, float restitution)
+        /// <param name="friction">Трение; с другим материалом берётся среднее.</param>
+        /// <param name="restitution">Упругость.</param>
+        /// <param name="slippery">Брать меньшее из двух трений вместо среднего: скользкая деталь скользит и по асфальту.</param>
+        /// <param name="dead">Брать меньшую из двух упругостей: об эту поверхность не отскакивают.</param>
+        public static JsonAsset Surface(float friction, float restitution, bool slippery = false, bool dead = false)
         {
             var asset = Content.CreateVirtualAsset<JsonAsset>();
             if (!asset)
                 throw new InvalidOperationException("Не удалось создать физический материал");
-            asset.SetInstance(new PhysicalMaterial { Friction = friction, Restitution = restitution });
+            asset.SetInstance(new PhysicalMaterial
+            {
+                Friction = friction, OverrideFrictionCombineMode = slippery, FrictionCombineMode = slippery ? PhysicsCombineMode.Minimum : PhysicsCombineMode.Average,
+                Restitution = restitution, OverrideRestitutionCombineMode = dead, RestitutionCombineMode = dead ? PhysicsCombineMode.Minimum : PhysicsCombineMode.Average,
+            });
             return asset;
         }
     }

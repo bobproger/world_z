@@ -232,7 +232,10 @@ namespace Shashki.UI
                 Hint("Газ", new Rectangle(GasRect.X, GasRect.Y - 46 * u, GasRect.Width, 40 * u));
             }
             Pedal(BrakeRect, Icon.Brake, touch.IsHeld(TouchZone.Brake), 0.62f);
-            Hint("Тормоз", new Rectangle(BrakeRect.X, BrakeRect.Y - 46 * u, BrakeRect.Width, 40 * u));
+            if (_world.Car.Telemetry.Stuck)
+                DrawReverseHint();
+            else
+                Hint("Тормоз", new Rectangle(BrakeRect.X, BrakeRect.Y - 46 * u, BrakeRect.Width, 40 * u));
         }
 
         private void Pedal(Rectangle rect, Icon icon, bool held, float share)
@@ -240,6 +243,19 @@ namespace Shashki.UI
             _theme.Panel(rect, held ? new Color(Theme.Taxi.R, Theme.Taxi.G, Theme.Taxi.B, 0.88f) : new Color(0.05f, 0.06f, 0.07f, 0.36f), 26);
             float side = Mathf.Min(rect.Width, rect.Height) * share;
             _theme.Draw(icon, new Rectangle(rect.Center.X - side * 0.5f, rect.Center.Y - side * 0.5f, side, side), held ? Theme.Ink : new Color(1, 1, 1, 0.78f));
+        }
+
+        /// <summary>Машина упёрлась: подсказывает единственный способ выехать и подсвечивает педаль.</summary>
+        private void DrawReverseHint()
+        {
+            float u = _theme.Unit, pulse = 0.5f + 0.5f * Mathf.Sin(_time * 7);
+            var rect = BrakeRect;
+            _theme.Panel(rect, new Color(Theme.Taxi.R, Theme.Taxi.G, Theme.Taxi.B, 0.15f + 0.35f * pulse), 26);
+            var box = new Rectangle(rect.Right - 300 * u, rect.Y - 66 * u, 300 * u, 50 * u);
+            if (!_input.AutoThrottle)
+                box.X = GasRect.X - 12 * u - box.Width; // не заезжаем на педаль газа
+            _theme.Panel(box, new Color(0.05f, 0.06f, 0.07f, 0.72f), 18);
+            _theme.Text("Держи тормоз: назад", box, 21, Theme.Taxi, TextAlignment.Center);
         }
 
         private void Hint(string text, Rectangle rect)

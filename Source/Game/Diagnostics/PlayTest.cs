@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using FlaxEngine;
+using FlaxEngine.GUI;
 using Shashki.Core;
 using Shashki.Session;
 
@@ -20,7 +21,9 @@ namespace Shashki.Diagnostics
         private Autopilot _pilot;
         private string _folder, _film;
         private double _time, _frame;
-        private int _next, _shot;
+        private int _next, _shot, _stops;
+        private bool _stuck;
+        private Float2 _size;
 
         private bool _loop;
         private CameraTrack _track;
@@ -44,7 +47,7 @@ namespace Shashki.Diagnostics
                 _track = new CameraTrack(_game, track);
             var size = LaunchArgs.Get("size")?.Split('x');
             if (size != null)
-                Screen.Size = new Float2(int.Parse(size[0]), int.Parse(size[1]));
+                Screen.Size = _size = new Float2(int.Parse(size[0]), int.Parse(size[1]));
             if (Enum.TryParse<GraphicsQualityLevel>(LaunchArgs.Get("quality"), true, out var level))
             {
                 _game.Save.Settings.Quality = level;
@@ -57,7 +60,7 @@ namespace Shashki.Diagnostics
             }
             if (script == null)
             {
-                Enabled = false;
+                Enabled = size != null;
                 return;
             }
             ProfilingTools.Enabled = true;
@@ -73,6 +76,9 @@ namespace Shashki.Diagnostics
         public override void OnLateUpdate()
         {
             _time += _frame > 0 ? _frame : Time.UnscaledDeltaTime;
+            // Окно X11 иногда не сообщает интерфейсу о смене размера из кода: событие приходит, когда движок уже запомнил новый размер
+            if (_size.X > 0 && Screen.Size == _size && RootControl.GameRoot.Size != _size / Platform.DpiScale)
+                RootControl.GameRoot.Size = _size / Platform.DpiScale;
             // Длительная проверка: после аварии заезд начинается снова сам
             if (_loop && _game.State.Phase == SessionPhase.Results && _time > _again)
             {
@@ -84,6 +90,14 @@ namespace Shashki.Diagnostics
                 _again = _again > 0 ? 0 : _time + 3;
             }
             _track?.Add(_time);
+            if (_game.World.Car.Telemetry.Stuck != _stuck)
+            {
+                _stuck = !_stuck;
+                GameLog.Info(FormattableString.Invariant($"STUCK {_stuck} t={_time:F1}"));
+                Report();
+                if (_stuck && _folder != null && _stops++ < 6)
+                    Screenshot.Capture(_folder + "/stuck_" + _stops + ".png");
+            }
             if (_film != null)
                 Screenshot.Capture(_film + "/" + (_shot++).ToString("D5") + ".png");
             while (_next < _script.Count && _time >= _script[_next].Time)

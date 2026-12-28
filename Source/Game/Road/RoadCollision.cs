@@ -18,8 +18,8 @@ namespace Shashki.Road
         public RoadCollision(Actor parent, RoadSpec road, double halfLengthCm = HalfLengthCm)
         {
             _root = new EmptyActor { Name = "Коллизия дороги", Parent = parent };
-            _asphalt = GamePhysics.Surface(1.0f, 0.05f);
-            _steel = GamePhysics.Surface(0.12f, 0.10f); // ограждение скользкое: касание ведёт машину вдоль, а не разворачивает
+            _asphalt = GamePhysics.Surface(1.0f, 0.05f, dead: true);
+            _steel = GamePhysics.Surface(0.24f, 0.10f, dead: true); // ограждение скользкое: касание ведёт машину вдоль, а не разворачивает
             float left = (float)road.LeftBarrierX, right = (float)road.RightBarrierX, length = (float)halfLengthCm * 2;
             Box("Полотно", GameLayers.Road, new Vector3((left + right) * 0.5f, -ThicknessCm * 0.5f, 0), new Float3(right - left + 2 * ThicknessCm, ThicknessCm, length));
             Box("Ограждение слева", GameLayers.Barrier, new Vector3(left - ThicknessCm * 0.5f, BarrierHeightCm * 0.5f - 20, 0), new Float3(ThicknessCm, BarrierHeightCm, length));

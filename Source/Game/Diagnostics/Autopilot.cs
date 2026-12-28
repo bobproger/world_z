@@ -7,14 +7,14 @@ namespace Shashki.Diagnostics
 {
     /// <summary>
     /// Водитель для проверок: перестраивается в свободную полосу и держит заданную скорость. Результат с ним не идёт в рекорд.
-    /// Ключ <c>-pilot=скорость</c>; <c>-pilotmode=crash|touch|side|barrier|brake</c> - нарочно врезаться сзади на полном газу,
-    /// мягко коснуться бампера, ударить бортом, прижаться к ограждению, тормозить.
+    /// Ключ <c>-pilot=скорость</c>; <c>-pilotmode=crash|touch|bump|side|barrier|brake</c> - нарочно врезаться сзади на полном газу,
+    /// мягко коснуться бампера, толкнуть до остановки и упереться, ударить бортом, прижаться к ограждению, тормозить.
     /// </summary>
     public sealed class Autopilot : IInputSource
     {
         private readonly RunWorld _world;
         private int _lane = 1;
-        private double _hold;
+        private double _hold, _back;
 
         /// <summary>Создаёт водителя.</summary>
         public Autopilot(RunWorld world, double speedKmh)
@@ -38,8 +38,10 @@ namespace Shashki.Diagnostics
                 return new DriverInput { Brake = 1 };
             if (Mode == "barrier")
                 return new DriverInput { Throttle = 0.7, Steer = 0.55 };
-            if (Mode is "touch" or "side")
+            if (Mode is "touch" or "bump" or "side")
                 return Provoke(p, road, speed);
+            if (_back > 0 || _world.Car.Telemetry.Stuck && Math.Abs(_world.Car.Telemetry.SpeedKmh) < StuckWatch.StandKmh)
+                return BackOut(dt, p, road);
             _hold -= dt;
             int best = _lane;
             double bestTime = Free(_lane, p, speed) * 1.25 + 0.2;
@@ -78,6 +80,13 @@ namespace Shashki.Diagnostics
                 if (gap < 1400 || free < 1.2)
                     wanted = Math.Min(wanted, Units.CmsToKmh(lead.Speed) + (gap - 700) * 0.03);
             }
+            // Разбитая машина прямо перед бампером: сначала оторваться, потом объезжать
+            for (int i = 0; i < _world.Traffic.Capacity && !danger; i++)
+            {
+                var c = _world.Traffic.Car(i);
+                double gap = c.Rear - p.Front;
+                danger = c.Active && c.State == TrafficState.Crashed && Math.Abs(c.X - p.X) < 185 && gap > -120 && gap < 260 && p.Speed > c.Speed - 80;
+            }
             double kmh = Units.CmsToKmh(p.Speed);
             return new DriverInput
             {
@@ -87,19 +96,34 @@ namespace Shashki.Diagnostics
             };
         }
 
-        /// <summary>Нарочное касание: touch - догнать машину в своей полосе на 8 км/ч быстрее, side - поравняться и резко взять в её сторону.</summary>
+        /// <summary>Упёрлись в разбитую машину: сдаём назад, заодно поворачивая нос к соседней полосе.</summary>
+        private DriverInput BackOut(double dt, in PlayerState p, RoadSpec road)
+        {
+            if (_back <= 0)
+            {
+                _back = 2.6;
+                int own = road.LaneAt(p.X);
+                _lane = own + (own == road.LaneCount - 1 ? -1 : 1);
+                _hold = 3.5; // не возвращаться в занятую полосу сразу после выезда
+            }
+            _back -= dt;
+            return new DriverInput { Brake = 1, Steer = -Math.Sign(road.LaneCenterX(_lane) - p.X) * 0.8 };
+        }
+
+        /// <summary>Нарочное касание: touch - догнать машину в своей полосе на 8 км/ч быстрее, bump - на 30, side - поравняться и резко взять в её сторону.</summary>
         private DriverInput Provoke(in PlayerState p, RoadSpec road, double speed)
         {
+            bool behind = Mode != "side";
             TrafficCar target = null;
             double nearest = double.MaxValue;
             int own = road.LaneAt(p.X);
             for (int i = 0; i < _world.Traffic.Capacity; i++)
             {
                 var c = _world.Traffic.Car(i);
-                if (!c.Active || c.State == TrafficState.Crashed || Math.Abs(c.Lane - own) != (Mode == "touch" ? 0 : 1))
+                if (!c.Active || c.State == TrafficState.Crashed || Math.Abs(c.Lane - own) != (behind ? 0 : 1))
                     continue;
                 double ahead = c.S - p.S;
-                if (Mode == "touch" ? ahead > 0 && ahead < nearest : Math.Abs(ahead) < Math.Abs(nearest))
+                if (behind ? ahead > 0 && ahead < nearest : Math.Abs(ahead) < Math.Abs(nearest))
                 {
                     nearest = ahead;
                     target = c;
@@ -108,9 +132,9 @@ namespace Shashki.Diagnostics
             double goal, kmh = Units.CmsToKmh(p.Speed), x = road.LaneCenterX(own);
             if (target == null)
                 goal = 80;
-            else if (Mode == "touch")
+            else if (behind)
             {
-                goal = Units.CmsToKmh(target.Speed) + Math.Clamp((target.Rear - p.Front) * 0.03, 8, 60);
+                goal = Units.CmsToKmh(target.Speed) + Math.Clamp((target.Rear - p.Front) * 0.03, Mode == "bump" ? 30 : 8, 60);
                 x = target.X;
             }
             else

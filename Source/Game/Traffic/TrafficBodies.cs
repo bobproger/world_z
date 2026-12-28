@@ -22,6 +22,7 @@ namespace Shashki.Traffic
             public readonly SphereCollider[] Skids = new SphereCollider[4];
             public int Type = -1;
             public bool Live;
+            public double Wrecked;
             public Vector3 Velocity, PreviousPosition, Position;
             public Quaternion PreviousOrientation, Orientation;
         }
@@ -40,8 +41,8 @@ namespace Shashki.Traffic
         {
             _sim = sim;
             _root = new EmptyActor { Name = "Тела потока", Parent = parent };
-            _shell = GamePhysics.Surface(0.22f, 0.10f);
-            _skid = GamePhysics.Surface(0.10f, 0.02f); // с дорогой 1.0 даёт около 0.55: колёса после удара заторможены
+            _shell = GamePhysics.Surface(0.10f, 0.10f); // бампер по бамперу скользит и не тянет машину за собой; по асфальту среднее около 0,55
+            _skid = GamePhysics.Surface(0.02f, 0.02f, true); // опоры только держат вес, сцепление колёс считает WreckGrip
             _hulls = new CollisionData[TrafficCatalog.Looks.Length];
             for (int i = 0; i < _hulls.Length; i++)
                 _hulls[i] = GameAssets.Load<CollisionData>("Game/Cars/hull_" + TrafficCatalog.Looks[i].Name);
@@ -108,8 +109,13 @@ namespace Shashki.Traffic
                 bool near = d < NearAhead + extra && d > -NearBehind - extra;
                 if (near != s.Live && (near || car.State != TrafficState.Crashed || d < -NearBehind - extra))
                     SetLive(s, car, near);
-                if (!s.Live || car.State == TrafficState.Crashed)
+                if (!s.Live)
                     continue;
+                if (car.State == TrafficState.Crashed)
+                {
+                    Roll(s, h);
+                    continue;
+                }
                 float inv = (float)(1 / h);
                 var target = new Vector3((float)car.X, Hover, (float)(car.S - _origin));
                 s.Velocity = (target - s.Body.Position) * inv;
@@ -152,9 +158,33 @@ namespace Shashki.Traffic
             if (!car.Active || car.State == TrafficState.Crashed || !s.Live)
                 return;
             _sim.MarkCrashed(car);
+            s.Wrecked = 0;
             s.Body.EnableGravity = true;
             s.Body.AngularDamping = 0.4f;
             s.Velocity = s.Body.LinearVelocity;
+        }
+
+        /// <summary>Колёса разбитой машины: держат вбок и тормозят. На боку и в воздухе не действуют.</summary>
+        private void Roll(Slot s, double h)
+        {
+            s.Wrecked += h;
+            var pose = s.Body.Transform;
+            if (pose.Up.Y < 0.75f || pose.Translation.Y > 14)
+                return;
+            var look = TrafficCatalog.Looks[s.Type];
+            Vector3 velocity = s.Body.LinearVelocity, spin = s.Body.AngularVelocity, along = pose.Forward, across = pose.Right;
+            if (velocity.LengthSquared + spin.LengthSquared * 1e4 < 1)
+                return; // стоит: пусть физика её усыпит
+            var local = s.Body.CenterOfMass;
+            var center = pose.LocalToWorld(local);
+            double brake = WreckGrip.Brake(s.Wrecked), share = s.Body.Mass * 0.5;
+            for (int axle = 0; axle < 2; axle++)
+            {
+                var arm = along * ((axle == 0 ? look.AxleFront : look.AxleRear) - (float)local.Z);
+                var v = velocity + Vector3.Cross(spin, arm);
+                var force = WreckGrip.Axle(Vector3.Dot(v, along), Vector3.Dot(v, across), share, brake, h);
+                s.Body.AddForceAtPosition(along * (float)force.Along + across * (float)force.Across, center + arm);
+            }
         }
 
         /// <summary>Курс машины потока, рад: направление скорости с учётом перестроения.</summary>

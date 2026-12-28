@@ -5,7 +5,7 @@
 Профиль измеряется отдельно по вершинам модели.
 
 Использование: reference_compare.py <папка со снимками side.png front.png rear.png q34.png> <лист.png>
-Снимки: Tools/run_linux.sh Output/LinuxDev -scene=Test/Studio -size=1600x800 -shots=<папка> "-views=<строка VIEWS>"
+Снимки: Tools/run_linux.sh Output/LinuxDev -scene=Test/Studio -size=1600x800 -shots=<папка> -hide=Шар,Плоскость "-views=<строка, которую печатает запуск без параметров>"
 """
 import json, os, struct, sys
 import numpy as np
@@ -15,7 +15,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import cars
 
 DIST, CY = 10000.0, 70.0; FOV = {'side': 1.75, 'front': 1.15, 'rear': 1.15}
-VIEWS = f'side:{DIST:.0f},{CY:.0f},0:0,{CY:.0f},0:{FOV["side"]};front:0,{CY:.0f},{DIST:.0f}:0,{CY:.0f},0:{FOV["front"]};rear:0,{CY:.0f},-{DIST:.0f}:0,{CY:.0f},0:{FOV["rear"]};q34:330,150,520:0,62,20:30'
+VIEWS = f'side:-{DIST:.0f},{CY:.0f},0:0,{CY:.0f},0:{FOV["side"]};front:0,{CY:.0f},{DIST:.0f}:0,{CY:.0f},0:{FOV["front"]};rear:0,{CY:.0f},-{DIST:.0f}:0,{CY:.0f},0:{FOV["rear"]};q34:330,150,520:0,62,20:30'
 H = cars.HERO; C = H['curves']; LINE = (255, 214, 0); DARK = (0, 0, 0)
 FONT = os.path.join(ROOT, 'ArtSource', 'fonts', 'Manrope-SemiBold.ttf')
 
@@ -58,12 +58,13 @@ def main():
     for name, title in (('side', 'Сбоку'), ('front', 'Спереди'), ('rear', 'Сзади'), ('q34', 'Три четверти, перспектива игры')):
         im = Image.open(os.path.join(folder, name + '.png')).convert('RGB'); W, Hh = im.size; d = ImageDraw.Draw(im)
         if name != 'q34':
-            k = Hh / 2 / (np.tan(np.radians(FOV[name] / 2)) * DIST); s = {'side': 1, 'front': -1, 'rear': 1}[name]; P = lambda a, y: (W / 2 + s * a * k, Hh / 2 - (y - CY) * k)
+            k = Hh / 2 / (np.tan(np.radians(FOV[name] / 2)) * DIST); s = {'side': -1, 'front': -1, 'rear': 1}[name]; P = lambda a, y: (W / 2 + s * a * k, Hh / 2 - (y - CY) * k)
             def line(pts, close=False, width=2):
                 q = [P(*p) for p in pts]; q += q[:1] if close else []; d.line(q, DARK, width + 2, 'curve'); d.line(q, LINE, width, 'curve')
             both = lambda pts: [line(pts, True), line([(-a, b) for a, b in pts], True)]
             if name == 'side':
-                roof, deck = spline(C['roof']), spline(C['deck']); line(roof); line(deck); line(spline(C['bottom'])); line([(z, y) for y, z in C['front']]); line([(z, y) for y, z in C['rear']])
+                cut = lambda key, a, b: [q for q in spline(C[key]) if a <= q[0] <= b]; line(cut('roof', -60, 34)); line(cut('deck', -221, -176)); line(cut('deck', 108, 214)); line(cut('bottom', -88, 98))
+                line([(z, y) for y, z in C['front'] if 20 <= y <= 75]); line([(z, y) for y, z in C['rear'] if 20 <= y <= 105])
                 for poly in H['windows'] + H['doors']: line(poly, True)
                 for z in (H['axle_front'], H['axle_rear']):
                     x, y = P(z, H['wheel_radius']); r = H['wheel_radius'] * k; d.ellipse((x - r, y - r, x + r, y + r), outline=DARK, width=4); d.ellipse((x - r, y - r, x + r, y + r), outline=LINE, width=2)

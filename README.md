@@ -91,7 +91,7 @@ Tools/run_linux.sh Output/LinuxDev -play="1:play;9:shot,road;9.5:state;10:exit" 
 | Ключ | Значение |
 |---|---|
 | `-play=время:действие,значение;…` | сценарий: `play`, `pause`, `resume`, `menu`, `camera`, `settings`, `shot`, `state`, `post,off`, `freeze`, `exit` |
-| `-pilot=км/ч`, `-pilotmode=touch\|side\|barrier\|crash\|brake` | автопилот и заданные удары |
+| `-pilot=км/ч`, `-pilotmode=touch\|bump\|side\|barrier\|crash\|brake` | автопилот и заданные удары |
 | `-seed=`, `-step`, `-fps=` | повторяемый поток и постоянный шаг кадра |
 | `-film=папка`, `-track=файл.csv` | покадровая запись картинки и камеры |
 | `-diag=файл.csv` | время кадра, память, треугольники и вызовы раз в 10 с |
