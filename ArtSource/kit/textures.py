@@ -26,6 +26,13 @@ def acg(name, maps, asset, size=1024, kinds=dict(Color='color', NormalGL='normal
         f = f'{asset}_{m}.jpg'; im.save(os.path.join(OUT, f), quality=93, subsampling=0); entry(f, f'{asset}_{m}', kinds[m]); SOURCES[name] = f'https://ambientcg.com/a/{name}'
 
 
+def register(entries, sets):
+    """Дописывает текстуры в манифест, а наборы - в список источников."""
+    src = os.path.join(OUT, 'SOURCES.json'); old = json.load(open(src))['sets'] if os.path.exists(src) else {}; old.update({n: f'https://ambientcg.com/a/{n}' for n in sets}); json.dump({'license': 'CC0-1.0', 'sets': old}, open(src, 'w'), indent=1, sort_keys=True)
+    new = ENTRIES + [dict(Source=f'textures/{f}', Asset=a, Kind=k) for f, a, k in entries]; man = os.path.join(HERE, '..', 'manifest.json'); data = json.load(open(man)); names = {e['Asset'] for e in new}
+    data = [e for e in data if e['Asset'] not in names] + new; open(man, 'w').write('[\n\t' + ',\n\t'.join(json.dumps(x, ensure_ascii=False) for x in data) + '\n]\n'); print(len(new), 'текстур')
+
+
 def fbm(h, w, cells, octaves=5, seed=0, gain=0.5):
     """Бесшовный фрактальный шум через спектр, 0..1."""
     r = np.random.default_rng(seed); out = np.zeros((h, w)); amp = 1
@@ -106,6 +113,4 @@ def cluster():
 if __name__ == '__main__':
     ACG = sys.argv[1]; os.makedirs(OUT, exist_ok=True); noise(); tyre(); plates(); cluster(); entry('sky.png', 'Sky', 'color')
     acg('Leather026', ['NormalDX'], 'Leather', 512)
-    json.dump({'license': 'CC0-1.0', 'sets': SOURCES}, open(os.path.join(OUT, 'SOURCES.json'), 'w'), indent=1, sort_keys=True)
-    man = os.path.join(HERE, '..', 'manifest.json'); data = json.load(open(man)); names = {e['Asset'] for e in ENTRIES}
-    data = [e for e in data if e['Asset'] not in names] + ENTRIES; open(man, 'w').write('[\n\t' + ',\n\t'.join(json.dumps(x, ensure_ascii=False) for x in data) + '\n]\n'); print(len(ENTRIES), 'текстур')
+    register([], SOURCES)

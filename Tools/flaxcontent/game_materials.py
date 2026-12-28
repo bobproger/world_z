@@ -89,6 +89,70 @@ for name, image, gain in (('Cluster', 'Cluster', 1.1), ('Screen', 'Screen', 0.9)
 m = Material(); t = m.sample(m.param('Image', tex('Noise')), m.code('Output0 = float4(1 - Input0.x, Input0.y, 0, 0);', [m.uv()]), 'LinearClamp')
 save('Mirror', m.out(Color=(0.02, 0.02, 0.02), Roughness=0.08, Emissive=m.code('Output0 = float4(lerp(float3(0.10, 0.12, 0.14), Input0.rgb, Input1.x), 1);', [t, m.param('Live', 0.0)])))
 
+# ---------------------------------------------------------------- улица
+for d in ('new', 'old', 'biz'):
+    m = Material(); uv, vc = m.uv(), m.vertex_color(); k = m.sample(m.param('Surface', tex(f'Facade_{d}_m')), uv)
+    save('Facade_' + d, m.out(Color=m.code('Output0 = float4(Input0.rgb * Input1.rgb, 1);', [m.sample(m.param('Image', tex(f'Facade_{d}_c')), uv), vc]), Normal=m.sample(m.param('Bump', tex(f'Facade_{d}_n')), uv),
+                             AmbientOcclusion=m.code('Output0 = Input0.r;', [k]), Roughness=m.code('Output0 = Input0.g;', [k]), Metalness=m.code('Output0 = Input0.b;', [k])))
+
+# Полотно: UV в метрах от оси дороги. Мелкая текстура повторяется, крупная маска сегмента несёт заплаты, трещины и износ,
+# разметка считается формулой со сглаживанием по производным - резкая вблизи и без ряби вдали.
+ASPHALT = '''
+float3 a = Input0.rgb, b = Input1.rgb; float dist = length(Input3.xyz - Input4.xyz); float far = saturate(dist / 4500.0);
+float3 c = lerp(a, a * 0.45 + b * 0.55, 0.35 + 0.65 * far);
+'''
+for v in range(3):
+    m = Material(); uv = m.uv(); a = m.param('Asphalt', tex('Asphalt')); big = m.code('Output0 = float4(Input0.y * 0.163 + 0.31, Input0.x * 0.171, 0, 0);', [uv]); fine = m.code('Output0 = float4(Input0.xy / 1.8, 0, 0);', [uv])
+    k = m.sample(m.param('Mask', tex(f'RoadMask{v}')), m.code('Output0 = float4((Input0.x + 8.0) / 17.5, (Input0.y + 75.0) / 150.0, 0, 0);', [uv]), 'LinearClamp')
+    c, r, paint = m.code(ASPHALT + '''
+float x = Input5.x, z = Input5.y; float2 w = max(fwidth(Input5.xy), 0.0005);
+c *= saturate(0.55 + Input2.r * 0.9);                                                     // тон заплат и полос укладки
+float lane = frac((x + 7.0) / 3.5) - 0.5; float rut = exp(-pow((abs(lane) * 3.5 - 0.78) / 0.34, 2.0)) * step(abs(x), 7.0); c *= 1 - 0.13 * rut;
+float dirt = saturate((abs(x + 0.75) - 7.6) * 0.8); c = lerp(c, c * float3(1.22, 1.17, 1.08), dirt);  // пыль у обочин
+c *= 1 - 0.72 * Input2.g;
+#define BAND(p, h, f) saturate((h + 0.5 * f - abs(p)) / f) * saturate(2.0 * h / f)
+float edge = max(BAND(abs(x) - 7.0, 0.075, w.x), 0.0); float dash = 0; float zz = frac(z / 10.0) * 10.0;
+float cut = saturate((1.25 + 0.5 * w.y - abs(zz - 5.0)) / w.y); cut = lerp(cut, 0.25, saturate((w.y - 3.0) / 5.0));
+dash = max(max(BAND(x - 3.5, 0.06, w.x), BAND(x + 3.5, 0.06, w.x)), BAND(x, 0.06, w.x)) * cut;
+float wear = saturate((a.g * 5.6 - 0.30) * 1.4); float keep = saturate(1.15 - Input2.b * 1.1 - (1 - wear) * 0.42 * (1 - far)); float p = saturate(max(edge * 0.95, dash)) * keep;
+c = lerp(c, float3(0.60, 0.60, 0.575), p);
+Output0 = float4(c, 1); Output1 = lerp(0.86 - 0.20 * rut - 0.28 * Input2.g + 0.05 * far, 0.62, p); Output2 = p;''',
+        [m.sample(a, fine), m.sample(a, big), k, m.view_position(), m.world_position(), uv], 3)
+    n = m.code('float t = saturate(1 - length(Input1.xyz - Input2.xyz) / 2600.0); Output0 = float4(normalize(lerp(float3(0, 0, 1), Input0.xyz, t * (1 - 0.6 * Input3.x))), 1);', [m.sample(m.param('Bump', tex('Asphalt_Normal')), fine), m.view_position(), m.world_position(), paint])
+    save(f'Road{v}', m.out(Color=c, Roughness=r, Normal=n, Specular=0.35, Metalness=0.0))
+
+
+def ground(name, base, scale, second, code, rough, spec=0.35, bump=1.0, inputs=lambda m: []):
+    m = Material(); uv = m.uv(); a = m.param('Image', tex(base)); f = m.code(f'Output0 = float4(Input0.xy * {scale}, 0, 0);', [uv]); far = m.code(f'Output0 = float4(Input0.yx * {second} + 0.4, 0, 0);', [uv])
+    c = m.code(ASPHALT.replace('0.35 + 0.65', '0.25 + 0.5') + code + ' Output0 = float4(c * Input6.rgb, 1);', [m.sample(a, f), m.sample(a, far), m.sample(NOISE(m), m.code('Output0 = float4(Input0.xy * 0.031, 0, 0);', [uv])), m.view_position(), m.world_position(), uv, m.vertex_color()])
+    n = m.code(f'float t = saturate(1 - length(Input1.xyz - Input2.xyz) / 2600.0) * {bump}; Output0 = float4(normalize(lerp(float3(0, 0, 1), Input0.xyz, t)), 1);', [m.sample(m.param('Bump', tex(base + '_Normal')), f), m.view_position(), m.world_position()]); save(name, m.out(Color=c, Roughness=rough, Specular=spec, Normal=n, Metalness=0.0))
+
+
+ground('SideRoad', 'Asphalt', 0.55, 0.17, 'c *= 0.80 + 0.45 * Input2.r;', 0.88)
+ground('Grass', 'Grass', 0.42, 0.11, 'c *= 0.62 + 0.75 * Input2.r; c = lerp(c, float3(0.115, 0.092, 0.062), saturate((Input2.g - 0.66) * 4.0) * 0.7);', 0.92, 0.2)
+ground('Paving', 'Paving', 0.50, 0.13, 'c *= 0.72 + 0.50 * Input2.r;', 0.82)
+ground('Kerb', 'Concrete', 0.9, 0.21, '''float period = Input6.a * 10.0; float g = abs(frac(Input5.y / max(period, 0.01) + 0.5) - 0.5) * period; float gw = max(fwidth(Input5.y), 0.0005);
+float joint = saturate((0.008 + 0.5 * gw - g) / gw) * saturate(0.016 / gw); c *= 1 - 0.65 * joint; c *= 0.70 + 0.55 * Input2.r; c *= 1 - 0.30 * saturate(Input2.g * 2.2 - 1.0);''', 0.86)
+
+m = Material(); vc = m.vertex_color(); save('Signs', m.out(Color=m.code('Output0 = float4(Input0.rgb * Input1.rgb, 1);', [m.sample(m.param('Image', tex('Signs')), m.uv()), vc]), Roughness=m.code('Output0 = Input0.a;', [vc]), Specular=0.4, Metalness=0.0))
+
+# Листва: маска вместо смешивания, нормали кроны развёрнуты от её центра, просвет даёт модель Foliage, качание - в вершинном шейдере
+m = Material(shading='Foliage', cull='TwoSided', mask_threshold=0.42); vc = m.vertex_color(); t = m.sample(m.param('Image', tex('Foliage')), m.uv())
+c, sub, r = m.code('''float leaf = step(Input2.x, 0.5); float3 c = Input0.rgb * Input1.rgb * lerp(1, float3(1.0, 0.98, 0.95), leaf); Output0 = float4(c, 1);
+Output1 = float4(c * leaf * float3(1.0, 1.0, 0.5) * 0.85, 1); Output2 = lerp(0.92, 0.62, leaf);''', [t, vc, m.uv()], 3)
+wind = m.code('''float3 p = Input0.xyz; float t = Input1.x; float gust = sin(t * 0.9 + p.z * 0.0021 + p.x * 0.0013) * 0.6 + sin(t * 2.3 + p.z * 0.011) * 0.4; float leaf = sin(t * 6.1 + p.x * 0.09 + p.y * 0.07 + p.z * 0.11);
+Output0 = float4(Input2.a * float3(gust * 4.2 + leaf * 1.3, leaf * 1.1, gust * 2.8), 0);''', [m.world_position(), m.time(), vc])
+save('Foliage', m.out(Color=c, SubsurfaceColor=sub, Mask=m.code('''float2 px = Input1.xy * float2(2048, 1024); float mip = max(0, 0.5 * log2(max(dot(ddx(px), ddx(px)), dot(ddy(px), ddy(px))))); // импортёр на Linux не умеет сохранять покрытие в мипах
+float3 g = normalize(cross(ddx(Input2.xyz), ddy(Input2.xyz))); float face = abs(dot(g, normalize(Input3.xyz - Input2.xyz))); // карточка ребром к камере исчезает, а не торчит щепкой
+float a = Input0.a * (1 + mip * 0.12) * lerp(1, saturate((face - 0.10) * 4.0), step(Input1.x, 0.5)); Output0 = saturate((a - 0.45) / max(fwidth(a), 0.0001) + 0.5);''', [t, m.uv(), m.world_position(), m.view_position()]), Roughness=r, Specular=0.25, PositionOffset=wind, AmbientOcclusion=m.code('Output0 = saturate(Input0.r);', [vc])))
+
+# Силуэт центра на горизонте: тон - дальность ряда, выше - светлее дымки меньше
+env = json.load(open(os.path.join(ROOT, 'ArtSource/build/environment.json')))
+m = Material(shading='Unlit', features=('DisableFog',)); c = m.code('''float3 haze = Input2.rgb; float3 wall = lerp(float3(0.36, 0.40, 0.46), float3(0.50, 0.49, 0.47), Input0.b); float2 g = frac(Input1.xy); float2 f = fwidth(Input1.xy);
+float win = step(0.22, g.x) * step(g.x, 0.80) * step(0.25, g.y) * step(g.y, 0.85); win = lerp(win, 0.35, saturate(max(f.x, f.y) * 1.6)); wall *= 1 - 0.30 * win;
+float h = lerp(0.90, 0.46, saturate(Input0.g * 1.7)); h = lerp(h, 0.90, Input0.r * 0.75); Output0 = float4(lerp(wall * Input3.x, haze, h), 1);''', [m.vertex_color(), m.uv(), m.param('Horizon', Color(tuple(env['horizon']) + (1.0,))), m.param('Light', 0.85)])
+save('Skyline', m.out(Emissive=c))
+
 # ---------------------------------------------------------------- небо
 env = json.load(open(os.path.join(ROOT, 'ArtSource/build/environment.json')))
 m = Material(shading='Unlit', cull='TwoSided', features=('DisableDepthWrite', 'DisableFog')); d = m.code("""

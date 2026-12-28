@@ -27,8 +27,6 @@ namespace Shashki.EditorTools
             public string Kind;
             /// <summary>Наибольшая сторона текстуры, 0 - без ограничения.</summary>
             public int MaxSize;
-            /// <summary>Сохранять покрытие альфа-канала в мип-уровнях (листва).</summary>
-            public bool AlphaCoverage;
             /// <summary>Контрольные габариты модели в сантиметрах; пустой массив - без проверки.</summary>
             public float[] Bounds;
             /// <summary>Ожидаемое число LOD, 0 - без проверки.</summary>
@@ -143,7 +141,6 @@ namespace Shashki.EditorTools
                 o.Compress = true;
                 if (entry.MaxSize > 0)
                     o.MaxSize = entry.MaxSize;
-                o.PreserveAlphaCoverage = entry.AlphaCoverage;
                 switch (entry.Kind)
                 {
                 case "color": o.Type = TextureFormatType.ColorRGB; o.sRGB = true; break;

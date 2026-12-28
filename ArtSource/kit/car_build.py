@@ -338,21 +338,23 @@ def fix_orientation(model, extra=(), rays=48, ratio=1.3, seed=5):
     return fixed
 
 
-def far_lod(model, tris):
-    """Дальний LOD: вся машина одной упрощённой оболочкой, материал треугольника берётся с ближайшей исходной грани."""
+def far_lod(model, tris, share=dict(Paint=0.55, Glass=0.12)):
+    """Дальний LOD: краска, стекло и остальное упрощаются по отдельности, поэтому окна держат контур, а нормали и цвет
+    переносятся с исходной поверхности - блики остаются гладкими и на грубой сетке."""
     import fast_simplification
     from scipy.spatial import cKDTree
-    names = [n for n in model.parts[0]]; P, T, M, C, U, o = [], [], [], [], [], 0
-    for i, n in enumerate(names):
-        s = model.parts[0][n]; P.append(s.p); T.append(s.t + o); M.append(np.full(len(s.t), i)); C.append(s.c[s.t].mean(1)); U.append(s.uv[s.t[:, 0]]); o += len(s.p)
-    P, T, M, C, U = map(np.concatenate, (P, T, M, C, U)); mesh = trimesh.Trimesh(P, T, process=False); smp, fi = trimesh.sample.sample_surface(mesh, 24000, seed=1)
-    p, inv = np.unique(np.round(P, 2), axis=0, return_inverse=True); t = inv.reshape(-1)[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-    v, t = fast_simplification.simplify(p.astype(np.float32), t.astype(np.int64), target_count=tris, agg=8); v = v.astype(float)
-    s = Surf(v, np.zeros_like(v), t).recompute_normals(55); src = fi[cKDTree(smp).query(s.p[s.t].mean(1))[1]]; out = Model('far')
-    for i, n in enumerate(names):
-        k = M[src] == i
-        if not k.any(): continue
-        q = Surf(s.p[s.t[k]].reshape(-1, 3), s.n[s.t[k]].reshape(-1, 3), np.arange(k.sum() * 3).reshape(-1, 3), np.repeat(U[src[k]], 3, 0), np.repeat(C[src[k]], 3, 0)); out.add(n, q)
+    parts = model.parts[0]; groups = [[n] for n in share if n in parts]; rest = [n for n in parts if n not in share]; groups += [rest] if rest else []; left = 1 - sum(share.get(g[0], 0) for g in groups if g[0] in share); out = Model('far')
+    for g in groups:
+        P, N, T, M, C, U, o = [], [], [], [], [], [], 0
+        for i, n in enumerate(g): q = parts[n]; P.append(q.p); N.append(q.n); T.append(q.t + o); M.append(np.full(len(q.t), i)); C.append(q.c); U.append(q.uv); o += len(q.p)
+        P, N, T, M, C, U = map(np.concatenate, (P, N, T, M, C, U)); mesh = trimesh.Trimesh(P, T, process=False); smp, fi = trimesh.sample.sample_surface(mesh, 24000, seed=1); w = trimesh.triangles.points_to_barycentric(mesh.triangles[fi], smp); w = np.nan_to_num(np.clip(w, 0, 1), nan=1 / 3); sn = (N[T[fi]] * w[..., None]).sum(1); sc = (C[T[fi]] * w[..., None]).sum(1)
+        p, inv = np.unique(np.round(P, 2), axis=0, return_inverse=True); t = inv.reshape(-1)[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; goal = int(tris * (share[g[0]] if g[0] in share else left))
+        v, t = fast_simplification.simplify(p.astype(np.float32), t.astype(np.int64), target_count=goal, agg=7) if len(t) > goal else (p, t); v = v.astype(float); tree = cKDTree(smp); V = v[t]; mid = V.mean(1, keepdims=True); face = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); ok = np.linalg.norm(face, axis=1) > 1e-3; V, mid, face = V[ok], mid[ok], face[ok]
+        if not len(V): continue
+        face /= np.linalg.norm(face, axis=1, keepdims=True); near = tree.query((V * 0.85 + mid * 0.15).reshape(-1, 3), k=6)[1]; f3 = np.repeat(face, 3, 0); d = np.einsum('ijk,ik->ij', sn[near], f3); pick = near[np.arange(len(near)), np.argmax(d - 0.02 * np.arange(6), 1)]; n = sn[pick]; bad = np.einsum('ij,ij->i', n, f3) < 0.25; n[bad] = f3[bad]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); src = tree.query(mid[:, 0])[1]
+        for i, name in enumerate(g):
+            k = M[fi[src]] == i
+            if k.any(): kk = np.repeat(k, 3); out.add(name, Surf(V[k].reshape(-1, 3), n[kk], np.arange(k.sum() * 3).reshape(-1, 3), np.repeat(U[T[fi[src[k]], 0]], 3, 0), sc[pick[kk]]))
     return out
 
 
