@@ -267,7 +267,7 @@ const FRAG_SURFACE = /* glsl */ `
     vec4 m = texture2D(uGroundMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw);
     float brk = vnoise(vWPos.xz * 7.0) * 0.45 + vnoise(vWPos.xz * 23.0) * 0.35 + vnoise(vWPos.xz * 71.0) * 0.20;
     // Натоптанная земля глаже, светлее и суше; дёрн держится на буграх, прелая листва — в ямках.
-    s.n.xy *= 1.0 - 0.55 * m.a; s.color *= 1.0 + 0.45 * m.a;
+    s.n.xy *= 1.0 - 0.55 * m.a; s.color *= 0.90 + 0.22 * m.a; // после дождя голая земля тёмная: тропинка светлее лишь настолько, насколько успела обсохнуть
     #ifdef LAYER_B
       float turf = smoothstep(0.42, 0.60, m.r + (brk - 0.5) * 0.62 + (s.h - 0.5) * 0.22);
       Scan tf = readScanFree(bColor, bNrh, vWPos.xz / bSize, vnoise(vWPos.zx * 0.7));
@@ -285,7 +285,10 @@ const FRAG_SURFACE = /* glsl */ `
     tuft = clamp(tuft * 0.75 + (patchy - 0.5) * 1.1 + 0.10, 0.0, 1.0);
     s.color = mix(s.color, mix(vec3(0.028, 0.050, 0.010), vec3(0.084, 0.098, 0.030), tuft), lawn);
     s.n *= 1.0 - 0.6 * lawn; s.rough = mix(s.rough, 0.92, lawn);
-    surfaceGloss = 1.0 - max(0.92 * lawn, 0.75 * smoothstep(0.30, 0.55, m.r));
+    surfaceGloss = 1.0 - max(max(0.92 * lawn, 0.75 * smoothstep(0.30, 0.55, m.r)), 0.50);
+    #ifdef LAYER_C
+      surfaceGloss *= 1.0 - 0.7 * leafK; // прелая листва матовая: блик на каждом листочке рябил бы солью с перцем
+    #endif
     wetK += m.b * (0.75 + 0.5 * brk) * (1.0 - lawn);
     contact = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).b;
   }

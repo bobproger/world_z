@@ -354,13 +354,16 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
                 if ls < r_trunk * .6:
                     continue
                 L = r_trunk * rr.uniform(3.2, 6.0)
-                t = np.linspace(0, 1, 9 if lod == 0 else 5)
-                aa = la + np.cumsum(rr.normal(0, .10, len(t)))
+                t = np.linspace(0, 1, 13 if lod == 0 else 6)
+                aa = la + np.interp(t, np.linspace(0, 1, 5), np.cumsum(rr.normal(0, .13, 5)))
                 rad = r_trunk * .7 + L * t
                 w0 = ls * rr.uniform(.34, .52)
-                P = np.stack([np.cos(aa) * rad, .035 - .02 * t - (w0 * 1.3 + .05) * np.clip((t - .25) / .75, 0, 1) ** 1.3 + rr.normal(0, .006, len(t)), np.sin(aa) * rad], 1)
-                R = w0 * (1 - t) ** .6 + .010
-                tube(g, bark, P, R, 10 if lod == 0 else 6, np.stack([.62 + .2 * t, np.full(len(t), .45), np.full(len(t), .9), np.full(len(t), .5)], 1), None, None, size, rr, rr.random() * 3, .06)
+                # Земля у ствола приподнята (soil в ground.py) и полого спадает: корень идёт вместе с ней, наружу выходит только хребет.
+                y = w0 * .10 - .055 * (1 - np.exp(-(rad / .60) ** 2)) - (w0 * .95 + .07) * np.clip((t - .25) / .75, 0, 1) ** 1.2
+                y = y + w0 * .38 * np.sin(t * rr.uniform(5, 9) + rr.uniform(0, 6)) * np.minimum(1, t * 3)
+                P = np.stack([np.cos(aa) * rad, y, np.sin(aa) * rad], 1)
+                R = w0 * (1 - .72 * t) * (1 + rr.normal(0, .07, len(t))) + .006
+                tube(g, bark, P, R, 10 if lod == 0 else 6, np.stack([.60 + .2 * t, .55 + .3 * t, np.full(len(t), .34), np.full(len(t), .5)], 1), None, None, size, rr, rr.random() * 3, .10)
         lit = np.clip(.16 + .90 * ao ** .85, 0, 1)
         if lod == 0:
             pp = np.stack([lit, ph, np.full(len(at), .75), rng.random(len(at))], 1)
