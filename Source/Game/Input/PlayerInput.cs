@@ -1,6 +1,7 @@
 using System;
 using FlaxEngine;
 using Shashki.Core;
+using Shashki.Platforms;
 
 namespace Shashki.Controls
 {
@@ -13,10 +14,21 @@ namespace Shashki.Controls
         private const int MouseId = 1000;
         private readonly TouchControls _touch = new();
         private double _keySteer;
-        private bool _mouse, _subscribed;
+        private readonly IDevice _device;
+        private bool _mouse, _subscribed, _tracking;
+
+        /// <summary>Создаёт управление. Датчик наклона берётся у телефона.</summary>
+        public PlayerInput(IDevice device) => _device = device;
 
         /// <summary>Зоны экрана, схема и ползунок - для отрисовки и настройки.</summary>
         public TouchControls Touch => _touch;
+
+        /// <summary>Меняет способ руления. Наклон без датчика заменяется ползунком: иначе машина осталась бы без руля.</summary>
+        public void SetScheme(SteeringScheme scheme)
+        {
+            _touch.SetScheme(scheme == SteeringScheme.Tilt && !_device.HasTilt ? SteeringScheme.Slider : scheme);
+            TrackTilt();
+        }
 
         /// <summary>Держать газ автоматически, пока не нажат тормоз.</summary>
         public bool AutoThrottle { get; set; }
@@ -33,6 +45,7 @@ namespace Shashki.Controls
             if (_subscribed)
                 return;
             _subscribed = true;
+            TrackTilt();
             Input.TouchDown += OnTouchDown;
             Input.TouchMove += OnTouchMove;
             Input.TouchUp += OnTouchUp;
@@ -48,6 +61,7 @@ namespace Shashki.Controls
             if (!_subscribed)
                 return;
             _subscribed = false;
+            TrackTilt();
             Input.TouchDown -= OnTouchDown;
             Input.TouchMove -= OnTouchMove;
             Input.TouchUp -= OnTouchUp;
@@ -59,6 +73,8 @@ namespace Shashki.Controls
         /// <inheritdoc />
         public DriverInput Read(double dt)
         {
+            if (_tracking)
+                _touch.SetTilt(_device.ReadTilt());
             var result = _touch.Read(dt);
             double keys = (Down(KeyboardKeys.D, KeyboardKeys.ArrowRight) ? 1 : 0) - (Down(KeyboardKeys.A, KeyboardKeys.ArrowLeft) ? 1 : 0);
             _keySteer += Math.Clamp(keys - _keySteer, -7 * dt, 7 * dt);
@@ -81,6 +97,16 @@ namespace Shashki.Controls
 
         /// <inheritdoc />
         public void Dispose() => Disable();
+
+        /// <summary>Датчик работает только во время заезда с управлением наклоном.</summary>
+        private void TrackTilt()
+        {
+            bool wanted = _subscribed && _touch.Scheme == SteeringScheme.Tilt;
+            if (wanted == _tracking)
+                return;
+            _tracking = wanted;
+            _device.TrackTilt(wanted);
+        }
 
         private static bool Down(KeyboardKeys a, KeyboardKeys b) => Input.GetKey(a) || Input.GetKey(b);
 

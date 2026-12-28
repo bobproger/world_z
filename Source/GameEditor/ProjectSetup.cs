@@ -60,7 +60,7 @@ namespace Shashki.EditorTools
                 MinimumAPILevel = "26",
                 TargetAPILevel = "35",
                 Permissions = new[] { "android.permission.VIBRATE" },
-                DefaultOrientation = AndroidPlatformSettings.ScreenOrientation.AutoRotation,
+                DefaultOrientation = AndroidPlatformSettings.ScreenOrientation.SensorLandscape,
                 TexturesQuality = AndroidPlatformSettings.TextureQuality.ASTC_Medium,
                 BuildAAB = false,
             });

@@ -10,7 +10,7 @@ namespace Shashki.Diagnostics
     /// <summary>
     /// Проверки настоящей игры по ключам запуска. Без ключа <c>-play=</c> ничего не делает.
     /// <c>-play=0.5:play;4:shot,name;9:pause;...</c> - действия по времени игры в секундах; <c>-pilot=км/ч</c> сажает за руль автопилот;
-    /// <c>-size=1600x720</c>, <c>-quality=Low|Medium|High</c>, <c>-view=Chase|Hood|Cabin</c>;
+    /// <c>-loop</c> - начинать заезд заново после каждой аварии; <c>-size=1600x720</c>, <c>-quality=Low|Medium|High</c>, <c>-view=Chase|Hood|Cabin</c>;
     /// <c>-film=папка -fps=30</c> пишет каждый кадр с постоянным шагом.
     /// </summary>
     public sealed class PlayTest : Script
@@ -21,6 +21,11 @@ namespace Shashki.Diagnostics
         private string _folder, _film;
         private double _time, _frame;
         private int _next, _shot;
+
+        private bool _loop;
+        private CameraTrack _track;
+        private double _again;
+        private int _runs;
 
         /// <inheritdoc />
         public override void OnStart()
@@ -34,6 +39,9 @@ namespace Shashki.Diagnostics
             _game.SeedOverride = (ulong)LaunchArgs.Number("seed", 0);
             if (LaunchArgs.Has("pilot"))
                 _game.Driver = _pilot = new Autopilot(_game.World, LaunchArgs.Number("pilot", 120)) { Mode = LaunchArgs.Get("pilotmode") };
+            _loop = _game.IgnoreFocus = LaunchArgs.Has("loop");
+            if (LaunchArgs.Get("track") is { } track)
+                _track = new CameraTrack(_game, track);
             var size = LaunchArgs.Get("size")?.Split('x');
             if (size != null)
                 Screen.Size = new Float2(int.Parse(size[0]), int.Parse(size[1]));
@@ -65,6 +73,17 @@ namespace Shashki.Diagnostics
         public override void OnLateUpdate()
         {
             _time += _frame > 0 ? _frame : Time.UnscaledDeltaTime;
+            // Длительная проверка: после аварии заезд начинается снова сам
+            if (_loop && _game.State.Phase == SessionPhase.Results && _time > _again)
+            {
+                if (_again > 0)
+                {
+                    GameLog.Info("LOOP " + ++_runs);
+                    _game.Play();
+                }
+                _again = _again > 0 ? 0 : _time + 3;
+            }
+            _track?.Add(_time);
             if (_film != null)
                 Screenshot.Capture(_film + "/" + (_shot++).ToString("D5") + ".png");
             while (_next < _script.Count && _time >= _script[_next].Time)
@@ -87,9 +106,19 @@ namespace Shashki.Diagnostics
             case "shot": Screenshot.Capture(_folder + "/" + item.Value + ".png"); break;
             case "state": Report(); break;
             case "census": Census(); break;
-            case "exit": Engine.RequestExit(); break;
+            case "freeze": _game.FixedFrame = item.Value == "off" ? _frame : 1e-6; break;
+            case "post": SetPost(item.Value != "off"); break;
+            case "exit": _track?.Save(); Engine.RequestExit(); break;
             default: throw new ArgumentException("Неизвестное действие " + item.Action);
             }
+        }
+
+        /// <summary>Кадры для сравнения: без AO, bloom, сглаживания и тональной кривой видно, что эти эффекты ничего не прячут.</summary>
+        private static void SetPost(bool on)
+        {
+            const ViewFlags Post = ViewFlags.AO | ViewFlags.Bloom | ViewFlags.AntiAliasing | ViewFlags.ToneMapping | ViewFlags.CameraArtifacts | ViewFlags.LensFlares | ViewFlags.CustomPostProcess;
+            var task = MainRenderTask.Instance;
+            task.ViewFlags = on ? task.ViewFlags | Post : task.ViewFlags & ~Post;
         }
 
         /// <summary>Сколько треугольников даёт каждая модель в кадре: тот же выбор уровня, что в RenderTools::ComputeModelLOD.</summary>

@@ -19,7 +19,7 @@
 			}
 		},
 		{
-			"ID": "089f801304758d63ffa68766f43dee22",
+			"ID": "089f8017047c890f54215ddb410a55dc",
 			"TypeName": "FlaxEngine.DirectionalLight",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Солнце",
@@ -45,14 +45,14 @@
 			"CascadeCount": 3
 		},
 		{
-			"ID": "089f801304765f92ffa68778f43deee4",
+			"ID": "089f8017047d092b54215e12410a5808",
 			"TypeName": "FlaxEngine.Skybox",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Небо",
 			"CustomMaterial": "b164ee7362257acccd520b6d3a52f6f9"
 		},
 		{
-			"ID": "089f80130477c934ffa6878df43defb6",
+			"ID": "089f8017047e222554215e2a410a58f6",
 			"TypeName": "FlaxEngine.SkyLight",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Рассеянный свет",
@@ -67,7 +67,7 @@
 			"CustomTexture": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f80130478bf4cffa68793f43deff0",
+			"ID": "089f8017047f13d154215e30410a5934",
 			"TypeName": "FlaxEngine.EnvironmentProbe",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Отражения улицы",
@@ -77,7 +77,7 @@
 			"ProbeID": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f801304792180ffa68799f43df026",
+			"ID": "089f8017048020d754215e35410a5968",
 			"TypeName": "FlaxEngine.ExponentialHeightFog",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Дымка",
@@ -93,7 +93,7 @@
 			"StartDistance": 6000.0
 		},
 		{
-			"ID": "089f8013047ac85cffa687ccf43df224",
+			"ID": "089f801704813ee254215e4e410a5a5e",
 			"TypeName": "FlaxEngine.PostFxVolume",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Постобработка",
@@ -185,7 +185,7 @@
 			}
 		},
 		{
-			"ID": "089f8013047b0530ffa687d7f43df292",
+			"ID": "089f801704826c8c54215e68410a5b62",
 			"TypeName": "FlaxEngine.Camera",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Камера",
@@ -201,23 +201,23 @@
 			"Far": 250000.0
 		},
 		{
-			"ID": "089f8013047c948fffa687faf43df3f4",
+			"ID": "089f801704833ab554215e84410a5c78",
 			"TypeName": "FlaxEngine.EmptyActor",
 			"ParentID": "a37462aa521515c44a477893eae071b6",
 			"Name": "Игра"
 		},
 		{
-			"ID": "089f8013047d121dffa68811f43df4dc",
+			"ID": "089f80170484eee954215e98410a5d46",
 			"TypeName": "Shashki.Session.GameRoot",
-			"ParentID": "089f8013047c948fffa687faf43df3f4",
+			"ParentID": "089f801704833ab554215e84410a5c78",
 			"V": {
-	"View": "089f8013047b0530ffa687d7f43df292"
+	"View": "089f801704826c8c54215e68410a5b62"
 }
 		},
 		{
-			"ID": "089f8013047e8381ffa6893ef43e0096",
+			"ID": "089f80170485568454215f9e410a677a",
 			"TypeName": "Shashki.Diagnostics.PlayTest",
-			"ParentID": "089f8013047c948fffa687faf43df3f4",
+			"ParentID": "089f801704833ab554215e84410a5c78",
 			"V": {}
 		}
 	]

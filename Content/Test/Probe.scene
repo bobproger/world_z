@@ -19,7 +19,7 @@
 			}
 		},
 		{
-			"ID": "089f801303ec0451ff9550e0f391ccde",
+			"ID": "089f801703f31b2854106d834060f268",
 			"TypeName": "FlaxEngine.DirectionalLight",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Солнце",
@@ -35,14 +35,14 @@
 			"CascadeCount": 3
 		},
 		{
-			"ID": "089f801303ed0666ff9553c7f391e9ee",
+			"ID": "089f801703f4aa9954106f884061069c",
 			"TypeName": "FlaxEngine.Sky",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Небо",
-			"Sun": "089f801303ec0451ff9550e0f391ccde"
+			"Sun": "089f801703f31b2854106d834060f268"
 		},
 		{
-			"ID": "089f801303ef46bfff9555fdf3920008",
+			"ID": "089f801703f6e3c35410708f406110ec",
 			"TypeName": "FlaxEngine.SkyLight",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Рассеянный свет",
@@ -50,7 +50,7 @@
 			"Mode": 0
 		},
 		{
-			"ID": "089f801303f9bdbdff956688f392a57a",
+			"ID": "089f80170400be5854107d4440618ff2",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Куб 100 см 0",
@@ -74,7 +74,7 @@
 			}
 		},
 		{
-			"ID": "089f801303fa8575ff956823f392b58e",
+			"ID": "089f801704014a8c54107e7b40619c1e",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Куб 100 см 1",
@@ -98,7 +98,7 @@
 			}
 		},
 		{
-			"ID": "089f801303fb5543ff95682ff392b602",
+			"ID": "089f80170402bf9154107e8340619c6e",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Куб 100 см 2",
@@ -122,7 +122,7 @@
 			}
 		},
 		{
-			"ID": "089f801303fcd42aff95689cf392ba4a",
+			"ID": "089f801704030f7754107ec940619f32",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Пол",
@@ -151,7 +151,7 @@
 			}
 		},
 		{
-			"ID": "089f801303fdb254ff956969f392c248",
+			"ID": "089f80170404fd3454107f574061a4b4",
 			"TypeName": "FlaxEngine.Camera",
 			"ParentID": "5e4bfc84637cf7a7d2d5ad30ed1cee47",
 			"Name": "Камера",
@@ -171,9 +171,9 @@
 			"FOV": 55.0
 		},
 		{
-			"ID": "089f801303fe807eff956a36f392ca4a",
+			"ID": "089f80170405dc9f54107ff84061ab00",
 			"TypeName": "Shashki.Diagnostics.ProbeCapture",
-			"ParentID": "089f801303fdb254ff956969f392c248",
+			"ParentID": "089f80170404fd3454107f574061a4b4",
 			"V": {}
 		}
 	]

@@ -192,6 +192,30 @@ public class InputTests
         Assert.Equal(1, Settle(t).Steer);
     }
 
+    /// <summary>Телефон в руках: крен считается от экрана, одинаково в обоих альбомных положениях и при любом наклоне от себя.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(20, 0)]
+    [InlineData(-35, 0)]
+    [InlineData(20, 60)]
+    [InlineData(-20, -40)]
+    public void TiltFollowsScreen(double roll, double away)
+    {
+        const double G = 9.81, Rad = Math.PI / 180;
+        // Реакция опоры в осях экрана: вправо, вверх, к игроку
+        double right = -Math.Sin(roll * Rad) * G, rest = Math.Cos(roll * Rad) * G, up = rest * Math.Cos(away * Rad), toward = rest * Math.Sin(away * Rad);
+        Assert.Equal(roll, TiltMath.RollDegrees(right, up, toward, 0), 6);  // книжное: оси телефона совпадают с экраном
+        Assert.Equal(roll, TiltMath.RollDegrees(up, -right, toward, 1), 6); // верх телефона слева
+        Assert.Equal(roll, TiltMath.RollDegrees(-up, right, toward, 3), 6); // верх телефона справа
+    }
+
+    [Fact]
+    public void TiltWithoutDataIsIgnored()
+    {
+        Assert.True(double.IsNaN(TiltMath.RollDegrees(0, 0, 0, 1)));
+        Assert.True(double.IsNaN(TiltMath.RollDegrees(1, 9, 1, -1)));
+    }
+
     [Fact]
     public void DeadZone_IsContinuous()
     {

@@ -10,7 +10,7 @@
 	"Permissions": [
 		"android.permission.VIBRATE"
 	],
-	"DefaultOrientation": 4,
+	"DefaultOrientation": 3,
 	"TexturesQuality": 2,
 	"BuildAAB": false,
 	"OverrideIcon": null

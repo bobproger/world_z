@@ -148,5 +148,6 @@
 	{"Source": "build/street_dress2.glb", "Asset": "Game/Street/street_dress2", "Kind": "model", "Bounds": [1254.3, 1023.3, 7348.98], "Lods": 3, "LodSizes": [10.0, 1.1, 0.48]},
 	{"Source": "build/street_dress3.glb", "Asset": "Game/Street/street_dress3", "Kind": "model", "Bounds": [806.83, 1221.07, 7160.61], "Lods": 3, "LodSizes": [10.0, 1.1, 0.48]},
 	{"Source": "build/street_dress4.glb", "Asset": "Game/Street/street_dress4", "Kind": "model", "Bounds": [1164.76, 1071.48, 7192.59], "Lods": 3, "LodSizes": [10.0, 1.1, 0.48]},
-	{"Source": "build/street_dress5.glb", "Asset": "Game/Street/street_dress5", "Kind": "model", "Bounds": [1200.42, 1207.49, 7320.26], "Lods": 3, "LodSizes": [10.0, 1.1, 0.48]}
+	{"Source": "build/street_dress5.glb", "Asset": "Game/Street/street_dress5", "Kind": "model", "Bounds": [1200.42, 1207.49, 7320.26], "Lods": 3, "LodSizes": [10.0, 1.1, 0.48]},
+	{"Source": "textures/app_icon.png", "Asset": "Game/UI/AppIcon", "Kind": "ui"}
 ]

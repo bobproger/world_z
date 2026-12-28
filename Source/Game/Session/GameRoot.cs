@@ -76,6 +76,9 @@ namespace Shashki.Session
         public IInputSource Driver;
         /// <summary>Постоянная длина кадра для записи видео, с; 0 - настоящее время.</summary>
         public double FixedFrame;
+
+        /// <summary>Длительные проверки: чужое окно, забравшее фокус, не останавливает заезд.</summary>
+        public bool IgnoreFocus;
         /// <summary>Номер, из которого получается следующий заезд; 0 - случайный.</summary>
         public ulong SeedOverride;
         /// <summary>Сработала ли пауза от потери фокуса или долгого простоя.</summary>
@@ -106,7 +109,7 @@ namespace Shashki.Session
 
             _world = new RunWorld(Actor.Parent, 7, 7);
             _rig = new CameraRig(View, _world);
-            _input = new PlayerInput();
+            _input = new PlayerInput(_device);
             _particles = new ParticlePool(Actor.Parent);
             _world.Shifted += _particles.ShiftOrigin;
             _feedback = new ImpactFeedback(_world, _rig, _particles, _device, _save.Settings);
@@ -204,7 +207,7 @@ namespace Shashki.Session
         public void ApplySettings()
         {
             var s = _save.Settings;
-            _input.Touch.SetScheme(s.Scheme);
+            _input.SetScheme(s.Scheme);
             _input.AutoThrottle = s.AutoThrottle;
             _world.Car.Steering.Sensitivity = s.Sensitivity;
             if (_rig.Mode != s.Camera)
@@ -224,7 +227,7 @@ namespace Shashki.Session
             _menu = new MenuScreen(_theme, _save.Records, Play, () => OpenSettings(true)) { Parent = _ui };
             _results = new ResultsScreen(_theme, Play, ToMenu) { Parent = _ui };
             _pauseScreen = new PauseScreen(_theme, Resume, Play, () => OpenSettings(true), ToMenu) { Parent = _ui };
-            _settings = new SettingsScreen(_theme, _save.Settings, () => { _settingsDirty = true; ApplySettings(); }, () => OpenSettings(false)) { Parent = _ui };
+            _settings = new SettingsScreen(_theme, _save.Settings, _device.HasTilt, () => { _settingsDirty = true; ApplySettings(); }, () => OpenSettings(false)) { Parent = _ui };
             _curtain = new Curtain(_theme) { Parent = _ui, Alpha = 1 };
             if (LaunchArgs.Has("diag"))
                 _panel = new DiagnosticsPanel(_theme, this, LaunchArgs.Get("diag")) { Parent = _ui };
@@ -259,7 +262,7 @@ namespace Shashki.Session
 
         private void WatchFocus(double real)
         {
-            bool focus = Engine.HasFocus;
+            bool focus = Engine.HasFocus || IgnoreFocus;
             // Долгий кадр во время заезда - приложение было свёрнуто или телефон завис: продолжать без игрока нельзя
             bool stalled = real > 1.5 && _state.Phase == SessionPhase.Running && Driver == null;
             if ((_focused && !focus) || stalled)

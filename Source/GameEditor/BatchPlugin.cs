@@ -19,6 +19,7 @@ namespace Shashki.EditorTools
         public override void InitializeEditor()
         {
             base.InitializeEditor();
+            AndroidPackage.Attach();
             if (Editor.IsInitialized)
             {
                 OnReady();
@@ -31,6 +32,7 @@ namespace Shashki.EditorTools
         public override void DeinitializeEditor()
         {
             Editor.InitializationEnd -= OnReady;
+            AndroidPackage.Detach();
             Stop();
             base.DeinitializeEditor();
         }

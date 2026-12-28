@@ -1,0 +1,339 @@
+diff --git a/Source/Engine/Platform/Android/AndroidPlatform.cpp b/Source/Engine/Platform/Android/AndroidPlatform.cpp
+index 33f7108..95160e8 100644
+--- a/Source/Engine/Platform/Android/AndroidPlatform.cpp
++++ b/Source/Engine/Platform/Android/AndroidPlatform.cpp
+@@ -345,6 +345,7 @@ namespace
+     AndroidDeviceGamepad* GamepadImpl;
+     AndroidTouchScreen* TouchScreenImpl;
+     ScreenOrientationType Orientation;
++    volatile int32 SafeInsets[4] = {}; // Written by the UI thread of the activity
+ 
+     void UnixGetMacAddress(byte result[6])
+     {
+@@ -515,6 +516,19 @@ namespace
+                 }
+                 break;
+             }
++            case AMOTION_EVENT_ACTION_CANCEL:
++            {
++                // The system took the gesture over (notification shade, edge swipe, incoming call): release every finger
++                const int32 pointerCount = (int32)AMotionEvent_getPointerCount(inputEvent);
++                for (int32 i = 0; i < pointerCount; i++)
++                {
++                    const int32 pointerId = AMotionEvent_getPointerId(inputEvent, i);
++                    const float x = AMotionEvent_getX(inputEvent, i);
++                    const float y = AMotionEvent_getY(inputEvent, i);
++                    TouchScreenImpl->OnTouch(InputDevice::EventType::TouchUp, x, y, pointerId);
++                }
++                break;
++            }
+             case AMOTION_EVENT_ACTION_MOVE:
+             {
+                 const int32 pointerCount = (int32)AMotionEvent_getPointerCount(inputEvent);
+@@ -607,6 +621,15 @@ namespace
+ }
+ 
+ extern "C" {
++JNIEXPORT
++void JNICALL Java_com_flaxengine_GameActivity_nativeSetSafeInsets(JNIEnv* env, jobject thiz, jint left, jint top, jint right, jint bottom)
++{
++    SafeInsets[0] = left;
++    SafeInsets[1] = top;
++    SafeInsets[2] = right;
++    SafeInsets[3] = bottom;
++}
++
+ JNIEXPORT
+ void JNICALL Java_com_flaxengine_GameActivity_nativeSetPlatformInfo(JNIEnv* env, jobject thiz, jstring appPackageName, jstring deviceManufacturer, jstring deviceModel, jstring deviceBuildNumber, jstring systemVersion, jstring systemLanguage, int32 screenWidth, int32 screenHeight, jstring cacheDir, jstring executablePath)
+ {
+@@ -734,6 +757,26 @@ String AndroidPlatform::GetDeviceBuildNumber()
+     return DeviceBuildNumber;
+ }
+ 
++Float4 AndroidPlatform::GetSafeInsets()
++{
++    return Float4((float)SafeInsets[0], (float)SafeInsets[1], (float)SafeInsets[2], (float)SafeInsets[3]);
++}
++
++void AndroidPlatform::Vibrate(int32 durationMs, float strength)
++{
++    if (durationMs <= 0 || strength <= 0.0f)
++        return;
++    JNIEnv* jni;
++    App->activity->vm->AttachCurrentThread(&jni, nullptr);
++    ASSERT(jni);
++    const jclass clazz = jni->GetObjectClass(App->activity->clazz);
++    ASSERT(clazz);
++    const jmethodID methodID = jni->GetMethodID(clazz, "vibrateOnce", "(II)V");
++    ASSERT(methodID);
++    jni->CallVoidMethod(App->activity->clazz, methodID, durationMs, Math::Clamp((int32)(strength * 255.0f), 1, 255));
++    App->activity->vm->DetachCurrentThread();
++}
++
+ void AndroidPlatform::PreInit(android_app* app)
+ {
+     App = app;
+diff --git a/Source/Engine/Platform/Android/AndroidPlatform.h b/Source/Engine/Platform/Android/AndroidPlatform.h
+index 1c38711..3d0a1d0 100644
+--- a/Source/Engine/Platform/Android/AndroidPlatform.h
++++ b/Source/Engine/Platform/Android/AndroidPlatform.h
+@@ -26,6 +26,12 @@ public:
+     API_PROPERTY() static String GetDeviceModel();
+     // Gets 'android.os.Build.DISPLAY' value.
+     API_PROPERTY() static String GetDeviceBuildNumber();
++    // Gets the screen edges (left, top, right, bottom, in pixels) covered by a display cutout. Valid once the window has received its insets.
++    API_PROPERTY() static Float4 GetSafeInsets();
++    // Plays a one-shot vibration of the device body.
++    // @param durationMs The duration in milliseconds.
++    // @param strength The normalized strength (0-1). Ignored by devices without amplitude control.
++    API_FUNCTION() static void Vibrate(int32 durationMs, float strength);
+     static void PreInit(android_app* app);
+ 
+ public:
+diff --git a/Source/Engine/Platform/Android/AndroidSensors.cpp b/Source/Engine/Platform/Android/AndroidSensors.cpp
+new file mode 100644
+index 0000000..8326c5c
+--- /dev/null
++++ b/Source/Engine/Platform/Android/AndroidSensors.cpp
+@@ -0,0 +1,63 @@
++// Copyright (c) Wojciech Figat. All rights reserved.
++
++#if PLATFORM_ANDROID
++
++#include "AndroidSensors.h"
++#include "AndroidPlatform.h"
++#include "Engine/Threading/Threading.h"
++#include "Engine/Platform/CriticalSection.h"
++#include "Engine/Main/Android/android_native_app_glue.h"
++#include <jni.h>
++
++namespace
++{
++    CriticalSection GravityLocker;
++    Float4 Gravity(0, 0, 0, -1); // Written by the UI thread of the activity
++
++    void Call(const char* name, const char* signature, bool argument, bool* result)
++    {
++        JNIEnv* jni;
++        ANativeActivity* activity = AndroidPlatform::GetApp()->activity;
++        activity->vm->AttachCurrentThread(&jni, nullptr);
++        ASSERT(jni);
++        const jclass clazz = jni->GetObjectClass(activity->clazz);
++        const jmethodID method = jni->GetMethodID(clazz, name, signature);
++        ASSERT(method);
++        if (result)
++            *result = jni->CallBooleanMethod(activity->clazz, method) == JNI_TRUE;
++        else
++            jni->CallVoidMethod(activity->clazz, method, (jboolean)argument);
++        activity->vm->DetachCurrentThread();
++    }
++}
++
++extern "C" JNIEXPORT void JNICALL Java_com_flaxengine_GameActivity_nativeSetGravity(JNIEnv* env, jobject thiz, jfloat x, jfloat y, jfloat z, jint rotation)
++{
++    ScopeLock lock(GravityLocker);
++    Gravity = Float4(x, y, z, (float)rotation);
++}
++
++bool AndroidSensors::GetHasGravity()
++{
++    bool result = false;
++    Call("hasGravity", "()Z", false, &result);
++    return result;
++}
++
++void AndroidSensors::TrackGravity(bool enable)
++{
++    Call("trackGravity", "(Z)V", enable, nullptr);
++    if (!enable)
++    {
++        ScopeLock lock(GravityLocker);
++        Gravity = Float4(0, 0, 0, -1);
++    }
++}
++
++Float4 AndroidSensors::GetGravity()
++{
++    ScopeLock lock(GravityLocker);
++    return Gravity;
++}
++
++#endif
+diff --git a/Source/Engine/Platform/Android/AndroidSensors.h b/Source/Engine/Platform/Android/AndroidSensors.h
+new file mode 100644
+index 0000000..4d8c219
+--- /dev/null
++++ b/Source/Engine/Platform/Android/AndroidSensors.h
+@@ -0,0 +1,34 @@
++// Copyright (c) Wojciech Figat. All rights reserved.
++
++#pragma once
++
++#if PLATFORM_ANDROID
++
++#include "Engine/Core/Math/Vector4.h"
++#include "Engine/Scripting/ScriptingType.h"
++
++/// <summary>
++/// The motion sensors of the Android device.
++/// </summary>
++API_CLASS(Static) class FLAXENGINE_API AndroidSensors
++{
++    DECLARE_SCRIPTING_TYPE_NO_SPAWN(AndroidSensors);
++public:
++
++    /// <summary>
++    /// Checks if the device can measure the direction of gravity.
++    /// </summary>
++    API_PROPERTY() static bool GetHasGravity();
++
++    /// <summary>
++    /// Starts or stops listening to the gravity sensor. The listener sleeps while the activity is paused.
++    /// </summary>
++    API_FUNCTION() static void TrackGravity(bool enable);
++
++    /// <summary>
++    /// Gets the last gravity sample: XYZ is the reaction to gravity in the natural axes of the device (m/s^2), W is the display rotation in quarter turns (0-3) or -1 if there is no sample yet.
++    /// </summary>
++    API_PROPERTY() static Float4 GetGravity();
++};
++
++#endif
+diff --git a/Source/Platforms/Android/Binaries/Project/app/src/main/java/com/flaxengine/GameActivity.java b/Source/Platforms/Android/Binaries/Project/app/src/main/java/com/flaxengine/GameActivity.java
+index ecb27b0..1d8bf93 100644
+--- a/Source/Platforms/Android/Binaries/Project/app/src/main/java/com/flaxengine/GameActivity.java
++++ b/Source/Platforms/Android/Binaries/Project/app/src/main/java/com/flaxengine/GameActivity.java
+@@ -15,6 +15,14 @@ import android.os.HandlerThread;
+ import android.os.Bundle;
+ import android.os.Build;
+ import android.os.Vibrator;
++import android.os.VibrationEffect;
++import android.hardware.Sensor;
++import android.hardware.SensorEvent;
++import android.hardware.SensorEventListener;
++import android.hardware.SensorManager;
++import android.view.DisplayCutout;
++import android.view.WindowInsets;
++import android.view.WindowManager;
+ import android.view.View;
+ import android.view.Display;
+ import android.view.KeyEvent;
+@@ -84,6 +92,89 @@ public class GameActivity extends NativeActivity {
+ 		}
+     }
+ 
++    // One-shot vibration with amplitude (0-255), called by the native code
++    public void vibrateOnce(final int duration, final int amplitude) {
++        final Vibrator vibrator = (Vibrator)getSystemService(VIBRATOR_SERVICE);
++        if (vibrator == null || !vibrator.hasVibrator()) {
++            return;
++        }
++        runOnUiThread(new Runnable() {
++            public void run() {
++                if (Build.VERSION.SDK_INT >= 26) {
++                    vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
++                } else {
++                    vibrator.vibrate(duration);
++                }
++            }
++        });
++    }
++
++    // The gravity sensor is used for steering by tilting the device: it runs only when the game asks for it and the activity is visible
++    private boolean _trackGravity, _resumed;
++    private final float[] _gravity = new float[3];
++    private final SensorEventListener _gravityListener = new SensorEventListener() {
++        public void onSensorChanged(SensorEvent event) {
++            // The raw accelerometer is the fallback for devices without the fused sensor: keep only the slow part of its signal
++            float share = event.sensor.getType() == Sensor.TYPE_GRAVITY ? 1.0f : 0.2f;
++            for (int i = 0; i < 3; i++) {
++                _gravity[i] += (event.values[i] - _gravity[i]) * share;
++            }
++            nativeSetGravity(_gravity[0], _gravity[1], _gravity[2], getRotation());
++        }
++
++        public void onAccuracyChanged(Sensor sensor, int accuracy) {
++        }
++    };
++
++    private Sensor gravitySensor() {
++        SensorManager sensors = (SensorManager)getSystemService(SENSOR_SERVICE);
++        Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
++        return sensor != null ? sensor : sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
++    }
++
++    private void updateGravityListener() {
++        SensorManager sensors = (SensorManager)getSystemService(SENSOR_SERVICE);
++        sensors.unregisterListener(_gravityListener);
++        Sensor sensor = gravitySensor();
++        if (_trackGravity && _resumed && sensor != null) {
++            sensors.registerListener(_gravityListener, sensor, SensorManager.SENSOR_DELAY_GAME);
++        }
++    }
++
++    public boolean hasGravity() {
++        return gravitySensor() != null;
++    }
++
++    public void trackGravity(final boolean enable) {
++        runOnUiThread(new Runnable() {
++            public void run() {
++                _trackGravity = enable;
++                updateGravityListener();
++            }
++        });
++    }
++
++    // Lets the game draw under the display cutout and reports which edges it covers
++    void trackInsets() {
++        if (Build.VERSION.SDK_INT < 28) {
++            return;
++        }
++        WindowManager.LayoutParams attributes = getWindow().getAttributes();
++        attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
++        getWindow().setAttributes(attributes);
++        getWindow().getDecorView().setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
++            public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
++                DisplayCutout cutout = insets.getDisplayCutout();
++                if (cutout == null) {
++                    nativeSetSafeInsets(0, 0, 0, 0);
++                } else {
++                    nativeSetSafeInsets(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(), cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
++                }
++                return view.onApplyWindowInsets(insets);
++            }
++        });
++    }
++
+     public void showAlert(final String text, final String caption) {
+         final GameActivity activity = this;
+         activity.runOnUiThread(new Runnable() {
+@@ -266,6 +357,7 @@ public class GameActivity extends NativeActivity {
+ 
+         // Initialize
+         setVolumeControlStream(AudioManager.STREAM_MUSIC);
++        trackInsets();
+     }
+ 
+     @Override
+@@ -282,7 +374,20 @@ public class GameActivity extends NativeActivity {
+         super.onResume();
+         
+         goFullscreen();
++        _resumed = true;
++        updateGravityListener();
++    }
++
++	@Override
++	public void onPause() {
++        _resumed = false;
++        updateGravityListener();
++        super.onPause();
+     }
+ 
++	public native void nativeSetSafeInsets(int left, int top, int right, int bottom);
++
++	public native void nativeSetGravity(float x, float y, float z, int rotation);
++
+ 	public native void nativeSetPlatformInfo(String appPackageName, String deviceManufacturer, String deviceModel, String deviceBuildNumber, String systemVersion, String systemLanguage, int screenWidth, int screenHeight, String cacheDir, String executablePath);
+ }

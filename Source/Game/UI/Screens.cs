@@ -116,12 +116,12 @@ namespace Shashki.UI
         private readonly Float2[] _places = new Float2[Labels.Length];
         private float _column;
 
-        /// <summary>Создаёт экран для набора настроек. changed вызывается после каждой правки.</summary>
-        public SettingsScreen(Theme theme, GameSettings s, Action changed, Action back) : base(theme)
+        /// <summary>Создаёт экран для набора настроек. tilt - есть ли датчик наклона, changed вызывается после каждой правки.</summary>
+        public SettingsScreen(Theme theme, GameSettings s, bool tilt, Action changed, Action back) : base(theme)
         {
             _controls = new Control[]
             {
-                new Segments(theme, new[] { "Ползунок", "Кнопки", "Наклон" }, (int)s.Scheme, i => { s.Scheme = (SteeringScheme)i; changed(); }),
+                new Segments(theme, tilt ? new[] { "Ползунок", "Кнопки", "Наклон" } : new[] { "Ползунок", "Кнопки" }, Math.Min((int)s.Scheme, tilt ? 2 : 1), i => { s.Scheme = (SteeringScheme)i; changed(); }),
                 new ValueSlider(theme, 0.5f, 1.6f, 0.05f, (float)s.Sensitivity, v => { s.Sensitivity = v; changed(); }),
                 new Toggle(theme, s.AutoThrottle, v => { s.AutoThrottle = v; changed(); }),
                 new Segments(theme, new[] { "Погоня", "Капот", "Салон" }, (int)s.Camera, i => { s.Camera = (CameraMode)i; changed(); }),

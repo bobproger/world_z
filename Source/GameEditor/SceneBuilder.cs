@@ -29,8 +29,9 @@ namespace Shashki.EditorTools
             var id = Save("Game/Boot", new List<Actor> { selector });
             var settings = GameSettings.Load();
             settings.FirstScene = new SceneReference(id);
+            settings.Icon = Content.Load<Texture>(Path.Combine(Globals.ProjectContentFolder, "Game/UI/AppIcon.flax")) ?? throw new FileNotFoundException("Нет значка приложения: сначала шаг textures");
             if (GameSettings.Save(settings))
-                throw new InvalidOperationException("Не удалось записать первую сцену в настройки");
+                throw new InvalidOperationException("Не удалось записать первую сцену и значок в настройки");
         }
 
         private static void BuildProbe()
