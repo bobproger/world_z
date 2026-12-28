@@ -46,8 +46,8 @@ varying vec3 vWNormal;
 #ifdef BLEND_SOIL
 uniform vec4 uSoilSink;
 #endif
-#ifdef BLEND_RUST
-varying float vBase; // что под краской: 1 — сталь, 0.5 — дерево, 0 — пластик
+#if defined(BLEND_RUST) || defined(BLEND_WALL)
+varying float vBase; // что под краской: 1 — сталь, 0.5 — дерево, 0 — пластик; у стен 0 — дно скола
 #endif
 varying vec2 vMUv;
 varying vec4 vPaint;
@@ -76,7 +76,7 @@ const VERT_MAIN = /* glsl */ `
   #ifdef USE_INSTANCING
     vPaint.a = fract( vPaint.a + instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.71 ); // двух одинаковых предметов рядом не бывает
   #endif
-  #ifdef BLEND_RUST
+  #if defined(BLEND_RUST) || defined(BLEND_WALL)
     vBase = tint.a;
   #endif
   vTint = tint.rgb * tint.rgb; // в вершине хранится корень из линейного альбедо
@@ -90,7 +90,7 @@ const FRAG_PARS = /* glsl */ `
 varying vec3 vWNormal;
 varying vec2 vMUv;
 varying vec3 vTint;
-#ifdef BLEND_RUST
+#if defined(BLEND_RUST) || defined(BLEND_WALL)
 varying float vBase;
 #endif
 varying vec4 vPaint; // R затенение, G грязь, B сырость, A индивидуальная вариация
@@ -194,6 +194,7 @@ const FRAG_SURFACE = /* glsl */ `
     vec4 m = texture2D(uMask, vWallUv);
     // Край облупленной краски ломается по высоте скана, поэтому граница резкая и неровная.
     float edge = m.r + (0.5 - s.h) * 0.13 + (vnoise(muv * 9.0) - 0.5) * 0.12 + (vnoise(muv * 34.0) - 0.5) * 0.05;
+    if (vBase < 0.5) edge = 1.0; // в сколе видна не краска, а щебень бетона
     float peel = smoothstep(0.47, 0.53, edge);
     #ifdef LAYER_B
       Scan u = readScan(bColor, bNrh, muv / bSize); u.color *= uTintB;
@@ -360,7 +361,7 @@ const FRAG_SURFACE = /* glsl */ `
   #ifdef PUDDLES
     if (waterK > 0.0) {
       vec2 rp = vWPos.xz * 7.0;
-      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.0032;
+      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.0019;
       s.n.xy = mix(s.n.xy, ripple, waterK);
       s.rough = mix(s.rough, 0.03, waterK);
     }

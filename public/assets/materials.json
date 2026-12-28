@@ -419,7 +419,7 @@
   "weed": {
    "set": "weed",
    "kind": "grass",
-   "transmission": 11586640,
+   "transmission": 10531928,
    "alphaTest": 0.4,
    "sway": 0.6
   },

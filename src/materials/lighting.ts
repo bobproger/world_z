@@ -153,7 +153,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
 
   // Рассеянный свет дальше считается уже по нормали кроны, а не отдельной карточки.
   const call = begin.indexOf(';', begin.indexOf('RE_Direct( directLight', begin.indexOf('sunVis'))) + 1;
-  begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN; reflectedLight.directSpecular *= 0.28; // против солнца блик выбеливал бы всю крону\n    #endif' + begin.slice(call);
+  begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN; reflectedLight.directSpecular *= mix( 0.28, 0.05, smoothstep( 0.15, 0.8, dot( -geometryViewDir, directLight.direction ) ) ); // против солнца блик выбеливал бы всю крону\n    #endif' + begin.slice(call);
 
   let maps = chunk('lights_fragment_maps');
   maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
@@ -171,6 +171,16 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
         iblRadiance *= 0.22; // восковой блеск неба делал кроны серыми
       #endif
       radiance += iblRadiance;`);
+  // Воздух после дождя влажный: даль светлеет и чуть голубеет, в сторону солнца — теплеет.
+  fragment = must(fragment, '#include <opaque_fragment>', /* glsl */ `
+    #if NUM_DIR_LIGHTS > 0
+    {
+      float airK = 1.0 - exp( -length( vViewPosition ) * 0.0008 );
+      float toSun = saturate( dot( -normalize( vViewPosition ), directionalLights[ 0 ].direction ) );
+      outgoingLight = mix( outgoingLight, vec3( 0.42, 0.47, 0.54 ) + vec3( 0.62, 0.48, 0.32 ) * pow( toSun, 5.0 ), airK );
+    }
+    #endif
+    #include <opaque_fragment>`);
   fragment = must(fragment, '#include <lights_fragment_begin>', begin);
   return must(fragment, '#include <lights_fragment_maps>', maps);
 }

@@ -21,7 +21,7 @@ const statics = new Set(world.statics.filter((s) => s.detailRadius === undefined
  * Верхние этажи игрок ближе пяти метров не увидит, там допуск — полтора сантиметра. Границы закреплены: щелей не будет.
  */
 function trim(I, P, A, k, kind, cnt) {
-  const wt = [0.005, 0.005, 0.005, 0.008, 0.008, 0.008, 2, 2].slice(0, k), low = [], high = [];
+  const wt = [0.005, 0.005, 0.005, 0.008, 0.008, 0.008, 2, 2, 0.012, 0.012, 0.012, 0.012], low = [], high = [];
   for (let t = 0; t < I.length; t += 3) (kind === 'b' && Math.min(P[I[t] * 3 + 1], P[I[t + 1] * 3 + 1], P[I[t + 2] * 3 + 1]) > 7 ? high : low).push(I[t], I[t + 1], I[t + 2]);
   const run = (l, e) => (l.length ? MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(l), P, 3, A, k, wt, null, 0, e, ['LockBorder', 'ErrorAbsolute'])[0] : []);
   const J = [...run(low, 0.0025), ...run(high, 0.016)];
@@ -78,12 +78,13 @@ function addFar(doc, file) {
     if (!n.getMesh() || n.getName().startsWith('sun_') || (whole && !n.getName().startsWith('whole_'))) continue;
     const title = n.getName(), mesh = levels.map(([l]) => doc.createMesh(l + title));
     for (const p of n.getMesh().listPrimitives()) {
-      const pos = p.getAttribute('POSITION'), P = new Float32Array(pos.getArray()), N = p.getAttribute('NORMAL'), T = p.getAttribute('_TINT'), U = p.getAttribute('TEXCOORD_1');
-      const cnt = pos.getCount(), k = 6 + (U ? 2 : 0), A = new Float32Array(cnt * k), v = [];
+      const pos = p.getAttribute('POSITION'), P = new Float32Array(pos.getArray()), N = p.getAttribute('NORMAL'), T = p.getAttribute('_TINT'), U = p.getAttribute('TEXCOORD_1'), W = p.getAttribute('_PAINT');
+      const cnt = pos.getCount(), k = 12, A = new Float32Array(cnt * k), v = [];
       for (let i = 0; i < cnt; i++) {
         N.getElement(i, v); A[i * k] = v[0]; A[i * k + 1] = v[1]; A[i * k + 2] = v[2];
         T.getElement(i, v); A[i * k + 3] = v[0]; A[i * k + 4] = v[1]; A[i * k + 5] = v[2];
         if (U) { U.getElement(i, v); A[i * k + 6] = v[0]; A[i * k + 7] = v[1]; }
+        if (W) { W.getElement(i, v); for (let c = 0; c < 4; c++) A[i * k + 8 + c] = v[c]; } // износ: без него кромки сколов и подтёков расплываются
       }
       const I = new Uint32Array(p.getIndices().getArray());
       const glass = p.getMaterial()?.getName().startsWith('glass'); // раскладка комнат держится на вершинах проёма
@@ -91,7 +92,7 @@ function addFar(doc, file) {
       if (!glass && !whole) p.setIndices(doc.createAccessor().setType('SCALAR').setArray(trim(I, P, A, k, kind, cnt)).setBuffer(buf));
       levels.forEach(([, err], l) => {
         const w = l ? 0.3 : 1; // вдали важен силуэт, а не цвет каждой планки
-        const wt = [0.02 * w, 0.02 * w, 0.02 * w, 0.03 * w, 0.03 * w, 0.03 * w, 2, 2].slice(0, k);
+        const wt = [0.02 * w, 0.02 * w, 0.02 * w, 0.03 * w, 0.03 * w, 0.03 * w, 2, 2, 0.02 * w, 0.02 * w, 0.02 * w, 0.02 * w];
         // Самой дали хватает силуэта: прутки и бруски тоньше пары дециметров сливаются в плоскости.
         const [J] = glass ? [I] : l && p.getMaterial()?.getName() !== 'plaster' && I.length > 9000 ? MeshoptSimplifier.simplifySloppy(I, P, 3, null, 0, 0.17 / MeshoptSimplifier.getScale(P, 3)) : MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, k, wt, null, 0, err, kind === 'g' ? ['LockBorder', 'ErrorAbsolute'] : ['ErrorAbsolute', 'Prune']);
         farT[l] += J.length / 3;

@@ -325,8 +325,18 @@ def weed_atlas(S=2048):
     I = c('Leaf002', 'u', (0, 1)) + c('LeafSet020', 'u', (1, 3), G * 1.05) + c('LeafSet018', 'u', (0, 2), G * (.85, .9, .9)) + c('LeafSet005', 'u', (1, 3), G * (.8, .85, 1)) \
         + c('LeafSet025', 'u', (0, 4, 7), G * (.95, .95, 1)) + c('Leaf003', 'u', (0,), G * (1.05, .9, 1.3)) + c('Leaf003', 'u', (1,), G * (1.2, 1, 1.3)) + cut('FlowerSet001', 'u', q, pick=(1,)) + c('Foliage002', 'u', (0, 3), (.19, .15, .075), least=.0008)
     A = np.zeros((S, S, 6), np.float32)
+    rng = np.random.default_rng(8)
     for i, t in enumerate(I[:16]):
-        t = t.copy(); t[:3, :, 5] = t[:, :3, 5] = t[:, -3:, 5] = 0
+        t = t.copy()
+        if i < 12:  # скан снят на просвет ровным светом: возвращаем жилки, пятна и тусклую зелень живого листа
+            a = t[..., 5:6]; rgb = t[..., :3]
+            soft = lambda v, k: cv2.GaussianBlur(v * a, (0, 0), k).reshape(q, q, -1) / np.maximum(cv2.GaussianBlur(a, (0, 0), k)[..., None], 1e-3)
+            L = rgb @ np.array([.2126, .7152, .0722], np.float32)[:, None]
+            L2 = L * np.clip(L / np.maximum(soft(L, q / 40), 1e-4), .4, 2.2) ** 1.5
+            spot = cv2.resize(rng.random((9, 9)).astype('f4'), (q, q), interpolation=cv2.INTER_CUBIC)[..., None]
+            wide = (rgb / np.maximum(L, 1e-4) - 1) * (.66 if 7 <= i <= 9 else .85) + 1
+            t[..., :3] = L2 * wide * (.80 + .50 * spot) * (.86 if 7 <= i <= 9 else 1)
+        t[:3, :, 5] = t[:, :3, 5] = t[:, -3:, 5] = 0
         A[i // 4 * q:(i // 4 + 1) * q, i % 4 * q:(i % 4 + 1) * q] = t
     return A
 

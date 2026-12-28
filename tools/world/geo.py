@@ -287,7 +287,7 @@ def write_glb(path, nodes):
         groups = {}
         for m, a in g.arrays().items():
             t, rgb = REMAP.get(m, (m, (1, 1, 1)))
-            groups.setdefault(t, []).append((*a[:5], np.tile((*np.sqrt(np.clip(rgb, 0, 1)), 1. if m.startswith(('metal', 'galv')) else .5 if m.startswith('wood') else 0. if t == 'painted' else 1.), (len(a[0]), 1)), a[5]))  # альфа: что под краской — сталь, дерево или ничего
+            groups.setdefault(t, []).append((*a[:5], np.tile((*np.sqrt(np.clip(rgb, 0, 1)), 1. if m.startswith(('metal', 'galv')) else .5 if m.startswith('wood') else 0. if t == 'painted' or m == 'spall' else 1.), (len(a[0]), 1)), a[5]))  # альфа: что под краской — сталь, дерево или ничего
         for m, l in groups.items():
             off = np.cumsum([0] + [len(p[0]) for p in l[:-1]])
             P, N, UV, UV1, C, TI = [np.concatenate([p[k] for p in l]) for k in range(6)]

@@ -252,7 +252,7 @@ if __name__ == '__main__':
     M['leaves'] = {
         'leaf_broad': dict(set='broad', kind='tree', transmission=0xb4cc48), 'leaf_maple': dict(set='maple', kind='tree', transmission=0xc0cc44),
         'leaf_small': dict(set='small', kind='tree', transmission=0xb8cc58), 'leaf_shrub': dict(set='shrub', kind='tree', transmission=0xacc84c),
-        'grass': dict(set='grass', kind='grass', transmission=0xb8cc58, alphaTest=.34), 'weed': dict(set='weed', kind='grass', transmission=0xb0cc50, alphaTest=.40, sway=.6),
+        'grass': dict(set='grass', kind='grass', transmission=0xb8cc58, alphaTest=.34), 'weed': dict(set='weed', kind='grass', transmission=0xa0b458, alphaTest=.40, sway=.6),
         'litter': dict(set='litter', kind='litter', transmission=0xc08040, sway=0, roughness=.55, cells=4),
         'litter_fly': dict(set='litter', kind='litter', transmission=0xc08040, sway=0, roughness=.55),
     }
