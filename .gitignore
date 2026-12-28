@@ -30,3 +30,5 @@ local.properties
 /omnisharp.json
 /Source/Properties/
 Tools/local.env
+# Рассчитываются за 5 секунд: python3 ArtSource/audio/synth.py
+/ArtSource/audio/*.wav
