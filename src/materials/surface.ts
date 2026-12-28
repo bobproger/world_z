@@ -268,10 +268,16 @@ const FRAG_SURFACE = /* glsl */ `
     float brk = vnoise(vWPos.xz * 7.0) * 0.45 + vnoise(vWPos.xz * 23.0) * 0.35 + vnoise(vWPos.xz * 71.0) * 0.20;
     // Натоптанная земля глаже, светлее и суше; дёрн держится на буграх, прелая листва — в ямках.
     s.n.xy *= 1.0 - 0.55 * m.a; s.color *= 0.90 + 0.22 * m.a; // после дождя голая земля тёмная: тропинка светлее лишь настолько, насколько успела обсохнуть
+    // Плетение травинок: тёмные просветы и светлые стебли, вытянутые вразнобой.
+    vec2 bp = vWPos.xz + (vec2(vnoise(vWPos.xz * 9.0), vnoise(vWPos.zx * 9.0 + 3.0)) - 0.5) * 0.09;
+    float blade = vnoise(vec2(bp.x + bp.y, bp.x - bp.y) * vec2(21.0, 88.0)) * 0.5 + vnoise(bp.yx * vec2(27.0, 104.0) + 7.0) * 0.5;
+    float nearK = smoothstep(11.0, 3.5, camDist); // дальше рисунок мельче пикселя и рябил бы
     #ifdef LAYER_B
       float turf = smoothstep(0.42, 0.60, m.r + (brk - 0.5) * 0.62 + (s.h - 0.5) * 0.22);
       Scan tf = readScanFree(bColor, bNrh, vWPos.xz / bSize, vnoise(vWPos.zx * 0.7));
       tf.color *= uTintB * mix(vec3(1.10, 1.0, 0.80), vec3(0.80, 1.0, 0.92), vnoise(vWPos.xz * 0.37 + 4.0));
+      float bladeK = smoothstep(0.30, 0.68, blade);
+      tf.color *= mix(1.0, 0.54 + 0.92 * bladeK, 0.85 * nearK); tf.n.xy += (vec2(blade, vnoise(bp * 71.0)) - 0.5) * 0.9 * nearK;
       mixScan(s, tf, turf);
     #endif
     #ifdef LAYER_C
@@ -283,8 +289,11 @@ const FRAG_SURFACE = /* glsl */ `
     float tuft = vnoise(vWPos.xz * vec2(9.0, 9.7)) * 0.5 + vnoise(vWPos.xz * 3.1 + 5.0) * 0.5;
     float patchy = vnoise(vWPos.xz * 0.31 + 2.0) * 0.55 + vnoise(vWPos.xz * 1.15) * 0.45; // куртины: где гуще и темнее, где подсохло
     tuft = clamp(tuft * 0.75 + (patchy - 0.5) * 1.1 + 0.10, 0.0, 1.0);
-    s.color = mix(s.color, mix(vec3(0.028, 0.050, 0.010), vec3(0.084, 0.098, 0.030), tuft), lawn);
-    s.n *= 1.0 - 0.6 * lawn; s.rough = mix(s.rough, 0.92, lawn);
+    // Между пучками видны тени и стебли: высота скана даёт зерно, а вдали она сама усредняется к единице.
+    float weave = clamp(0.30 + 1.40 * mix(0.5, s.h * 0.55 + blade * 0.45, 0.35 + 0.65 * nearK), 0.25, 1.7);
+    weave *= mix(1.0, 0.45 + 1.10 * smoothstep(0.30, 0.68, blade), nearK * 0.8);
+    s.color = mix(s.color, mix(vec3(0.028, 0.050, 0.010), vec3(0.084, 0.098, 0.030), tuft) * weave, lawn);
+    s.n *= 1.0 - 0.35 * lawn; s.rough = mix(s.rough, 0.92, lawn);
     surfaceGloss = 1.0 - max(max(0.92 * lawn, 0.75 * smoothstep(0.30, 0.55, m.r)), 0.50);
     #ifdef LAYER_C
       surfaceGloss *= 1.0 - 0.7 * leafK; // прелая листва матовая: блик на каждом листочке рябил бы солью с перцем
