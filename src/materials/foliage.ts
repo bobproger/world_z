@@ -113,6 +113,7 @@ float leafHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.097
       vec3 hue = mix(vec3(0.86, 0.95, 0.90), vec3(1.16, 1.05, 0.84), vPaint.a * 0.6 + vVar * 0.4);
       diffuseColor.rgb *= leaf.rgb * hue; diffuseColor.a *= leaf.a;
       float surfaceAO = vPaint.r; float surfaceSunOcclusion = mix(0.62, 1.0, vPaint.r); float specularOpen = 0.0;
+      surfaceGloss = 0.42; // лист видит небо сквозь соседние листья: с полным отражением зелень в тени подёргивается сизой пеленой
       vec3 leafTransmission = leaf.rgb * uTrans * 1.75 * mix(0.6, 1.0, vPaint.r);`);
     // Порог центрируем по градиенту альфы: штатный вариант three.js съедает кончики травинок, и они рвутся на точки.
     f = must(f, '#include <alphatest_fragment>', `
