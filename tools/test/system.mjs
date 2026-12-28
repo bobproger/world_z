@@ -78,8 +78,8 @@ if (want('life')) {
   check('свёрнуто: кадры и звук остановлены, ходьба не залипла', h1.f === h2 && h1.s === 'suspended' && h1.k === 0, h1);
   await hide(false); await pg.waitForTimeout(2500); const h3 = await pg.evaluate(() => ({ f: window.__app.frames, s: window.__app.audio.ctx.state }));
   check('возврат: кадры и звук продолжаются', h3.f > h2 && h3.s === 'running', h3);
-  await pg.evaluate(() => window.__app.renderFrame(8)); // глаз привык к свету: иначе сравниваем не контекст, а подстройку яркости
-  const pic = () => pg.evaluate(() => { const a = window.__app; a.renderFrame(0.016); const c = a.host.gl.domElement, k = document.createElement('canvas'); k.width = 64; k.height = 36; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 64, 36); return [...x.getImageData(0, 0, 64, 36).data]; });
+  await pg.evaluate(() => window.__app.renderFrame(8)); // глаз привык к свету, а ветер замер: иначе сравниваем не контекст, а подстройку яркости и качание теней
+  const pic = () => pg.evaluate(() => { const a = window.__app; a.time = 5; a.renderFrame(0.016); const c = a.host.gl.domElement, k = document.createElement('canvas'); k.width = 64; k.height = 36; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 64, 36); return [...x.getImageData(0, 0, 64, 36).data]; });
   const e0 = await pg.evaluate(() => window.__app.host.gl.toneMappingExposure), p0 = await pic(), p1 = await pic(), base0 = p0.reduce((s, v, i) => s + Math.abs(v - p1[i]), 0) / p1.length;
   await pg.evaluate(async () => { const e = (window.EX = window.__app.host.gl.getContext().getExtension('WEBGL_lose_context')); e.loseContext(); }); await pg.waitForTimeout(700);
   const lost = await pg.evaluate(() => window.__app.paused); await pg.evaluate(() => window.EX.restoreContext()); await pg.waitForTimeout(9000); const p2 = await pic(); const diff = p1.reduce((s, v, i) => s + Math.abs(v - p2[i]), 0) / p1.length;
