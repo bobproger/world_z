@@ -1,0 +1,152 @@
+import { Matrix4, Vector2, Vector3, Vector4, type IUniform, type Texture, type Data3DTexture } from 'three';
+
+/**
+ * Общая модель света квартала.
+ *  — Солнце: статическая карта глубины на весь квартал (рисуется один раз) + ближний динамический каскад.
+ *  — Рассеянный свет: запечён в Cycles. Земля читает карту по мировым XZ, стены — атлас по uv1,
+ *    всё остальное — объём проб. Поэтому динамические объекты совпадают по свету со статикой.
+ */
+export interface LightUniforms {
+  [k: string]: IUniform;
+  uSunMap: IUniform<Texture | null>;
+  uSunMatrix: IUniform<Matrix4>;
+  uSunParams: IUniform<Vector4>;     // texel, bias, нормальное смещение (м), радиус PCF
+  uNear: IUniform<Vector4>;          // центр xz ближнего каскада, радиус, включён
+  uGroundLight: IUniform<Texture | null>;
+  uGroundRect: IUniform<Vector4>;    // x0, z0, 1/w, 1/h
+  uWallLight: IUniform<Texture | null>;
+  uProbe: IUniform<Data3DTexture | null>;
+  uProbeMin: IUniform<Vector3>;
+  uProbeInv: IUniform<Vector3>;
+  uLightScale: IUniform<Vector4>;    // земля, стены, пробы, эталонная яркость открытого неба
+  uSunDir: IUniform<Vector3>;
+  uTime: IUniform<number>;
+  uWind: IUniform<Vector4>;          // направление xz, сила, порывы
+  uCam: IUniform<Vector3>;
+  uRes: IUniform<Vector2>;
+}
+
+export function createLightUniforms(): LightUniforms {
+  return {
+    uSunMap: { value: null }, uSunMatrix: { value: new Matrix4() }, uSunParams: { value: new Vector4(1 / 4096, 0.0006, 0.04, 2.2) },
+    uNear: { value: new Vector4(0, 0, 1, 0) },
+    uGroundLight: { value: null }, uGroundRect: { value: new Vector4(0, 0, 1, 1) }, uWallLight: { value: null },
+    uProbe: { value: null }, uProbeMin: { value: new Vector3() }, uProbeInv: { value: new Vector3(1, 1, 1) },
+    uLightScale: { value: new Vector4(1, 1, 1, 1) }, uSunDir: { value: new Vector3(0, 1, 0) },
+    uTime: { value: 0 }, uWind: { value: new Vector4(0.8, 0.6, 1, 0) }, uCam: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) },
+  };
+}
+
+export const LIGHT_PARS = /* glsl */ `
+uniform highp sampler2DShadow uSunMap;
+uniform mat4 uSunMatrix;
+uniform vec4 uSunParams;
+uniform vec4 uNear;
+uniform vec4 uGroundRect;
+uniform vec4 uLightScale;
+uniform float uTime;
+varying vec3 vWPos;
+
+vec3 decodeLight(vec3 c) { return c * c; }
+
+float pcfSun(vec2 uv, float z, float r) {
+  float s = texture(uSunMap, vec3(uv, z)) * 2.0;
+  s += texture(uSunMap, vec3(uv + vec2( 0.92, 0.38) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2(-0.38, 0.92) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2(-0.92,-0.38) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2( 0.38,-0.92) * r, z));
+  #if SUN_TAPS > 5
+  s += texture(uSunMap, vec3(uv + vec2( 0.42, 0.30) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2(-0.30, 0.42) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2(-0.42,-0.30) * r, z));
+  s += texture(uSunMap, vec3(uv + vec2( 0.30,-0.42) * r, z));
+  return s * 0.1;
+  #else
+  return s / 6.0;
+  #endif
+}
+
+float staticSun(vec3 p, vec3 n) {
+  vec4 c = uSunMatrix * vec4(p + n * uSunParams.z, 1.0);
+  c.xyz /= c.w;
+  if (any(lessThan(c.xy, vec2(0.001))) || any(greaterThan(c.xy, vec2(0.999))) || c.z > 1.0) return 1.0;
+  return pcfSun(c.xy, c.z - uSunParams.y, uSunParams.x * uSunParams.w);
+}
+
+float sunShadow(vec3 p, vec3 n, float nearShadow) {
+  float s = staticSun(p, n);
+  if (uNear.w > 0.5) {
+    float d = distance(p.xz, uNear.xy) / uNear.z;
+    s = mix(nearShadow, s, smoothstep(0.72, 0.95, d));
+  }
+  return s;
+}
+
+#ifdef LIT_GROUND
+uniform sampler2D uGroundLight;
+vec3 bakedIrradiance(vec3 p, vec3 n) {
+  return decodeLight(texture2D(uGroundLight, (p.xz - uGroundRect.xy) * uGroundRect.zw).rgb) * uLightScale.x;
+}
+#elif defined(LIT_WALL)
+uniform sampler2D uWallLight;
+varying vec2 vWallUv;
+vec3 bakedIrradiance(vec3 p, vec3 n) { return decodeLight(texture2D(uWallLight, vWallUv).rgb) * uLightScale.y; }
+#else
+uniform highp sampler3D uProbe;
+uniform vec3 uProbeMin;
+uniform vec3 uProbeInv;
+// Две половины объёма по высоте: свет сверху и свет снизу (отражённый от земли).
+vec3 bakedIrradiance(vec3 p, vec3 n) {
+  vec3 q = clamp((p + n * 0.35 - uProbeMin) * uProbeInv, vec3(0.002), vec3(0.998));
+  float hy = clamp(q.y * 0.5, 0.004, 0.496);
+  vec3 up = decodeLight(texture(uProbe, vec3(q.x, hy, q.z)).rgb);
+  vec3 dn = decodeLight(texture(uProbe, vec3(q.x, hy + 0.5, q.z)).rgb);
+  float t = n.y * 0.5 + 0.5;
+  return mix(dn, up, t * t * (3.0 - 2.0 * t)) * uLightScale.z;
+}
+#endif
+`;
+
+/** Замены в кусках шейдера three.js. Каждая проверяется: смена версии не должна тихо сломать свет. */
+export function patchLighting(fragment: string, chunk: (name: string) => string): string {
+  let begin = chunk('lights_fragment_begin');
+  begin = must(begin,
+    'getDirectionalLightInfo( directionalLight, directLight );',
+    'getDirectionalLightInfo( directionalLight, directLight );\n\t\tfloat nearSun = 1.0;');
+  begin = must(begin,
+    /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^;]*?\]\s*\)) : 1\.0;/,
+    'if ( uNear.w > 0.5 && receiveShadow ) nearSun = $1;');
+  const loop = begin.lastIndexOf('RE_Direct( directLight, geometryPosition, geometryNormal', begin.indexOf('NUM_RECT_AREA_LIGHTS'));
+  begin = begin.slice(0, loop) + /* glsl */ `
+    vec3 worldN = inverseTransformDirection( geometryNormal, viewMatrix );
+    vec3 geoN = inverseTransformDirection( nonPerturbedNormal, viewMatrix );
+    float sunVis = sunShadow( vWPos, geoN, nearSun ) * surfaceSunOcclusion;
+    directLight.color *= sunVis;
+    #ifdef FOLIAGE
+      float back = saturate( dot( -geometryNormal, directLight.direction ) * 0.75 + 0.25 );
+      float glow = pow( saturate( dot( -geometryViewDir, directLight.direction ) ), 5.0 );
+      reflectedLight.directDiffuse += directLight.color * leafTransmission * ( back * 0.85 + glow * 0.6 ) * RECIPROCAL_PI;
+    #endif
+    ` + begin.slice(loop);
+
+  let maps = chunk('lights_fragment_maps');
+  maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
+      vec3 bakedE = bakedIrradiance( vWPos, inverseTransformDirection( geometryNormal, viewMatrix ) );
+      irradiance += bakedE * surfaceAO;
+      #ifdef FOLIAGE
+        irradiance += bakedIrradiance( vWPos, -inverseTransformDirection( geometryNormal, viewMatrix ) ) * 0.25;
+      #endif`);
+  // Затенённые места не должны отражать открытое небо: отражение гасится по запечённому свету.
+  maps = must(maps, 'radiance += iblRadiance;', /* glsl */ `
+      float openness = saturate( luminance( bakedE ) / uLightScale.w * 1.35 );
+      iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 );
+      radiance += iblRadiance;`);
+  fragment = must(fragment, '#include <lights_fragment_begin>', begin);
+  return must(fragment, '#include <lights_fragment_maps>', maps);
+}
+
+export function must(src: string, find: string | RegExp, to: string): string {
+  const out = src.replace(find, to);
+  if (out === src) throw new Error(`Шейдер three.js изменился: не найден фрагмент ${String(find).slice(0, 80)}`);
+  return out;
+}

@@ -1,0 +1,9 @@
+numpy==2.5.3
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pyarrow==27.0.0
+requests==2.34.2
+scipy==1.18.1
+shapely==2.2.0
+soundfile==0.14.0
+triangle==20250106

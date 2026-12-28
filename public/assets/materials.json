@@ -1,0 +1,340 @@
+{
+ "scans": {
+  "asphalt": {
+   "color": "tex/s_asphalt_c.ktx2",
+   "nrh": "tex/s_asphalt_n.ktx2",
+   "size": 1.6
+  },
+  "asphalt_new": {
+   "color": "tex/s_asphalt_new_c.ktx2",
+   "nrh": "tex/s_asphalt_new_n.ktx2",
+   "size": 1.4
+  },
+  "grit": {
+   "color": "tex/s_grit_c.ktx2",
+   "nrh": "tex/s_grit_n.ktx2",
+   "size": 1.0
+  },
+  "plaster": {
+   "color": "tex/s_plaster_c.ktx2",
+   "nrh": "tex/s_plaster_n.ktx2",
+   "size": 2.2
+  },
+  "plaster_old": {
+   "color": "tex/s_plaster_old_c.ktx2",
+   "nrh": "tex/s_plaster_old_n.ktx2",
+   "size": 1.9
+  },
+  "aggregate": {
+   "color": "tex/s_aggregate_c.ktx2",
+   "nrh": "tex/s_aggregate_n.ktx2",
+   "size": 0.55
+  },
+  "plinth": {
+   "color": "tex/s_plinth_c.ktx2",
+   "nrh": "tex/s_plinth_n.ktx2",
+   "size": 2.0
+  },
+  "concrete": {
+   "color": "tex/s_concrete_c.ktx2",
+   "nrh": "tex/s_concrete_n.ktx2",
+   "size": 1.0
+  },
+  "soil": {
+   "color": "tex/s_soil_c.ktx2",
+   "nrh": "tex/s_soil_n.ktx2",
+   "size": 2.2
+  },
+  "painted": {
+   "color": "tex/s_painted_c.ktx2",
+   "nrh": "tex/s_painted_n.ktx2",
+   "size": 1.6
+  },
+  "rust": {
+   "color": "tex/s_rust_c.ktx2",
+   "nrh": "tex/s_rust_n.ktx2",
+   "size": 0.9
+  },
+  "bark_rough": {
+   "color": "tex/s_bark_rough_c.ktx2",
+   "nrh": "tex/s_bark_rough_n.ktx2",
+   "size": 0.5
+  },
+  "bark_smooth": {
+   "color": "tex/s_bark_smooth_c.ktx2",
+   "nrh": "tex/s_bark_smooth_n.ktx2",
+   "size": 0.5
+  },
+  "bark_birch": {
+   "color": "tex/s_bark_birch_c.ktx2",
+   "nrh": "tex/s_bark_birch_n.ktx2",
+   "size": 0.5
+  },
+  "brick": {
+   "color": "tex/s_brick_c.ktx2",
+   "nrh": "tex/s_brick_n.ktx2",
+   "size": 1.0
+  },
+  "paper": {
+   "color": "tex/s_paper_c.ktx2",
+   "nrh": "tex/s_flat_n.ktx2",
+   "size": 1.0
+  },
+  "signs": {
+   "color": "tex/s_signs_c.ktx2",
+   "nrh": "tex/s_flat_n.ktx2",
+   "size": 1.0
+  },
+  "car_2104": {
+   "color": "tex/s_car_2104_c.ktx2",
+   "nrh": "tex/s_car_2104_n.ktx2",
+   "size": 1.0
+  },
+  "car_2105": {
+   "color": "tex/s_car_2105_c.ktx2",
+   "nrh": "tex/s_car_2105_n.ktx2",
+   "size": 1.0
+  },
+  "car_2107": {
+   "color": "tex/s_car_2107_c.ktx2",
+   "nrh": "tex/s_car_2107_n.ktx2",
+   "size": 1.0
+  },
+  "car_hatch": {
+   "color": "tex/s_car_hatch_c.ktx2",
+   "nrh": "tex/s_car_hatch_n.ktx2",
+   "size": 1.0
+  },
+  "car_logan": {
+   "color": "tex/s_car_logan_c.ktx2",
+   "nrh": "tex/s_car_logan_n.ktx2",
+   "size": 1.0
+  },
+  "car_sedan": {
+   "color": "tex/s_car_sedan_c.ktx2",
+   "nrh": "tex/s_car_sedan_n.ktx2",
+   "size": 1.0
+  },
+  "car_uaz": {
+   "color": "tex/s_car_uaz_c.ktx2",
+   "nrh": "tex/s_car_uaz_n.ktx2",
+   "size": 1.0
+  },
+  "car_volga": {
+   "color": "tex/s_car_volga_c.ktx2",
+   "nrh": "tex/s_car_volga_n.ktx2",
+   "size": 1.0
+  }
+ },
+ "foliage": {
+  "broad": {
+   "color": "tex/f_broad_c.ktx2",
+   "normal": "tex/f_broad_n.ktx2"
+  },
+  "maple": {
+   "color": "tex/f_maple_c.ktx2",
+   "normal": "tex/f_maple_n.ktx2"
+  },
+  "small": {
+   "color": "tex/f_small_c.ktx2",
+   "normal": "tex/f_small_n.ktx2"
+  },
+  "grass": {
+   "color": "tex/f_grass_c.ktx2"
+  },
+  "litter": {
+   "color": "tex/f_litter_c.ktx2",
+   "normal": "tex/f_litter_n.ktx2"
+  }
+ },
+ "images": {
+  "windowDirt": "tex/window_dirt.ktx2"
+ },
+ "surfaces": {
+  "asphalt": {
+   "light": "ground",
+   "a": "asphalt",
+   "tint": 14868440,
+   "b": "asphalt_new",
+   "c": "grit",
+   "blend": "ground",
+   "puddles": true,
+   "parallax": true,
+   "antiTile": true,
+   "normal": 1.0,
+   "specularOpen": 0.35
+  },
+  "soil": {
+   "light": "ground",
+   "a": "soil",
+   "antiTile": true,
+   "parallax": true,
+   "normal": 0.9,
+   "wet": 0.1
+  },
+  "plaster": {
+   "light": "wall",
+   "a": "plaster",
+   "b": "plaster_old",
+   "c": "aggregate",
+   "blend": "wall",
+   "gain": 2.0,
+   "antiTile": true,
+   "normal": 1.1
+  },
+  "plinth": {
+   "light": "wall",
+   "a": "plinth",
+   "b": "aggregate",
+   "blend": "wall",
+   "antiTile": true,
+   "normal": 1.2
+  },
+  "concrete": {
+   "light": "probe",
+   "a": "concrete",
+   "normal": 1.1,
+   "vertexTint": true
+  },
+  "painted": {
+   "light": "probe",
+   "a": "painted",
+   "gain": 2.0,
+   "rough": [
+    0,
+    1
+   ],
+   "vertexTint": true
+  },
+  "rust": {
+   "light": "probe",
+   "a": "rust",
+   "normal": 0.8,
+   "metal": 0.12,
+   "vertexTint": true
+  },
+  "interior": {
+   "light": "probe",
+   "a": "plaster",
+   "gain": 2.0,
+   "detail": false
+  },
+  "brick": {
+   "light": "probe",
+   "a": "brick",
+   "detail": false
+  },
+  "paper": {
+   "light": "probe",
+   "a": "paper",
+   "detail": false
+  },
+  "signs": {
+   "light": "probe",
+   "a": "signs",
+   "detail": false
+  },
+  "bark_rough": {
+   "light": "probe",
+   "a": "bark_rough",
+   "normal": 1.3
+  },
+  "bark_smooth": {
+   "light": "probe",
+   "a": "bark_smooth",
+   "normal": 1.0
+  },
+  "bark_birch": {
+   "light": "probe",
+   "a": "bark_birch",
+   "normal": 0.8
+  },
+  "car_2104": {
+   "light": "probe",
+   "a": "car_2104",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_2105": {
+   "light": "probe",
+   "a": "car_2105",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_2107": {
+   "light": "probe",
+   "a": "car_2107",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_hatch": {
+   "light": "probe",
+   "a": "car_hatch",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_logan": {
+   "light": "probe",
+   "a": "car_logan",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_sedan": {
+   "light": "probe",
+   "a": "car_sedan",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_uaz": {
+   "light": "probe",
+   "a": "car_uaz",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  },
+  "car_volga": {
+   "light": "probe",
+   "a": "car_volga",
+   "atlas": true,
+   "detail": false,
+   "specularOpen": 0.25
+  }
+ },
+ "leaves": {
+  "leaf_broad": {
+   "set": "broad",
+   "kind": "tree",
+   "transmission": 10336314
+  },
+  "leaf_maple": {
+   "set": "maple",
+   "kind": "tree",
+   "transmission": 11584058
+  },
+  "leaf_small": {
+   "set": "small",
+   "kind": "tree",
+   "transmission": 10927942
+  },
+  "grass": {
+   "set": "grass",
+   "kind": "grass",
+   "transmission": 11059280,
+   "alphaTest": 0.1,
+   "a2c": false
+  },
+  "litter": {
+   "set": "litter",
+   "kind": "litter",
+   "transmission": 12615744,
+   "sway": 0,
+   "roughness": 0.6
+  }
+ }
+}

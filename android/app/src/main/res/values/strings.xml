@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Квартал после дождя</string>
+    <string name="title_activity_main">Квартал после дождя</string>
+    <string name="package_name">ru.realitywalk.quarter</string>
+    <string name="custom_url_scheme">ru.realitywalk.quarter</string>
+    <string name="renderer_title">Не хватило памяти</string>
+    <string name="renderer_text">Система остановила отрисовку. Закройте другие приложения и запустите прогулку ещё раз.</string>
+    <string name="renderer_retry">Запустить</string>
+    <string name="renderer_close">Закрыть</string>
+</resources>

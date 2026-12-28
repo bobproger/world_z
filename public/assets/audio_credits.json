@@ -1,0 +1,502 @@
+[
+ {
+  "id": "24639",
+  "title": "20061030.pigeon.wings.ms.00.flac",
+  "author": "dobroide",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/24639/",
+  "files": [
+   "audio/wings_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "30338",
+  "title": "sparrows.wav",
+  "author": "ERH",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/30338/",
+  "files": [
+   "audio/sparrow_0.ogg",
+   "audio/sparrow_1.ogg",
+   "audio/sparrow_2.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "31153",
+  "title": "WalkMedDryGrass.wav",
+  "author": "UATaudio",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/31153/",
+  "files": [
+   "audio/soil_1.ogg",
+   "audio/soil_3.ogg",
+   "audio/soil_5.ogg",
+   "audio/soil_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "48248",
+  "title": "footstepswetgrass.WAV",
+  "author": "stomachache",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/48248/",
+  "files": [
+   "audio/grass_0.ogg",
+   "audio/grass_4.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "68729",
+  "title": "Splashingpuddle.wav",
+  "author": "mikaelfernstrom",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/68729/",
+  "files": [
+   "audio/puddle_3.ogg",
+   "audio/puddle_4.ogg",
+   "audio/puddle_5.ogg",
+   "audio/puddle_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "72030",
+  "title": "FP_Footsteps_Boots_Concrete_Floor.wav",
+  "author": "cmusounddesign",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/72030/",
+  "files": [
+   "audio/concrete_2.ogg",
+   "audio/concrete_5.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "76187",
+  "title": "concrete_step_1.wav",
+  "author": "movingplaid",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/76187/",
+  "files": [
+   "audio/asphalt_2.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "85603",
+  "title": "walk-grass.wav",
+  "author": "JanKoehl",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/85603/",
+  "files": [
+   "audio/grass_2.ogg",
+   "audio/grass_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "138277",
+  "title": "Single Car Pass_City Ambience.wav",
+  "author": "Hupguy",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/138277/",
+  "files": [
+   "audio/car_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "166509",
+  "title": "concrete footstep 1",
+  "author": "Yoyodaman234",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/166509/",
+  "files": [
+   "audio/asphalt_3.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "204013",
+  "title": "Footsteps_Water_Light_002.wav",
+  "author": "duckduckpony",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/204013/",
+  "files": [
+   "audio/puddle_0.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "204017",
+  "title": "Footsteps_Water_Light_004.wav",
+  "author": "duckduckpony",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/204017/",
+  "files": [
+   "audio/puddle_1.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "204034",
+  "title": "Footsteps_Water_Light_007.wav",
+  "author": "duckduckpony",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/204034/",
+  "files": [
+   "audio/puddle_2.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "209474",
+  "title": "footsteps_down_stairs_3.WAV",
+  "author": "sinatra314",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/209474/",
+  "files": [
+   "audio/stairs_1.ogg",
+   "audio/stairs_3.ogg",
+   "audio/stairs_5.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "210877",
+  "title": "Japanese kids playing outside",
+  "author": "j4p4n",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/210877/",
+  "files": [
+   "audio/kids_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "215990",
+  "title": "footsteps on wet concrete, sneakers (wind).wav",
+  "author": "bushi3593",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/215990/",
+  "files": [
+   "audio/wet_0.ogg",
+   "audio/wet_2.ogg",
+   "audio/wet_4.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "257031",
+  "title": "Vehicle passing - driving car - lorry - van - bus - tractor - truck",
+  "author": "Jagadamba",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/257031/",
+  "files": [
+   "audio/car_1.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "270251",
+  "title": "Footsteps 01_2",
+  "author": "Jagadamba",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/270251/",
+  "files": [
+   "audio/asphalt_1.ogg",
+   "audio/asphalt_5.ogg",
+   "audio/asphalt_7.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "270257",
+  "title": "Footsteps 02_4",
+  "author": "Jagadamba",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/270257/",
+  "files": [
+   "audio/concrete_3.ogg",
+   "audio/concrete_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "274078",
+  "title": "Crow Call.wav",
+  "author": "RemoteLeg",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274078/",
+  "files": [
+   "audio/crow_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "274679",
+  "title": "default_grass_footstep.3.ogg",
+  "author": "Badkitty67044",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/274679/",
+  "files": [
+   "audio/grass_3.ogg",
+   "audio/grass_7.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "334684",
+  "title": "Opening and closing entrance door to garage",
+  "author": "ProjectsU012",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/334684/",
+  "files": [
+   "audio/door_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "335176",
+  "title": "Walking_Grass.wav",
+  "author": "jorgepotter",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/335176/",
+  "files": [
+   "audio/grass_1.ogg",
+   "audio/grass_5.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "335760",
+  "title": "wet_rubber_footsteps.wav",
+  "author": "j1987",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/335760/",
+  "files": [
+   "audio/wet_1.ogg",
+   "audio/wet_3.ogg",
+   "audio/wet_5.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "371719",
+  "title": "F8_wind leaves.mp3",
+  "author": "Iamgiorgio",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/371719/",
+  "files": [
+   "audio/leaves.ogg"
+  ],
+  "changes": "сделан бесшовный повтор, срезан гул"
+ },
+ {
+  "id": "387964",
+  "title": "Birds 3 (city park)",
+  "author": "giddster",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/387964/",
+  "files": [
+   "audio/bed_yard.ogg"
+  ],
+  "changes": "сделан бесшовный повтор, срезан гул"
+ },
+ {
+  "id": "388504",
+  "title": "Footsteps.wav",
+  "author": "singingmonk02",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/388504/",
+  "files": [
+   "audio/concrete_1.ogg",
+   "audio/concrete_4.ogg",
+   "audio/concrete_7.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "397061",
+  "title": "Blackbird in Spring",
+  "author": "waxsocks",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/397061/",
+  "files": [
+   "audio/blackbird_0.ogg",
+   "audio/blackbird_1.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "398742",
+  "title": "rain - gutter - outside laudry room window.wav",
+  "author": "Anthousai",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/398742/",
+  "files": [
+   "audio/gutter.ogg"
+  ],
+  "changes": "сделан бесшовный повтор, срезан гул"
+ },
+ {
+  "id": "398778",
+  "title": "footsteps - gravel 01.wav",
+  "author": "Anthousai",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/398778/",
+  "files": [
+   "audio/gravel_3.ogg",
+   "audio/gravel_7.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "417421",
+  "title": "Air Conditioner, Rotating Fan, A.wav",
+  "author": "InspectorJ",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/417421/",
+  "files": [
+   "audio/ac_hum.ogg"
+  ],
+  "changes": "сделан бесшовный повтор, срезан гул"
+ },
+ {
+  "id": "418009",
+  "title": "Dripping Faucet 2",
+  "author": "derjuli",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/418009/",
+  "files": [
+   "audio/drip_0.ogg",
+   "audio/drip_1.ogg",
+   "audio/drip_2.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ },
+ {
+  "id": "421134",
+  "title": "Footstep_Metal_1.wav",
+  "author": "GiocoSound",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/421134/",
+  "files": [
+   "audio/metal_0.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "422743",
+  "title": "Footsteps_Gravel_1.wav",
+  "author": "KieranKeegan",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/422743/",
+  "files": [
+   "audio/gravel_2.ogg",
+   "audio/gravel_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "422747",
+  "title": "Footsteps_Gravel_3.wav",
+  "author": "KieranKeegan",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/422747/",
+  "files": [
+   "audio/gravel_1.ogg",
+   "audio/gravel_5.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "422756",
+  "title": "Footsteps_Stone_2.wav",
+  "author": "KieranKeegan",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/422756/",
+  "files": [
+   "audio/concrete_0.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "422758",
+  "title": "Footsteps_Gravel_4.wav",
+  "author": "KieranKeegan",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/422758/",
+  "files": [
+   "audio/gravel_0.ogg",
+   "audio/gravel_4.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "422854",
+  "title": "Footsteps_Dirt_02.wav",
+  "author": "IPaddeh",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/422854/",
+  "files": [
+   "audio/soil_0.ogg",
+   "audio/soil_2.ogg",
+   "audio/soil_4.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "425077",
+  "title": "Traffic",
+  "author": "joaocardoso9",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/425077/",
+  "files": [
+   "audio/bed_city.ogg"
+  ],
+  "changes": "сделан бесшовный повтор, срезан гул"
+ },
+ {
+  "id": "425672",
+  "title": "Footsteps down stairs.mp3",
+  "author": "bparker4336",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/425672/",
+  "files": [
+   "audio/stairs_0.ogg",
+   "audio/stairs_2.ogg",
+   "audio/stairs_4.ogg",
+   "audio/stairs_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "431902",
+  "title": "Footsteps on concrete",
+  "author": "callumgrgbrrgbrvb",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/431902/",
+  "files": [
+   "audio/asphalt_0.ogg",
+   "audio/asphalt_4.ogg",
+   "audio/asphalt_6.ogg"
+  ],
+  "changes": "вырезаны отдельные шаги, срезан гул, выровнена громкость"
+ },
+ {
+  "id": "433697",
+  "title": "Barking dog far away",
+  "author": "dersuperanton",
+  "license": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/433697/",
+  "files": [
+   "audio/dog_0.ogg"
+  ],
+  "changes": "обрезано, края сглажены"
+ }
+]
