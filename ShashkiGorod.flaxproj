@@ -1,0 +1,19 @@
+{
+	"Name": "ShashkiGorod",
+	"Version": {
+		"Major": 1,
+		"Minor": 0,
+		"Revision": 0,
+		"Build": 1
+	},
+	"Company": "Shashki Gorod",
+	"Copyright": "",
+	"GameTarget": "GameTarget",
+	"EditorTarget": "GameEditorTarget",
+	"References": [
+		{
+			"Name": "$(EnginePath)/Flax.flaxproj"
+		}
+	],
+	"MinEngineVersion": "1.13.7015"
+}

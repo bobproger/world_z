@@ -25,3 +25,7 @@ __pycache__/
 *.jks
 *.env
 local.properties
+*.code-workspace
+*.DotSettings.user
+/omnisharp.json
+/Source/Properties/
