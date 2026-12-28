@@ -5,6 +5,8 @@ import type { QualityProfile } from './Quality';
 export class AdaptiveResolution {
   scale = 1;
   enabled = true;
+  /** Выше единицы разрешаем, только когда профиль уже выбран: лишняя скорость идёт в чёткость. */
+  settled = false;
   private ema = 0;
   private since = 0;
 
@@ -22,7 +24,7 @@ export class AdaptiveResolution {
     let next = this.scale;
     if (this.ema > profile.targetMs * 1.08) next -= this.ema > profile.targetMs * 1.5 ? 0.1 : 0.05;
     else if (this.ema < profile.targetMs * 0.85) next += 0.05;
-    next = clamp(Math.round(next * 20) / 20, profile.minScale, 1);
+    next = clamp(Math.round(next * 20) / 20, profile.minScale, this.settled ? profile.maxScale : 1);
     if (next !== this.scale) { this.scale = next; this.onScale(next); }
     this.since = 0;
   }

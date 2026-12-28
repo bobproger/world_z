@@ -63,7 +63,8 @@ export class RenderHost {
 
   apply(): void {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
-    this.gl.setPixelRatio(Math.min(devicePixelRatio || 1, this.cap) * this.scale);
+    const native = devicePixelRatio || 1;
+    this.gl.setPixelRatio(Math.min(native, Math.min(native, this.cap) * this.scale)); // чётче родного экрана рисовать незачем
     this.gl.setSize(w, h, false);
     this.onResize?.(w, h);
   }

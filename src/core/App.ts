@@ -244,7 +244,9 @@ export class App {
       const q = this.quality, slow = this.diag.frameMs > q.targetMs * 1.18 && this.adaptive.scale <= q.minScale + 0.03;
       // Ниже LOW профиля нет: если не хватает и его при наименьшем разрешении, первым уходит зеркальный проход.
       if (q.name === 'low' && this.strain < 6) this.strain = slow ? this.strain + 1 : 0;
-      if (this.settings.values.profile === 'auto') this.auto.sample(q.name, this.diag.frameMs, this.adaptive.scale);
+      const auto = this.settings.values.profile === 'auto';
+      if (auto) this.auto.sample(q.name, this.diag.frameMs, this.adaptive.scale);
+      this.adaptive.settled = !auto || this.auto.settled(q.name);
     }
   };
 
