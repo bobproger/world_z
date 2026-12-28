@@ -74,6 +74,8 @@ namespace Shashki.Session
         public QualityControl Quality => _quality;
         /// <summary>Другой водитель вместо игрока. Такой заезд не идёт в рекорд.</summary>
         public IInputSource Driver;
+        /// <summary>Засчитывать рекорды чужого водителя: только для проверки сохранений в отдельном файле.</summary>
+        public bool DriverSetsRecords;
         /// <summary>Постоянная длина кадра для записи видео, с; 0 - настоящее время.</summary>
         public double FixedFrame;
 
@@ -322,7 +324,7 @@ namespace Shashki.Session
                 _loadTime = 0;
                 _streamPeak = 0;
                 _curtain.Progress = 0;
-                if (Driver != null)
+                if (Driver != null && !DriverSetsRecords)
                     _world.Score.MarkTainted();
             }
             if (!_ready)

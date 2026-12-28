@@ -21,7 +21,8 @@ namespace Shashki.Diagnostics
         private Autopilot _pilot;
         private string _folder, _film;
         private double _time, _frame;
-        private int _next, _shot, _stops;
+        private int _next, _shot, _stops, _hits;
+        private double _hitShot;
         private bool _stuck;
         private Float2 _size;
 
@@ -43,6 +44,13 @@ namespace Shashki.Diagnostics
             if (LaunchArgs.Has("pilot"))
                 _game.Driver = _pilot = new Autopilot(_game.World, LaunchArgs.Number("pilot", 120)) { Mode = LaunchArgs.Get("pilotmode") };
             _loop = _game.IgnoreFocus = LaunchArgs.Has("loop");
+            _game.DriverSetsRecords = LaunchArgs.Has("pilotrecord") && LaunchArgs.Get("save") != null;
+            if (LaunchArgs.Has("hitshots"))
+                _game.World.Hit += (report, _, _, _) =>
+                {
+                    if (report.Class >= ImpactClass.Light && _hits < 4 && _time > _hitShot)
+                        _hitShot = _time + 0.4; // вмятина уже видна, искры ещё летят
+                };
             if (LaunchArgs.Get("track") is { } track)
                 _track = new CameraTrack(_game, track);
             var size = LaunchArgs.Get("size")?.Split('x');
@@ -90,6 +98,11 @@ namespace Shashki.Diagnostics
                 _again = _again > 0 ? 0 : _time + 3;
             }
             _track?.Add(_time);
+            if (_hitShot > 0 && _time >= _hitShot)
+            {
+                _hitShot = 0;
+                Screenshot.Capture(_folder + "/hit_" + ++_hits + ".png");
+            }
             if (_game.World.Car.Telemetry.Stuck != _stuck)
             {
                 _stuck = !_stuck;
@@ -120,6 +133,7 @@ namespace Shashki.Diagnostics
             case "shot": Screenshot.Capture(_folder + "/" + item.Value + ".png"); break;
             case "state": Report(); break;
             case "census": Census(); break;
+            case "passes": Passes(); break;
             case "freeze": _game.FixedFrame = item.Value == "off" ? _frame : 1e-6; break;
             case "post": SetPost(item.Value != "off"); break;
             case "exit": _track?.Save(); Engine.RequestExit(); break;
@@ -167,6 +181,14 @@ namespace Shashki.Diagnostics
             GameLog.Info("CENSUS total " + total);
             foreach (var pair in System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(sums, p => p.Value.Tris), 26))
                 GameLog.Info("CENSUS " + pair.Key + " x" + pair.Value.Count + " = " + pair.Value.Tris);
+        }
+
+        /// <summary>Время и нагрузка проходов видеокарты в этом кадре.</summary>
+        private static unsafe void Passes()
+        {
+            foreach (var e in ProfilingTools.EventsGPU)
+                if (e.Time >= 0.05f)
+                    GameLog.Info(FormattableString.Invariant($"PASS {e.Depth}|{new string(e.Name)}|{e.Time:F2}|{e.Stats.DrawCalls}|{e.Stats.Triangles}"));
         }
 
         private void Report()
