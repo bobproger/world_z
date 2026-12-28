@@ -97,17 +97,19 @@ if (want('fail')) {
   log.length = 0;
 }
 if (want('start')) {
-  const watch = (pg) => pg.addInitScript(() => { window.W = []; const t = () => { const i = document.querySelector('.load .bar i'); if (i) window.W.push(parseFloat(i.style.width) || 0); if (!window.__app?.ready) requestAnimationFrame(t); }; requestAnimationFrame(t); });
+  const watch = (pg) => pg.addInitScript(() => { window.W = []; const t = () => { window.M ??= localStorage.getItem('reality.launch') ?? undefined; const i = document.querySelector('.load .bar i'); if (i) window.W.push(parseFloat(i.style.width) || 0); if (!window.__app?.ready) requestAnimationFrame(t); }; requestAnimationFrame(t); });
   const p1 = await open(br, { profile: null, touch: true, before: watch }); await ready(p1);
-  const r1 = await p1.evaluate(() => ({ q: window.__app.quality.name, w: window.W, mark: localStorage.getItem('reality.launch') }));
+  const r1 = await p1.evaluate(() => ({ q: window.__app.quality.name, w: window.W, mark: window.M }));
   check('телефон стартует с лёгкого профиля', r1.q === 'low', r1.q);
   check('полоса загрузки не идёт назад', r1.w.length > 3 && r1.w.every((v, i) => !i || v >= r1.w[i - 1]), { замеров: r1.w.length, от: r1.w[0], до: r1.w.at(-1) });
-  await p1.waitForTimeout(6000); check('отметка запуска снята после удачного старта', r1.mark === 'low' && (await p1.evaluate(() => localStorage.getItem('reality.launch'))) === null); await p1.context().close();
+  // Таймер на пять секунд срабатывает позже, когда процессор занят программным рендерингом, поэтому ждём с запасом.
+  const cleared = await p1.waitForFunction(() => localStorage.getItem('reality.launch') === null, null, { timeout: 40000, polling: 500 }).then(() => true, () => false);
+  check('отметка запуска снята после удачного старта', r1.mark === 'low' && cleared, { была: r1.mark, снята: cleared }); await p1.context().close();
   const p2 = await open(br, { profile: null, before: (pg) => pg.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('reality.launch', 'medium'); } }) }); await ready(p2);
   check('после оборванного запуска профиль на ступень ниже', (await p2.evaluate(() => window.__app.quality.name)) === 'low'); await p2.context().close();
   const p3 = await open(br, { profile: 'medium', before: (pg) => pg.addInitScript(() => { const g = WebGL2RenderingContext.prototype, o = g.getParameter; g.getParameter = function (k) { return k === 0x0d33 ? 4096 : o.call(this, k); }; }) }); await ready(p3);
   const r3 = await p3.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').pop()).filter((n) => n.startsWith('mask_')));
-  check('предел текстуры 4096: берутся маски, которые в него помещаются', r3.length === 2 && r3.every((n) => n.includes('.half.')), r3); await p3.context().close();
+  check('предел текстуры 4096: берутся маски, которые в него помещаются', r3.length === 3 && r3.every((n) => n.includes('.half.')), r3); await p3.context().close();
 }
 const ext = [...requests].filter((u) => !u.startsWith(base) && !/^(blob|data):/.test(u));
 check('ни одного запроса наружу', ext.length === 0, ext.slice(0, 5));

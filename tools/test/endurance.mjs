@@ -1,6 +1,6 @@
 // Долгая прогулка с отрисовкой: память, подгрузка ячеек, переходы LOD. endurance.mjs [профиль] [кругов]
 import { check, finish, launch, open, ready } from './lib.mjs';
-const [, , profile = 'low', laps = '2'] = process.argv; // кругов не меньше двух: первый прогревает кэш
+const [, , profile = 'low', laps = '3'] = process.argv; // кругов не меньше трёх: первый прогревает кэш, сравниваем второй с последним
 const br = await launch(), pg = await open(br, { profile, size: [256, 144] });
 await ready(pg);
 const r = await pg.evaluate(async (laps) => {
@@ -20,7 +20,7 @@ const r = await pg.evaluate(async (laps) => {
     log.push(mem());
   }
   return { log, frames, cells: [minC, maxC], peakTri, peakCalls, err: a.errors, scale: a.adaptive.scale };
-}, Math.max(2, +laps));
+}, Math.max(3, +laps));
 const L = r.log, x = L[Math.min(1, L.length - 2)], y = L.at(-1);
 check(`${r.frames} кадров по всему кварталу, ячейки подгружаются и освобождаются`, r.cells[1] > r.cells[0] && !r.err.length, { cells: r.cells, peakTri: r.peakTri, peakCalls: r.peakCalls, err: r.err });
 check('память не растёт от круга к кругу', y.heap - x.heap < 12 && y.geo <= x.geo + 4 && y.tex <= x.tex + 1, L);

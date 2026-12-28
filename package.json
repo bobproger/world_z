@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:walk": "node tools/test/walk.mjs",
     "test:system": "node tools/test/system.mjs",
-    "test:endurance": "node tools/test/endurance.mjs medium 2",
+    "test:endurance": "node tools/test/endurance.mjs medium 3",
     "shots": "node tools/test/shot.mjs docs/screenshots high 1200x540 2",
     "android": "tools/build-android.sh debug"
   },
