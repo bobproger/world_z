@@ -17,6 +17,56 @@ let a = 0, b = 0, tris = 0, nearT = 0;
 const farT = [0, 0];
 const statics = new Set(world.statics.filter((s) => s.detailRadius === undefined).map((s) => s.url.split('/').pop()));
 /**
+ * Ближний вариант: убирает треугольники, которые меняют форму меньше чем на два миллиметра.
+ * Верхние этажи игрок ближе пяти метров не увидит, там допуск — полтора сантиметра. Границы закреплены: щелей не будет.
+ */
+function trim(I, P, A, k, kind, cnt) {
+  const wt = [0.005, 0.005, 0.005, 0.008, 0.008, 0.008, 2, 2].slice(0, k), low = [], high = [];
+  for (let t = 0; t < I.length; t += 3) (kind === 'b' && Math.min(P[I[t] * 3 + 1], P[I[t + 1] * 3 + 1], P[I[t + 2] * 3 + 1]) > 7 ? high : low).push(I[t], I[t + 1], I[t + 2]);
+  const run = (l, e) => (l.length ? MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(l), P, 3, A, k, wt, null, 0, e, ['LockBorder', 'ErrorAbsolute'])[0] : []);
+  const J = [...run(low, 0.0025), ...run(high, 0.016)];
+  return cnt > 65535 ? new Uint32Array(J) : new Uint16Array(J);
+}
+/** То же для земли с вырезами, щелей и колёс: дальние варианты у них строятся из других сеток или не нужны. */
+function trimOnly(doc, e) {
+  const buf = doc.getRoot().listBuffers()[0];
+  for (const n of doc.getRoot().listNodes()) for (const p of n.getName().startsWith('whole_') ? [] : n.getMesh()?.listPrimitives() ?? []) {
+    const soil = p.getMaterial()?.getName() === 'soil';
+    const I = new Uint32Array(p.getIndices().getArray()), P = new Float32Array(p.getAttribute('POSITION').getArray()), N = new Float32Array(P.length), nn = p.getAttribute('NORMAL'), v = [];
+    for (let i = 0; i < P.length / 3; i++) { nn.getElement(i, v); N.set(v, i * 3); }
+    if (I.length < 3000 || (e === 'tyre' && p.getMaterial()?.getName() !== 'tyre')) continue;
+    const [J] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, N, 3, [0.004, 0.004, 0.004], null, 0, soil ? 0.0055 : 0.003, soil && e === 'щели' ? ['ErrorAbsolute'] : ['LockBorder', 'ErrorAbsolute']);
+    p.setIndices(doc.createAccessor().setType('SCALAR').setArray(P.length / 3 > 65535 ? J : new Uint16Array(J)).setBuffer(buf));
+  }
+}
+/** Выбрасывает вершины, на которые после упрощения никто не ссылается: иначе они зря лежат в памяти телефона. */
+function compact(doc) {
+  const buf = doc.getRoot().listBuffers()[0], groups = new Map();
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const key = p.getAttribute('POSITION'); (groups.get(key) ?? groups.set(key, []).get(key)).push(p);
+  }
+  for (const [pos, ps] of groups) {
+    const map = new Int32Array(pos.getCount()).fill(-1), order = [];
+    for (const p of ps) for (const i of p.getIndices().getArray()) if (map[i] < 0) { map[i] = order.length; order.push(i); }
+    if (order.length > pos.getCount() * 0.97) continue;
+    const made = new Map();
+    for (const p of ps) {
+      const J = Uint32Array.from(p.getIndices().getArray(), (i) => map[i]);
+      for (const s of p.listSemantics()) {
+        const a = p.getAttribute(s);
+        if (!made.has(a)) {
+          const n = a.getElementSize(), src = a.getArray(), out = new src.constructor(order.length * n);
+          order.forEach((i, k) => { for (let c = 0; c < n; c++) out[k * n + c] = src[i * n + c]; });
+          made.set(a, doc.createAccessor().setType(a.getType()).setNormalized(a.getNormalized()).setArray(out).setBuffer(buf));
+        }
+        p.setAttribute(s, made.get(a));
+      }
+      p.setIndices(doc.createAccessor().setType('SCALAR').setArray(order.length > 65535 ? J : new Uint16Array(J)).setBuffer(buf));
+    }
+    for (const a of made.keys()) a.dispose();
+  }
+}
+/**
  * Упрощённые варианты постоянной геометрии: те же вершины, более короткий список треугольников.
  * far_* — середина улицы, mirror_* — самая даль и отражения в лужах (землю в них не видно).
  */
@@ -38,9 +88,12 @@ function addFar(doc, file) {
       const I = new Uint32Array(p.getIndices().getArray());
       const glass = p.getMaterial()?.getName().startsWith('glass'); // раскладка комнат держится на вершинах проёма
       nearT += I.length / 3;
+      if (!glass && !whole) p.setIndices(doc.createAccessor().setType('SCALAR').setArray(trim(I, P, A, k, kind, cnt)).setBuffer(buf));
       levels.forEach(([, err], l) => {
         const w = l ? 0.3 : 1; // вдали важен силуэт, а не цвет каждой планки
-        const [J] = glass ? [I] : MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, k, [0.02 * w, 0.02 * w, 0.02 * w, 0.03 * w, 0.03 * w, 0.03 * w, 2, 2].slice(0, k), null, 0, err, kind === 'g' ? ['LockBorder', 'ErrorAbsolute'] : ['ErrorAbsolute', 'Prune']);
+        const wt = [0.02 * w, 0.02 * w, 0.02 * w, 0.03 * w, 0.03 * w, 0.03 * w, 2, 2].slice(0, k);
+        // Самой дали хватает силуэта: прутки и бруски тоньше пары дециметров сливаются в плоскости.
+        const [J] = glass ? [I] : l && p.getMaterial()?.getName() !== 'plaster' && I.length > 9000 ? MeshoptSimplifier.simplifySloppy(I, P, 3, null, 0, 0.17 / MeshoptSimplifier.getScale(P, 3)) : MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, k, wt, null, 0, err, kind === 'g' ? ['LockBorder', 'ErrorAbsolute'] : ['ErrorAbsolute', 'Prune']);
         farT[l] += J.length / 3;
         if (!J.length) return;
         const q = doc.createPrimitive().setMaterial(p.getMaterial()).setIndices(doc.createAccessor().setType('SCALAR').setArray(cnt > 65535 ? J : new Uint16Array(J)).setBuffer(buf));
@@ -58,7 +111,10 @@ for (const f of need) {
   doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
   // Позиции не квантуем: экземпляры берут геометрию без матрицы узла.
   await doc.transform(dedup({ keepUniqueNames: true }), weld(), quantize({ pattern: /^(NORMAL|TEXCOORD.*)$/, quantizeNormal: 10, quantizeTexcoord: 14 }), reorder({ encoder: MeshoptEncoder, target: 'performance' }), prune({ keepAttributes: true, keepLeaves: true }));
+  if (f.startsWith('x_')) trimOnly(doc, 'щели'); else if (f.startsWith('g_')) trimOnly(doc, 'земля'); else if (f.startsWith('car_')) trimOnly(doc, 'tyre');
   if (statics.has(f)) addFar(doc, f);
+  compact(doc);
+  await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) tris += p.getIndices().getCount() / 3;
   await io.write(to, doc);

@@ -29,7 +29,7 @@ export const PROFILES: Record<ProfileName, QualityProfile> = {
   low: {
     name: 'low', maxPixelRatio: 1.0, minScale: 0.55, targetMs: 33.3, shadowMapSize: 0, shadowRadius: 0, shadowEveryN: 0,
     reflection: 'probe', reflectionScale: 0, reflectionEveryN: 1, parallax: false, detailMaps: true, grassRadius: 11, grassDensity: 0.45, turfRadius: 0,
-    debrisRadius: 9, lodBias: 0.7, anisotropy: 4, textureTier: 0, post: false, activeRadius: 38, maxVoices: 10,
+    debrisRadius: 8, lodBias: 0.6, anisotropy: 4, textureTier: 0, post: false, activeRadius: 38, maxVoices: 10,
   },
   medium: {
     name: 'medium', maxPixelRatio: 1.25, minScale: 0.6, targetMs: 33.3, shadowMapSize: 1024, shadowRadius: 14, shadowEveryN: 2,

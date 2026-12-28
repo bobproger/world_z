@@ -445,7 +445,7 @@ def crack_trench(g, cuts, rng):
     """Стенки трещины и её дно: внутри темно и лежит крошка, глубина меняется с взглядом."""
     for q, F, w in cuts:
         for r in [q.exterior, *q.interiors]:
-            E = np.array(r.segmentize(.03).coords)
+            E = np.array(r.segmentize(.03 if w > .7 else .05).coords)
             n = len(E)
             y = surface_height(E[:, 0], E[:, 1])
             d = np.hypot(*np.diff(E, axis=0).T).cumsum()
@@ -456,11 +456,16 @@ def crack_trench(g, cuts, rng):
             E1 = E + O * s * (half * rng.uniform(.10, .55, n))[:, None]  # осыпавшийся уступ, ниже — отвесная стенка
             V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
             N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .07, (3 * n, 3))
+            A = np.concatenate([np.tile(p, (n, 1)) for p in ([.58, .20, .1, .5], [.30, .45, .15, .5], [.05, .85, .2, .5])])
+            U = np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1)
+            m = 3
+            if w <= .8:  # узкой щели уступ не виден
+                m = 2; keep = np.r_[0:n, 2 * n:3 * n]; V, N, A, U = V[keep], N[keep], A[keep], U[keep]
             i = np.arange(n - 1)
-            I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + i + 1, k * n + i + 1 + n], 1), np.stack([k * n + i, k * n + i + 1 + n, k * n + i + n], 1)]) for k in (0, 1)])
+            I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + i + 1, k * n + i + 1 + n], 1), np.stack([k * n + i, k * n + i + 1 + n, k * n + i + n], 1)]) for k in range(m - 1)])
             c = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I[:, 0]]) < 0
             I[c] = I[c][:, ::-1]
-            g.add('asphalt', V, N, np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1), I, np.concatenate([np.tile([.58, .20, .1, .5], (n, 1)), np.tile([.30, .45, .15, .5], (n, 1)), np.tile([.05, .85, .2, .5], (n, 1))]))
+            g.add('asphalt', V, N, U, I, A)
         for V, T in tri_mesh(q.buffer(.001), .02, .10):
             f = lambda x, z: surface_height(x, z) - .021 - .010 * w + .006 * N1.fbm(x, z, 14, 2)
             lay(g, 'asphalt', V, T, f, (.20, .85, .2, .5))
