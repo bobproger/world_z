@@ -248,7 +248,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   fragment = must(fragment, '#include <opaque_fragment>', /* glsl */ `
     #if NUM_DIR_LIGHTS > 0
     {
-      float airK = 1.0 - exp( -length( vViewPosition ) * 0.0008 );
+      float airK = 1.0 - exp( -length( vViewPosition ) * 0.0006 );
       float toSun = saturate( dot( -normalize( vViewPosition ), directionalLights[ 0 ].direction ) );
       outgoingLight = mix( outgoingLight, vec3( 0.42, 0.47, 0.54 ) + vec3( 0.62, 0.48, 0.32 ) * pow( toSun, 5.0 ), airK );
     }

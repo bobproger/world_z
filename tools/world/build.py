@@ -452,8 +452,21 @@ def main():
     k = ~M.at(M.wall, x, z) & (q.random(len(x)) < np.where(as_, .07 + .93 * np.exp(-e / .20), np.where(lw, .10 + .62 * M.at(M.G, x, z), .35))) & (M.at(M.pave, x, z) | (as_ & (e > .05)) | (lw & (M.at(M.inner, x, z) > .05))) & (M.at(M.depth, x, z) < .004)
     x, z = x[k], z[k]
     P = lie(x, z, q.lognormal(-.12, .26, len(x)).clip(.45, 1.7), .16); P[:, 1] += np.where(M.at(M.pave, x, z), .05, .003) - M.at(M.pave, x, z) * (P[:, 1] - ground.dry(x, z))
+    # Валик листьев вдоль бордюра: ветер и вода сгоняют их к борту полосами, гуще под деревьями; за выступами — кучки.
+    def drift(r, off, sg):
+        C, O = ground.edge_strip(r, sg * off, .03)
+        tree = np.clip(1.35 - trunks.query(C)[0] / 7.5, .10, 1)
+        pile = np.clip(N.fbm(C[:, 0], C[:, 1], .42, 4) * 2.4 + .35, 0, 1.6) ** 1.6
+        m = q.poisson(np.minimum(tree * pile * .95, 3)); i_ = np.repeat(np.arange(len(C)), m)
+        far_ = q.exponential(.075, len(i_)) + (q.random(len(i_)) < .16) * q.uniform(0, .5, len(i_))
+        c_ = C[i_] + O[i_] * far_[:, None] + q.normal(0, .02, (len(i_), 2))
+        c_ = c_[M.at(M.asph, c_[:, 0], c_[:, 1]) & (M.at(M.edge, c_[:, 0], c_[:, 1]) > .02) & (M.at(M.depth, c_[:, 0], c_[:, 1]) < .003)]
+        L_ = lie(c_[:, 0], c_[:, 1], q.lognormal(-.18, .28, len(c_)).clip(.42, 1.6), .26)
+        L_[:, 1] += .003 + q.random(len(c_)) * .010  # лежат друг на друге, а не в одной плоскости
+        return L_
+    P = np.concatenate([P, *[drift(r, l['curb'] / 2 + .03, sg) for l in G['lawns'] for r in [l['poly'].exterior, *l['poly'].interiors] for sg in (1, -1)]])
     field('leaves', 'litter', P, 5.5, 'debris', 0)
-    say('листьев', len(x))
+    say('листьев', len(x), 'у бордюров', len(P) - len(x))
 
     # Камешки: в песке у бордюров, на тропинках, крошка вдоль трещин и осыпь вокруг выбоин.
     x, z = area(520000)

@@ -12,7 +12,11 @@ vec3 CustomToneMapping( vec3 color ) {
   float l = dot( v, vec3( 0.2126, 0.7152, 0.0722 ) );
   v = max( vec3( 0.0 ), mix( vec3( l ), v, 1.14 ) );
   v *= mix( vec3( 0.985, 1.0, 1.02 ), vec3( 1.015, 1.0, 0.975 ), smoothstep( 0.15, 0.85, l ) );
-  return saturate( pow( v, vec3( 1.25 ) ) );
+  // «Проявка» по гистограмме настоящего снимка: чёрная точка на месте теней под кустами, света не выбиваются.
+  v = pow( v, vec3( 0.568 ) );
+  v = pow( max( ( v - 0.040 ) / 0.960, vec3( 0.0 ) ), vec3( 0.97 ) );
+  v = mix( v, v * v * ( 3.0 - 2.0 * v ), 0.30 );
+  return saturate( pow( v, vec3( 2.2 ) ) );
 }`;
 if (!ShaderChunk.tonemapping_pars_fragment.includes('AgXToneMapping( color )')) {
   const stock = 'vec3 CustomToneMapping( vec3 color ) { return color; }';

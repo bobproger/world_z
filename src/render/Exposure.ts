@@ -1,3 +1,5 @@
+const SHADE = 1.6;
+
 /**
  * Автоэкспозиция без чтения кадра: поправка измерена заранее для сетки точек и восьми направлений.
  * Как у глаза, к тени привыкаем за секунду с небольшим, а к свету быстрее.
@@ -23,6 +25,7 @@ export class ExposureMap {
       const cx = Math.min(this.nx - 1, Math.max(0, ix + a)), cz = Math.min(this.nz - 1, Math.max(0, iz + b));
       target += w * (this.data[(cz * this.nx + cx) * 8 + ((id + c) % 8)] ?? 0) / 64;
     }
+    if (target > 0) target *= SHADE; // кривая проявки контрастная: в тени диафрагму нужно открыть заметнее
     if (pitch > 0.25) target *= Math.max(0, 1 - (pitch - 0.25) * 1.6); // в кадре небо: осветлять его незачем
     this.ev += (target - this.ev) * (1 - Math.exp(-dt / (target > this.ev ? 1.3 : 0.6)));
     return Math.pow(2, this.ev);

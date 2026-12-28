@@ -78,14 +78,17 @@ if (want('life')) {
   check('свёрнуто: кадры и звук остановлены, ходьба не залипла', h1.f === h2 && h1.s === 'suspended' && h1.k === 0, h1);
   await hide(false); await pg.waitForTimeout(2500); const h3 = await pg.evaluate(() => ({ f: window.__app.frames, s: window.__app.audio.ctx.state }));
   check('возврат: кадры и звук продолжаются', h3.f > h2 && h3.s === 'running', h3);
+  await pg.evaluate(() => window.__app.renderFrame(8)); // глаз привык к свету: иначе сравниваем не контекст, а подстройку яркости
   const pic = () => pg.evaluate(() => { const a = window.__app; a.renderFrame(0.016); const c = a.host.gl.domElement, k = document.createElement('canvas'); k.width = 64; k.height = 36; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 64, 36); return [...x.getImageData(0, 0, 64, 36).data]; });
-  const p0 = await pic(), p1 = await pic(), base0 = p0.reduce((s, v, i) => s + Math.abs(v - p1[i]), 0) / p1.length;
+  const e0 = await pg.evaluate(() => window.__app.host.gl.toneMappingExposure), p0 = await pic(), p1 = await pic(), base0 = p0.reduce((s, v, i) => s + Math.abs(v - p1[i]), 0) / p1.length;
   await pg.evaluate(async () => { const e = (window.EX = window.__app.host.gl.getContext().getExtension('WEBGL_lose_context')); e.loseContext(); }); await pg.waitForTimeout(700);
   const lost = await pg.evaluate(() => window.__app.paused); await pg.evaluate(() => window.EX.restoreContext()); await pg.waitForTimeout(9000); const p2 = await pic(); const diff = p1.reduce((s, v, i) => s + Math.abs(v - p2[i]), 0) / p1.length;
-  check('потеря и восстановление WebGL-контекста: картинка та же', lost && diff < base0 + 4, { paused: lost, diff, обычнаяРазницаКадров: base0 });
+  check('потеря и восстановление WebGL-контекста: картинка та же', lost && diff < base0 + 4, { paused: lost, diff, обычнаяРазницаКадров: base0, экспозиция: [e0, await pg.evaluate(() => window.__app.host.gl.toneMappingExposure)] });
   const before = await pg.evaluate(() => { const a = window.__app; a.player.teleport(a.player.eye.clone().set(a.def.views[2].p[0], a.def.views[2].p[1] - 1.6, a.def.views[2].p[2])); a.input.setView(1.1, 0.05); const p = a.player.eye.toArray(); history.replaceState(null, '', '?fixed'); a.settings.set('profile', 'medium'); return p; });
   await pg.waitForTimeout(1500); await ready(pg); const after = await pg.evaluate(() => ({ q: window.__app.quality.name, p: window.__app.player.eye.toArray(), yaw: window.__app.input.yaw, e: window.__app.errors }));
   check('смена профиля сохраняет место и взгляд', after.q === 'medium' && Math.hypot(after.p[0] - before[0], after.p[2] - before[2]) < 0.2 && Math.abs(after.yaw - 1.1) < 0.01 && !after.e.length, after);
+  const ev = await pg.evaluate(() => { const a = window.__app, k = []; for (const v of Array.from({ length: 24 }, (_, i) => [i % 6, i / 6 | 0])) { const b = a.def.bounds; k.push(a.exposureMap?.update(b.min[0] + (b.max[0] - b.min[0]) * (v[0] + .5) / 6, b.min[2] + (b.max[2] - b.min[2]) * (v[1] + .5) / 4, 0, 0, 1e3) ?? 0); } return [Math.min(...k), Math.max(...k)]; });
+  check('экспозиция подстраивается под свет и тень', ev[0] > 0.6 && ev[1] > ev[0] * 1.3 && ev[1] < 3.5, ev.map((v) => +v.toFixed(2)));
   await pg.context().setOffline(true); const off = await pg.evaluate(async () => { const a = window.__app; const f = a.frames; await new Promise((r) => setTimeout(r, 2500)); return a.frames - f; }); check('без сети прогулка продолжается', off > 0, off);
   await pg.context().close();
 }

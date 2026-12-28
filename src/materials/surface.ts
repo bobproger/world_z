@@ -354,6 +354,18 @@ const FRAG_SURFACE = /* glsl */ `
       // Мутная дождевая вода: дно видно у берега, в глубине его закрывает взвесь.
       s.color *= mix(vec3(1.0), vec3(0.36, 0.35, 0.31), film * 0.9);
     #endif
+    #ifdef DETAIL
+    {
+      // Мокрая крошка бликует зерном: плёнка лежит в порах, верхушки камней ловят небо каждая под своим углом.
+      // Мелкий рельеф вдали усредняют mip-уровни, поэтому то же зерно берём крупнее — иначе отблеск выглядит полиэтиленом.
+      vec4 gr = texture2D(aNrh, rot(vWPos.xz) / aSize * 0.29);
+      float far = smoothstep(1.2, 3.5, camDist), gk = clamp(wetK, 0.0, 1.0) * (1.0 - waterK) * (1.0 - 0.6 * smoothstep(14.0, 45.0, camDist));
+      float grain = mix(s.h, gr.a, far);
+      s.n.xy += (gr.xy * 2.0 - 1.0) * 0.42 * gk * far;
+      surfaceGloss *= mix(1.0, 0.22 + 1.45 * smoothstep(0.30, 0.74, grain), 0.72 * gk);
+      s.rough = clamp(s.rough + (0.5 - grain) * 0.30 * gk, 0.03, 1.0);
+    }
+    #endif
   }
   #endif
 
