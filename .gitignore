@@ -1,0 +1,27 @@
+# Flax
+/Binaries/
+/Cache/
+/Logs/
+/Output/
+/Screenshots/
+*.csproj
+*.sln
+*.slnx
+*.csproj.user
+/.vs/
+/.vscode/
+/.idea/
+/Source/**/*.Gen.*
+# Тесты .NET (файл проекта тестов хранится в репозитории)
+!/Tests/**/*.csproj
+/Tests/**/bin/
+/Tests/**/obj/
+# Python / Blender
+__pycache__/
+*.blend1
+/ArtSource/_cache/
+# Секреты и подписи
+*.keystore
+*.jks
+*.env
+local.properties
