@@ -254,9 +254,21 @@
    "normal": 1.1,
    "vertexTint": true
   },
+  "tyre": {
+   "light": "probe",
+   "a": "grit",
+   "normal": 0.35,
+   "rough": [
+    0.42,
+    0.5
+   ],
+   "vertexTint": true
+  },
   "painted": {
    "light": "probe",
    "a": "painted",
+   "b": "rust",
+   "blend": "rust",
    "gain": 2.0,
    "rough": [
     0,

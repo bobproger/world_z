@@ -69,12 +69,17 @@ float pcfSun(vec2 uv, float z, float r) {
   #endif
 }
 
+#ifdef LIT_GROUND
+#define SUN_BIAS_K 0.12
+#else
+#define SUN_BIAS_K 1.0
+#endif
 float surfaceGloss = 1.0; // множитель отражения неба: у травы вдали его гасят сами стебли
 float staticSun(vec3 p, vec3 n) {
-  vec4 c = uSunMatrix * vec4(p + n * uSunParams.z, 1.0);
+  vec4 c = uSunMatrix * vec4(p + n * uSunParams.z * SUN_BIAS_K, 1.0);
   c.xyz /= c.w;
   if (any(lessThan(c.xy, vec2(0.001))) || any(greaterThan(c.xy, vec2(0.999))) || c.z > 1.0) return 1.0;
-  return pcfSun(c.xy, c.z - uSunParams.y, uSunParams.x * uSunParams.w * SUN_SOFT);
+  return pcfSun(c.xy, c.z - uSunParams.y * SUN_BIAS_K, uSunParams.x * uSunParams.w * SUN_SOFT);
 }
 
 float sunShadow(vec3 p, vec3 n, float nearShadow) {
@@ -123,6 +128,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   begin = must(begin,
     /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^;]*?\]\s*\)) : 1\.0;/,
     'if ( uNear.w > 0.5 && receiveShadow ) nearSun = $1;');
+  begin = must(begin, 'directionalLightShadow.shadowBias', '( directionalLightShadow.shadowBias * SUN_BIAS_K )');
   const loop = begin.lastIndexOf('RE_Direct( directLight, geometryPosition, geometryNormal', begin.indexOf('NUM_RECT_AREA_LIGHTS'));
   begin = begin.slice(0, loop) + /* glsl */ `
     vec3 worldN = inverseTransformDirection( geometryNormal, viewMatrix );

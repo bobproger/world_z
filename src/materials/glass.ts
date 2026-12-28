@@ -7,12 +7,12 @@ import type { SurfaceShared } from './surface';
  * занавески и жалюзи по индивидуальной вариации окна, пыль и подтёки меняют шероховатость.
  * uv — метры внутри проёма, paint: R затенение, G загрязнение, B тип занавески, A номер квартиры.
  */
-export function createWindowGlass(dirt: Texture, sh: SurfaceShared, env: Texture | null): MeshStandardMaterial {
+export function createWindowGlass(dirt: Texture, plant: Texture, sh: SurfaceShared, env: Texture | null): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ name: 'glass_window', roughness: 0.05, metalness: 0, color: new Color(1, 1, 1) });
   if (env) mat.envMap = env;
   mat.envMapIntensity = 1;
   mat.defines = { ...mat.defines, LIT_PROBE: 1, SUN_TAPS: sh.sunTaps };
-  const u: Record<string, IUniform> = { uDirt: { value: dirt }, uCam: sh.light.uCam };
+  const u: Record<string, IUniform> = { uDirt: { value: dirt }, uPlant: { value: plant }, uCam: sh.light.uCam };
   mat.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, sh.light, u);
     s.vertexShader = must(s.vertexShader, '#include <common>', `#include <common>
@@ -25,7 +25,7 @@ export function createWindowGlass(dirt: Texture, sh: SurfaceShared, env: Texture
         vWPos = (modelMatrix * wp).xyz; vWNormal = normalize(mat3(modelMatrix) * objectNormal); vMUv = uv; vPaint = paint; vOpen = uv1; }`);
     let f = s.fragmentShader;
     f = must(f, '#include <common>', `#include <common>
-      varying vec3 vWNormal; varying vec2 vMUv; varying vec4 vPaint; varying vec2 vOpen; uniform sampler2D uDirt; uniform vec3 uCam;\n${LIGHT_PARS}
+      varying vec3 vWNormal; varying vec2 vMUv; varying vec4 vPaint; varying vec2 vOpen; uniform sampler2D uDirt; uniform sampler2D uPlant; uniform vec3 uCam;\n${LIGHT_PARS}
       float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
       float n21(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); float a = h11(i.x + i.y * 57.0), b = h11(i.x + 1.0 + i.y * 57.0), c = h11(i.x + i.y * 57.0 + 57.0), e = h11(i.x + i.y * 57.0 + 58.0); return mix(mix(a, b, q.x), mix(c, e, q.x), q.y); }
       uniform vec3 uSunDir;
@@ -70,9 +70,13 @@ export function createWindowGlass(dirt: Texture, sh: SurfaceShared, env: Texture
           float x = size.x * (0.14 + 0.72 * h11(s + 3.0)), sc = 0.75 + 0.55 * h11(s + 5.0);
           vec2 p = vec2(q.x - x, q.y - 0.02) / sc;
           float pot = step(0.0, p.y) * step(p.y, 0.13) * step(abs(p.x), 0.058 + p.y * 0.22);
-          float leaf = smoothstep(0.56, 0.44, length((p - vec2(0.0, 0.27)) * vec2(3.2, 2.5)) + (n21(p * 26.0 + s) - 0.5) * 0.62 + (n21(p * 74.0 + s) - 0.5) * 0.55);
+          // Зелень — настоящие листья из атласа деревьев: одно из четырёх скоплений, растущее из горшка.
+          vec2 lu = vec2(p.x / 0.44 + 0.5, (p.y - 0.10) / 0.44);
+          vec2 cell = floor(vec2(h11(s + 11.0), h11(s + 13.0)) * 2.0) * 0.25 + 0.5;
+          vec4 lt = texture2D(uPlant, cell + vec2(h11(s + 17.0) > 0.5 ? lu.x : 1.0 - lu.x, 1.0 - lu.y) * 0.25);
+          float leaf = smoothstep(0.30, 0.55, lt.a) * slab(lu, vec2(0.01), vec2(0.99));
           vec3 pc = mix(vec3(0.40, 0.17, 0.09), vec3(0.50, 0.48, 0.42), step(0.5, h11(s + 7.0))) * (0.75 + 0.4 * smoothstep(-0.07, 0.03, p.x));
-          vec3 lc = vec3(0.055, 0.105, 0.030) * (0.35 + 1.5 * n21(p * 62.0 + s * 2.0));
+          vec3 lc = lt.rgb * mix(vec3(1.5, 1.6, 1.3), vec3(2.2, 2.0, 1.6), h11(s + 19.0));
           r = mix(r, vec4(pc, 1.0), pot * on * (1.0 - r.a)); r = mix(r, vec4(lc, 1.0), leaf * on * (1.0 - r.a));
         }
         return r;

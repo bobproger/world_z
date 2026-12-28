@@ -59,7 +59,7 @@ export class MaterialLibrary {
         const [color, normal] = await Promise.all([this.load(set.color, true, false), set.normal ? this.load(set.normal, false, false) : undefined]);
         const f = createFoliage({ ...lf, name, color, normal }, this.shared);
         this.mats.set(name, f.main); this.depth.set(name, f.depth); this.fades.set(name, f);
-      } else if (name === 'glass_window') this.mats.set(name, createWindowGlass(await this.load(this.json.images['windowDirt']!, false), this.shared, null));
+      } else if (name === 'glass_window') this.mats.set(name, createWindowGlass(await this.load(this.json.images['windowDirt']!, false), await this.load(this.json.foliage['broad']!.color, true, false), this.shared, null));
       else if (name === 'glass_car') this.mats.set(name, createCarGlass(this.shared));
       else if (name === 'lamp_on') this.mats.set(name, new MeshStandardMaterial({ name, color: 0xffffff, emissive: new Color(0xeef4ff), emissiveIntensity: 2.2 }));
       else { this.unknown.add(name); this.mats.set(name, new MeshStandardMaterial({ name, color: 0x8a8781, roughness: 0.8 })); }

@@ -251,11 +251,11 @@ REMAP = {
     'plaster_a_fix': ('plaster', (.55, .47, .38)), 'plaster_b_fix': ('plaster', (.44, .43, .41)), 'plaster_c_fix': ('plaster', (.55, .49, .36)), 'plaster_d_fix': ('plaster', (.54, .50, .44)), 'fix_grey': ('plaster', (.36, .355, .34)), 'fix_light': ('plaster', (.63, .61, .56)),
     'spall': ('plinth', (.60, .55, .48)), 'metal_gas': ('painted', (.50, .33, .06)),
     'sealant': ('plinth', (.55, .52, .48)), 'mastic': ('plinth', (.80, .78, .74)), 'plinth': ('plinth', (.66, .62, .57)),
-    'concrete_rough': ('concrete', (.80, .77, .72)), 'curb': ('curb', (.84, .81, .76)), 'paving': ('curb', (.72, .69, .64)), 'stone': ('concrete', (.40, .37, .33)),
+    'concrete_rough': ('concrete', (.80, .77, .72)), 'curb': ('curb', (.84, .81, .76)), 'concrete_step': ('curb', (.88, .86, .81)), 'paving': ('curb', (.72, .69, .64)), 'stone': ('concrete', (.40, .37, .33)),
     'metal_white': ('painted', (.66, .65, .61)), 'metal_white_old': ('painted', (.55, .52, .45)), 'metal_grey': ('painted', (.23, .24, .24)), 'metal_green': ('painted', (.045, .16, .085)), 'metal_blue': ('painted', (.10, .17, .27)),
     'metal_brown': ('painted', (.105, .045, .033)), 'metal_yellow': ('painted', (.52, .36, .07)), 'metal_door': ('painted', (.115, .10, .085)), 'metal_sheet': ('painted', (.36, .40, .35)), 'metal_sill': ('painted', (.40, .39, .36)),
     'metal_garage': ('painted', (.12, .17, .13)), 'wood_frame': ('painted', (.50, .46, .37)), 'wood_brown': ('painted', (.17, .085, .045)), 'wood_green': ('painted', (.09, .17, .10)),
-    'plastic_grey': ('painted', (.17, .17, .17)), 'plastic_white': ('painted', (.52, .50, .44)), 'rubber': ('painted', (.022, .022, .023)), 'cable': ('painted', (.028, .028, .030)), 'glass_lamp': ('painted', (.55, .55, .50)),
+    'plastic_grey': ('painted', (.17, .17, .17)), 'plastic_white': ('painted', (.52, .50, .44)), 'rubber': ('painted', (.022, .022, .023)), 'tyre': ('tyre', (.30, .29, .275)), 'cable': ('painted', (.028, .028, .030)), 'glass_lamp': ('painted', (.55, .55, .50)),
     'metal_rust': ('rust', (.80, .70, .62)), 'metal_cast': ('rust', (.26, .25, .24)), 'metal_roof': ('rust', (.55, .33, .25)), 'galvanised': ('painted', (.36, .38, .39)), 'roof_felt': ('concrete', (.13, .13, .13)),
     'interior': ('interior', (.42, .39, .33)), 'interior_green': ('interior', (.13, .22, .17)),
 }
@@ -287,7 +287,7 @@ def write_glb(path, nodes):
         groups = {}
         for m, a in g.arrays().items():
             t, rgb = REMAP.get(m, (m, (1, 1, 1)))
-            groups.setdefault(t, []).append((*a[:5], np.tile(np.sqrt(np.clip(rgb, 0, 1)), (len(a[0]), 1)), a[5]))
+            groups.setdefault(t, []).append((*a[:5], np.tile((*np.sqrt(np.clip(rgb, 0, 1)), 1. if m.startswith(('metal', 'galv')) else .5 if m.startswith('wood') else 0. if t == 'painted' else 1.), (len(a[0]), 1)), a[5]))  # альфа: что под краской — сталь, дерево или ничего
         for m, l in groups.items():
             off = np.cumsum([0] + [len(p[0]) for p in l[:-1]])
             P, N, UV, UV1, C, TI = [np.concatenate([p[k] for p in l]) for k in range(6)]
@@ -300,7 +300,7 @@ def write_glb(path, nodes):
                 'NORMAL': accessor(N.astype('<f4'), 5126, 'VEC3'),
                 'TEXCOORD_0': accessor(UV.astype('<f4'), 5126, 'VEC2'),
                 '_PAINT': accessor((np.clip(C, 0, 1) * 255 + 0.5).astype('u1'), 5121, 'VEC4', normalized=True),
-                '_TINT': accessor(np.concatenate([(np.clip(TI, 0, 1) * 255 + .5), np.full((len(TI), 1), 255.)], 1).astype('u1'), 5121, 'VEC4', normalized=True),
+                '_TINT': accessor((np.clip(TI, 0, 1) * 255 + .5).astype('u1'), 5121, 'VEC4', normalized=True),
             }
             if np.any(UV1):
                 at['TEXCOORD_1'] = accessor(UV1.astype('<f4'), 5126, 'VEC2')

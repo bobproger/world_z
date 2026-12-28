@@ -467,14 +467,31 @@ def porch(g, d, f, rng, u, z0, opened, number, out):
             i = np.arange(m)
             I = np.concatenate([np.stack([i, i + m + 1, i + m + 2], 1), np.stack([i, i + m + 2, i + 1], 1)])
             uv = np.stack([V[:, 0], V[:, 2] - V[:, 1]], 1)
-            pp = np.tile(cp, (len(V), 1)); pp[:, 1] = np.clip(.25 + 3 * (V[:, 1] < top - .05) * .15, 0, 1)
-            g.add('concrete_rough', V, N, uv, I, pp)
+            pp = np.tile(cp, (len(V), 1))
+            back = np.clip(1 - (V[:, 2] - a) / .10, 0, 1) if top < H else np.clip(1 - (V[:, 2] - a) / .06, 0, 1)  # в углу под следующей ступенью пыль и сырость
+            foot = np.clip((top - V[:, 1]) / rise, 0, 1)
+            pp[:, 0] = .95 - .45 * back - .40 * foot
+            pp[:, 1] = np.clip(.30 + .55 * back + .45 * foot - .25 * wear.repeat(1)[np.arange(len(V)) % (m + 1)] / .010, 0, 1)
+            pp[:, 2] = np.clip(.18 + .30 * back + .35 * foot, 0, 1)
+            g.add('concrete_step', V, N, uv, I, pp)
+        # Боковая грань с фаской и сколами: прямой край бетона бывает только на чертеже.
+        k = max(4, int((b - a) / .13)); zs = np.linspace(a, b - .012, k + 1)
+        for x, s in ((x0, -1), (x1, 1)):
+            c = .010 + r.uniform(0, .006, k + 1); c[r.random(k + 1) < .16] += r.uniform(.012, .040)
+            rows = [(np.stack([np.full(k + 1, x - s * .16), np.full(k + 1, top - .001), zs], 1), (0, 1., 0), .93, .28), (np.stack([x - s * c, np.full(k + 1, top + .0004), zs], 1), (s * .25, .97, 0), .95, .25), (np.stack([np.full(k + 1, x + s * .0015), top - c * 1.1, zs], 1), (s * .97, .25, 0), .92, .25),
+                    (np.stack([np.full(k + 1, x + s * .0015), np.full(k + 1, (top - .12) * .35), zs], 1), (s, 0, 0), .85, .45), (np.stack([np.full(k + 1, x + s * .0015), np.full(k + 1, -.12), zs], 1), (s, 0, 0), .38, .95)]
+            for (P, na, o0, d0), (Q, nb, o1, d1) in zip(rows[:-1], rows[1:]):
+                V = np.concatenate([P, Q]); N = np.concatenate([np.tile(norm(np.array(na)), (k + 1, 1)), np.tile(norm(np.array(nb)), (k + 1, 1))])
+                i = np.arange(k); I = np.concatenate([np.stack([i, i + k + 1, i + k + 2], 1), np.stack([i, i + k + 2, i + 1], 1)])
+                fl = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I].sum(1)) < 0; I[fl] = I[fl][:, ::-1]
+                pp = np.zeros((len(V), 4)); pp[:, 0] = np.repeat([o0, o1], k + 1); pp[:, 1] = np.repeat([d0, d1], k + 1); pp[:, 2] = np.repeat([d0 * .55, d1 * .72], k + 1); pp[:, 3] = .5
+                g.add('concrete_step', V, N, np.stack([V[:, 2] + 7, np.abs(V[:, 0] - x) - V[:, 1]], 1), I, pp)
         for x, s in ((x0, -1), (x1, 1)):
             q = [(x, -0.12, a), (x, -0.12, b), (x, top - .02, b), (x, top, b - .02), (x, top, a)]
             V = np.array(q if s < 0 else q)
             I = [[0, 1, 2], [0, 2, 3], [0, 3, 4]] if s < 0 else [[0, 2, 1], [0, 3, 2], [0, 4, 3]]
             I = [t[::-1] for t in I] if np.cross(V[I[0][1]] - V[I[0][0]], V[I[0][2]] - V[I[0][0]])[0] * s < 0 else I
-            g.add('concrete_rough', V, np.tile([s, 0, 0.], (5, 1)), V[:, [2, 1]], I, (0.8, .5, .35, .5))
+            g.add('concrete_step', V, np.tile([s, 0, 0.], (5, 1)), V[:, [2, 1]], I, (0.7, .6, .35, .5))
     UP3 = np.array([0, 1.0, 0])
     slab(u0, u1, 0, D, H, number * 7 + 1)
     for k in range(1, n):
@@ -508,7 +525,7 @@ def porch(g, d, f, rng, u, z0, opened, number, out):
     out['colliders'].append(box_collider(f, (u1 - .06, 1.6, D - .07), (.035, 1.6, .035), 5))
     # Перила: труба на стойках, вниз по ступеням, сварные стыки.
     rail = 'metal_grey'
-    rp = (.95, .2, .1, .5)
+    rp = (.95, .28, .15, round(number * .37 % 1, 3))
     end = D + run * (n - 1) - .06
     for x in (u0 + .17, u1 - .17):
         s = 1 if x > u else -1
@@ -519,7 +536,7 @@ def porch(g, d, f, rng, u, z0, opened, number, out):
             t = np.clip((zz - (D - .1)) / (end - D + .1), 0, 1)
             yt = H + .92 - (H - rise) * t
             g.tube(rail, [(x, yb - .02, zz), (x, yt, zz)], .019, 10, rp)
-            d.tube('metal_rust', [(x, yb - .002, zz), (x, yb + .006, zz)], .038, 12, (.8, .4, .3, .5))
+            d.tube(rail, [(x, yb - .002, zz), (x, yb + .006, zz)], .038, 12, (.6, .9, .7, .5))
             d.tube(rail, [(x, yt - .032, zz), (x, yt - .018, zz)], [.019, .0265], 10, (.7, .4, .2, .5), cap=False)
         out['colliders'].append(box_collider(f, (x, .75, (D - .1 + end) / 2), (.03, .75, (end - D + .1) / 2), 5))
     # Боковое ограждение площадки
@@ -676,6 +693,7 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                 dg.push(M @ FM)
             c = u + w / 2
             f.seams_v.append(u)
+            every = []
             for fl in range(5):
                 v0 = BASE + fl * FLOOR
                 holes, wins = [], []
@@ -698,6 +716,7 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                         wins.append((c, v0 + .86, 1.25, 1.42))
                 y0, y1 = v0, v0 + FLOOR
                 holes += [(cu - a / 2, cu + a / 2, b, b + h) for cu, b, a, h in wins]
+                every += holes
                 clipped = []
                 for hh in holes:
                     clipped.append((hh[0], hh[1], max(hh[2], y0 + .011), min(hh[3], y1 - .011)))
@@ -730,9 +749,21 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
             # Швы между панелями и цоколь
             for fl in range(6):
                 y = BASE + fl * FLOOR
-                wquad(base, f, 'sealant', (u, y - .02, -.015), (u + w, y - .02, -.015), (u + w, y + .02, -.015), (u, y + .02, -.015), (.5, .5, .1, .5))
+                # Шов обрывается у проёмов: на двери и окнах ему делать нечего.
+                run, x = [], u
+                for q in sorted(q for q in every if q[2] - .06 < y < q[3] + .06):
+                    run.append((x, q[0] - .01)); x = max(x, q[1] + .01)
+                run = [(p, q) for p, q in [*run, (x, u + w)] if q - p > .04]
+                for p, q in run:
+                    wquad(base, f, 'sealant', (p, y - .02, -.015), (q, y - .02, -.015), (q, y + .02, -.015), (p, y + .02, -.015), (.5, .5, .1, .5))
                 if rng.random() < .3 and det:
-                    band(base, f, rng, (u + .05, y), (u + w - .05, y))
+                    if len(run) == 1:
+                        band(base, f, rng, (u + .05, y), (u + w - .05, y))
+                    else:
+                        band(Geo(), f, rng, (u + .05, y), (u + w - .05, y))  # поток случайных чисел тот же: остальной фасад не меняется
+                        for p, q in run:
+                            if q - p > .4:
+                                band(base, f, w2, (p + .02, y), (q - .02, y))
             wquad(base, f, 'sealant', (u - .02, BASE, -.015), (u + .02, BASE, -.015), (u + .02, H, -.015), (u - .02, H, -.015), (.5, .5, .1, .5))
             if rng.random() < .35 and det:
                 fl = int(rng.integers(0, 4))

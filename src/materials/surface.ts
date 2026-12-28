@@ -14,7 +14,7 @@ export interface SurfaceSpec {
   b?: ScanSet;
   c?: ScanSet;
   d?: ScanSet;
-  blend?: 'wall' | 'ground' | 'soil' | 'moss';
+  blend?: 'wall' | 'ground' | 'soil' | 'moss' | 'rust';
   mask?: Texture;              // стены: R облупленность, G грязь, B сырость, A швы и трещины
   tint?: number;
   gain?: number;               // скан нормирован к серому, цвет приходит из вершины
@@ -46,6 +46,9 @@ varying vec3 vWNormal;
 #ifdef BLEND_SOIL
 uniform vec4 uSoilSink;
 #endif
+#ifdef BLEND_RUST
+varying float vBase; // что под краской: 1 — сталь, 0.5 — дерево, 0 — пластик
+#endif
 varying vec2 vMUv;
 varying vec4 vPaint;
 varying vec3 vTint;
@@ -73,6 +76,9 @@ const VERT_MAIN = /* glsl */ `
   #ifdef USE_INSTANCING
     vPaint.a = fract( vPaint.a + instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.71 ); // двух одинаковых предметов рядом не бывает
   #endif
+  #ifdef BLEND_RUST
+    vBase = tint.a;
+  #endif
   vTint = tint.rgb * tint.rgb; // в вершине хранится корень из линейного альбедо
   #ifdef LIT_WALL
     vWallUv = uv1;
@@ -84,6 +90,9 @@ const FRAG_PARS = /* glsl */ `
 varying vec3 vWNormal;
 varying vec2 vMUv;
 varying vec3 vTint;
+#ifdef BLEND_RUST
+varying float vBase;
+#endif
 varying vec4 vPaint; // R затенение, G грязь, B сырость, A индивидуальная вариация
 uniform sampler2D aColor; uniform sampler2D aNrh; uniform float aSize;
 #ifdef LAYER_B
@@ -158,11 +167,11 @@ const FRAG_SURFACE = /* glsl */ `
   float contact = 1.0;
   #ifdef PARALLAX
     // Рельеф вблизи: 12 шагов луча по высоте скана, глубина ограничена, под острым углом гаснет.
-    if (camDist < 5.0) {
+    if (camDist < 5.0 && vPaint.r > 0.80) { // стенкам щелей параллакс не нужен: там настоящая геометрия
       mat3 TB = tangentFrame(vWPos, gN, muv);
       vec3 V = normalize(uCam - vWPos);
       vec3 vt = vec3(dot(V, TB[0]), dot(V, TB[1]), dot(V, gN));
-      float depth = PARALLAX_DEPTH * smoothstep(5.0, 2.5, camDist) * smoothstep(0.08, 0.35, vt.z);
+      float depth = PARALLAX_DEPTH * smoothstep(5.0, 2.5, camDist) * smoothstep(0.80, 0.97, vPaint.r) * smoothstep(0.08, 0.35, vt.z);
       vec2 dir = vt.xy / max(vt.z, 0.25) * depth;
       vec2 gx = dFdx(muv / aSize), gy = dFdy(muv / aSize);
       float layer = 0.0, prevH = 0.0; float h = 1.0 - textureGrad(aNrh, muv / aSize, gx, gy).a;
@@ -202,6 +211,25 @@ const FRAG_SURFACE = /* glsl */ `
     float crack = 1.0 - smoothstep(0.03, 0.11, m.a + (vnoise(muv * 60.0) - 0.5) * 0.05);
     s.color *= 1.0 - crack * 0.62; s.h -= crack * 0.5;
     dirtK += m.g * 0.9; wetK += m.b * 0.8;
+  }
+  #endif
+
+  #ifdef BLEND_RUST
+  if (vBase > 0.25 && camDist < 40.0) {
+    // Краска облезает хлопьями: под ней ржавое железо или серое дерево. Сильнее внизу, у стыков и там, где стоит вода.
+    vec2 pq = muv + vPaint.a * 53.0;
+    float e = vnoise(pq * 5.3) * 0.40 + vnoise(pq * 17.0) * 0.30 + vnoise(pq * 59.0) * 0.20 + vnoise(pq * 170.0) * 0.10;
+    float th = 0.81 - 0.27 * clamp(vPaint.g * 0.9 + vPaint.b * 0.5 + (1.0 - vPaint.r) * 0.5 + (vPaint.a - 0.5) * 0.22, 0.0, 1.0);
+    float bare = smoothstep(th, th + 0.022, e), lip = smoothstep(th - 0.030, th, e) * (1.0 - bare), halo = smoothstep(th - 0.16, th, e);
+    #ifdef LAYER_B
+      Scan ru = readScan(bColor, bNrh, muv / bSize);
+      ru.color = vBase > 0.75 ? ru.color * vec3(0.80, 0.68, 0.60) : vec3(0.21, 0.185, 0.15) * (0.55 + 0.9 * vnoise(muv * vec2(210.0, 9.0)));
+      s.color *= mix(vec3(1.0), vBase > 0.75 ? vec3(0.78, 0.62, 0.50) : vec3(0.80), halo * 0.55) * (1.0 + 0.10 * lip);
+      vec2 eg = vec2(dFdx(e), dFdy(e));
+      s.n.xy -= clamp(eg * 7.0, -0.5, 0.5) * lip;
+      mixScan(s, ru, bare);
+      s.rough = mix(s.rough, 0.88, bare);
+    #endif
   }
   #endif
 
@@ -279,6 +307,7 @@ const FRAG_SURFACE = /* glsl */ `
       mixScan(s, readScan(cColor, cNrh, vWPos.xz / cSize), sand * 0.94);
     #endif
     s.color *= mix(0.34, 1.0, smoothstep(0.12, 0.72, vPaint.r)); // дно щели сырое и забито грязью
+    float trench = 1.0 - smoothstep(0.55, 0.90, vPaint.r); s.n.xy *= 1.0 - 0.6 * trench; s.rough = mix(s.rough, 0.98, trench);
     dirtK += m.g * 0.22;
     vec3 dm = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).rgb;
     contact = dm.b;
@@ -362,8 +391,9 @@ const FRAG_SURFACE = /* glsl */ `
     surfaceSunOcclusion = 1.0;
     float atlasMetal = texture2D(aColor, muv / aSize).a;
   #else
+  surfaceGloss *= contact;
   float surfaceAO = vPaint.r * contact * mix(0.62 + 0.38 * smoothstep(0.0, 0.6, s.h), 1.0, waterK);
-  surfaceSunOcclusion *= mix(1.0, contact, 0.5) * mix(0.74 + 0.26 * smoothstep(0.05, 0.5, s.h), 1.0, waterK);
+  surfaceSunOcclusion *= min(mix(1.0, contact, 0.5), smoothstep(0.24, 0.62, contact)) * mix(0.74 + 0.26 * smoothstep(0.05, 0.5, s.h), 1.0, waterK);
   #endif
   float specularOpen = uRough.z;
   diffuseColor.rgb = s.color;
@@ -388,6 +418,7 @@ const FRAG_REFLECT = /* glsl */ `
     vec2 ruv = rc.xy / rc.w + (s.n.xy * mix(0.05, 1.0, waterK)) * mix(0.35, 1.6, waterK);
     vec3 refl = textureLod(uReflect, ruv, (1.0 - waterK) * uReflectLod).rgb;
     float keep = max(waterK, wetK * 0.55) * uReflectOn;
+    refl *= mix(0.15 + 0.85 * contact, 1.0, waterK * 0.6); // под машиной мокрый асфальт видит днище, а не небо
     radiance = mix(radiance, refl, keep);
   }
 #endif
@@ -417,6 +448,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.blend === 'wall') defs['BLEND_WALL'] = 1;
   if (spec.blend === 'ground') defs['BLEND_GROUND'] = 1;
   if (spec.blend === 'soil') defs['BLEND_SOIL'] = 1;
+  if (spec.blend === 'rust') defs['BLEND_RUST'] = 1;
   if (spec.blend === 'moss') defs['BLEND_MOSS'] = 1;
   if (spec.antiTile) defs['ANTI_TILE'] = 1;
   if (spec.puddles) defs['PUDDLES'] = 1;
@@ -443,6 +475,8 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
     Object.assign(shader.uniforms, sh.light, sh.extra, uniforms);
     shader.vertexShader = must(shader.vertexShader, '#include <common>', `#include <common>\nattribute vec4 paint;\nattribute vec4 tint;\n${VERT_PARS}`);
     shader.vertexShader = must(shader.vertexShader, '#include <project_vertex>', VERT_MAIN);
+    // Земля сама тени не бросает, значит и сдвиг против самозатенения ей не нужен: иначе между предметом и его тенью остаётся светлая щель.
+    if (spec.light === 'ground') shader.vertexShader = must(shader.vertexShader, '#include <shadowmap_vertex>', ShaderChunk.shadowmap_vertex.replaceAll('directionalLightShadow.shadowNormalBias', '0.0').replaceAll('directionalLightShadows[ i ].shadowNormalBias', '0.0'));
     let f = shader.fragmentShader;
     f = must(f, '#include <common>', `#include <common>\n#include <packing>\n${LIGHT_PARS}\n${FRAG_PARS}`);
     f = must(f, '#include <map_fragment>', FRAG_SURFACE);

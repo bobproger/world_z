@@ -429,6 +429,13 @@ def crack_cut(lines, masks, limit=95):
         q = q.buffer(0)
         if hasattr(q, 'geoms'):
             q = max(q.geoms, key=lambda a: a.area)
+        if w > .7:  # кромка крупной трещины выкрошена по зерну щебня
+            r = np.array(q.exterior.segmentize(.013).coords)[:-1]
+            big = np.stack([np.convolve(rng.normal(0, 1, len(r)), np.ones(5) / 5, 'same') for _ in (0, 1)], 1)
+            q2 = Polygon(r + (big * .0042 + rng.normal(0, .0011, r.shape)) * min(1.6, wide)).buffer(0)
+            q2 = max(q2.geoms, key=lambda a: a.area) if hasattr(q2, 'geoms') else q2
+            if q2.is_valid and q2.area > q.area * .7:
+                q = Polygon(q2.exterior)
         if q.area > .004 and all(not q.intersects(o[0]) for o in out):
             out.append((q, F, w))
     return out
@@ -438,23 +445,25 @@ def crack_trench(g, cuts, rng):
     """Стенки трещины и её дно: внутри темно и лежит крошка, глубина меняется с взглядом."""
     for q, F, w in cuts:
         for r in [q.exterior, *q.interiors]:
-            E = np.array(r.segmentize(.05).coords)
+            E = np.array(r.segmentize(.03).coords)
             n = len(E)
             y = surface_height(E[:, 0], E[:, 1])
             d = np.hypot(*np.diff(E, axis=0).T).cumsum()
             dep = .024 + .014 * w + .006 * np.sin(np.r_[0, d] * 5)
-            V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E[:, 0], y - dep, E[:, 1]], 1)])
             T = norm(np.gradient(E, axis=0)); O = np.stack([-T[:, 1], T[:, 0]], 1)
             s = 1 if contains_xy(q, *(E[n // 2] + O[n // 2] * .002)) else -1
-            N = np.tile(np.stack([O[:, 0] * s, np.full(n, .25), O[:, 1] * s], 1), (2, 1))
+            half = np.minimum(.007, np.sqrt(q.area / max(q.length, 1e-3)) * .22)
+            E1 = E + O * s * (half * rng.uniform(.10, .55, n))[:, None]  # осыпавшийся уступ, ниже — отвесная стенка
+            V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
+            N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .07, (3 * n, 3))
             i = np.arange(n - 1)
-            I = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+            I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + i + 1, k * n + i + 1 + n], 1), np.stack([k * n + i, k * n + i + 1 + n, k * n + i + n], 1)]) for k in (0, 1)])
             c = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I[:, 0]]) < 0
             I[c] = I[c][:, ::-1]
-            g.add('asphalt', V, N, np.stack([np.tile(np.r_[0, d], 2), V[:, 1]], 1), I, np.concatenate([np.tile([.62, .25, .1, .5], (n, 1)), np.tile([.10, .85, .2, .5], (n, 1))]))
+            g.add('asphalt', V, N, np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1), I, np.concatenate([np.tile([.58, .20, .1, .5], (n, 1)), np.tile([.30, .45, .15, .5], (n, 1)), np.tile([.05, .85, .2, .5], (n, 1))]))
         for V, T in tri_mesh(q.buffer(.001), .02, .10):
             f = lambda x, z: surface_height(x, z) - .021 - .010 * w + .006 * N1.fbm(x, z, 14, 2)
-            lay(g, 'asphalt', V, T, f, (.26, .85, .2, .5))
+            lay(g, 'asphalt', V, T, f, (.20, .85, .2, .5))
 
 
 def berm(g, C, O, y0, mat, rng, wide, tall, paint, lift=None, cover=.72):

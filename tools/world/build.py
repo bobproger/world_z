@@ -51,6 +51,60 @@ def do_prop(k):
     return k, r, h
 
 
+# Колёса моделей, у которых шина была гладким бубликом: z осей, радиус, радиус обода, ширина.
+WHEELS = {'car_volga': ((-1.179, .325), (1.608, .325), .214, .185), 'car_hatch': ((-1.387, .309), (1.158, .304), .207, .195), 'car_sedan': ((-1.339, .313), (1.487, .313), .248, .210)}
+
+
+def tyre(g, side, xo, zc, R, rim, wide, rng, blocks=38):
+    """Шина: борт у обода, выпуклая боковина с поясками, плечо с шашками, три канавки протектора; внизу просела под весом."""
+    e = wide
+    prof = [(-.016, rim - .006, 0, .35), (-.004, rim + .004, 0, .7), (.000, rim + .016, 0, .9), (-.004, rim + .020, 0, .7), (.003, rim + (R - rim) * .48, 0, 1), (.002, R - .026, 0, 1), (-.002, R - .024, 0, .75),
+            (-.007, R - .010, 1, 1), (-.018, R - .002, 1, 1)]
+    for x in (.040, e / 2 - .004, e - .049):
+        prof += [(-x, R, 0, 1), (-x - .001, R - .0075, 0, .25), (-x - .008, R - .0075, 0, .25), (-x - .009, R, 0, 1)]
+    prof += [(-e + .018, R - .002, 1, 1), (-e + .006, R - .012, 1, 1), (-e, rim + (R - rim) * .45, 0, .8), (-e + .012, rim, 0, .4)]
+    P = np.array(prof)
+    a = np.concatenate([[k, k + .74, k + .80, k + .94] for k in range(blocks)] + [[blocks]]) * 2 * math.pi / blocks
+    notch = np.array(([0, 0, 1, 1] * blocks) + [0.])
+    r = P[None, :, 1] - .0065 * notch[:, None] * P[None, :, 2]
+    x = np.repeat(P[None, :, 0], len(a), 0)
+    y, z = R - np.cos(a)[:, None] * r, np.sin(a)[:, None] * r
+    low = np.clip((.045 - y) / .045, 0, 1)
+    x = x + np.where(P[:, 0] > -e / 2, 1, -1) * low ** 1.5 * .010  # боковина под нагрузкой выпирает
+    y = np.maximum(y - .006 * low, -.003)
+    V = np.stack([side * (xo + x), y, zc + z], 2)
+    dx, dr = np.gradient(P[:, 0]), np.gradient(P[:, 1])
+    n = np.stack([-dr, dx], 1) * -1.
+    n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-6)
+    N = np.stack([side * np.repeat(n[None, :, 0], len(a), 0), -np.cos(a)[:, None] * n[None, :, 1], np.sin(a)[:, None] * n[None, :, 1]], 2)
+    c = np.zeros((*x.shape, 4)); c[..., 0] = P[None, :, 3] * (1 - .45 * notch[:, None] * P[None, :, 2]); c[..., 3] = rng.random()
+    c[..., 1] = np.clip(.30 + .55 * (P[None, :, 1] > R - .02) + .35 * (P[None, :, 3] < .5) + .25 * np.sin(a * 3 + 1)[:, None] * .4, 0, 1)
+    m, k = x.shape
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(k - 1), indexing='ij'); q = (i * k + j).ravel()
+    I = np.concatenate([np.stack([q, q + 1, q + k + 1], 1), np.stack([q, q + k + 1, q + k], 1)])
+    V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+    f = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I].sum(1)) < 0
+    I[f] = I[f][:, ::-1]
+    U = np.stack([np.repeat(a[:, None] * R, k, 1), np.repeat(np.cumsum(np.hypot(np.diff(P[:, 0], prepend=P[0, 0]), np.diff(P[:, 1], prepend=P[0, 1])))[None], m, 0)], 2).reshape(-1, 2)
+    g.add('tyre', V, N, U, I, c.reshape(-1, 4))
+
+
+def hubcap(g, mat, uv, side, x, y0, zc, r):
+    """Штампованный колпак: край, купол и выдавленное кольцо."""
+    P = np.array([(-.034, 1.0), (-.018, .985), (-.012, .93), (-.006, .72), (-.0045, .60), (-.009, .57), (-.0045, .53), (-.001, .28), (0, .0)])
+    a = np.linspace(0, 2 * math.pi, 41)
+    X, S = np.repeat(P[None, :, 0], 41, 0), np.repeat(P[None, :, 1], 41, 0) * r
+    V = np.stack([side * (x + X), y0 + np.cos(a)[:, None] * S, zc + np.sin(a)[:, None] * S], 2)
+    n = np.stack([-np.gradient(P[:, 1] * r), np.gradient(P[:, 0])], 1); n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-6)
+    N = np.stack([side * np.repeat(n[None, :, 0], 41, 0), np.cos(a)[:, None] * n[None, :, 1], np.sin(a)[:, None] * n[None, :, 1]], 2)
+    k = len(P); i, j = np.meshgrid(np.arange(40), np.arange(k - 1), indexing='ij'); q = (i * k + j).ravel()
+    I = np.concatenate([np.stack([q, q + 1, q + k + 1], 1), np.stack([q, q + k + 1, q + k], 1)])
+    V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+    f = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I].sum(1)) < 0
+    I[f] = I[f][:, ::-1]
+    g.add(mat, V, N, np.tile(uv, (len(V), 1)), I, (1, .12, .06, .5))
+
+
 def do_car(k):
     d = np.load(f'.cache/cars/{k}.npz')
     nodes = {}
@@ -62,6 +116,21 @@ def do_car(k):
                 c = np.tile((1., 0., .06, .5), (len(P), 1))
                 c[:, 1] = .55 * np.clip(1 - P[:, 1] / .55, 0, 1) ** 1.5 * (tag == 'body')  # брызги после дождя
                 g.add(mat, P, d[f'{l}_{tag}_nrm'], d[f'{l}_{tag}_uv'], d[f'{l}_{tag}_idx'].astype(int), c)
+        if l < 1 and k in WHEELS:
+            *ax, rim, wide = WHEELS[k]
+            P, q = d['0_body_pos'], np.random.default_rng(len(k))
+            for zc, r in ax:
+                rr = np.hypot(P[:, 1] - r, P[:, 2] - zc)
+                for s in (-1, 1):
+                    m = (P[:, 0] * s > .4) & (rr < r * .97) & (rr > rim * 1.05) & (P[:, 1] < r)
+                    xo = float((P[m, 0] * s).max())
+                    tyre(g, s, xo + .004, zc, r + .003, rim, wide, q)
+                    if k == 'car_volga':
+                        m = (P[:, 0] * s > .4) & (rr < .16)
+                        c, n = np.asarray(Image.open(f'.cache/tex/s_{k}_c.png').convert('RGBA')), np.asarray(Image.open(f'.cache/tex/s_{k}_n.png').resize((1024, 1024)))
+                        v = np.argwhere((c[..., 3] > 240) & (c[..., :3].min(2) > 150) & (n[..., 2] < 70))
+                        v = v[len(v) // 2] if len(v) else (0, 0)
+                        hubcap(g, k, ((v[1] + .5) / c.shape[1], (v[0] + .5) / c.shape[0]), s, float((P[m, 0] * s).max()) + .010, r, zc, .176)
         nodes[f'lod{l}'] = g
     write_glb(f'{RAW}/{k}.glb', nodes)
     P = d['0_body_pos']
@@ -267,17 +336,17 @@ def main():
         yaw += rng.normal(0, .018)
         f2, s2 = np.array([math.sin(yaw), math.cos(yaw)]), np.array([math.cos(yaw), -math.sin(yaw)])
         q = np.array([x, z])
-        a, b2 = d[2] * .31, d[0] * .41
+        a, b2 = d[2] * .31, d[0] * .42
         H = {(i, j): sh_(*(q + f2 * a * i + s2 * b2 * j)) for i in (-1, 1) for j in (-1, 1)}
         tx = -math.atan2((H[1, 1] + H[1, -1] - H[-1, 1] - H[-1, -1]) / 2, 2 * a)
         tz = math.atan2((H[1, 1] + H[-1, 1] - H[1, -1] - H[-1, -1]) / 2, 2 * b2)
         y = sum(H.values()) / 4
         put(k, x, y - .008, z, yaw, 1, tx, tz)
-        M.shade(x, z, d[0] / 2 * .92, d[2] / 2 * .95, yaw, .78, .42)  # под днищем почти темно
+        M.shade(x, z, d[0] / 2 * .80, d[2] / 2 * .90, yaw, .80, .50)  # под днищем почти темно
         for i in (-1, 1):
             for j in (-1, 1):
                 w_ = q + f2 * a * i + s2 * b2 * j
-                M.shade(w_[0], w_[1], .10, .14, yaw, .70, .9)
+                M.shade(w_[0], w_[1], .09, .12, yaw, .66, 1.5)
         box(x, y + ph * .42, z, d[0] / 2 - .10, ph * .42, d[2] / 2 - .03, yaw, 5)
         box(x, y + ph * .78, z, d[0] / 2 - .30, ph * .22, d[2] * .27, yaw, 5)
     for k, z in (('car_2107', 12.7), ('car_hatch', 15.3), ('car_logan', 18.2)):
