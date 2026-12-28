@@ -16,7 +16,7 @@ export class PlanarReflection {
   private blank = new DataTexture(new Uint8Array([90, 100, 115, 255]), 1, 1);
 
   constructor(private scale: number) {
-    this.rt = new WebGLRenderTarget(16, 16, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
+    this.rt = new WebGLRenderTarget(16, 16, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, samples: 4 });
     this.uniforms = { uReflect: { value: this.rt.texture }, uReflectMatrix: { value: this.matrix }, uReflectLod: { value: 4.2 }, uReflectOn: { value: 1 } };
     this.blank.needsUpdate = true;
     this.cam.layers.set(LAYER.REFLECT);
