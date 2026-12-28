@@ -137,15 +137,18 @@ def spray(lv, count, size, seed, gain, twig=(70, 58, 44), droop=0.0, n=512):
 
 
 def foliage():
-    A = np.zeros((1024, 2048, 4), np.float32); sets = [(leaves('LeafSet004'), 420, 0.078, 1, np.array([1.05, 0.92, 0.95]), 0.05), (leaves('LeafSet010'), 300, 0.112, 2, np.array([0.72, 0.62, 0.72]), 0.02), (leaves('LeafSet001', 1500), 560, 0.055, 3, np.array([1.05, 1.10, 0.85]), 0.16), (leaves('LeafSet002'), 260, 0.12, 4, np.array([0.62, 0.62, 0.55]), 0.0)]
+    """Атлас 2048 x 2048: сверху четыре ветки для ближних карточек и две полосы коры, снизу те же породы с мелкой густой листвой - для крупных карточек дальних LOD."""
+    A = np.zeros((2048, 2048, 4), np.float32); sets = [(leaves('LeafSet004'), 420, 0.078, 1, np.array([1.05, 0.92, 0.95]), 0.05), (leaves('LeafSet010'), 300, 0.112, 2, np.array([0.72, 0.62, 0.72]), 0.02), (leaves('LeafSet001', 1500), 560, 0.055, 3, np.array([1.05, 1.10, 0.85]), 0.16), (leaves('LeafSet002'), 260, 0.12, 4, np.array([0.62, 0.62, 0.55]), 0.0)]
     for i, (l, c, s, sd, g, dr) in enumerate(sets):
-        im = np.asarray(spray(l, c, s, sd, g, droop=dr).resize((512, 512), Image.LANCZOS), np.float32) / 255; al = im[..., 3]; rgb = lin(im[..., :3]) * al[..., None]
-        # растекание цвета под прозрачность: иначе дальние мипы темнеют по краям
-        w = al.copy(); acc = rgb.copy(); tot = al.copy()
-        for sg in (1.5, 4, 12, 40): acc += 0.02 * ndimage.gaussian_filter(rgb, (sg, sg, 0)); tot += 0.02 * ndimage.gaussian_filter(w, sg)
-        y, x = i // 2 * 512, i % 2 * 512; A[y:y + 512, x:x + 512, :3] = srgb(acc / np.maximum(tot, 1e-4)[..., None]); A[y:y + 512, x:x + 512, 3] = al
+        for far in (0, 1):
+            im = np.asarray(spray(l, int(c * (2.7 if far else 1)), s * (0.50 if far else 1), sd + 10 * far, g, droop=dr).resize((512, 512), Image.LANCZOS), np.float32) / 255; al = im[..., 3]; rgb = lin(im[..., :3]) * al[..., None]
+            # растекание цвета под прозрачность: иначе дальние мипы темнеют по краям
+            w = al.copy(); acc = rgb.copy(); tot = al.copy()
+            for sg in (1.5, 4, 12, 40): acc += 0.02 * ndimage.gaussian_filter(rgb, (sg, sg, 0)); tot += 0.02 * ndimage.gaussian_filter(w, sg)
+            y, x = (1024, i * 512) if far else (i // 2 * 512, i % 2 * 512); A[y:y + 512, x:x + 512, :3] = srgb(acc / np.maximum(tot, 1e-4)[..., None]); A[y:y + 512, x:x + 512, 3] = al
     b1 = flatten(lin(img('Bark001')), 200) * 0.75; b2 = lin(img('Bark009')); m = noise(1024, 1024, 14, 5, 3); dark = (ndimage.zoom(np.random.default_rng(2).random((46, 9)), (1024 / 46, 1024 / 9), order=1)[:1024, :1024] > 0.80); b2 = b2 / b2.mean() * np.array([0.62, 0.61, 0.57]); b2 = np.where(ndimage.gaussian_filter(dark.astype(float), (2, 8))[..., None] > 0.5, 0.05, b2) * (0.8 + 0.4 * m[..., None])
-    A[:, 1024:1536, :3] = srgb(b1[:, :512]); A[:, 1536:, :3] = srgb(b2[:, :512]); A[:, 1024:, 3] = 1; Image.fromarray(np.uint8(np.clip(A, 0, 1) * 255 + 0.5), 'RGBA').save(os.path.join(OUT, 'foliage.png')); return [('foliage.png', 'Game/Textures/Foliage', 'colora')]
+    A[:1024, 1024:1536, :3] = srgb(b1[:, :512]); A[:1024, 1536:, :3] = srgb(b2[:, :512]); A[:1024, 1024:, 3] = 1; A = A[:1536]  # нижняя четверть не нужна
+    Image.fromarray(np.uint8(np.clip(A, 0, 1) * 255 + 0.5), 'RGBA').save(os.path.join(OUT, 'foliage.png')); return [('foliage.png', 'Game/Textures/Foliage', 'colora')]
 
 
 def run(a): textures.ACG = fc.ACG[0] = a[0]; return globals()[a[1]](*a[2:])

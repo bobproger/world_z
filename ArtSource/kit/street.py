@@ -192,26 +192,6 @@ def far_car(whole, color):
     return {'Parts': s}
 
 
-def parked(kind, color, lod):
-    """Стоящая машина: дальний уровень модели трафика, всё в материале Parts."""
-    if lod == 2 and (kind, 1) not in _far: parked(kind, color, 1)
-    if lod == 2: return far_car(_far[kind, 1], color)
-    if (kind, lod) not in _far:
-        s = cars.TRAFFIC[kind]; b, m = car_build.build(s, 2 + lod, (620, 300)[lod]); w = build_cars.wheels_of(s, 2); car_build.fix_orientation(m); build_cars.shade([m], [w], 24); whole = Model('x')
-        for p in (m, w):
-            for k, q in p.parts[0].items(): whole.add(k, q)
-        _far[kind, lod] = car_build.far_lod(whole, (1500, 460)[lod])
-    out = Surf()
-    for k, q in _far[kind, lod].parts[0].items():
-        q = q.copy()
-        if k == 'Paint': q.c[:, :3] = q.c[:, :1] * np.asarray(color); q.c[:, 3] = 0.16; q.uv[:] = (0, 0)
-        elif k in ('Glass', 'GlassFar', 'Lens'): q.c[:] = (0.018, 0.022, 0.026, 0.06); q.uv[:] = (0, 0)
-        elif k == 'Plate': q.c[:] = (0.6, 0.6, 0.6, 0.5); q.uv[:] = (0, 0)
-        else: q.uv[:, 1] = 0
-        out = out + q
-    return {'Parts': out}
-
-
 def place(d, p, yaw=0.0, scale=1.0):
     a = np.radians(yaw); R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); out = {}
     for k, s in d.items(): q = s.copy(); q.p = q.p * scale @ R.T + np.asarray(p, float); q.n = q.n @ R.T; out[k] = q
@@ -236,11 +216,7 @@ def dressing(v):
         if min(abs(z - (-H + 750)), abs(z - (H - 750))) < 150: z += 230
         if stop and -900 < z < 700: continue
         k = kinds[i % 2]; sd = 1000 * v + i; put(lambda l, k=k, sd=sd: {'Foliage': trees.tree(k, sd, l)}, (128 + r.uniform(-12, 12), 14, z + r.uniform(-60, 60)), r.uniform(0, 360))
-    # машины в кармане: левый ряд смотрит по ходу движения
-    z = -H + 300; names = list(cars.TRAFFIC)
-    while z < H - 300:
-        if not (stop and -1100 < z < 1100) and r.random() < 0.72: k = names[int(r.choice(len(names), p=[0.32, 0.34, 0.24, 0.10]))]; c = PAINTS[r.integers(0, len(PAINTS))]; put(lambda l, k=k, c=c: parked(k, c, l), (335 + r.uniform(-14, 14), 0, z), r.uniform(-1.5, 1.5) + (0 if r.random() < 0.9 else 180))
-        z += r.uniform(600, 760)
+    # машины в кармане ставит игра (ParkedCars): у каждой свой уровень детализации
     if stop: put(bus_stop(), (560, 14, 0)); put(bin_(), (520, 14, 330), far=False)
     if bill: put(lambda l: billboard_far('ad0' if v % 2 else 'ad1') if l == 2 else billboard('ad0' if v % 2 else 'ad1'), (640, 14, 600), 0)
     if v == 2: put(lambda l: billboard_far('ad2') if l == 2 else billboard('ad2'), (640, 14, -1200), 0); put(kiosk(), (840, 14, 900))
@@ -304,7 +280,7 @@ def skyline():
 def job(a):
     SIGNS.update(json.load(open(os.path.join(OUT, 'signs.json')))); m = globals()[a[0]](*a[1:]); m.write_glb(os.path.join(OUT, m.name + '.glb')); lo, hi = m.bounds(); n = len(m.parts)
     if a[0] != 'dressing': print(m.name, [round(float(v), 1) for v in hi - lo], [m.tris(i) for i in range(n)], flush=True)
-    return dict(Source=f'build/{m.name}.glb', Asset=f'Game/Street/{m.name}', Kind='model', Bounds=[round(float(v), 2) for v in hi - lo], Lods=n, LodSizes=[1.0, 1.2, 0.42][:n])
+    return dict(Source=f'build/{m.name}.glb', Asset=f'Game/Street/{m.name}', Kind='model', Bounds=[round(float(v), 2) for v in hi - lo], Lods=n, LodSizes=[10.0, 1.10, 0.48][:n])
 
 
 if __name__ == '__main__':

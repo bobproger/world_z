@@ -72,7 +72,7 @@ def wheel(radius=32, width=23.5, rim=23.5, level=0, style='split'):
     t = tyre(radius, width, rim, seg, grooves=level == 0)
     if level == 2:
         disc = geo.revolve([(0, w * 0.70), (rim * 0.35, w * 0.55), (rim, w * 0.82)], seg, 'x')
-        return t.painted(*RUBBER[:2]), mat(disc, ((0.30, 0.305, 0.315), 0.4, (0.8, 0.0)))
+        return t.painted(*(RUBBER if level else RUBBER[:2])), mat(disc, ((0.30, 0.305, 0.315), 0.4, (0.8, 0.0)))
     m = Surf(); outer = w * 0.86
     # обод: наружная закраина, полка, внутренняя бочка
     lip = [(rim + 0.35, outer - 1.1), (rim + 0.55, outer - 0.2), (rim + 0.2, outer), (rim - 0.6, outer - 0.15), (rim - 1.1, outer - 1.2), (rim - 1.7, outer - 3.5), (rim - 2.1, outer - 8), (rim - 1.9, -w * 0.8)]
@@ -95,7 +95,7 @@ def wheel(radius=32, width=23.5, rim=23.5, level=0, style='split'):
     disc_x = outer - 8.6
     prof = [(5.5, disc_x), (8.0, disc_x), (8.2, disc_x - 1.6), (17.4, disc_x - 1.6), (17.6, disc_x - 2.9), (6.0, disc_x - 2.9)]
     m = m + mat(geo.revolve(prof if level == 0 else prof[2:5], seg, 'x', smooth=25), STEEL)
-    return t.painted(*RUBBER[:2]), m
+    return t.painted(*(RUBBER if level else RUBBER[:2])), m
 
 
 def caliper(radius_disc=17.5, x=0.0):

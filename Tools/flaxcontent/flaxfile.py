@@ -106,6 +106,8 @@ def variant(v) -> bytes:
         return vtype('String') + wstr(v, -14)
     if isinstance(v, Guid):
         return vtype('Guid') + guid_bytes(v.id)
+    if isinstance(v, RenderTarget):
+        return vtype('Object', v.type_name) + bytes(16)
     if isinstance(v, Asset):
         return vtype('Asset', v.type_name) + guid_bytes(v.id)
     if isinstance(v, Color):
@@ -121,6 +123,11 @@ class Guid:
 
 class Asset:
     def __init__(self, id, type_name='FlaxEngine.Texture'): self.id, self.type_name = id, type_name
+
+
+class RenderTarget(Asset):
+    """Текстура, которую игра рисует сама: у параметра нет ассета, картинку назначает скрипт."""
+    def __init__(self): super().__init__('0' * 32, 'FlaxEngine.GPUTexture')
 
 
 class Color(tuple):

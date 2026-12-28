@@ -22,7 +22,7 @@ def wheels_of(spec, level):
 def shade(models, extra=(), rays=64, strength=1.0):
     for m, name, ao in car_build.bake_ao(models, extra, rays):
         s = m.parts[0][name]; ao = 1 - (1 - ao) * strength
-        if name == 'Paint': s.uv = np.c_[s.p[:, 2] / 100, s.p[:, 1] / 100]; s.c[:] = np.c_[ao, ao, ao, np.ones(len(ao))]
+        if name == 'Paint': s.uv = np.c_[s.p[:, 2] / 100, s.p[:, 1] / 100]; s.c[:, :3] = ao[:, None]
         elif name in ('Parts', 'Cabin'): s.c[:, :3] *= np.maximum(ao, 0.05)[:, None]
 
 
@@ -52,7 +52,7 @@ def hero():
     wl = []
     for lv in (0, 1, 2):
         t, r = wheel.wheel(s['wheel_radius'], 23.5, s['rim'], lv, s['wheel_style']); m = Model('w'); m.add('Tyre' if lv == 0 else 'Parts', t); m.add('Parts', r); oriented(f'hero_wheel/{lv}', [m]); shade([m], rays=48, strength=0.9) if lv < 2 else None; wl.append(m)
-    items.append((stack('hero_wheel', wl), [1.0, 0.10, 0.03])); c = Model('caliper'); c.add('Parts', wheel.caliper()); oriented('caliper', [c]); items.append((c, [1.0])); c.name = 'hero_caliper'
+    items.append((stack('hero_wheel', wl), [10.0, 0.20, 0.05])); c = Model('caliper'); c.add('Parts', wheel.caliper()); oriented('caliper', [c]); items.append((c, [1.0])); c.name = 'hero_caliper'
     st = cabin.steering_wheel(); oriented('steering', [st]); items.append((st, [1.0])); st.name = 'hero_steering'; nd = cabin.needle(); nd.name = 'hero_needle'; items.append((nd, [1.0]))
     return items, dict(name='hero', wheelbase=s['axle_front'] - s['axle_rear'], front=s['axle_front'], rear=s['axle_rear'], track=s['track'], radius=s['wheel_radius'], size=dims(body))
 
@@ -66,11 +66,15 @@ def traffic(name):
     for part in (m, wheels_of(s, 2)):
         for k, q in part.parts[0].items(): whole.add(k, q)
     lods.append(car_build.far_lod(whole, 420))
-    if s.get('variant'): pass
+    # стоящая у тротуара: один объект вместе с колёсами
+    b, near = car_build.build(s, 2, 300); w2 = wheels_of(s, 2); oriented('parked_' + name + '/0', [near]); shade([near], [w2], 32); full = Model('x')
+    for part in (near, w2):
+        for k, q in part.parts[0].items(): full.add(k, q)
+    parked = stack('parked_' + name, [full, car_build.far_lod(whole, 1700), lods[-1]], 0)
     wl = []
     for lv in (1, 2):
         t, r = wheel.wheel(s['wheel_radius'], 21.5, s.get('rim', 23.5), lv, s['wheel_style']); q = Model('w'); q.add('Parts', t + r); oriented(f'wheel_{name}/{lv}', [q]); shade([q], rays=32, strength=0.9); wl.append(q)
-    return [(stack('car_' + name, lods, 1), [1.0, 0.20, 0.075, 0.028]), (stack('wheel_' + name, wl), [1.0, 0.045])], dict(name=name, wheelbase=s['axle_front'] - s['axle_rear'], front=s['axle_front'], rear=s['axle_rear'], track=s['track'], radius=s['wheel_radius'], size=dims(lods[0]))
+    return [(parked, [10.0, 0.22, 0.06]), (stack('car_' + name, lods, 1), [10.0, 0.30, 0.10, 0.034]), (stack('wheel_' + name, wl), [10.0, 0.075])], dict(name=name, wheelbase=s['axle_front'] - s['axle_rear'], front=s['axle_front'], rear=s['axle_rear'], track=s['track'], radius=s['wheel_radius'], size=dims(lods[0]))
 
 
 def job(name):

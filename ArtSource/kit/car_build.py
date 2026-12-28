@@ -63,8 +63,8 @@ class Builder:
         if not len(piece.t): return
         if self.level == 0:
             wall = geo.flange(piece, piece.boundary(), 'n', depth); keep = ~(np.abs(wall.p[wall.t][:, :, 0]) < 0.02).all(1)
-            w2 = wall.select(keep).flipped(); self.add('Parts', part(w2, GAP))
-        self.add('Parts', part(piece.offset(-depth if self.level == 0 else -0.25), GAP))
+            w2 = wall.select(keep).flipped(); self.add('Paint', w2.painted(a=0.0))
+        self.add('Paint', piece.offset(-depth if self.level == 0 else 0.0).painted(a=0.0))  # альфа 0 - метка зазора: материал гасит его, когда канавка тоньше пикселя
 
     def height(self, x, z, top=200.0):
         """Высота верхней поверхности кузова в точке плана."""
@@ -234,7 +234,8 @@ class Builder:
             self.add('Paint', mesh.moved(off)); th = np.linspace(0, 2 * np.pi, (40, 20, 12)[lv], endpoint=False); q = 2 / 2.6
             rim = Polygon(np.c_[np.sign(np.cos(th)) * np.abs(np.cos(th)) ** q * 9.4, np.sign(np.sin(th)) * np.abs(np.sin(th)) ** q * 5.7]); xy, tt = geo._triangulate(rim); xy = np.asarray(xy)
             glass = Surf(np.c_[xy, np.full(len(xy), -4.65)], np.tile(-Z, (len(xy), 1)), tt); gn = np.cross(glass.p[glass.t[:, 1]] - glass.p[glass.t[:, 0]], glass.p[glass.t[:, 2]] - glass.p[glass.t[:, 0]])[:, 2] > 0; glass.t[gn] = glass.t[gn][:, ::-1]
-            self.add('Parts', part(glass.moved(off), ((0.55, 0.6, 0.66), 0.05, 1.0)))
+            if lv == 0: glass.uv = np.c_[0.82 + glass.p[:, 0] / 18.8 * 0.36, 0.5 - glass.p[:, 1] / 11.4 * 0.94]; self.add('Mirror', glass.moved(off))  # живое зеркало героя: правая и левая часть общей картинки
+            else: self.add('Parts', part(glass.moved(off), ((0.55, 0.6, 0.66), 0.05, 1.0)))
             if lv < 2:
                 arm = geo.tube([(base[0] - 5, my - 1.0, mz - 5), (cx - 3.5, my + 0.6, mz - 5.5), (cx + 1, my + 2.5, mz - 6.5)], [2.6, 2.0, 1.7], 8 if lv == 0 else 5); self.add('Parts', part(arm, GLOSS))
                 sig = geo.rbox((8, 1.0, 1.5), 0.4, 1, (4.5, 1.2, 5.6)); self.add('Parts', part(sig.moved(off), AMBER, 'right'))
@@ -300,6 +301,7 @@ class Builder:
                 mir = sf.mirrored()
                 if name == 'Parts':  # правый поворотник на левой стороне становится левым
                     lamp = np.round(mir.uv[:, 1] * 8); mir.uv[lamp == LAMP['right'], 1] = LAMP['left'] / 8
+                if name == 'Mirror': mir.uv[:, 0] = 1 - mir.uv[:, 0]
                 m.add(name, sf); m.add(name, mir)
         for name, sf in self.full.parts.get(0, {}).items(): m.add(name, sf)
         self.model = m

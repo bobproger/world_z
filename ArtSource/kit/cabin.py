@@ -35,7 +35,8 @@ def shell_inside(b, level):
     """Обивка: внутренняя сторона кузова, поэтому проёмы окон совпадают точно."""
     out = Surf(); src = b.half.parts[0]
     for name in ('Paint', 'Parts'):
-        s = src[name] if name in src else Surf()
+        s = src[name] if name in src else Surf(); seam = src['Paint'].select(src['Paint'].c[src['Paint'].t[:, 0], 3] < 0.5)  # канавки между панелями
+        s = s.select(s.c[s.t[:, 0], 3] > 0.5) if name == 'Paint' else s + seam.painted((0, 0, 0))
         c = s.p[s.t].mean(1); n = s.n[s.t].mean(1); keep = (c[:, 2] > -178) & (c[:, 2] < 112) & (c[:, 1] > 87) & (c[:, 1] < 146) & (n[:, 1] > -0.4) & (c[:, 0] < 97)
         if name == 'Parts': keep &= (s.c[s.t[:, 0], 1] < 0.02) & (c[:, 1] > 96)
         # ниже ветрового стекла и на крышке багажника обивки нет

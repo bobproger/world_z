@@ -50,8 +50,9 @@ class Building:
 
     def shade(self, y): return self.tint * (0.80 + 0.20 * min(1.0, y / 5.0))               # к тротуару темнее
 
-    def front(self, q, detail):
-        rects = [r for r in self.meta['geo'] if abs(r[4]) >= 6] if detail else []; N = np.array([-1.0, 0, 0])
+    def front(self, q, detail, least=6):
+        """least - наименьшая глубина рельефа в см: вблизи видны оконные откосы, на среднем плане остаются лоджии и эркеры."""
+        rects = [r for r in self.meta['geo'] if abs(r[4]) >= least] if detail else []; N = np.array([-1.0, 0, 0])
         if not detail:
             for y, ty, h, k in self._pairs():
                 a = 0
@@ -128,7 +129,7 @@ class Building:
             z = self.z0 if side == 0 else self.z0 - W * 100; n = np.array([0, 0, 1.0 if side == 0 else -1.0])
             for y, ty, h, k in self._pairs():
                 for a in range(0, self.db, 4):
-                    b = min(self.db, a + 4); xa, xb = self.x0 + a * BAY * 100, self.x0 + b * BAY * 100; q.add([[xa, y * 100, z], [xb, y * 100, z], [xb, (y + h) * 100, z], [xa, (y + h) * 100, z]], n, tile_uv(self.s, np.array([0, (b - a) * BAY, (b - a) * BAY, 0]), np.array([ty, ty, ty + h, ty + h])), np.array([self.shade(v) for v in (y, y, y + h, y + h)]))
+                    b = min(self.db, a + 4); xa, xb = self.x0 + a * BAY * 100, self.x0 + b * BAY * 100; q.add([[xa, y * 100, z], [xb, y * 100, z], [xb, (y + h) * 100, z], [xa, (y + h) * 100, z]], n, tile_uv(self.s, np.array([0, (b - a) * BAY, (b - a) * BAY, 0])[[0, 1, 2, 3] if side else [1, 0, 3, 2]], np.array([ty, ty, ty + h, ty + h])), np.array([self.shade(v) for v in (y, y, y + h, y + h)]))
         z1 = self.z0 - W * 100; y = H * 100; t = self.tint
         if self.d == 1:  # скатная металлическая кровля
             rise = 260; xm = self.x0 + dp * 0.42; k = max(1, int(W / 6.4))
@@ -187,26 +188,26 @@ def layout(d, variant, rng):
 
 
 def chunk(d, variant):
-    name, _ = DISTRICTS[d]; meta = json.load(open(os.path.join(OUT, f'facade_{name}.json'))); rng = np.random.default_rng(100 * d + variant * 17 + 5); items = layout(d, variant, rng); m = Model(f'city_{name}{variant}'); near, far = Quads(), Quads()
+    name, _ = DISTRICTS[d]; meta = json.load(open(os.path.join(OUT, f'facade_{name}.json'))); rng = np.random.default_rng(100 * d + variant * 17 + 5); items = layout(d, variant, rng); m = Model(f'city_{name}{variant}'); near, mid, far = Quads(), Quads(), Quads()
     for st, bays, fl, back, z in items:
-        tint = 1 + rng.uniform(-0.10, 0.04) + rng.uniform(-0.03, 0.03, 3); b = Building(d, st, meta[st], bays, fl, HALF - z * 100, back, tint, rng); b.front(near, True); b.rest(near, True); b.front(far, False); b.rest(far, False)
+        tint = 1 + rng.uniform(-0.10, 0.04) + rng.uniform(-0.03, 0.03, 3); b = Building(d, st, meta[st], bays, fl, HALF - z * 100, back, tint, rng); b.front(near, True); b.rest(near, True); b.front(mid, True, 24); b.rest(mid, False); b.front(far, False); b.rest(far, False)
         if meta[st].get('balcony'): railing(near, b, meta[st]['balcony'])
     # задний ряд: дома во дворах закрывают разрывы, рисуются плоскими на всех расстояниях
     z = 0.0
     while z < 150:
-        st = int(rng.integers(0, 4)); bays = min(int(rng.integers(6, 10)), int((150 - z) / BAY)); fl = int(rng.integers(*[(9, 18), (4, 8), (14, 26)][d])); b = Building(d, st, meta[st], bays, fl, HALF - z * 100, 32 + rng.uniform(0, 14), np.full(3, 0.93), rng); b.front(near, False); b.rest(near, False); b.front(far, False); b.rest(far, False); z += bays * BAY + rng.uniform(4, 12)
+        st = int(rng.integers(0, 4)); bays = min(int(rng.integers(6, 10)), int((150 - z) / BAY)); fl = int(rng.integers(*[(9, 18), (4, 8), (14, 26)][d])); b = Building(d, st, meta[st], bays, fl, HALF - z * 100, 32 + rng.uniform(0, 14), np.full(3, 0.93), rng); [(b.front(q, False), b.rest(q, False)) for q in (near, mid, far)]; z += bays * BAY + rng.uniform(4, 12)
         if z + 6 * BAY > 150: break
     # дальний план: глухие силуэты через квартал, чтобы в разрывах не открывался пустой горизонт
     z = rng.uniform(0, 8)
     while z < 128:
-        w = min(rng.uniform(22, 46), 150 - z); st = int(rng.integers(0, 4)); b = Building(d, st, meta[st], max(3, int(w / BAY)), int(rng.integers(*[(12, 22), (5, 10), (16, 30)][d])), HALF - z * 100, 88 + rng.uniform(0, 25), np.full(3, 0.9), rng); b.front(near, False); b.front(far, False); z += w + rng.uniform(1, 9)
+        w = min(rng.uniform(22, 46), 150 - z); st = int(rng.integers(0, 4)); b = Building(d, st, meta[st], max(3, int(w / BAY)), int(rng.integers(*[(12, 22), (5, 10), (16, 30)][d])), HALF - z * 100, 88 + rng.uniform(0, 25), np.full(3, 0.9), rng); [b.front(q, False) for q in (near, mid, far)]; z += w + rng.uniform(1, 9)
     # глухой забор во дворах между домами
     ends = sorted([(it[4], it[4] + it[1] * BAY) for it in items]); prev = 0.0
     for a, e in ends + [(150.0, 150.0)]:
         if a - prev > 0.3:
-            for q in (near, far): box(q, (LINE + 620, 0, HALF - (prev + a) * 50), (18, 210, (a - prev) * 100), 'fence')
+            for q in (near, mid, far): box(q, (LINE + 620, 0, HALF - (prev + a) * 50), (18, 210, (a - prev) * 100), 'fence')
         prev = e
-    m.add('Facade_' + name, near.surf(), 0); m.add('Facade_' + name, far.surf(), 1); return m
+    m.add('Facade_' + name, near.surf(), 0); m.add('Facade_' + name, mid.surf(), 1); m.add('Facade_' + name, far.surf(), 2); return m
 
 
 def park(v):
@@ -223,7 +224,7 @@ def park(v):
                 box(q, (LINE - 20, 0, a + 200), (16, 40, 366), 'slab')
                 for h in (62, 118): box(q, (LINE - 20, h, a + 200), (5, 6, 366), 'rail')
                 for u in np.arange(a + 40, a + 370, 22): q.add([[LINE - 20, 40, u - 1.2], [LINE - 20, 40, u + 1.2], [LINE - 20, 118, u + 1.2], [LINE - 20, 118, u - 1.2]], [-1, 0, 0], patch_uv('rail', [0, 1, 1, 0], [0, 0, 1, 1]))
-        for lod in (0, 1): m.add('Facade_' + name, q.surf(), lod)
+        m.add('Facade_' + name, q.surf(), 0)
     return m
 
 
@@ -232,7 +233,7 @@ def job(a):
     for lod in m.parts.values() if isinstance(m.parts, dict) else m.parts:      # трубы и карнизы крайних домов не выходят в соседний сегмент
         for s in lod.values(): s.p[:, 2] = np.clip(s.p[:, 2], -HALF, HALF)
     m.write_glb(os.path.join(OUT, m.name + '.glb')); p = np.concatenate([s.p for s in m.parts[0].values()]); size = [round(float(v), 2) for v in p.max(0) - p.min(0)]
-    print(m.name, size, [m.tris(i) for i in m.parts], round(time.time() - t, 1), 'с', flush=True); return dict(Source=f'build/{m.name}.glb', Asset=f'Game/City/{m.name}', Kind='model', Bounds=size, Lods=len(m.parts), LodSizes=[1.0, 0.42])
+    print(m.name, size, [m.tris(i) for i in m.parts], round(time.time() - t, 1), 'с', flush=True); return dict(Source=f'build/{m.name}.glb', Asset=f'Game/City/{m.name}', Kind='model', Bounds=size, Lods=len(m.parts), LodSizes=[10.0, 0.95, 0.45][:len(m.parts)])
 
 
 if __name__ == '__main__':
