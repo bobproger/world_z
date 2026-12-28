@@ -188,8 +188,11 @@ class Material:
             self._connect(uv, n, 0)
         return Pin(n, 1)
 
-    def const(self, v): return self.code(f'Output0 = float4({",".join(repr(float(x)) for x in (list(v) + [0, 0, 0, 0])[:4])});', []) \
-        if isinstance(v, (tuple, list)) else self.code(f'Output0 = {float(v)!r}f;', [])
+    def const(self, v):
+        """Число - узел Constant Float (нужен там, где движок ждёт именно скаляр), вектор - узел кода."""
+        if isinstance(v, (tuple, list)):
+            return self.code(f'Output0 = float4({",".join(repr(float(x)) for x in (list(v) + [0, 0, 0, 0])[:4])});', [])
+        return Pin(self._add(2, 3, {0: 'Float'}, [float(v)]), 0)
 
     def param(self, name: str, value, public=True):
         """Параметр материала: число, вектор, Color, bool или Asset."""

@@ -1,0 +1,15 @@
+{
+	"ID": "089f7ffc03eae75fa4b48c2966ca1114",
+	"TypeName": "FlaxEditor.Content.Settings.LinuxPlatformSettings",
+	"EngineBuild": 7015,
+	"Data": {
+	"WindowMode": 0,
+	"ScreenWidth": 1600,
+	"ScreenHeight": 720,
+	"ResizableWindow": false,
+	"RunInBackground": true,
+	"ForceSingleInstance": false,
+	"OverrideIcon": null,
+	"SupportVulkan": true
+}
+}

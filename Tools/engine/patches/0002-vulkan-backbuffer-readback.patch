@@ -1,0 +1,46 @@
+diff --git a/Source/Engine/GraphicsDevice/Vulkan/GPUSwapChainVulkan.cpp b/Source/Engine/GraphicsDevice/Vulkan/GPUSwapChainVulkan.cpp
+index c38ebc5..b6f115e 100644
+--- a/Source/Engine/GraphicsDevice/Vulkan/GPUSwapChainVulkan.cpp
++++ b/Source/Engine/GraphicsDevice/Vulkan/GPUSwapChainVulkan.cpp
+@@ -8,6 +8,7 @@
+ #include "GPUAdapterVulkan.h"
+ #include "GPUContextVulkan.h"
+ #include "CmdBufferVulkan.h"
++#include "GPUBufferVulkan.h"
+ #include "Engine/Core/Log.h"
+ #include "Engine/Engine/Engine.h"
+ #include "Engine/Graphics/GPULimits.h"
+@@ -214,6 +215,25 @@ void GPUSwapChainVulkan::CopyBackbuffer(GPUContext* context, GPUTexture* dst)
+     const auto dstVulkan = (GPUTextureVulkan*)dst;
+     const auto backBuffer = (GPUTextureViewVulkan*)GetBackBufferView();
+ 
++    if (dstVulkan->IsStaging())
++    {
++        // Staging textures have no image, only a buffer (the same as in GPUContextVulkan::CopyTexture)
++        ASSERT(dstVulkan->StagingBuffer && dstVulkan->Format() == _format);
++        if (contextVulkan->GetCmdBufferManager()->GetCmdBuffer()->IsInsideRenderPass())
++            contextVulkan->EndRenderPass();
++        contextVulkan->AddBufferBarrier(dstVulkan->StagingBuffer, VK_ACCESS_TRANSFER_WRITE_BIT);
++        contextVulkan->AddImageBarrier(backBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
++        contextVulkan->FlushBarriers();
++        VkBufferImageCopy copy;
++        Platform::MemoryClear(&copy, sizeof(copy));
++        copy.bufferRowLength = dstVulkan->Width();
++        copy.bufferImageHeight = dstVulkan->Height();
++        copy.imageExtent = { (uint32_t)dstVulkan->Width(), (uint32_t)dstVulkan->Height(), 1 };
++        copy.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
++        vkCmdCopyImageToBuffer(contextVulkan->GetCmdBufferManager()->GetCmdBuffer()->GetHandle(), backBuffer->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstVulkan->StagingBuffer->GetHandle(), 1, &copy);
++        return;
++    }
++
+     contextVulkan->AddImageBarrier(dstVulkan, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+     contextVulkan->AddImageBarrier(backBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+     contextVulkan->FlushBarriers();
+@@ -439,6 +459,7 @@ bool GPUSwapChainVulkan::CreateSwapChain(int32 width, int32 height, bool recreat
+     swapChainInfo.imageExtent.width = width;
+     swapChainInfo.imageExtent.height = height;
+     swapChainInfo.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
++    swapChainInfo.imageUsage |= surfProperties.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT; // CopyBackbuffer
+ #if GPU_ENABLE_WINDOW_SRV
+     swapChainInfo.imageUsage |= VK_IMAGE_USAGE_SAMPLED_BIT;
+ #endif

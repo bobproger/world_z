@@ -1,0 +1,18 @@
+{
+	"ID": "089f7ffc03ec4944a4b49bfa66caaf40",
+	"TypeName": "FlaxEditor.Content.Settings.AndroidPlatformSettings",
+	"EngineBuild": 7015,
+	"Data": {
+	"PackageName": "com.shashkigorod.game",
+	"VersionCode": "1",
+	"MinimumAPILevel": "26",
+	"TargetAPILevel": "35",
+	"Permissions": [
+		"android.permission.VIBRATE"
+	],
+	"DefaultOrientation": 4,
+	"TexturesQuality": 2,
+	"BuildAAB": false,
+	"OverrideIcon": null
+}
+}

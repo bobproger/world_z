@@ -1,0 +1,80 @@
+diff --git a/Source/Engine/Core/Log.cpp b/Source/Engine/Core/Log.cpp
+index fe1ae13..20d4882 100644
+--- a/Source/Engine/Core/Log.cpp
++++ b/Source/Engine/Core/Log.cpp
+@@ -4,6 +4,7 @@
+ #if LOG_ENABLE
+ #include "Engine/Engine/CommandLine.h"
+ #include "Engine/Core/Types/DateTime.h"
++#include "Engine/Utilities/StringConverter.h"
+ #include "Engine/Core/Collections/Array.h"
+ #include "Engine/Engine/Time.h"
+ #include "Engine/Engine/Globals.h"
+@@ -145,9 +146,8 @@ void Log::Logger::Write(const StringView& msg, LogType type)
+     if (CommandLine::Options.Std.IsTrue())
+     {
+ #if PLATFORM_TEXT_IS_CHAR16
+-        StringAnsi ansi(msg);
+-        ansi += PLATFORM_LINE_TERMINATOR;
+-        printf("%s", ansi.Get());
++        const StringAsUTF8<> utf8(ptr, length);
++        printf("%s" PLATFORM_LINE_TERMINATOR, utf8.Get());
+ #else
+         std::wcout.write(ptr, length);
+ #if LOG_ENABLE_WINDOWS_SINGLE_NEW_LINE_CHAR
+diff --git a/Source/Engine/Platform/Android/AndroidPlatform.cpp b/Source/Engine/Platform/Android/AndroidPlatform.cpp
+index e2adcad..33f7108 100644
+--- a/Source/Engine/Platform/Android/AndroidPlatform.cpp
++++ b/Source/Engine/Platform/Android/AndroidPlatform.cpp
+@@ -987,7 +987,7 @@ void AndroidPlatform::Exit()
+ 
+ void AndroidPlatform::Log(const StringView& msg, int32 logType)
+ {
+-    const StringAsANSI<512> msgAnsi(*msg, msg.Length());
++    const StringAsUTF8<512> msgAnsi(*msg, msg.Length());
+     const char* str = msgAnsi.Get();
+     int prio = ANDROID_LOG_INFO;
+     if (logType == (int32)LogType::Warning)
+diff --git a/Source/Engine/Platform/Unix/UnixStringUtils.cpp b/Source/Engine/Platform/Unix/UnixStringUtils.cpp
+index 796a921..0591eed 100644
+--- a/Source/Engine/Platform/Unix/UnixStringUtils.cpp
++++ b/Source/Engine/Platform/Unix/UnixStringUtils.cpp
+@@ -426,34 +426,12 @@ static inline void utf32_codepoint_to_utf8(byte* dstP, char32_t srcChar, int32 b
+ 
+ void StringUtils::ConvertUTF162ANSI(const Char* from, char* to, int32 len)
+ {
++    // Every caller allocates exactly one byte per character, so the output must never be longer than the input.
++    // Text that needs non-ASCII characters has to use ConvertUTF162UTF8 (StringAsUTF8) instead.
+     if (from == nullptr || len == 0 || to == nullptr)
+         return;
+-
+-    const char16_t* curUtf16 = from;
+-    const char16_t* const endUtf16 = from + len;
+-    char* cur = to;
+-
+-    while (curUtf16 < endUtf16)
+-    {
+-        char32_t utf32;
+-
+-        // Surrogate pairs
+-        if ((*curUtf16 & 0xFC00) == 0xD800)
+-        {
+-            utf32 = (*curUtf16++ - 0xD800) << 10;
+-            utf32 |= *curUtf16++ - 0xDC00;
+-            utf32 += 0x10000;
+-        }
+-        else
+-        {
+-            utf32 = (char32_t)*curUtf16++;
+-        }
+-        const int32 cLen = utf32_codepoint_utf8_length(utf32);
+-        utf32_codepoint_to_utf8((byte*)cur, utf32, cLen);
+-        cur += cLen;
+-    }
+-
+-    *cur = '\0';
++    for (int32 i = 0; i < len; i++)
++        to[i] = from[i] < 0x80 ? (char)from[i] : '?';
+ }
+ 
+ #endif

@@ -1,0 +1,52 @@
+{
+	"ID": "089f7ffc03e20448a4b306af66bada4e",
+	"TypeName": "FlaxEditor.Content.Settings.LayersAndTagsSettings",
+	"EngineBuild": 7015,
+	"Data": {
+	"Tags": [],
+	"Layers": [
+		"Default",
+		"Road",
+		"Barrier",
+		"Player",
+		"Wheels",
+		"Traffic",
+		"Debris",
+		"Interior",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		""
+	],
+	"TerrainLayers": [
+		null,
+		null,
+		null,
+		null,
+		null,
+		null,
+		null,
+		null
+	]
+}
+}
