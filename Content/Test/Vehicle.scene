@@ -19,7 +19,7 @@
 			}
 		},
 		{
-			"ID": "089f800e0bd581ec7d60f5a4dd8647a0",
+			"ID": "089f8013046cd86cffa1c5b7f40e5d48",
 			"TypeName": "FlaxEngine.DirectionalLight",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Солнце",
@@ -45,14 +45,14 @@
 			"CascadeCount": 3
 		},
 		{
-			"ID": "089f800e0bd69ff17d60f5b5dd864856",
+			"ID": "089f8013046d58f5ffa1c5cdf40e5e30",
 			"TypeName": "FlaxEngine.Skybox",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Небо",
 			"CustomMaterial": "b164ee7362257acccd520b6d3a52f6f9"
 		},
 		{
-			"ID": "089f800e0bd7235c7d60f5c7dd864904",
+			"ID": "089f8013046e9d81ffa1c5fbf40e5ffc",
 			"TypeName": "FlaxEngine.SkyLight",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Рассеянный свет",
@@ -67,7 +67,7 @@
 			"CustomTexture": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f800e0bd86c3e7d60f5ccdd864936",
+			"ID": "089f8013046f8ec5ffa1c605f40e6064",
 			"TypeName": "FlaxEngine.EnvironmentProbe",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Отражения улицы",
@@ -77,7 +77,7 @@
 			"ProbeID": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f800e0bd9e51a7d60f5d1dd86496a",
+			"ID": "089f801304704bf4ffa1c60bf40e60a2",
 			"TypeName": "FlaxEngine.PostFxVolume",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Постобработка",
@@ -169,7 +169,7 @@
 			}
 		},
 		{
-			"ID": "089f800e0bda48f67d60f63bdd864d8e",
+			"ID": "089f801304712b47ffa1c616f40e610c",
 			"TypeName": "FlaxEngine.Camera",
 			"ParentID": "748298e1b6536175ed861f60643e85af",
 			"Name": "Камера",
@@ -190,9 +190,9 @@
 			"Far": 100000.0
 		},
 		{
-			"ID": "089f800e0bdb260a7d60f67bdd86500c",
+			"ID": "089f80130472b991ffa1c66ff40e6484",
 			"TypeName": "Shashki.Diagnostics.VehicleTest",
-			"ParentID": "089f800e0bda48f67d60f63bdd864d8e",
+			"ParentID": "089f801304712b47ffa1c616f40e610c",
 			"V": {}
 		}
 	]

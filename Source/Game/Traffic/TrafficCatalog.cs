@@ -43,7 +43,7 @@ namespace Shashki.Traffic
             var vans = new double[] { 70, 10, 6, 2, 6, 2, 0, 2, 2 };
             return new TrafficConfig
             {
-                Capacity = 52, DensityStart = 24, DensityMax = 44,
+                Capacity = 52, DensityStart = 32, DensityMax = 56, DensityGrowthKm = 6,
                 Types = new[]
                 {
                     new TrafficTypeSpec { Id = "hatch", LengthCm = 404, WidthCm = 177, MassKg = 1130, MaxAccel = 190, ComfortDecel = 230, Weight = 1.0, ColorWeights = cars },

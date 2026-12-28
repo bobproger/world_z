@@ -7,7 +7,8 @@ namespace Shashki.Diagnostics
 {
     /// <summary>
     /// Водитель для проверок: перестраивается в свободную полосу и держит заданную скорость. Результат с ним не идёт в рекорд.
-    /// Ключ <c>-pilot=скорость</c>; <c>-pilotmode=crash|barrier|brake</c> - нарочно попасть в машину, прижаться к ограждению, тормозить.
+    /// Ключ <c>-pilot=скорость</c>; <c>-pilotmode=crash|touch|side|barrier|brake</c> - нарочно врезаться сзади на полном газу,
+    /// мягко коснуться бампера, ударить бортом, прижаться к ограждению, тормозить.
     /// </summary>
     public sealed class Autopilot : IInputSource
     {
@@ -37,6 +38,8 @@ namespace Shashki.Diagnostics
                 return new DriverInput { Brake = 1 };
             if (Mode == "barrier")
                 return new DriverInput { Throttle = 0.7, Steer = 0.55 };
+            if (Mode is "touch" or "side")
+                return Provoke(p, road, speed);
             _hold -= dt;
             int best = _lane;
             double bestTime = Free(_lane, p, speed) * 1.25 + 0.2;
@@ -82,6 +85,45 @@ namespace Shashki.Diagnostics
                 Throttle = danger ? 0 : Math.Clamp((wanted - kmh) * 0.12, 0, 1),
                 Brake = danger ? 1 : Math.Clamp((kmh - wanted - 6) * 0.05, 0, 0.7),
             };
+        }
+
+        /// <summary>Нарочное касание: touch - догнать машину в своей полосе на 8 км/ч быстрее, side - поравняться и резко взять в её сторону.</summary>
+        private DriverInput Provoke(in PlayerState p, RoadSpec road, double speed)
+        {
+            TrafficCar target = null;
+            double nearest = double.MaxValue;
+            int own = road.LaneAt(p.X);
+            for (int i = 0; i < _world.Traffic.Capacity; i++)
+            {
+                var c = _world.Traffic.Car(i);
+                if (!c.Active || c.State == TrafficState.Crashed || Math.Abs(c.Lane - own) != (Mode == "touch" ? 0 : 1))
+                    continue;
+                double ahead = c.S - p.S;
+                if (Mode == "touch" ? ahead > 0 && ahead < nearest : Math.Abs(ahead) < Math.Abs(nearest))
+                {
+                    nearest = ahead;
+                    target = c;
+                }
+            }
+            double goal, kmh = Units.CmsToKmh(p.Speed), x = road.LaneCenterX(own);
+            if (target == null)
+                goal = 80;
+            else if (Mode == "touch")
+            {
+                goal = Units.CmsToKmh(target.Speed) + Math.Clamp((target.Rear - p.Front) * 0.03, 8, 60);
+                x = target.X;
+            }
+            else
+            {
+                goal = Units.CmsToKmh(target.Speed) + Math.Clamp((nearest - 30) * 0.06, -25, 60);
+                if (Math.Abs(nearest) < 260)
+                    x = target.X;
+                // В своей полосе тоже едут: до удара бортом нельзя никого догнать
+                var lead = _world.Traffic.Leader(own, p.S);
+                if (lead != null && lead.Rear - p.Front < 1100)
+                    goal = Math.Min(goal, Units.CmsToKmh(lead.Speed) - 6);
+            }
+            return new DriverInput { Steer = Steer(x, p, speed), Throttle = Math.Clamp((goal - kmh) * 0.15 + 0.1, 0, 1), Brake = Math.Clamp((kmh - goal - 2) * 0.08, 0, 0.8) };
         }
 
         /// <inheritdoc />

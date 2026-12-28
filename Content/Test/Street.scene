@@ -19,7 +19,7 @@
 			}
 		},
 		{
-			"ID": "089f800e0bc73ada7d5eab79dd6f61f8",
+			"ID": "089f8013045e49c1ff9dd2e0f3e6e0e4",
 			"TypeName": "FlaxEngine.DirectionalLight",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Солнце",
@@ -45,14 +45,14 @@
 			"CascadeCount": 3
 		},
 		{
-			"ID": "089f800e0bc8c4c37d5eab8bdd6f62a8",
+			"ID": "089f8013045f7e51ff9dd302f3e6e244",
 			"TypeName": "FlaxEngine.Skybox",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Небо",
 			"CustomMaterial": "b164ee7362257acccd520b6d3a52f6f9"
 		},
 		{
-			"ID": "089f800e0bc98c787d5eab9cdd6f6356",
+			"ID": "089f8013046034a8ff9dd34cf3e6e526",
 			"TypeName": "FlaxEngine.SkyLight",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Рассеянный свет",
@@ -67,7 +67,7 @@
 			"CustomTexture": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f800e0bcadea97d5eababdd6f63f0",
+			"ID": "089f80130461c3c0ff9dd353f3e6e56c",
 			"TypeName": "FlaxEngine.EnvironmentProbe",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Отражения улицы",
@@ -77,7 +77,7 @@
 			"ProbeID": "6c4ebc2e2905e54d8a99d321009757bd"
 		},
 		{
-			"ID": "089f800e0bcb0eb77d5eac4ddd6f6a3c",
+			"ID": "089f80130462f565ff9dd422f3e6ed84",
 			"TypeName": "FlaxEngine.ExponentialHeightFog",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Дымка",
@@ -93,7 +93,7 @@
 			"StartDistance": 6000.0
 		},
 		{
-			"ID": "089f800e0bcd83337d5eaeafdd6f820e",
+			"ID": "089f80130465c9a1ff9dd81ef3e7155a",
 			"TypeName": "FlaxEngine.PostFxVolume",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Постобработка",
@@ -185,7 +185,7 @@
 			}
 		},
 		{
-			"ID": "089f800e0bce84747d5eaebadd6f8284",
+			"ID": "089f801304668d12ff9dd84af3e71710",
 			"TypeName": "FlaxEngine.Camera",
 			"ParentID": "01bd7c9c534457ae10bcc7ba0c8d14f0",
 			"Name": "Камера",
@@ -200,15 +200,15 @@
 			"Far": 250000.0
 		},
 		{
-			"ID": "089f800e0bcfcda97d5eaeffdd6f8532",
+			"ID": "089f80130467e8cdff9dd8aef3e71afe",
 			"TypeName": "Shashki.Diagnostics.StreetTest",
-			"ParentID": "089f800e0bce84747d5eaebadd6f8284",
+			"ParentID": "089f801304668d12ff9dd84af3e71710",
 			"V": {}
 		},
 		{
-			"ID": "089f800e0bd0dbb47d5eaf7ddd6f8a24",
+			"ID": "089f801304686047ff9dd97ff3e72324",
 			"TypeName": "Shashki.Diagnostics.ShotCamera",
-			"ParentID": "089f800e0bce84747d5eaebadd6f8284",
+			"ParentID": "089f801304668d12ff9dd84af3e71710",
 			"V": {
 	"DefaultViews": "road:175,205,0:175,110,1000:58"
 }

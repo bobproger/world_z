@@ -66,6 +66,13 @@ namespace Shashki.UI
         public void Arrange(Rectangle safe, float pixels)
         {
             _safe = safe;
+            _theme.Cache("+", 44, true);
+            _theme.Cache("ОБГОНВПРИТИРКУШАШКИ", 19, false);
+            _theme.Cache("×R", 26, true);
+            _theme.Cache("R", 22, true);
+            _theme.Cache("×", 32, true);
+            _theme.Cache("×", 20, true);
+            _theme.Cache("×", 104, true);
             float u = _theme.Unit, b = 76 * u;
             _pause.Bounds = new Rectangle(safe.Right - b, safe.Y, b, b);
             _camera.Bounds = new Rectangle(safe.Right - 2 * b - 12 * u, safe.Y, b, b);
@@ -118,9 +125,9 @@ namespace Shashki.UI
 
         private void DrawScore()
         {
-            float u = _theme.Unit, x = _safe.X, y = _safe.Y;
+            float u = _theme.Unit, x = _safe.X, y = _safe.Y, wide = Mathf.Min(286 * u, _camera.X - 238 * u - x), bar = wide - 40 * u;
             var score = _world.Score;
-            _theme.Panel(new Rectangle(x, y, 286 * u, 118 * u), new Color(0.05f, 0.06f, 0.07f, 0.50f), 18);
+            _theme.Panel(new Rectangle(x, y, wide, 118 * u), new Color(0.05f, 0.06f, 0.07f, 0.50f), 18);
             _theme.Number((long)_shownScore, new Float2(x + 20 * u, y + 36 * u), 46, Theme.White);
             // Километры с десятыми
             long tenths = (long)(score.DistanceCm / 10000.0);
@@ -133,12 +140,12 @@ namespace Shashki.UI
             if (score.Chain > 0 || _lost > 0)
             {
                 var color = score.Chain > 0 ? Theme.Taxi : new Color(Theme.Danger.R, Theme.Danger.G, Theme.Danger.B, _lost);
-                _theme.Text("×", new Rectangle(x + 186 * u, y + 62 * u, 24 * u, 36 * u), 26, color, TextAlignment.Near, true);
-                _theme.Number(score.Multiplier, new Float2(x + 206 * u, y + 81 * u), 32, color);
-                _theme.Number(score.Chain, new Float2(x + 270 * u, y + 81 * u), 20, Theme.White, 1);
+                _theme.Text("×", new Rectangle(x + wide - 100 * u, y + 62 * u, 24 * u, 36 * u), 26, color, TextAlignment.Near, true);
+                _theme.Number(score.Multiplier, new Float2(x + wide - 80 * u, y + 81 * u), 32, color);
+                _theme.Number(score.Chain, new Float2(x + wide - 16 * u, y + 81 * u), 20, Theme.White, 1);
             }
-            float fill = (float)score.ChainFraction * 246 * u;
-            Render2D.FillRectangle(new Rectangle(x + 20 * u, y + 99 * u, 246 * u, 10 * u), new Color(0, 0, 0, 0.35f));
+            float fill = (float)score.ChainFraction * bar;
+            Render2D.FillRectangle(new Rectangle(x + 20 * u, y + 99 * u, bar, 10 * u), new Color(0, 0, 0, 0.35f));
             if (fill > 1)
                 _theme.Checker(new Rectangle(x + 20 * u, y + 99 * u, fill, 10 * u), Theme.Taxi);
 

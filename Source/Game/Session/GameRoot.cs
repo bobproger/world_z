@@ -20,7 +20,7 @@ namespace Shashki.Session
     /// </summary>
     public sealed class GameRoot : Script
     {
-        private const double CruiseKmh = 70, CountdownRate = 1.35, CrashSeconds = 2.8, MaxFrame = 0.1;
+        private const double CruiseKmh = 70, CountdownRate = 1.35, CrashSeconds = 2.8, MaxFrame = 0.1, HoldBrake = 0.5; // сильнее половины педали стоящая машина поехала бы назад
         private const int StartLane = 2, MaxSteps = 7;
 
         private readonly SessionStateMachine _state = new();
@@ -132,15 +132,16 @@ namespace Shashki.Session
             HandleKeys();
             UpdateLoading(dt);
 
+            // В меню и за экраном итогов улица живёт дальше, но очки там не идут
             double sim = 0;
-            if (_state.SimulationActive || _state.Phase == SessionPhase.Menu)
+            if (WorldRuns)
             {
                 // После аварии короткое замедление: видно, что произошло
                 double pace = _state.Phase == SessionPhase.Crashed && _crashTime < 0.55 ? 0.35 : 1;
                 sim = dt * pace;
                 _accumulator += sim;
                 int steps = 0;
-                while (_accumulator >= GamePhysics.Step && steps++ < MaxSteps && (_state.SimulationActive || _state.Phase == SessionPhase.Menu))
+                while (_accumulator >= GamePhysics.Step && steps++ < MaxSteps && WorldRuns)
                 {
                     _accumulator -= GamePhysics.Step;
                     Step();
@@ -212,6 +213,8 @@ namespace Shashki.Session
                 _quality.Apply(s.Quality);
             _settings.Refresh(s);
         }
+
+        private bool WorldRuns => _state.SimulationActive || _state.Phase is SessionPhase.Menu or SessionPhase.Results;
 
         private void BuildInterface()
         {
@@ -288,7 +291,8 @@ namespace Shashki.Session
                 Play();
         }
 
-        private void OpenSettings(bool on)
+        /// <summary>Открывает или закрывает настройки поверх меню и паузы.</summary>
+        public void OpenSettings(bool on)
         {
             _settingsOpen = on;
             _settings.Show(on);
@@ -320,8 +324,12 @@ namespace Shashki.Session
             if (!_ready)
             {
                 // Первый показ: занавес открывается, когда текстуры меню догрузились
+                // Под закрытым занавесом один раз рисуются все экраны: буквы попадают в атлас заранее и потом не мигают
                 _bootTime += dt;
                 _ready = Streamed(_bootTime, 0.3, 6);
+                foreach (var screen in new Overlay[] { _settings, _pauseScreen, _results })
+                    screen.Show(!_ready);
+                _hud.Visible = !_ready;
             }
             if (_state.Phase != SessionPhase.Loading)
                 return;
@@ -363,9 +371,12 @@ namespace Shashki.Session
                 break;
             case SessionPhase.Crashed:
                 _crashTime += GamePhysics.Step;
-                _world.Step(new DriverInput { Brake = 0.55 }, false);
+                _world.Step(new DriverInput { Brake = HoldBrake }, false);
                 if (_crashTime >= CrashSeconds)
                     _state.Go(SessionPhase.Results);
+                break;
+            case SessionPhase.Results:
+                _world.Step(new DriverInput { Brake = HoldBrake }, false);
                 break;
             }
         }
@@ -375,6 +386,7 @@ namespace Shashki.Session
             _world.Present(_alpha, (float)dt, _rig.EyeS);
             var scene = _state.Phase == SessionPhase.Menu || (_state.Phase == SessionPhase.Loading && _loadTime == 0) ? CameraScene.Menu
                 : _state.Phase == SessionPhase.Crashed || _state.Phase == SessionPhase.Results ? CameraScene.Crash : CameraScene.Drive;
+            _rig.Aside = _state.Phase == SessionPhase.Results;
             _rig.Update(scene, _alpha, dt);
             _feedback.Update((float)dt, _state.Phase);
             _particles.Update((float)dt, _rig.Eye);

@@ -33,10 +33,21 @@ namespace Shashki.Effects
         {
             float power = report.Class switch { ImpactClass.Fatal => 1, ImpactClass.Medium => 0.6f, ImpactClass.Light => 0.3f, _ => 0.1f };
             var drift = _world.Car.Velocity;
+            _world.Car.Interpolate(1, out var position, out var orientation);
+            var pose = new Transform(position, orientation);
+            var local = Surface((Float3)pose.WorldToLocal(point), (Float3)pose.WorldToLocalVector(normal), out var along);
+            GameLog.Info($"Удар: {report.Surface} {report.Class}, изменение скорости {report.DeltaKmh:0.0} км/ч, сближение {Units.CmsToKmh(closing):0.0} км/ч, место {local.X:0},{local.Y:0},{local.Z:0} см");
             if (report.Class >= ImpactClass.Light)
             {
                 float depth = Mathf.Clamp((float)report.DeltaKmh * 0.42f, 2.0f, 15.0f);
-                _world.Hero.AddDamage(point, report.Surface == ContactSurface.Barrier ? depth * 0.6f : depth);
+                _world.Hero.AddDamage(local, report.Surface == ContactSurface.Barrier ? depth * 0.6f : depth);
+                if (report.Class == ImpactClass.Fatal && report.Surface == ContactSurface.Traffic)
+                {
+                    // Сильный удар мнёт всю сторону, а не одну точку
+                    _world.Hero.AddDamage(local + along * 52, depth * 0.8f);
+                    _world.Hero.AddDamage(local - along * 52, depth * 0.7f);
+                }
+                _rig.LookAtHit(local);
                 if (report.Surface == ContactSurface.Traffic)
                     _world.Cars.AddDamage(report.Car.Slot, point, depth);
                 _particles.ChipBurst(point, drift, 3 + (int)(power * 9));
@@ -46,6 +57,20 @@ namespace Shashki.Effects
             _particles.SparkBurst(point, drift, normal, 5 + (int)(power * 24), 160 + 320 * power);
             _rig.Kick(0.25 + power * 0.75);
             Vibrate(20 + (int)(power * 130), 0.35f + power * 0.65f);
+        }
+
+        /// <summary>Переносит точку контакта на поверхность кузова: за шаг физики на скорости она успевает уйти внутрь на десятки сантиметров.</summary>
+        private Float3 Surface(Float3 local, Float3 normal, out Float3 along)
+        {
+            float width = (float)_world.Car.Spec.WidthCm * 0.5f, length = (float)_world.Car.Spec.LengthCm * 0.5f;
+            local.Y = Mathf.Clamp(local.Y, 38, 78);
+            if (Mathf.Abs(normal.Z) > Mathf.Abs(normal.X))
+            {
+                along = Float3.Right;
+                return new Float3(Mathf.Clamp(local.X, -width * 0.8f, width * 0.8f), local.Y, Mathf.Sign(local.Z) * length);
+            }
+            along = Float3.Forward;
+            return new Float3(Mathf.Sign(local.X) * width, local.Y, Mathf.Clamp(local.Z, -length * 0.85f, length * 0.85f));
         }
 
         /// <summary>Длящиеся эффекты: искры вдоль ограждения и дым заблокированных или сорванных шин.</summary>

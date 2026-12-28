@@ -13,7 +13,7 @@ namespace Shashki.Vehicle
         private const int Max = 4;
         private const float Merge = 45, MaxDepth = 16;
         private static readonly string[] Names = { "Hit0", "Hit1", "Hit2", "Hit3" };
-        private readonly MaterialInstance _paint = GameAssets.Instance("PaintHit"), _parts = GameAssets.Instance("PartsHit"), _glass = GameAssets.Instance("GlassHit");
+        private readonly MaterialInstance _paint = GameAssets.Instance("PaintHit"), _parts = GameAssets.Instance("PartsHit"), _glass = GameAssets.Instance("GlassHit"), _plate = GameAssets.Instance("PlateHit");
         private readonly Float3[] _points = new Float3[Max];
         private readonly float[] _depth = new float[Max];
         private int _count;
@@ -25,9 +25,10 @@ namespace Shashki.Vehicle
         /// <summary>Материал деталей с лампами.</summary>
         public MaterialInstance Parts => _parts;
 
-        /// <summary>Готовит чистую оболочку под цвет машины.</summary>
-        public void Begin(Color color, Float4 finish)
+        /// <summary>Готовит чистую оболочку под цвет и номер машины.</summary>
+        public void Begin(Color color, Float4 finish, int plate)
         {
+            _plate.SetParameterValue("Plate", (float)plate);
             _count = 0;
             _paint.SetParameterValue("Color", color);
             _paint.SetParameterValue("Finish", finish);
@@ -73,7 +74,7 @@ namespace Shashki.Vehicle
             var slots = body.Model.MaterialSlots;
             for (int i = 0; i < slots.Length; i++)
             {
-                var own = slots[i].Name switch { "Paint" => _paint, "Parts" => _parts, "Glass" => _glass, _ => null };
+                var own = slots[i].Name switch { "Paint" => _paint, "Parts" => _parts, "Glass" => _glass, "Plate" => _plate, _ => null };
                 if (own)
                     body.SetMaterial(i, own);
             }
@@ -95,6 +96,7 @@ namespace Shashki.Vehicle
             Object.Destroy(_paint);
             Object.Destroy(_parts);
             Object.Destroy(_glass);
+            Object.Destroy(_plate);
         }
 
         private void Write(int i, Float4 value)
@@ -102,6 +104,7 @@ namespace Shashki.Vehicle
             _paint.SetParameterValue(Names[i], value);
             _parts.SetParameterValue(Names[i], value);
             _glass.SetParameterValue(Names[i], value);
+            _plate.SetParameterValue(Names[i], value);
         }
     }
 }

@@ -66,7 +66,7 @@ def paint(name, hit):
     Output2 = Input6.w * (1 - dirt * 0.6);""", [n1, n2, m.view_position(), m.world_position(), m.world_normal(), uv, m.param('Finish', (0.10, 0.6, 0.10, 0.8)), m.param('Color', Color((0.36, 0.012, 0.012, 1.0)))]  # Finish: грязь, металлик, шероховатость лака, сила отражения
     , 3)
     # Зазор между панелями уже пикселя гаснет в цвет краски, а не рассыпается точками
-    gap = m.code('float3 p = Input1.xyz; float px = max(length(ddx(p)), length(ddy(p))); Output0 = saturate(1 - Input0.a) * saturate(0.55 / max(px, 0.001) - 0.12); Output1 = lerp(Input0.r, 0.92, saturate(1 - Input0.a) * (1 - Output0));', [vc, m.world_position()], 2); gap, shade = gap
+    gap = m.code('float3 p = Input1.xyz; float px = max(length(ddx(p)), length(ddy(p))); Output0 = saturate(1 - Input0.a) * saturate(0.42 / max(px, 0.001) - 0.35); Output1 = lerp(Input0.r, 0.92, saturate(1 - Input0.a) * (1 - Output0));', [vc, m.world_position()], 2); gap, shade = gap
     base = m.code('Output0 = float4(Input0.rgb * lerp(1, 0.02, Input1.x), 1);', [base, gap]); spec = m.code('Output0 = Input0.x * (1 - 0.9 * Input1.x);', [spec, gap])
     if hit:
         k = scar(m, n2); base = m.code('Output0 = float4(lerp(Input0.rgb, lerp(float3(0.045, 0.044, 0.043), float3(0.20, 0.20, 0.20), step(0.55, Input2.g)), Input1.x), 1);', [base, k, n1]); rough = m.code('Output0 = lerp(Input0.x, 0.62, Input1.x);', [rough, k])
@@ -124,8 +124,9 @@ save('Lens', m.out(Color=glass[0], Opacity=glass[1], Roughness=0.04, Specular=0.
 # дальние LOD: стекло непрозрачное, силуэт салона намечен градиентом по высоте
 m = Material(); save('GlassFar', m.out(Color=(0.020, 0.024, 0.027), Roughness=0.07, Specular=0.5, Metalness=0.0))
 
-m = Material(); idx = m.param('Plate', 0.0)
-save('Plate', m.out(Color=m.sample(m.param('Image', tex('Plates')), m.code('float i = floor(Input1.x + 0.5); Output0 = float4((frac(i / 2.0) * 2 + Input0.x) / 2.0, (floor(i / 2.0) + Input0.y) / 8.0, 0, 0);', [m.uv(), idx])), Roughness=0.42))
+for name, hit in (('Plate', False), ('PlateHit', True)):
+    m = Material(); idx = m.param('Plate', 0.0)
+    save(name, m.out(Color=m.sample(m.param('Image', tex('Plates')), m.code('float i = floor(Input1.x + 0.5); Output0 = float4((frac(i / 2.0) * 2 + Input0.x) / 2.0, (floor(i / 2.0) + Input0.y) / 8.0, 0, 0);', [m.uv(), idx])), Roughness=0.42, **(dict(PositionOffset=dent(m)) if hit else {})))
 
 m = Material(); uv = m.code('Output0 = float4(Input0.x * 16, Input0.y, 0, 0);', [m.uv()]); k = m.sample(m.param('Mask', tex('Tyre_Mask')), uv)
 c, r = m.code('float worn = smoothstep(0.30, 0.36, Input1.y) * smoothstep(0.70, 0.64, Input1.y); Output0 = float4(lerp(0.020, 0.040, Input0.r) * lerp(1, 1.25, worn) * float3(1.0, 0.985, 0.96) * Input2.r / 0.028, 1); Output1 = lerp(0.72, 0.92, worn);', [k, m.uv(), m.vertex_color()], 2)

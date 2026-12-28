@@ -160,13 +160,25 @@ namespace Shashki.Traffic
                     Undress(_slots[skin.Owner], _sim.Car(skin.Owner));
                 skin.Owner = slot;
                 var paint = TrafficCatalog.Paints[_sim.Car(slot).ColorIndex];
-                skin.Begin(paint.Color, paint.Finish);
+                skin.Begin(paint.Color, paint.Finish, Plate(_sim.Car(slot)));
                 s.Skin = skin;
                 skin.Wear(s.Body);
                 s.Lamps = -1;
             }
-            s.Skin.Add((Float3)s.Root.Transform.WorldToLocal(point), depth);
+            _bodies.Pose(slot, 1, out var position, out var orientation); // поза того же шага физики, на экране машина ещё позади
+            var local = (Float3)new Transform(position, orientation).WorldToLocal(point);
+            var spec = _sim.Car(slot);
+            // Контакт за шаг уходит внутрь кузова: ближняя грань - та, до которой точке осталось меньше
+            float width = (float)spec.Width * 0.5f, length = (float)spec.Length * 0.5f;
+            if (length - Mathf.Abs(local.Z) < width - Mathf.Abs(local.X) + 40)
+                local.Z = Mathf.Sign(local.Z) * length;
+            else
+                local.X = Mathf.Sign(local.X) * width;
+            local.Y = Mathf.Clamp(local.Y, 38, 85);
+            s.Skin.Add(local, depth);
         }
+
+        private static int Plate(TrafficCar car) => (car.Generation * 7 + car.Slot * 3) & 15;
 
         private void Undress(Slot s, TrafficCar car)
         {
@@ -268,7 +280,7 @@ namespace Shashki.Traffic
                 {
                 case "Glass": s.Body.SetMaterial(i, null); break;
                 case "Paint": s.Body.SetMaterial(i, _paints[car.ColorIndex]); break;
-                case "Plate": s.Body.SetMaterial(i, _plates[(car.Generation * 7 + car.Slot * 3) & 15]); break;
+                case "Plate": s.Body.SetMaterial(i, _plates[Plate(car)]); break;
                 case "Parts": s.PartsSlot = i; break;
                 }
             }

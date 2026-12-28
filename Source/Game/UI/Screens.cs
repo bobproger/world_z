@@ -25,8 +25,6 @@ namespace Shashki.UI
 
         /// <summary>Одна условная единица.</summary>
         protected float U => Theme.Unit;
-        /// <summary>Плавное появление 0..1.</summary>
-        protected float Shown => _show;
 
         /// <summary>Показывает или прячет экран.</summary>
         public virtual void Show(bool on)
@@ -49,6 +47,20 @@ namespace Shashki.UI
             _show = Mathf.MoveTowards(_show, 1, Time.UnscaledDeltaTime * 5);
         }
 
+        /// <inheritdoc />
+        public sealed override void Draw()
+        {
+            // Экран проявляется целиком: подложка, текст и кнопки вместе
+            var tint = new Color(1, 1, 1, _show);
+            Render2D.PushTint(ref tint);
+            Paint();
+            base.Draw();
+            Render2D.PopTint();
+        }
+
+        /// <summary>Рисует подложку и текст под кнопками.</summary>
+        protected abstract void Paint();
+
         /// <summary>Места элементов для текущего размера.</summary>
         protected abstract void Layout();
     }
@@ -68,11 +80,11 @@ namespace Shashki.UI
         }
 
         /// <inheritdoc />
-        public override void Draw()
+        protected override void Paint()
         {
             float x = Safe.X, y = Safe.Y + Safe.Height * 0.12f;
             // Подложка слева: текст читается и на светлом небе
-            Render2D.FillRectangle(new Rectangle(0, 0, Width * 0.62f, Height), new Color(0.02f, 0.025f, 0.03f, 0.74f * Shown), Color.Transparent, Color.Transparent, new Color(0.02f, 0.025f, 0.03f, 0.74f * Shown));
+            Render2D.FillRectangle(new Rectangle(0, 0, Width * 0.62f, Height), new Color(0.02f, 0.025f, 0.03f, 0.74f), Color.Transparent, Color.Transparent, new Color(0.02f, 0.025f, 0.03f, 0.74f));
             Theme.Text("ШАШКИ", new Rectangle(x, y, 620 * U, 92 * U), 92, Theme.White, TextAlignment.Near, true);
             Theme.Text("ПО ГОРОДУ", new Rectangle(x, y + 86 * U, 620 * U, 62 * U), 55, Theme.White, TextAlignment.Near, true);
             Theme.Checker(new Rectangle(x, y + 162 * U, 322 * U, 20 * U), Theme.Taxi);
@@ -84,7 +96,6 @@ namespace Shashki.UI
                 Theme.Text("лучшая серия", new Rectangle(x + w + 40 * U, ry - 22 * U, 240 * U, 24 * U), 17, Theme.Muted);
                 Theme.Number(_records.BestChain, new Float2(x + w + 40 * U, ry + 22 * U), 34, Theme.White);
             }
-            base.Draw();
         }
 
         /// <inheritdoc />
@@ -130,9 +141,9 @@ namespace Shashki.UI
         public void Refresh(GameSettings s) => ((Segments)_controls[3]).Selected = (int)s.Camera;
 
         /// <inheritdoc />
-        public override void Draw()
+        protected override void Paint()
         {
-            Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), new Color(0.03f, 0.036f, 0.044f, 0.90f * Shown));
+            Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), new Color(0.03f, 0.036f, 0.044f, 0.90f));
             Theme.Text("НАСТРОЙКИ", new Rectangle(Safe.X, Safe.Y, 500 * U, 52 * U), 42, Theme.White, TextAlignment.Near, true);
             Theme.Checker(new Rectangle(Safe.X, Safe.Y + 60 * U, 176 * U, 12 * U), Theme.Taxi);
             for (int i = 0; i < Labels.Length; i++)
@@ -140,7 +151,6 @@ namespace Shashki.UI
                 bool inline = _controls[i] is Toggle;
                 Theme.Text(Labels[i], new Rectangle(_places[i].X, _places[i].Y, _column, inline ? 48 * U : 30 * U), 20, inline ? Theme.White : Theme.Muted);
             }
-            base.Draw();
         }
 
         /// <inheritdoc />
@@ -185,13 +195,12 @@ namespace Shashki.UI
         }
 
         /// <inheritdoc />
-        public override void Draw()
+        protected override void Paint()
         {
-            Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), new Color(0.03f, 0.036f, 0.044f, 0.66f * Shown));
+            Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), new Color(0.03f, 0.036f, 0.044f, 0.66f));
             var first = _buttons[0].Bounds;
             Theme.Text("ПАУЗА", new Rectangle(first.X, first.Y - 112 * U, first.Width, 70 * U), 58, Theme.White, TextAlignment.Center, true);
             Theme.Checker(new Rectangle(first.X + first.Width * 0.5f - 80 * U, first.Y - 34 * U, 160 * U, 12 * U), Theme.Taxi);
-            base.Draw();
         }
 
         /// <inheritdoc />
@@ -247,54 +256,64 @@ namespace Shashki.UI
         }
 
         /// <inheritdoc />
-        public override void Draw()
+        protected override void Paint()
         {
-            Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), new Color(0.03f, 0.036f, 0.044f, 0.76f * Shown));
-            float w = Mathf.Min(880 * U, Safe.Width), x = Safe.X + (Safe.Width - w) * 0.5f, y = Top;
+            // На широком экране текст стоит слева, справа видна разбитая машина; на узком - по центру поверх затемнения
+            var dark = new Color(0.02f, 0.025f, 0.03f, 0.86f);
+            if (Wide)
+            {
+                Render2D.FillRectangle(new Rectangle(0, 0, Width * 0.30f, Height), dark);
+                Render2D.FillRectangle(new Rectangle(Width * 0.30f, 0, Width * 0.38f, Height), dark, Color.Transparent, Color.Transparent, dark);
+            }
+            else
+                Render2D.FillRectangle(new Rectangle(Float2.Zero, Size), dark);
+            float w = Column, x = Safe.X + (Wide ? 0 : (Safe.Width - w) * 0.5f), y = Top;
             float ease = 1 - Mathf.Pow(1 - _count, 3);
-            Theme.Text(_record ? "НОВЫЙ РЕКОРД" : "ЗАЕЗД ОКОНЧЕН", new Rectangle(x, y, w, 40 * U), 32, _record ? Theme.Taxi : Theme.White, TextAlignment.Center, true);
-            Theme.Number((long)(_score * ease), new Float2(x + w * 0.5f, y + 104 * U), 104, Theme.White, 0.5f);
-            Theme.Checker(new Rectangle(x + w * 0.5f - 160 * U, y + 172 * U, 320 * U * ease, 16 * U), Theme.Taxi);
+            Theme.Text(_record ? "НОВЫЙ РЕКОРД" : "ЗАЕЗД ОКОНЧЕН", new Rectangle(x, y, w, 40 * U), 32, _record ? Theme.Taxi : Theme.White, TextAlignment.Near, true);
+            Theme.Number((long)(_score * ease), new Float2(x, y + 106 * U), 112, Theme.White);
+            Theme.Checker(new Rectangle(x, y + 176 * U, 320 * U * ease, 16 * U), Theme.Taxi);
             if (!_record && _best > 0)
             {
-                Theme.Text("рекорд", new Rectangle(x, y + 196 * U, w * 0.5f - 8 * U, 26 * U), 19, Theme.Muted, TextAlignment.Far);
-                Theme.Number(_best, new Float2(x + w * 0.5f + 4 * U, y + 209 * U), 22, Theme.Muted);
+                Theme.Text("рекорд", new Rectangle(x, y + 202 * U, 80 * U, 26 * U), 19, Theme.Muted);
+                Theme.Number(_best, new Float2(x + 84 * U, y + 215 * U), 22, Theme.White);
             }
             else if (!_valid)
-                Theme.Text("слишком короткий заезд для рекорда", new Rectangle(x, y + 196 * U, w, 26 * U), 19, Theme.Muted, TextAlignment.Center);
+                Theme.Text("слишком короткий заезд для рекорда", new Rectangle(x, y + 202 * U, w, 26 * U), 19, Theme.Muted);
 
-            float cy = y + 246 * U, cw = w / 5;
+            float cy = y + 256 * U, cw = w / 5;
             Cell(x, cy, cw, "км", _km, 1);
             Cell(x + cw, cy, cw, "обгонов", _overtakes, 0);
             Cell(x + cw * 2, cy, cw, "впритирку", _close, 0);
             Cell(x + cw * 3, cy, cw, "серия", _chain, 0);
             Cell(x + cw * 4, cy, cw, "км/ч макс.", _top, 0);
-            base.Draw();
         }
 
         /// <inheritdoc />
         protected override void Layout()
         {
-            float w = Mathf.Min(700 * U, Safe.Width), x = Safe.X + (Safe.Width - w) * 0.5f, y = Top + 372 * U, g = 16 * U;
+            float w = Mathf.Min(610 * U, Column), x = Safe.X + (Wide ? 0 : (Safe.Width - Column) * 0.5f), y = Top + 378 * U, g = 16 * U;
             _again.Bounds = new Rectangle(x, y, w * 0.6f - g, 92 * U);
             _menu.Bounds = new Rectangle(x + w * 0.6f, y, w * 0.4f, 92 * U);
         }
+
+        private bool Wide => Safe.Width > 1100 * U;
+
+        private float Column => Mathf.Min(680 * U, Safe.Width);
 
         private float Top => Safe.Y + Mathf.Max(0, (Safe.Height - 470 * U) * 0.45f);
 
         private void Cell(float x, float y, float w, string label, double value, int decimals)
         {
-            float cx = x + w * 0.5f;
             if (decimals == 0)
-                Theme.Number((long)Math.Round(value), new Float2(cx, y + 26 * U), 40, Theme.White, 0.5f);
+                Theme.Number((long)Math.Round(value), new Float2(x, y + 26 * U), 40, Theme.White);
             else
             {
                 long tenths = (long)Math.Round(value * 10);
-                Theme.Number(tenths / 10, new Float2(cx - 2 * U, y + 26 * U), 40, Theme.White, 1);
-                Theme.Text(",", new Rectangle(cx - 2 * U, y + 4 * U, 14 * U, 44 * U), 40, Theme.White, TextAlignment.Near, true);
-                Theme.Number(tenths % 10, new Float2(cx + 9 * U, y + 26 * U), 40, Theme.White);
+                float end = Theme.Number(tenths / 10, new Float2(x, y + 26 * U), 40, Theme.White);
+                Theme.Text(",", new Rectangle(x + end + 1 * U, y + 4 * U, 14 * U, 44 * U), 40, Theme.White, TextAlignment.Near, true);
+                Theme.Number(tenths % 10, new Float2(x + end + 12 * U, y + 26 * U), 40, Theme.White);
             }
-            Theme.Text(label, new Rectangle(x, y + 56 * U, w, 28 * U), 19, Theme.Muted, TextAlignment.Center);
+            Theme.Text(label, new Rectangle(x, y + 56 * U, w, 28 * U), 19, Theme.Muted);
         }
     }
 
@@ -315,6 +334,15 @@ namespace Shashki.UI
         public float Alpha;
         /// <summary>Ход загрузки 0..1; отрицательный - полосы нет.</summary>
         public float Progress = -1;
+
+        /// <summary>Закрытый занавес не пропускает касания к экранам под ним.</summary>
+        public override bool ContainsPoint(ref Float2 location, bool precise = false) => Alpha > 0.5f && base.ContainsPoint(ref location, precise);
+
+        /// <inheritdoc />
+        public override bool OnMouseDown(Float2 location, MouseButton button) => true;
+
+        /// <inheritdoc />
+        public override bool OnTouchDown(Float2 location, int pointerId) => true;
 
         /// <inheritdoc />
         public override void Draw()

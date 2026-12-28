@@ -201,7 +201,7 @@ namespace Shashki.Session
                 var car = slot >= 0 ? Traffic.Car(slot) : null;
                 var report = scoring
                     ? Judge.Impact(barrier ? ContactSurface.Barrier : ContactSurface.Traffic, car?.Id ?? default, contact.Impulse, contact.Closing)
-                    : new ImpactReport(ImpactClass.Light, barrier ? ContactSurface.Barrier : ContactSurface.Traffic, Units.CmsToKmh(contact.Impulse / Car.Spec.MassKg), false, car?.Id ?? default);
+                    : new ImpactReport(Units.CmsToKmh(contact.Impulse / Car.Spec.MassKg) > 2 ? ImpactClass.Light : ImpactClass.None, barrier ? ContactSurface.Barrier : ContactSurface.Traffic, Units.CmsToKmh(contact.Impulse / Car.Spec.MassKg), false, car?.Id ?? default);
                 if (scoring)
                     Score.OnContact(car);
                 // Чирканье не выбивает машину из потока, ощутимый удар отдаёт её физике

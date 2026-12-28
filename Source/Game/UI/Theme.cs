@@ -55,8 +55,13 @@ namespace Shashki.UI
             // Размер шрифта Flax задаётся в пунктах при 96 точках на дюйм
             font = (display ? _display : _text).CreateFont(Mathf.Max(5, size * Unit * 0.75f));
             _fonts[key] = font;
+            if (display)
+                font.CacheText("0123456789"); // буква попадает на экран через кадр после первого запроса: цифры мигали бы при счёте
             return font;
         }
+
+        /// <summary>Заранее кладёт буквы в атлас шрифта.</summary>
+        public void Cache(string text, float size, bool display) => Font(size, display).CacheText(text);
 
         /// <summary>Скруглённая плашка.</summary>
         public void Panel(Rectangle rect, Color color, float radius = 16, bool shadow = false)

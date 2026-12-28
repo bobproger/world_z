@@ -106,7 +106,7 @@ public class TrafficTests
     public void DenseFlow_TenMinutes_NoOverlapsAndKeepsMoving()
     {
         var cfg = Kit.Config();
-        cfg.DensityStart = cfg.DensityMax = 40;
+        cfg.DensityStart = cfg.DensityMax = 56; // столько же, сколько в игре на пределе сложности
         var sim = new TrafficSimulation(Kit.Road(), cfg);
         var spawner = new SpawnDirector(sim, 12345);
         var player = Kit.Player(0, 525, 78);

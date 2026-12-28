@@ -230,7 +230,7 @@ namespace Shashki.UI
         public override void Draw()
         {
             float h = Mathf.Min(Height, 40 * U), w = h * 1.85f, x = Width - w, y = (Height - h) * 0.5f, m = 4 * U;
-            Theme.Panel(new Rectangle(x, y, w, h), Color.Lerp(new Color(0, 0, 0, 0.42f), Theme.Taxi, _slide), 20);
+            Theme.Panel(new Rectangle(x, y, w, h), Color.Lerp(new Color(1, 1, 1, 0.16f), Theme.Taxi, _slide), 20);
             Theme.Draw(Icon.Disc, new Rectangle(x + m + (w - h) * _slide, y + m, h - 2 * m, h - 2 * m), Color.Lerp(Theme.Muted, Theme.Ink, _slide));
         }
 

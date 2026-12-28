@@ -29,8 +29,9 @@ namespace Shashki.View
         private readonly Camera _camera;
         private readonly RunWorld _world;
         private readonly ChaseCamera _chase = new(new CameraConfig());
-        private double _lift, _orbit, _shake, _shakeTime, _pitch, _roll, _crashX, _crashY, _crashZ;
-        private bool _snap = true;
+        private double _lift, _orbit, _shake, _shakeTime, _pitch, _roll, _crashX, _crashY, _crashZ, _crashSide, _crashStart, _crashTurn, _aside;
+        private Float3 _hit = new(0, 60, 225);
+        private bool _snap = true, _orbiting;
 
         /// <summary>Камера уже стоит на сцене; здесь только управление.</summary>
         public CameraRig(Camera camera, RunWorld world)
@@ -42,6 +43,9 @@ namespace Shashki.View
 
         /// <summary>Режим вида в заезде.</summary>
         public CameraMode Mode { get; private set; } = CameraMode.Chase;
+
+        /// <summary>Сдвинуть машину вправо, освободив левую половину кадра под текст.</summary>
+        public bool Aside;
 
         /// <summary>Положение камеры вдоль дороги, см.</summary>
         public double EyeS => _world.Origin.ToAbsolute(_camera.Position.Z);
@@ -86,6 +90,7 @@ namespace Shashki.View
                 Crash(position, orientation, dt);
                 break;
             default:
+                _orbiting = false;
                 if (Mode == CameraMode.Chase)
                     Chase(position, t, dt);
                 else
@@ -129,6 +134,10 @@ namespace Shashki.View
             _camera.FieldOfView = Fov(fov);
         }
 
+        /// <summary>
+        /// Облёт сбоку к разбитому передку. Камера поднимается так высоко, что горизонт позади машины в кадр не попадает:
+        /// дорога сзади построена только на сегмент.
+        /// </summary>
         private void Crash(Vector3 car, Quaternion orientation, double dt)
         {
             if (_snap || _crashZ == 0)
@@ -137,20 +146,44 @@ namespace Shashki.View
                 _crashX = _camera.Position.X;
                 _crashY = _camera.Position.Y;
                 _crashZ = _camera.Position.Z - car.Z;
+                _crashSide = car.X > (_world.Road.LeftBarrierX + _world.Road.RightBarrierX) * 0.5 ? -1 : 1;
+                _crashStart = Math.Atan2(_crashX - car.X, _crashZ);
+                _crashTurn = _crashSide * 2;
+                _aside = 0;
             }
             _orbit += dt;
-            double side = car.X > (_world.Road.LeftBarrierX + _world.Road.RightBarrierX) * 0.5 ? -1 : 1, a = 0.35 + _orbit * 0.22;
-            double tx = Math.Clamp(car.X + side * Math.Sin(a) * 620, _world.Road.LeftBarrierX + Clearance, _world.Road.RightBarrierX - Clearance), tz = -Math.Cos(a) * 620;
-            _crashX = Smooth.Exp(_crashX, tx, dt, 0.8);
-            _crashY = Smooth.Exp(_crashY, 215, dt, 0.8);
-            _crashZ = Smooth.Exp(_crashZ, tz, dt, 0.6);
+            // Камера приходит на три четверти к месту главного удара, где бы машина ни остановилась, кратчайшим путём со стороны середины дороги
+            var heading = Vector3.Transform(Vector3.Forward, orientation);
+            double hit = Math.Atan2(heading.X, heading.Z) + Math.Atan2(_hit.X / 91, _hit.Z / 225) + _crashSide * 0.75;
+            _crashTurn += Math.IEEERemainder(hit - _crashStart - _crashTurn, Math.PI * 2);
+            double turn = Math.Clamp((_orbit - 0.5) / 3.2, 0, 1), a = _crashStart + _crashTurn * turn * turn * (3 - 2 * turn) + 0.10 * Math.Sin(Math.Max(0, _orbit - 3.7) * 0.16);
+            double distance = 600 - 90 * turn, height = 200 + 150 * turn;
+            double tx = Math.Clamp(car.X + Math.Sin(a) * distance, _world.Road.LeftBarrierX + Clearance, _world.Road.RightBarrierX - Clearance), tz = Math.Cos(a) * distance;
+            _crashX = Smooth.Exp(_crashX, tx, dt, 0.45);
+            _crashY = Smooth.Exp(_crashY, height, dt, 0.5);
+            _crashZ = Smooth.Exp(_crashZ, tz, dt, 0.45);
             double lift = Obstacle(_crashX, _crashY, _world.Origin.ToAbsolute(car.Z + _crashZ));
             _lift = Smooth.Exp(_lift, lift, dt, 0.12);
-            Look(new Vector3((float)_crashX, (float)(_crashY + _lift), (float)(car.Z + _crashZ)), car + new Vector3(0, 60, 0), 52);
+            var eye = new Vector3((float)_crashX, (float)(_crashY + _lift), (float)(car.Z + _crashZ));
+            var target = car + new Vector3(0, 60, 0);
+            _aside = Smooth.Exp(_aside, Aside && Screen.Size.X > Screen.Size.Y * 1.5f ? 1 : 0, dt, 0.5);
+            var right = Vector3.Normalize(Vector3.Cross(Vector3.Up, target - eye));
+            Look(eye, target - right * (float)(135 * _aside), 46);
+        }
+
+        /// <summary>Место последнего сильного удара в осях кузова: его покажет облёт.</summary>
+        public void LookAtHit(Float3 local)
+        {
+            if (!_orbiting)
+                _hit = local;
         }
 
         /// <summary>Начало облёта после аварии.</summary>
-        public void BeginCrash() => _crashZ = 0;
+        public void BeginCrash()
+        {
+            _crashZ = 0;
+            _orbiting = true;
+        }
 
         /// <summary>На сколько поднять камеру, чтобы она не оказалась внутри машины потока.</summary>
         private double Obstacle(double x, double y, double s)

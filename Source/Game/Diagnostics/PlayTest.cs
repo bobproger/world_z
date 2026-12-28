@@ -81,6 +81,7 @@ namespace Shashki.Diagnostics
             case "resume": _game.Resume(); break;
             case "menu": _game.ToMenu(); break;
             case "camera": _game.NextCamera(); break;
+            case "settings": _game.OpenSettings(item.Value != "off"); break;
             case "mode": _pilot.Mode = item.Value; break;
             case "speed": _pilot.SpeedKmh = double.Parse(item.Value, CultureInfo.InvariantCulture); break;
             case "shot": Screenshot.Capture(_folder + "/" + item.Value + ".png"); break;

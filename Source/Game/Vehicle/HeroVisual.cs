@@ -117,18 +117,19 @@ namespace Shashki.Vehicle
             _paint.SetParameterValue("Finish", finish);
         }
 
-        /// <summary>Оставляет след удара в точке мира.</summary>
+        /// <summary>Оставляет след удара.</summary>
+        /// <param name="local">Точка в осях кузова, см. Считать её нужно от позы тела на том же шаге физики, а не от показанной на экране.</param>
         /// <param name="depth">Глубина вмятины, см.</param>
-        public void AddDamage(Vector3 point, float depth)
+        public void AddDamage(Float3 local, float depth)
         {
             if (!_damaged)
             {
                 _damaged = true;
-                _damage.Begin((Color)_paint.GetParameterValue("Color"), (Float4)_paint.GetParameterValue("Finish"));
+                _damage.Begin((Color)_paint.GetParameterValue("Color"), (Float4)_paint.GetParameterValue("Finish"), 0);
                 _damage.Wear(_body);
                 _lamps.Apply(_damage.Parts);
             }
-            _damage.Add((Float3)_root.Transform.WorldToLocal(point), depth);
+            _damage.Add(local, depth);
         }
 
         /// <summary>Возвращает целый кузов перед новым заездом.</summary>
