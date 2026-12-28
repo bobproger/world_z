@@ -22,6 +22,8 @@ export interface WorldDef {
   bounds: { min: V3; max: V3 };
   sun: { dir: V3; color: number; intensity: number; skyIntensity: number; skyRotation: number };
   exposure: number;
+  /** Поправки экспозиции в 1/64 ступени: сетка xz и восемь направлений взгляда (tools/world/exposure.mjs). */
+  exposureMap?: { file: string; cell: number };
   spawn: { p: V3; yaw: number; pitch: number };
   views: ViewDef[];
   statics: StaticDef[];

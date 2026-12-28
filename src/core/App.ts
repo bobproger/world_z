@@ -15,6 +15,7 @@ import { RenderHost } from '../render/Renderer';
 import { Sun } from '../render/Sun';
 import { Assets } from '../resources/Assets';
 import { LoadingScreen, Menu, showFailure } from '../ui/Ui';
+import { ExposureMap } from '../render/Exposure';
 import { World } from '../world/World';
 import type { WorldDef } from '../world/types';
 import { Settings, type ProfileName } from './Settings';
@@ -52,6 +53,7 @@ export class App {
   private auto!: AutoProfiler;
   private menu!: Menu;
   private sky!: Texture;
+  private exposureMap: ExposureMap | null = null;
   private last = 0;
   private time = 0;
   private paused = false;
@@ -124,6 +126,8 @@ export class App {
     this.sky = sky;
     this.applySky();
     this.host.gl.toneMappingExposure = this.def.exposure;
+    const b = this.def.bounds;
+    if (this.def.exposureMap) this.exposureMap = new ExposureMap(new Int8Array(await this.assets.binary(this.def.exposureMap.file)), this.def.exposureMap.cell, [b.min[0], b.min[2], b.max[0] - b.min[0], b.max[2] - b.min[2]]);
     const S = this.def.sun;
     this.sun = new Sun(this.scene, u, new Vector3(...S.dir), S.color, S.intensity);
   }
@@ -256,6 +260,7 @@ export class App {
     c.updateMatrixWorld();
     c.getWorldDirection(this.fwd);
     u.uTime.value = this.time;
+    if (this.exposureMap) this.host.gl.toneMappingExposure = this.def.exposure * this.exposureMap.update(c.position.x, c.position.z, yaw, pitch, v || this.frames === 0 ? 1e3 : dt);
     u.uCam.value.copy(c.position);
     const q = this.quality, gl = this.host.gl;
     this.sun.follow(c.position, this.fwd, q.shadowEveryN);
