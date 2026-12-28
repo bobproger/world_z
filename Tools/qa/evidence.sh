@@ -36,7 +36,7 @@ if has aspect; then # 4:3, 20:9 с вырезом, 21:9, 16:9
   for v in 4x3 20x9 21x9 16x9; do jpg "$D/aspect_$v/v.png" "$OUT/aspect_$v.jpg" 1200; done
 fi
 if has studio; then # краска на машине, шаре и плоскости под нейтральным светом с трёх сторон
-  scene studio Test/Studio "a:330,150,520:0,62,20:30;b:-420,110,-420:0,62,0:30;c:480,70,40:0,60,0:30" -size=1600x720 -quality=High; for v in a b c; do jpg "$D/studio/$v.png" "$OUT/paint_$v.jpg" 1200; done
+  scene studio Test/Studio "a:330,150,520:0,62,20:30;b:-420,110,-420:0,62,0:30;c:400,95,-360:0,62,0:30" -size=1600x720 -quality=High; for v in a b c; do jpg "$D/studio/$v.png" "$OUT/paint_$v.jpg" 1200; done
 fi
 if has film; then # видео заезда с постоянным шагом
   rm -rf "$D/film"; mkdir -p "$D/film/frames"; T=${T:-5000} game film "0.5:play;27:exit" -pilot=125 -size=960x432 -quality=High -film="$D/film/frames" -fps=30
