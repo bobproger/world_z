@@ -87,11 +87,12 @@ def vertex_normals(v, faces, angle_groups=None):
 class Surf:
     """Треугольная поверхность с нормалями и материалом. Вершины могут дублироваться на острых рёбрах."""
 
-    def __init__(self, p=None, n=None, t=None, uv=None):
+    def __init__(self, p=None, n=None, t=None, uv=None, c=None):
         self.p = np.zeros((0, 3)) if p is None else np.asarray(p, float)
         self.n = np.zeros((0, 3)) if n is None else np.asarray(n, float)
         self.t = np.zeros((0, 3), int) if t is None else np.asarray(t, int)
         self.uv = np.zeros((len(self.p), 2)) if uv is None else np.asarray(uv, float)
+        self.c = np.ones((len(self.p), 4)) if c is None else np.asarray(c, float)
 
     @staticmethod
     def from_quads(v, q, normals=None):
@@ -101,27 +102,35 @@ class Surf:
         a = np.where((d1 <= d2)[:, None], q[:, [0, 1, 2]], q[:, [0, 1, 3]]); b = np.where((d1 <= d2)[:, None], q[:, [0, 2, 3]], q[:, [1, 2, 3]])
         return Surf(v, n, np.concatenate([a, b]))
 
-    def copy(self): return Surf(self.p.copy(), self.n.copy(), self.t.copy(), self.uv.copy())
+    def copy(self): return Surf(self.p.copy(), self.n.copy(), self.t.copy(), self.uv.copy(), self.c.copy())
 
     def compact(self):
         used, inv = np.unique(self.t.reshape(-1), return_inverse=True)
-        return Surf(self.p[used], self.n[used], inv.reshape(-1, 3), self.uv[used])
+        return Surf(self.p[used], self.n[used], inv.reshape(-1, 3), self.uv[used], self.c[used])
 
-    def select(self, mask): return Surf(self.p, self.n, self.t[mask], self.uv).compact()
+    def select(self, mask): return Surf(self.p, self.n, self.t[mask], self.uv, self.c).compact()
 
     def weld(self, eps=1e-4, neps=0.02):
         """Сливает совпадающие вершины с близкими нормалями."""
         if not len(self.p): return self
-        key = np.round(np.concatenate([self.p / eps, self.n / neps, self.uv / 1e-5], 1)).astype(np.int64)
+        key = np.round(np.concatenate([self.p / eps, self.n / neps, self.uv / 1e-5, self.c * 255], 1)).astype(np.int64)
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
         t = inv.reshape(-1)[self.t]
         t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-        return Surf(self.p[first], self.n[first], t, self.uv[first])
+        return Surf(self.p[first], self.n[first], t, self.uv[first], self.c[first])
 
     def __add__(self, o):
         if not len(o.t): return self
         if not len(self.t): return o
-        return Surf(np.concatenate([self.p, o.p]), np.concatenate([self.n, o.n]), np.concatenate([self.t, o.t + len(self.p)]), np.concatenate([self.uv, o.uv]))
+        return Surf(np.concatenate([self.p, o.p]), np.concatenate([self.n, o.n]), np.concatenate([self.t, o.t + len(self.p)]), np.concatenate([self.uv, o.uv]), np.concatenate([self.c, o.c]))
+
+    def painted(self, rgb=None, a=None, uv=None):
+        """Задаёт цвет вершин (rgb), альфу и постоянный UV - параметры материала деталей."""
+        s = self.copy()
+        if rgb is not None: s.c[:, :3] = rgb
+        if a is not None: s.c[:, 3] = a
+        if uv is not None: s.uv[:] = uv
+        return s
 
     def moved(self, d): s = self.copy(); s.p = s.p + np.asarray(d, float); return s
 
@@ -155,10 +164,10 @@ class Surf:
             s = w.astype(float) @ g[fs]
             nn[fs, order[a:b] % 3] = s
         nn = nn.reshape(-1, 3); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12)
-        return Surf(p[t.reshape(-1)], nn, np.arange(len(t) * 3).reshape(-1, 3), self.uv[src.reshape(-1)]).weld()
+        return Surf(p[t.reshape(-1)], nn, np.arange(len(t) * 3).reshape(-1, 3), self.uv[src.reshape(-1)], self.c[src.reshape(-1)]).weld()
 
     # --- резка
-    def cut(self, poly, basis, facing=None):
+    def cut(self, poly, basis, facing=None, min_dot=0.02):
         """Делит поверхность проекцией многоугольника. basis: (u, v) - оси проекции. facing: режутся только грани с нормалью вдоль facing.
         Возвращает (внутри, снаружи). Нормали интерполируются с исходной гладкой поверхности."""
         U, V = np.asarray(basis[0], float), np.asarray(basis[1], float)
@@ -166,7 +175,7 @@ class Surf:
         tri = P[self.t]
         elig = np.ones(len(self.t), bool)
         if facing is not None:
-            elig = (self.n[self.t].mean(1) @ np.asarray(facing, float)) > 0.02
+            elig = (self.n[self.t].mean(1) @ np.asarray(facing, float)) > min_dot
         x0, y0, x1, y1 = poly.bounds
         near = elig & (tri[..., 0].max(1) > x0) & (tri[..., 0].min(1) < x1) & (tri[..., 1].max(1) > y0) & (tri[..., 1].min(1) < y1)
         shapely.prepare(poly)
@@ -184,7 +193,7 @@ class Surf:
                 a, b, c = tri[fi]
                 det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
                 if abs(det) < 1e-9:
-                    pout.append((self.p[self.t[fi]], self.n[self.t[fi]], self.uv[self.t[fi]], np.array([[0, 1, 2]]))); continue
+                    pout.append((self.p[self.t[fi]], self.n[self.t[fi]], self.uv[self.t[fi]], self.c[self.t[fi]], np.array([[0, 1, 2]]))); continue
                 for geom, dst in ((inter, pin), (diff, pout)):
                     for g in _polygons(geom):
                         if g.area < 1e-7: continue
@@ -197,7 +206,7 @@ class Surf:
                         nn = W @ self.n[T]; nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12)
                         s = _c2(xy[tt[:, 1]] - xy[tt[:, 0]], xy[tt[:, 2]] - xy[tt[:, 0]])
                         tt = np.where((s * det < 0)[:, None], tt[:, ::-1], tt)
-                        dst.append((W @ self.p[T], nn, W @ self.uv[T], tt))
+                        dst.append((W @ self.p[T], nn, W @ self.uv[T], W @ self.c[T], tt))
             in_s, out_s = (in_s + _soup(pin)).weld(), (out_s + _soup(pout)).weld()
         return in_s, out_s
 
@@ -243,7 +252,7 @@ def _soup(parts):
     if not parts: return Surf()
     off = np.cumsum([0] + [len(p[0]) for p in parts])
     return Surf(np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts]),
-                np.concatenate([p[3] + o for p, o in zip(parts, off)]), np.concatenate([p[2] for p in parts]))
+                np.concatenate([p[4] + o for p, o in zip(parts, off)]), np.concatenate([p[2] for p in parts]), np.concatenate([p[3] for p in parts]))
 
 
 # ------------------------------------------------------------ построители
@@ -379,7 +388,7 @@ class Model:
         a = np.concatenate([s.p for s in self.parts[0].values()]); return a.min(0), a.max(0)
 
     def save_npz(self, path):
-        np.savez_compressed(path, **{f'{l}|{m}|{k}': getattr(s, k) for l, d in self.parts.items() for m, s in d.items() for k in ('p', 'n', 't', 'uv')})
+        np.savez_compressed(path, **{f'{l}|{m}|{k}': getattr(s, k) for l, d in self.parts.items() for m, s in d.items() for k in ('p', 'n', 't', 'uv', 'c')})
 
     def write_glb(self, path):
         buf = bytearray(); views, accs, meshes, nodes = [], [], [], []
@@ -399,11 +408,13 @@ class Model:
                 p = (s.p * [0.01, 0.01, -0.01]).astype(np.float32); n = (s.n * [1, 1, -1]).astype(np.float32)
                 t = orient(s)[:, [0, 1, 2]].astype(np.uint32)
                 prims.append(dict(attributes=dict(POSITION=acc(p, 5126, 'VEC3', 34962, True), NORMAL=acc(n, 5126, 'VEC3', 34962),
-                                                  TEXCOORD_0=acc(s.uv.astype(np.float32), 5126, 'VEC2', 34962)),
+                                                  TEXCOORD_0=acc(s.uv.astype(np.float32), 5126, 'VEC2', 34962),
+                                                  COLOR_0=acc(np.clip(s.c, 0, 1).astype(np.float32), 5126, 'VEC4', 34962)),
                                   indices=acc(t.reshape(-1), 5125, 'SCALAR', 34963), material=mats.index(m)))
             meshes.append(dict(name=f'{self.name}_LOD{lod}', primitives=prims)); nodes.append(dict(name=f'{self.name}_LOD{lod}', mesh=len(meshes) - 1))
         g = dict(asset=dict(version='2.0', generator='shashki-artkit'), scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes,
-                 materials=[dict(name=m, pbrMetallicRoughness=dict(baseColorFactor=[0.8, 0.8, 0.8, 1])) for m in mats],
+                 # разные цвета: Assimp сливает материалы с одинаковыми свойствами в один слот
+                 materials=[dict(name=m, pbrMetallicRoughness=dict(baseColorFactor=[round((i + 1) / 32, 5), 0.5, 0.5, 1])) for i, m in enumerate(mats)],
                  buffers=[dict(byteLength=len(buf))], bufferViews=views, accessors=accs)
         j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
         while len(buf) % 4: buf.append(0)

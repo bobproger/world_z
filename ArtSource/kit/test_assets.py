@@ -14,3 +14,14 @@ def box_uv(p, n):
 
 m = geo.Model('ControlCube').add('Neutral', geo.rbox((100, 100, 100), 0.5, 1, (0, 50, 0)), 0, box_uv)
 m.write_glb(os.path.join(OUT, 'control_cube.glb'))
+
+# Шар и плоскость рядом с машиной: тот же материал краски на простой форме. Цвет вершин 1 - затенения щелей нет.
+def white(s): s.c = np.ones((len(s.p), 4)); return s
+
+
+def sphere():
+    s = geo.revolve([(max(1e-3, 50 * np.sin(a)), 50 * np.cos(a)) for a in np.linspace(0, np.pi, 49)], 96, 'x', smooth=60); s.p = s.p + np.array([0, 50.0, 0]); return s
+
+
+ball = geo.Model('StudioBall').add('Paint', white(sphere()), 0, box_uv); ball.write_glb(os.path.join(OUT, 'studio_ball.glb'))
+plate = geo.Model('StudioPlate').add('Paint', white(geo.rbox((100, 100, 3), 0.5, 1, (0, 50, 0))), 0, box_uv); plate.write_glb(os.path.join(OUT, 'studio_plate.glb'))
