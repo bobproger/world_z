@@ -255,7 +255,7 @@ REMAP = {
     'metal_white': ('painted', (.66, .65, .61)), 'metal_white_old': ('painted', (.55, .52, .45)), 'metal_grey': ('painted', (.23, .24, .24)), 'metal_green': ('painted', (.045, .16, .085)), 'metal_blue': ('painted', (.10, .17, .27)),
     'metal_brown': ('painted', (.105, .045, .033)), 'metal_yellow': ('painted', (.52, .36, .07)), 'metal_door': ('painted', (.115, .10, .085)), 'metal_sheet': ('painted', (.36, .40, .35)), 'metal_sill': ('painted', (.40, .39, .36)),
     'metal_garage': ('painted', (.12, .17, .13)), 'wood_frame': ('painted', (.50, .46, .37)), 'wood_brown': ('painted', (.17, .085, .045)), 'wood_green': ('painted', (.09, .17, .10)),
-    'plastic_grey': ('painted', (.17, .17, .17)), 'plastic_white': ('painted', (.52, .50, .44)), 'rubber': ('painted', (.022, .022, .023)), 'tyre': ('tyre', (.30, .29, .275)), 'cable': ('painted', (.028, .028, .030)), 'glass_lamp': ('painted', (.55, .55, .50)),
+    'plastic_grey': ('painted', (.17, .17, .17)), 'plastic_white': ('painted', (.52, .50, .44)), 'rubber': ('painted', (.022, .022, .023)), 'tyre': ('tyre', (.30, .29, .275)), 'cable': ('painted', (.028, .028, .030)), 'wire': ('wire', (.028, .028, .030)), 'glass_lamp': ('painted', (.55, .55, .50)),
     'metal_rust': ('rust', (.80, .70, .62)), 'metal_cast': ('rust', (.26, .25, .24)), 'metal_roof': ('rust', (.55, .33, .25)), 'galvanised': ('painted', (.36, .38, .39)), 'roof_felt': ('concrete', (.13, .13, .13)),
     'cloth_a': ('interior', (.58, .55, .48)), 'cloth_b': ('interior', (.36, .22, .15)), 'cloth_c': ('interior', (.24, .32, .33)),
     'interior': ('interior', (.42, .39, .33)), 'interior_room': ('interior', (.44, .40, .33)), 'interior_green': ('interior', (.13, .22, .17)),

@@ -20,7 +20,8 @@ CARS = {
 
 
 # Перекраска кузова: цвет-образец исходной краски → новая краска (линейное альбедо). Пыль, ржавчина и тени остаются.
-REPAINT = {'car_logan': ('red', (.33, .345, .36)), 'car_2107': ('red', (.50, .45, .34)), 'car_sedan': ('white', (.115, .125, .14))}
+REPAINT = {'car_logan': ('red', (.33, .345, .36)), 'car_2107': ('red', (.50, .45, .34)), 'car_sedan': ('white', (.150, .155, .160))}  # у седана белое — диски и накладки: это крашеный алюминий
+PAINT = {'car_sedan': ('solar_body', (.070, .010, .014), .26)}  # материал кузова без текстуры: новый цвет и шероховатость лака
 
 
 def repaint(col, mode, target):
@@ -175,6 +176,11 @@ def run(name):
         o.data = o.data.copy(); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix()
         if o.matrix_world.determinant() < 0:
             o.data.flip_normals()
+    if name in PAINT:
+        for m in bpy.data.materials:
+            if m.name.split('.')[0] == PAINT[name][0]:
+                b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+                b.inputs['Base Color'].default_value = (*PAINT[name][1], 1); b.inputs['Roughness'].default_value = PAINT[name][2]; b.inputs['Metallic'].default_value = 0
     if name == 'car_2105':
         cut_painted_glass(ms, CARS['car_2107'][0], (0, -24.8, -1.5))
     # Масштаб и ориентация

@@ -216,7 +216,7 @@ def main():
         if curb.tris():
             static(f'c_{i}_{j}', {'curb': curb})
         if fine.tris():
-            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 14)
+            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 9)  # та же граница, что у вырезанной земли (FAR.g в World.ts)
     say('ячейки земли')
 
     # --- растения ---
@@ -265,7 +265,7 @@ def main():
         t = np.linspace(0, 1, 15)[:, None]
         P = a + (b2 - a) * t
         P[:, 1] -= (4 * t * (1 - t))[:, 0] * sag
-        wires.tube('cable', P, r, 4, (1, 0, 0, .5), cap=False)
+        wires.tube('wire', P, r, 4, (1, 0, 0, .5), cap=False)
     top = [np.array([q[0], gy(*q) + 8.6, q[1]]) for q in lampp]
     for i, a in enumerate(top):
         d = [np.hypot(*(a - c)[[0, 2]]) for c in top]

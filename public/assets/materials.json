@@ -276,6 +276,13 @@
    ],
    "vertexTint": true
   },
+  "wire": {
+   "light": "probe",
+   "a": "painted",
+   "gain": 2.0,
+   "detail": false,
+   "wire": true
+  },
   "rust": {
    "light": "probe",
    "a": "rust",

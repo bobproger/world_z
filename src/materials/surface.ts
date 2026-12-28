@@ -34,6 +34,7 @@ export interface SurfaceSpec {
   specularOpen?: number;
   vertexTint?: boolean;
   indoor?: boolean;            // комнаты за открытыми окнами: запечённого света внутри стен нет
+  wire?: boolean;              // провода: вдали не тоньше пикселя, иначе они рассыпаются в пунктир
   doubleSide?: boolean;
   triplanar?: boolean;
   atlas?: boolean;             // своя развёртка: альфа цвета — металл, альфа рельефа — затенение
@@ -53,6 +54,9 @@ varying float vBase; // что под краской: 1 — сталь, 0.5 — 
 varying vec2 vMUv;
 varying vec4 vPaint;
 varying vec3 vTint;
+#ifdef WIRE
+uniform vec2 uRes;
+#endif
 #ifdef LIT_WALL
 attribute vec2 uv1;
 varying vec2 vWallUv;
@@ -61,6 +65,13 @@ varying vec2 vWallUv;
 const VERT_MAIN = /* glsl */ `
 #ifdef BLEND_SOIL
   transformed.y -= uSoilSink.w * uSoilSink.z * tint.a * (1.0 - smoothstep(1.45, 2.05, distance((modelMatrix * vec4(transformed, 1.0)).xz, uSoilSink.xy)));
+#endif
+#ifdef WIRE
+{
+  vec4 vp = modelViewMatrix * vec4(transformed, 1.0);
+  float halfPx = -vp.z / (projectionMatrix[1][1] * uRes.y);
+  transformed += objectNormal * max(0.0, halfPx * 1.15 - 0.007);
+}
 #endif
 #include <project_vertex>
 {
@@ -458,6 +469,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.blend === 'ground') defs['BLEND_GROUND'] = 1;
   if (spec.blend === 'soil') defs['BLEND_SOIL'] = 1;
   if (spec.indoor) defs['INDOOR'] = 1;
+  if (spec.wire) defs['WIRE'] = 1;
   if (spec.blend === 'rust') defs['BLEND_RUST'] = 1;
   if (spec.blend === 'moss') defs['BLEND_MOSS'] = 1;
   if (spec.antiTile) defs['ANTI_TILE'] = 1;

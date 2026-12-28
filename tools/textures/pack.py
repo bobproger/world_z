@@ -238,6 +238,7 @@ if __name__ == '__main__':
         'concrete': dict(light='probe', a='concrete', normal=1.1, vertexTint=True),
         'tyre': dict(light='probe', a='grit', normal=.35, rough=[.42, .5], vertexTint=True),
         'painted': dict(light='probe', a='painted', b='rust', blend='rust', gain=tint, rough=[0, 1], vertexTint=True),
+        'wire': dict(light='probe', a='painted', gain=tint, detail=False, wire=True),
         'rust': dict(light='probe', a='rust', normal=.8, metal=.12, vertexTint=True),
         'interior': dict(light='probe', a='plaster', gain=tint, detail=False, indoor=True),
         'brick': dict(light='probe', a='brick', detail=False),

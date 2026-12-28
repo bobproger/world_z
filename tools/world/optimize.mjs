@@ -35,7 +35,7 @@ function trimOnly(doc, e) {
     const I = new Uint32Array(p.getIndices().getArray()), P = new Float32Array(p.getAttribute('POSITION').getArray()), N = new Float32Array(P.length), nn = p.getAttribute('NORMAL'), v = [];
     for (let i = 0; i < P.length / 3; i++) { nn.getElement(i, v); N.set(v, i * 3); }
     if (I.length < 3000 || (e === 'tyre' && p.getMaterial()?.getName() !== 'tyre')) continue;
-    const [J] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, N, 3, [0.004, 0.004, 0.004], null, 0, soil ? 0.0055 : 0.003, soil && e === 'щели' ? ['ErrorAbsolute'] : ['LockBorder', 'ErrorAbsolute']);
+    const [J] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, N, 3, e === 'щели' ? [0.0022, 0.0022, 0.0022] : [0.004, 0.004, 0.004], null, 0, soil ? 0.0055 : 0.003, soil && e === 'щели' ? ['ErrorAbsolute'] : ['LockBorder', 'ErrorAbsolute']);
     p.setIndices(doc.createAccessor().setType('SCALAR').setArray(P.length / 3 > 65535 ? J : new Uint16Array(J)).setBuffer(buf));
   }
 }

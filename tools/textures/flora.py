@@ -336,6 +336,11 @@ def weed_atlas(S=2048):
             spot = cv2.resize(rng.random((9, 9)).astype('f4'), (q, q), interpolation=cv2.INTER_CUBIC)[..., None]
             wide = (rgb / np.maximum(L, 1e-4) - 1) * (.66 if 7 <= i <= 9 else .85) + 1
             t[..., :3] = L2 * wide * (.80 + .50 * spot) * (.86 if 7 <= i <= 9 else 1)
+            if i == 6:  # у этого скана пожелтел край: в тени он светился бы контуром вокруг каждого листа
+                core = cv2.erode((a[..., 0] > .9).astype('u1'), np.ones((3, 3), 'u1'), iterations=q // 12) > 0
+                g = np.median(t[core][:, :3], 0); lum = t[..., :3] @ np.array([.2126, .7152, .0722], np.float32); r = lum / max(1e-4, float(g @ np.array([.2126, .7152, .0722])))
+                k = np.clip((r - 1.25) / .45, 0, 1)[..., None]
+                t[..., :3] = t[..., :3] * (1 - k) + g * (1.12 + .10 * np.clip(r - 1.7, 0, 2))[..., None] * k
         t[:3, :, 5] = t[:, :3, 5] = t[:, -3:, 5] = 0
         A[i // 4 * q:(i // 4 + 1) * q, i % 4 * q:(i % 4 + 1) * q] = t
     return A

@@ -458,14 +458,14 @@ def crack_trench(g, cuts, rng):
             E1 = E + O * s * (half * rng.uniform(.10, .55, n))[:, None]  # осыпавшийся уступ, ниже — отвесная стенка
             V = np.concatenate([np.stack([E[:, 0], y + .0004, E[:, 1]], 1), np.stack([E1[:, 0], y - rng.uniform(.004, .011, n), E1[:, 1]], 1), np.stack([E1[:, 0], y - dep, E1[:, 1]], 1)])
             N = np.concatenate([np.stack([O[:, 0] * s, np.full(n, k), O[:, 1] * s], 1) for k in (.42, .34, .20)]) + rng.normal(0, .16 if w > .9 else .10, (3 * n, 3))
-            A = np.concatenate([np.tile(p, (n, 1)) for p in ([.44, .06, .1, .5], [.17, .20, .15, .5], [.03, .60, .2, .5])])
+            A = np.concatenate([np.tile(p, (n, 1)) for p in ([.32, .06, .1, .5], [.10, .20, .15, .5], [.03, .60, .2, .5])])
             U = np.stack([np.tile(np.r_[0, d], 3), np.repeat([0, .009, .009], n) - V[:, 1]], 1)
             m = 3
             if w > .9:  # излом крупной трещины идёт по щебню: зёрна выступают, между ними провалы
                 fr = np.array([.42]); mid = [np.stack([E1[:, 0] + O[:, 0] * s * b, y - .009 - (dep - .009) * f + rng.normal(0, .0016, n), E1[:, 1] + O[:, 1] * s * b], 1) for f, b in ((f, rng.normal(0, .0030, n)) for f in fr)]
                 V = np.concatenate([V[:2 * n], *mid, V[2 * n:]])
                 N = np.concatenate([N[:2 * n], np.repeat(N[n:2 * n], 1, 0) + rng.normal(0, .30, (n, 3)), N[2 * n:]])
-                A = np.concatenate([A[:2 * n], np.tile([.08, .30, .16, .5], (n, 1)), A[2 * n:]])
+                A = np.concatenate([A[:2 * n], np.tile([.05, .30, .16, .5], (n, 1)), A[2 * n:]])
                 U = np.stack([np.tile(np.r_[0, d], 4), np.repeat([0, .009, .009, .009], n) - V[:, 1]], 1)
                 m = 4
             if w <= .8:  # узкой щели уступ не виден
@@ -475,7 +475,7 @@ def crack_trench(g, cuts, rng):
             c = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I[:, 0]]) < 0
             I[c] = I[c][:, ::-1]
             g.add('asphalt', V, N, U, I, A)
-        for V, T in tri_mesh(q.buffer(.001), .02, .10):
+        for V, T in tri_mesh(q.buffer(.004).simplify(.0045), .05, .10):
             f = lambda x, z: surface_height(x, z) - .021 - .010 * w + .006 * N1.fbm(x, z, 14, 2)
             lay(g, 'asphalt', V, T, f, (.20, .85, .2, .5))
 
@@ -500,7 +500,10 @@ def berm(g, C, O, y0, mat, rng, wide, tall, paint, lift=None, cover=.72):
     I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + i + 1, (k + 1) * n + i + 1], 1), np.stack([k * n + i, (k + 1) * n + i + 1, (k + 1) * n + i], 1)]) for k in range(2)])
     c = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])[:, 1] < 0
     I[c] = I[c][:, ::-1]
-    g.add(mat, V, N, V[:, [0, 2]], I, np.tile(paint, (3 * n, 1)))
+    A = np.tile(np.asarray(paint, float), (3 * n, 1))
+    fade = np.r_[np.zeros(n), np.full(n, .55), np.ones(n)][:, None]  # край наноса сходит на нет: ни тени, ни грязи, иначе он читается ступенькой
+    A = A * (1 - fade) + np.array([1, 0, A[0, 2], .5]) * fade
+    g.add(mat, V, N, V[:, [0, 2]], I, A)
 
 
 # --- сетки -----------------------------------------------------------------
@@ -596,6 +599,8 @@ def curb_ring(g, line, poly, width, other, rng, coll):
             chip = np.maximum(chip, rng.uniform(.010, .042) * np.clip(1 - np.abs(e - rng.random()) / rng.uniform(.03, .10), 0, 1) ** .6)
         chip = np.minimum(chip * rng.uniform(.75, 1.2, m + 1), width * .62) * (1 if road else .7)
         r = r + chip
+        if os.environ.get('CHIPS') and road and chip.max() > .05:  # для выбора ракурса на сколотый бордюр
+            j = int(chip.argmax()); print(*np.round([chip[j], C[j, 0], C[j, 1], O[j, 0], O[j, 1], base[j]], 3), file=open(os.environ['CHIPS'], 'a'))
         cr = chip / (chip + .012)
         w = width
         ri = np.full(m + 1, .008) + rng.uniform(0, .010, m + 1) + (rng.uniform(.01, .03) * (e > .8) if rng.random() < .15 else 0)
@@ -618,7 +623,7 @@ def curb_ring(g, line, poly, width, other, rng, coll):
         I = np.concatenate([np.concatenate([np.stack([a * W + i, a * W + i + 1, (a + 1) * W + i + 1], 1), np.stack([a * W + i, (a + 1) * W + i + 1, (a + 1) * W + i], 1)]) for a in range(len(rows) - 1)])
         fl = np.einsum('ij,ij->i', np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), N[I[:, 0]] + N[I[:, 2]]) < 0
         I[fl] = I[fl][:, ::-1]
-        v = np.repeat([0, .13, .145, .16, .15 + w, .16 + w, .32 + w], W)
+        R3 = np.stack(rows); v = np.concatenate([[np.zeros(W)], np.cumsum(np.linalg.norm(np.diff(R3, axis=0), axis=2), 0)]).ravel()  # длина по камню: скол и грань без растянутой фактуры
         var = rng.random()
         joint = np.exp(-np.minimum(t - s0, s1 - t) / .035)
         damp = rng.random() < .35
@@ -635,7 +640,7 @@ def curb_ring(g, line, poly, width, other, rng, coll):
             f = [[0, j, j + 1] for j in range(1, len(E) - 1)]
             if np.dot(np.cross(E[2] - E[0], E[3] - E[0]), nn) < 0:
                 f = [t3[::-1] for t3 in f]
-            g.add('curb', E, np.tile(nn, (len(E), 1)), E[:, [0, 1]], f, (.35, .9, .6, var))
+            g.add('curb', E, np.tile(nn, (len(E), 1)), np.stack([(E[:, [0, 2]] - E[0, [0, 2]]) @ O[e_], E[:, 1]], 1), f, (.35, .9, .6, var))
         coll.append((C[0], C[-1], w, float(top.mean())))
 
 
