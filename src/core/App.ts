@@ -54,6 +54,7 @@ export class App {
   private menu!: Menu;
   private sky!: Texture;
   private exposureMap: ExposureMap | null = null;
+  private strain = 0; // сколько секунд подряд не хватает даже LOW
   private last = 0;
   private time = 0;
   private paused = false;
@@ -239,7 +240,12 @@ export class App {
       profile: this.quality.name, auto: this.settings.values.profile === 'auto', scale: this.adaptive.scale, objects: this.world.visibleObjects,
       cells: this.world.cells, voices: this.audio.active, memoryMB: this.assets.bytes / 1048576,
       extra: `${this.player.surface}  вода ${this.world.waterAt(this.player.eye.x, this.player.eye.z).toFixed(2)}  x ${this.player.eye.x.toFixed(1)} z ${this.player.eye.z.toFixed(1)}`,
-    })) && this.settings.values.profile === 'auto') this.auto.sample(this.quality.name, this.diag.frameMs, this.adaptive.scale);
+    }))) {
+      const q = this.quality, slow = this.diag.frameMs > q.targetMs * 1.18 && this.adaptive.scale <= q.minScale + 0.03;
+      // Ниже LOW профиля нет: если не хватает и его при наименьшем разрешении, первым уходит зеркальный проход.
+      if (q.name === 'low' && this.strain < 6) this.strain = slow ? this.strain + 1 : 0;
+      if (this.settings.values.profile === 'auto') this.auto.sample(q.name, this.diag.frameMs, this.adaptive.scale);
+    }
   };
 
   simulate(dt: number): void {
@@ -265,7 +271,7 @@ export class App {
     const q = this.quality, gl = this.host.gl;
     this.sun.follow(c.position, this.fwd, q.shadowEveryN);
     this.world.animate(dt, c.position);
-    const w = this.reflection ? this.world.waterPlane(c.position.x, c.position.z, this.fwd) : null;
+    const w = this.reflection ? this.world.waterPlane(c.position.x, c.position.z, this.fwd, this.strain < 6 ? q.reflectionReach : 0) : null;
     const mirror = w && w.near > 0 && (this.frames % q.reflectionEveryN === 0 || v) ? w : null; // при обычной ходьбе лужа терпит обновление через кадр
     this.world.mirrorY = mirror ? mirror.y : null;
     this.world.update(c, new Vector3(u.uNear.value.x, 0, u.uNear.value.y), q.shadowMapSize ? q.shadowRadius : 0);

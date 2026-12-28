@@ -11,6 +11,7 @@ export interface QualityProfile {
   reflection: 'probe' | 'planar';
   reflectionScale: number;
   reflectionEveryN: number;
+  reflectionReach: number;   // дальше этого расстояния до воды зеркальный проход не нужен, м
   parallax: boolean;
   detailMaps: boolean;
   grassRadius: number;
@@ -28,22 +29,22 @@ export interface QualityProfile {
 export const PROFILES: Record<ProfileName, QualityProfile> = {
   low: {
     name: 'low', maxPixelRatio: 1.0, minScale: 0.55, targetMs: 33.3, shadowMapSize: 0, shadowRadius: 0, shadowEveryN: 0,
-    reflection: 'probe', reflectionScale: 0, reflectionEveryN: 1, parallax: false, detailMaps: true, grassRadius: 11, grassDensity: 0.45, turfRadius: 0,
+    reflection: 'planar', reflectionScale: 0.3, reflectionEveryN: 3, reflectionReach: 13, parallax: false, detailMaps: true, grassRadius: 11, grassDensity: 0.45, turfRadius: 0,
     debrisRadius: 8, lodBias: 0.6, anisotropy: 4, textureTier: 0, post: false, activeRadius: 38, maxVoices: 10,
   },
   medium: {
     name: 'medium', maxPixelRatio: 1.25, minScale: 0.6, targetMs: 33.3, shadowMapSize: 1024, shadowRadius: 14, shadowEveryN: 2,
-    reflection: 'planar', reflectionScale: 0.25, reflectionEveryN: 2, parallax: false, detailMaps: true, grassRadius: 17, grassDensity: 0.7, turfRadius: 1.6,
+    reflection: 'planar', reflectionScale: 0.25, reflectionEveryN: 2, reflectionReach: 17, parallax: false, detailMaps: true, grassRadius: 17, grassDensity: 0.7, turfRadius: 1.6,
     debrisRadius: 13, lodBias: 1.0, anisotropy: 4, textureTier: 1, post: false, activeRadius: 50, maxVoices: 16,
   },
   high: {
     name: 'high', maxPixelRatio: 1.5, minScale: 0.65, targetMs: 25, shadowMapSize: 2048, shadowRadius: 20, shadowEveryN: 1,
-    reflection: 'planar', reflectionScale: 0.4, reflectionEveryN: 1, parallax: true, detailMaps: true, grassRadius: 26, grassDensity: 1.0, turfRadius: 2.2,
+    reflection: 'planar', reflectionScale: 0.4, reflectionEveryN: 1, reflectionReach: 17, parallax: true, detailMaps: true, grassRadius: 26, grassDensity: 1.0, turfRadius: 2.2,
     debrisRadius: 20, lodBias: 1.45, anisotropy: 8, textureTier: 1, post: false, activeRadius: 70, maxVoices: 20,
   },
   ultra: {
     name: 'ultra', maxPixelRatio: 2, minScale: 0.75, targetMs: 16.7, shadowMapSize: 4096, shadowRadius: 26, shadowEveryN: 1,
-    reflection: 'planar', reflectionScale: 0.6, reflectionEveryN: 1, parallax: true, detailMaps: true, grassRadius: 38, grassDensity: 1.35, turfRadius: 2.3,
+    reflection: 'planar', reflectionScale: 0.6, reflectionEveryN: 1, reflectionReach: 17, parallax: true, detailMaps: true, grassRadius: 38, grassDensity: 1.35, turfRadius: 2.3,
     debrisRadius: 30, lodBias: 2.2, anisotropy: 16, textureTier: 1, post: true, activeRadius: 120, maxVoices: 28,
   },
 };

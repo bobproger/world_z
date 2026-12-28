@@ -192,7 +192,7 @@ export class World {
   }
 
   /** Уровень лужи, которая сейчас важнее всего для взгляда, и насколько она близко: 0 — отражение не нужно. */
-  waterPlane(x: number, z: number, f: Vector3): { y: number; near: number } {
+  waterPlane(x: number, z: number, f: Vector3, reach: number): { y: number; near: number } {
     let y = 0, best = 1e9;
     for (const [px, py, pz] of this.def.water.planes) {
       const dx = px - x, dz = pz - z, d = Math.hypot(dx, dz);
@@ -200,7 +200,7 @@ export class World {
       const cost = ahead ? d : 100 + d;
       if (cost < best) { best = cost; y = py; }
     }
-    return { y, near: Math.min(1, Math.max(0, (17 - best) / 5)) };
+    return { y, near: Math.min(1, Math.max(0, (reach - best) / 4)) };
   }
 
   get cells(): string { return `${this.chunksLoaded}/${this.chunks.length}`; }
