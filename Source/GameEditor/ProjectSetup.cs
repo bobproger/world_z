@@ -69,7 +69,7 @@ namespace Shashki.EditorTools
             {
                 OutputName = "ShashkiGorod",
                 MaxAssetsPerPackage = 4096,
-                AdditionalAssetFolders = new[] { "Content/Game" },
+                AdditionalAssetFolders = new[] { "Content/Game", "Content/Materials", "Content/Test" },
                 Presets = new[]
                 {
                     new BuildPreset

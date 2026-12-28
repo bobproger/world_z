@@ -87,8 +87,11 @@ namespace Shashki.EditorTools
                 {
                     "settings" => ProjectSetup.Run(),
                     "import" => AssetImporter.Run(),
+                    "textures" => AssetImporter.Run(false),
+                    "materials" => MaterialCheck.Run(),
+                    "models" => AssetImporter.Run(true),
                     "scenes" => SceneBuilder.Run(),
-                    _ => throw new ArgumentException($"Неизвестная задача '{task}'. Доступны: settings, import, scenes"),
+                    _ => throw new ArgumentException($"Неизвестная задача '{task}'. Доступны: settings, textures, materials, models, import, scenes"),
                 };
                 using (steps)
                 {

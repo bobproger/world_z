@@ -33,13 +33,16 @@ namespace Shashki.EditorTools
             public float[] Bounds;
             /// <summary>Ожидаемое число LOD, 0 - без проверки.</summary>
             public int Lods;
+            /// <summary>Доли высоты экрана, с которых включается каждый LOD.</summary>
+            public float[] LodSizes;
         }
 
         private static string Root => Globals.ProjectFolder;
 
         private static string CachePath => Path.Combine(Root, "Cache", "shashki-import.json");
 
-        internal static IEnumerator<int> Run()
+        /// <param name="models">true - только модели, false - только текстуры и звук, null - всё.</param>
+        internal static IEnumerator<int> Run(bool? models = null)
         {
             var manifestPath = Path.Combine(Root, "ArtSource", "manifest.json");
             if (!File.Exists(manifestPath))
@@ -50,6 +53,8 @@ namespace Shashki.EditorTools
             var report = new StringBuilder();
             foreach (var entry in entries)
             {
+                if (models.HasValue && models.Value != (entry.Kind == "model"))
+                    continue;
                 var source = Path.Combine(Root, "ArtSource", entry.Source);
                 var output = StringUtils.NormalizePath(Path.Combine(Globals.ProjectContentFolder, entry.Asset + ".flax"));
                 if (!File.Exists(source))
@@ -67,7 +72,12 @@ namespace Shashki.EditorTools
                 if (entry.Kind == "model")
                 {
                     yield return 1;
-                    report.AppendLine(FinishModel(entry, output));
+                    var model = Content.Load<Model>(output);
+                    if (!model || model.WaitForLoaded(20000.0))
+                        throw new InvalidOperationException($"Модель '{entry.Asset}' импортирована, но не загружается");
+                    for (int i = 0; i < 200 && model.LoadedLODs < model.LODs.Length; i++)
+                        yield return 1;
+                    report.AppendLine(FinishModel(entry, model));
                 }
                 if (done % 10 == 0)
                 {
@@ -102,8 +112,9 @@ namespace Shashki.EditorTools
                 o.Type = ModelTool.ModelType.Model;
                 o.CalculateNormals = false;
                 o.CalculateTangents = true;
-                o.ImportMaterials = false;
+                o.ImportMaterials = true; // иначе движок сводит все сетки к одному слоту; сами материалы не создаются
                 o.CreateEmptyMaterialSlots = true;
+                o.RestoreMaterialsOnReimport = false; // слоты назначает FinishModel по именам
                 o.ImportTextures = false;
                 o.ImportLODs = true;
                 o.GenerateLODs = false;
@@ -152,11 +163,8 @@ namespace Shashki.EditorTools
         }
 
         /// <summary>Назначает материалы по именам слотов и сверяет габариты и LOD с ожиданием.</summary>
-        private static string FinishModel(Entry entry, string output)
+        private static string FinishModel(Entry entry, Model model)
         {
-            var model = Content.Load<Model>(output);
-            if (!model || model.WaitForLoaded(20000.0))
-                throw new InvalidOperationException($"Модель '{entry.Asset}' импортирована, но не загружается");
             var slots = model.MaterialSlots;
             foreach (var slot in slots)
             {
@@ -164,6 +172,12 @@ namespace Shashki.EditorTools
                 if (!File.Exists(path))
                     throw new FileNotFoundException($"Модель '{entry.Asset}' ссылается на материал '{slot.Name}', которого нет", path);
                 slot.Material = Content.Load<MaterialBase>(path);
+            }
+            if (entry.LodSizes != null)
+            {
+                var all = model.LODs;
+                for (int i = 0; i < all.Length && i < entry.LodSizes.Length; i++)
+                    all[i].ScreenSize = entry.LodSizes[i];
             }
             if (model.Save())
                 throw new InvalidOperationException($"Не удалось сохранить '{entry.Asset}' после назначения материалов");
