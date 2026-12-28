@@ -239,7 +239,7 @@ if __name__ == '__main__':
         'tyre': dict(light='probe', a='grit', normal=.35, rough=[.42, .5], vertexTint=True),
         'painted': dict(light='probe', a='painted', b='rust', blend='rust', gain=tint, rough=[0, 1], vertexTint=True),
         'rust': dict(light='probe', a='rust', normal=.8, metal=.12, vertexTint=True),
-        'interior': dict(light='probe', a='plaster', gain=tint, detail=False),
+        'interior': dict(light='probe', a='plaster', gain=tint, detail=False, indoor=True),
         'brick': dict(light='probe', a='brick', detail=False),
         'paper': dict(light='probe', a='paper', detail=False), 'signs': dict(light='probe', a='signs', detail=False),
         **{k: dict(light='probe', a=k, b='moss', blend='moss', normal=n) for k, n in (('bark_rough', 1.25), ('bark_brown', 1.2), ('bark_smooth', 1.1), ('bark_birch', .9))},

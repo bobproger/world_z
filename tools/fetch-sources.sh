@@ -1,5 +1,5 @@
 #!/bin/sh
-# Скачивает исходники ассетов в .cache (около 2 ГБ) — нужно только для пересборки мира, для игры и APK всё уже лежит в public/assets.
+# Скачивает исходники ассетов в .cache (несколько гигабайт) — нужно только для пересборки мира, для игры и APK всё уже лежит в public/assets.
 # N=1 tools/fetch-sources.sh — по одному файлу каждого вида, чтобы проверить доступ.
 set -e
 cd "$(dirname "$0")/.."
@@ -8,9 +8,23 @@ BPY=${BPY:-/opt/bpy-venv/bin/python}
 N=${N:-999}
 get() { [ -s "$2" ] || { mkdir -p "$(dirname "$2")"; curl -fsSL --retry 5 --retry-delay 10 -o "$2.part" "$1" && mv "$2.part" "$2"; }; }
 
-SKY=kloofendal_48d_partly_cloudy_puresky
-get "$HF/leodriesch/open-hdri-1k/resolve/main/data/polyhaven/$SKY/${SKY}_1k.exr" .cache/hd/k48.exr
-python3 tools/world/sky.py .cache/hd/k48.exr .cache/sky
+get "$HF/TontonTremblay/env_map_hdri/resolve/main/yellow_field_2k.hdr" .cache/hd2/yellow_field_2k.hdr
+python3 tools/world/sky.py .cache/hd2/yellow_field_2k.hdr .cache/sky 36 .72 1.9
+
+# Poly Haven, карты 1K: земля, дёрн, прелая листва, мох на бетоне, кора.
+for t in brown_mud_02 forrest_ground_01 forest_leaves_03 concrete_moss bark_brown_01 bark_brown_02; do
+  for m in diff_1k.jpg nor_gl_1k.jpg rough_1k.jpg disp_1k.png; do get "$HF/hanshuo123i/polyhaven-textures-1k/resolve/main/$t/${t}_$m" ".cache/ph/${t}_$m"; done
+done
+
+# ambientCG: сканы листьев, трав и цветов. Набор лежит восемью архивами по порядку, поэтому читаем поток и берём только нужное.
+mkdir -p .cache/acg
+LEAVES=$(grep -oE "'(Leaf|LeafSet|Foliage|FlowerSet|Grass|Twig|Moss)[0-9]+'" tools/textures/flora.py | sort -u | tr -d "'")
+if [ ! -f .cache/acg/ready ]; then
+  for i in $([ "$N" = 999 ] && echo 0 1 2 3 4 5 6 7); do
+    curl -fsSL --retry 5 --retry-delay 45 "$HF/nyuuzyou/ambientcg/resolve/main/dataset_0$i.tar" | tar -x --wildcards --no-same-owner -C .cache/acg -f - $(for l in $LEAVES; do printf '*%s_* ' "$l"; done) 2>/dev/null || true
+  done
+  [ "$N" = 999 ] && touch .cache/acg/ready
+fi
 
 # Указатель всего набора большой, поэтому строки нужных сканов хранятся в репозитории.
 python3 tools/textures/matsynth.py get tools/textures/scans.jsonl .cache/ms $(python3 -c "import json; [print(json.loads(l)['name']) for l in open('tools/textures/scans.jsonl')]" 2>/dev/null | head -n "$N")

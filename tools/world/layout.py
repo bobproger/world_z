@@ -41,6 +41,15 @@ def footprint(b, grow=0.0):
     return Polygon([tuple((M @ np.array([x, 0, z, 1.0]))[[0, 2]]) for x, z in q])
 
 
+def blocks():
+    """Дома как повёрнутые прямоугольники: центр, половины сторон, поворот. По ним мокрый асфальт узнаёт, что небо закрыто."""
+    out = []
+    for b in BUILDINGS:
+        c = b['M'] @ np.array([b['L'] / 2, 0, -b['depth'] / 2, 1.0]); u = b['M'] @ np.array([1.0, 0, 0, 0])
+        out.append([round(float(v), 4) for v in (c[0], c[2], b['L'] / 2, b['depth'] / 2, u[0], u[2])])
+    return out
+
+
 def local_rect(b, u0, u1, w0, w1):
     M = b['M']
     return Polygon([tuple((M @ np.array([x, 0, z, 1.0]))[[0, 2]]) for x, z in ((u0, w0), (u1, w0), (u1, w1), (u0, w1))])

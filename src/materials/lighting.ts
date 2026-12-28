@@ -20,6 +20,8 @@ export interface LightUniforms {
   uProbeInv: IUniform<Vector3>;
   uLightScale: IUniform<Vector4>;    // земля, стены, пробы, эталонная яркость открытого неба
   uSunDir: IUniform<Vector3>;
+  uBlocks: IUniform<Vector4[]>;       // дома: центр xz, половины сторон
+  uBlockDir: IUniform<Vector2[]>;     // направление длинной стороны
   uTime: IUniform<number>;
   uWind: IUniform<Vector4>;          // направление xz, сила, порывы
   uCam: IUniform<Vector3>;
@@ -33,6 +35,7 @@ export function createLightUniforms(): LightUniforms {
     uGroundLight: { value: null }, uGroundRect: { value: new Vector4(0, 0, 1, 1) }, uWallLight: { value: null },
     uProbe: { value: null }, uProbeMin: { value: new Vector3() }, uProbeInv: { value: new Vector3(1, 1, 1) },
     uLightScale: { value: new Vector4(1, 1, 1, 1) }, uSunDir: { value: new Vector3(0, 1, 0) },
+    uBlocks: { value: Array.from({ length: 6 }, () => new Vector4(1e4, 1e4, 1, 1)) }, uBlockDir: { value: Array.from({ length: 6 }, () => new Vector2(1, 0)) },
     uTime: { value: 0 }, uWind: { value: new Vector4(0.8, 0.6, 1, 0) }, uCam: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) },
   };
 }
@@ -96,6 +99,27 @@ float sunShadow(vec3 p, vec3 n, float nearShadow) {
 
 #ifdef LIT_GROUND
 uniform sampler2D uGroundLight;
+uniform vec3 uSunDir;
+uniform vec4 uBlocks[6];
+uniform vec2 uBlockDir[6];
+// Карта неба не знает про дома: без этой проверки мокрый асфальт в тени фасада отражал бы белое небо сквозь стену.
+// xyz — нормаль фасада, в который ушёл отражённый луч, w — насколько он закрывает небо.
+vec4 blockedBy(vec3 p, vec3 d, float rough) {
+  vec4 hit = vec4(0.0, 0.0, 0.0, 0.0);
+  for (int i = 0; i < 6; i++) {
+    vec4 b = uBlocks[i]; vec2 u = uBlockDir[i], v = vec2(-u.y, u.x), q = p.xz - b.xy;
+    vec2 o = vec2(dot(q, u), dot(q, v)), e = vec2(dot(d.xz, u), dot(d.xz, v));
+    e += vec2(1e-4) * (step(vec2(0.0), e) * 2.0 - 1.0);
+    vec2 a = (-b.zw - o) / e, c = (b.zw - o) / e, lo = min(a, c), hi = max(a, c);
+    float t = max(lo.x, lo.y);
+    if (min(hi.x, hi.y) < t || t < 0.0) continue;
+    float soft = 0.5 + t * (0.05 + rough * 0.7), k = 1.0 - smoothstep(-soft, soft, p.y + d.y * t - 14.6);
+    k *= smoothstep(0.0, 0.1 + rough * 14.0, min(hi.x, hi.y) - t); // угол дома в шершавом отражении размыт
+    vec2 n = lo.x > lo.y ? -sign(e.x) * u : -sign(e.y) * v;
+    if (k > hit.w) hit = vec4(n.x, 0.0, n.y, k);
+  }
+  return hit;
+}
 vec3 bakedIrradiance(vec3 p, vec3 n) {
   return decodeLight(texture2D(uGroundLight, (p.xz - uGroundRect.xy) * uGroundRect.zw).rgb) * uLightScale.x;
 }
@@ -153,11 +177,15 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
 
   // Рассеянный свет дальше считается уже по нормали кроны, а не отдельной карточки.
   const call = begin.indexOf(';', begin.indexOf('RE_Direct( directLight', begin.indexOf('sunVis'))) + 1;
+  begin = begin.slice(0, call) + '\n    reflectedLight.directSpecular *= surfaceGloss;' + begin.slice(call);
   begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN; reflectedLight.directSpecular *= mix( 0.28, 0.05, smoothstep( 0.15, 0.8, dot( -geometryViewDir, directLight.direction ) ) ); // против солнца блик выбеливал бы всю крону\n    #endif' + begin.slice(call);
 
   let maps = chunk('lights_fragment_maps');
   maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
       vec3 bakedE = bakedIrradiance( vWPos, inverseTransformDirection( geometryNormal, viewMatrix ) );
+      #ifdef INDOOR
+        bakedE = mix( vec3( 0.20, 0.21, 0.23 ) * uLightScale.w, bakedE, step( 0.5, vBase ) );
+      #endif
       irradiance += bakedE * surfaceAO;
       #ifdef FOLIAGE
         // Свет с обратной стороны проходит сквозь лист и выходит жёлто-зелёным.
@@ -167,6 +195,20 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   maps = must(maps, 'radiance += iblRadiance;', /* glsl */ `
       float openness = saturate( luminance( bakedE ) / uLightScale.w * 1.35 );
       iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 ) * surfaceGloss;
+      #ifdef LIT_GROUND
+        vec4 wallHit = blockedBy( vWPos, inverseTransformDirection( reflect( -geometryViewDir, geometryNormal ), viewMatrix ), material.roughness );
+        vec3 wallRad = vec3( 0.42, 0.38, 0.32 ) * RECIPROCAL_PI * ( vec3( 0.40, 0.45, 0.58 ) * uLightScale.w + directionalLights[ 0 ].color * max( 0.0, dot( wallHit.xyz, uSunDir ) ) * 0.45 );
+        iblRadiance = mix( iblRadiance, wallRad * surfaceGloss, wallHit.w );
+        // Над двором почти везде стоят кроны: у горизонта мокрый асфальт видит их, а не белое небо.
+        vec3 rd = inverseTransformDirection( reflect( -geometryViewDir, geometryNormal ), viewMatrix );
+        float flat1 = max( length( rd.xz ), 0.05 ), ry = rd.y / flat1 * 15.0;
+        vec2 at = vWPos.xz + rd.xz / flat1 * 15.0;
+        float crownTop = 1.5 + 11.0 * smoothstep( 0.15, 0.75, vnoise( at * 0.17 ) ) + 2.2 * vnoise( at * 0.9 + ry * 0.4 ) + 1.2 * vnoise( at * 3.7 + ry * 1.3 );
+        float crownSoft = 0.15 + material.roughness * 9.0;
+        float crownK = ( 1.0 - smoothstep( crownTop - crownSoft, crownTop + crownSoft, ry ) ) * mix( 0.96, 0.62, smoothstep( 0.05, 0.4, material.roughness ) );
+        vec3 crownRad = vec3( 0.056, 0.070, 0.031 ) * uLightScale.w * ( 0.35 + 1.3 * vnoise( at * 2.3 + ry * 1.9 ) );
+        iblRadiance = mix( iblRadiance, crownRad * surfaceGloss, crownK );
+      #endif
       #ifdef FOLIAGE
         iblRadiance *= 0.22; // восковой блеск неба делал кроны серыми
       #endif

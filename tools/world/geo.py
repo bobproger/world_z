@@ -257,7 +257,8 @@ REMAP = {
     'metal_garage': ('painted', (.12, .17, .13)), 'wood_frame': ('painted', (.50, .46, .37)), 'wood_brown': ('painted', (.17, .085, .045)), 'wood_green': ('painted', (.09, .17, .10)),
     'plastic_grey': ('painted', (.17, .17, .17)), 'plastic_white': ('painted', (.52, .50, .44)), 'rubber': ('painted', (.022, .022, .023)), 'tyre': ('tyre', (.30, .29, .275)), 'cable': ('painted', (.028, .028, .030)), 'glass_lamp': ('painted', (.55, .55, .50)),
     'metal_rust': ('rust', (.80, .70, .62)), 'metal_cast': ('rust', (.26, .25, .24)), 'metal_roof': ('rust', (.55, .33, .25)), 'galvanised': ('painted', (.36, .38, .39)), 'roof_felt': ('concrete', (.13, .13, .13)),
-    'interior': ('interior', (.42, .39, .33)), 'interior_green': ('interior', (.13, .22, .17)),
+    'cloth_a': ('interior', (.58, .55, .48)), 'cloth_b': ('interior', (.36, .22, .15)), 'cloth_c': ('interior', (.24, .32, .33)),
+    'interior': ('interior', (.42, .39, .33)), 'interior_room': ('interior', (.44, .40, .33)), 'interior_green': ('interior', (.13, .22, .17)),
 }
 
 
@@ -287,7 +288,7 @@ def write_glb(path, nodes):
         groups = {}
         for m, a in g.arrays().items():
             t, rgb = REMAP.get(m, (m, (1, 1, 1)))
-            groups.setdefault(t, []).append((*a[:5], np.tile((*np.sqrt(np.clip(rgb, 0, 1)), 1. if m.startswith(('metal', 'galv')) else .5 if m.startswith('wood') else 0. if t == 'painted' or m == 'spall' else 1.), (len(a[0]), 1)), a[5]))  # альфа: что под краской — сталь, дерево или ничего
+            groups.setdefault(t, []).append((*a[:5], np.tile((*np.sqrt(np.clip(rgb, 0, 1)), 1. if m.startswith(('metal', 'galv')) else .5 if m.startswith('wood') else 0. if t == 'painted' or m == 'spall' or m.startswith('cloth') or m == 'interior_room' else 1.), (len(a[0]), 1)), a[5]))  # альфа: что под краской — сталь, дерево или ничего
         for m, l in groups.items():
             off = np.cumsum([0] + [len(p[0]) for p in l[:-1]])
             P, N, UV, UV1, C, TI = [np.concatenate([p[k] for p in l]) for k in range(6)]

@@ -1,6 +1,6 @@
 # Реестр ассетов и лицензий
 
-Файл создаёт `python3 tools/registry.py` из метаданных, сохранённых при загрузке. Использованы только бесплатные материалы с лицензиями CC0 и CC BY, всего 65: скан материала — 14, небо hdri — 1, автомобиль — 8, звук — 42.
+Файл создаёт `python3 tools/registry.py` из метаданных, сохранённых при загрузке. Использованы только бесплатные материалы с лицензиями CC0 и CC BY, всего 98: скан материала — 19, небо hdri — 1, скан растения — 28, автомобиль — 8, звук — 42.
 Лицензия CC BY требует указывать автора: эти авторы перечислены и в самой игре (меню → «Авторы и лицензии»).
 
 Сайты Poly Haven, ambientCG, Sketchfab и Freesound из среды разработки напрямую недоступны, поэтому материалы взяты из открытых наборов на Hugging Face, которые хранят лицензию каждого файла. Ссылки ведут на исходные страницы; открыть их из этой среды и сверить нельзя.
@@ -9,26 +9,64 @@
 
 | Название | Автор | Лицензия | Получен | Изменения |
 |---|---|---|---|---|
-| [acg_asphalt_015](https://www.ambientcg.com/view?id=Asphalt015) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
-| [acg_bark_007](https://www.ambientcg.com/view?id=Bark007) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [acg_asphalt_020_s](https://www.ambientcg.com/view?id=Asphalt020S) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [acg_asphalt_021](https://www.ambientcg.com/view?id=Asphalt021) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [acg_asphalt_025_b](https://www.ambientcg.com/view?id=Asphalt025B) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_bark_009](https://www.ambientcg.com/view?id=Bark009) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
-| [acg_bark_012](https://www.ambientcg.com/view?id=Bark012) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_concrete_018](https://www.ambientcg.com/view?id=Concrete018) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_concrete_037](https://www.ambientcg.com/view?id=Concrete037) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_concrete_039](https://www.ambientcg.com/view?id=Concrete039) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_rust_003](https://www.ambientcg.com/view?id=Rust003) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
-| [ms_ground_0021__grass_002](https://huggingface.co/datasets/gvecchio/MatSynth) | авторы MatSynth (смешение сканов CC0) | CC0 1.0 | MatSynth через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [cgbc_bark_001](https://www.cgbookcase.com/textures/bark-01) | cgbookcase.com | CC0 1.0 | cgbookcase через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_concrete_wall_007](https://polyhaven.com/a/concrete_wall_007) | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_dirty_concrete](https://polyhaven.com/a/dirty_concrete) | Rob Tuytel | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_gravel_concrete_002](https://polyhaven.com/a/gravel_concrete_02) | Dario Barresi, Charlotte Baglioni | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
-| [th_gravel_stones](https://polyhaven.com/a/gravel_stones) | Amal Kumar | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_plastered_wall](https://polyhaven.com/a/plastered_wall) | Amal Kumar | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Brown Mud 02](https://polyhaven.com/a/brown_mud_02) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Concrete Moss](https://polyhaven.com/a/concrete_moss) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 
 ## Небо HDRI
 
 | Название | Автор | Лицензия | Получен | Изменения |
 |---|---|---|---|---|
-| [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal (Poly Haven) | CC0 1.0 | набор open-hdri-1k | солнечный диск убран и заменён источником света, 1K |
+| [Yellow Field](https://polyhaven.com/a/yellow_field) | автор указан на странице Poly Haven | CC0 1.0 | набор env_map_hdri | солнечный диск убран и заменён источником света, деревья на горизонте закрашены небом, 2K |
+
+## Скан растения
+
+| Название | Автор | Лицензия | Получен | Изменения |
+|---|---|---|---|---|
+| [FlowerSet001](https://ambientcg.com/view?id=FlowerSet001) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage001](https://ambientcg.com/view?id=Foliage001) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage002](https://ambientcg.com/view?id=Foliage002) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage003](https://ambientcg.com/view?id=Foliage003) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage005](https://ambientcg.com/view?id=Foliage005) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage006](https://ambientcg.com/view?id=Foliage006) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Foliage008](https://ambientcg.com/view?id=Foliage008) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Leaf002](https://ambientcg.com/view?id=Leaf002) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [Leaf003](https://ambientcg.com/view?id=Leaf003) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet001](https://ambientcg.com/view?id=LeafSet001) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet003](https://ambientcg.com/view?id=LeafSet003) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet004](https://ambientcg.com/view?id=LeafSet004) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet005](https://ambientcg.com/view?id=LeafSet005) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet006](https://ambientcg.com/view?id=LeafSet006) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet007](https://ambientcg.com/view?id=LeafSet007) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet008](https://ambientcg.com/view?id=LeafSet008) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet010](https://ambientcg.com/view?id=LeafSet010) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet011](https://ambientcg.com/view?id=LeafSet011) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet012](https://ambientcg.com/view?id=LeafSet012) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet014](https://ambientcg.com/view?id=LeafSet014) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet018](https://ambientcg.com/view?id=LeafSet018) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet020](https://ambientcg.com/view?id=LeafSet020) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet021](https://ambientcg.com/view?id=LeafSet021) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet023](https://ambientcg.com/view?id=LeafSet023) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet024](https://ambientcg.com/view?id=LeafSet024) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet025](https://ambientcg.com/view?id=LeafSet025) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet027](https://ambientcg.com/view?id=LeafSet027) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
+| [LeafSet028](https://ambientcg.com/view?id=LeafSet028) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад |
 
 ## Автомобиль
 
@@ -95,7 +133,8 @@
 Процедурный код лежит в `tools/`, сторонних файлов в нём нет:
 
 - геометрия земли, домов, подъездов, балконов, окон, оград, лавок, контейнеров, гаражей, столбов и проводов — `tools/world/`;
-- деревья, кусты, трава, опавшие листья (модели и рисунок листьев) — `tools/world/plants.py`, `tools/textures/pack.py`;
+- модели деревьев, кустов, травы и сорняков — `tools/world/plants.py`; рисунок листьев собран из сканов ambientCG — `tools/textures/flora.py`;
+- протектор шин и колпаки — `tools/world/build.py`;
 - объявления, таблички, занавески, виды комнат за стеклом — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
 - запечённый свет — расчёт Blender Cycles по этой геометрии.
 

@@ -8,6 +8,7 @@
 | [`docs/LIMITS.md`](docs/LIMITS.md) | что не проверено и где картинка уступает фотографии |
 | [`ASSETS.md`](ASSETS.md) | все сторонние материалы, авторы и лицензии |
 | [`docs/screenshots`](docs/screenshots) | снимки из работающей игры |
+| [`docs/compare`](docs/compare) | те же ракурсы до и после переработки графики |
 | [`AGENTS.md`](AGENTS.md) | постоянные требования для тех, кто меняет проект |
 
 ## Запуск в браузере
@@ -55,7 +56,7 @@ APK подписан отладочным ключом. Для магазина 
 ```
 pip install -r requirements.txt          # Python 3.13
 python3 -m venv /opt/bpy-venv && /opt/bpy-venv/bin/pip install bpy   # Blender как модуль; другой путь — через BPY=…
-tools/fetch-sources.sh                   # исходные сканы, модели и записи, около 2 ГБ
+tools/fetch-sources.sh                   # исходные сканы, модели и записи, несколько гигабайт
 python3 tools/textures/pack.py .cache/ms .cache/world/raw .cache/tex
 Q=1.0 tools/build-world.sh bake          # геометрия, свет, текстуры
 python3 tools/audio.py .cache/fsd public/assets/audio .cache/world/world.json

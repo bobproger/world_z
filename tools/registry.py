@@ -10,16 +10,21 @@ def row(kind, name, author, lic, url, via, change):
     rows.append((kind, name, author, lic, url, via, change))
 
 
-SITE = {'ambientcg': 'ambientCG', 'textures_heaven': 'Poly Haven', 'matsynth': 'MatSynth'}
+SITE = {'cgbookcase': 'cgbookcase', 'ambientcg': 'ambientCG', 'textures_heaven': 'Poly Haven', 'matsynth': 'MatSynth'}
 pack = open('tools/textures/pack.py').read()
 for f in sorted(glob.glob('.cache/ms/*/meta.json')):
     m = json.load(open(f))
     assert m['license'] == 'CC0', m
     if m['name'] not in pack:
         continue
-    row('Скан материала', m['name'], ', '.join(m['authors']) or {'ambientcg': 'Lennart Demes (ambientCG)', 'matsynth': 'авторы MatSynth (смешение сканов CC0)'}.get(m['source'], ''), 'CC0 1.0', m['link'] or 'https://huggingface.co/datasets/gvecchio/MatSynth',
+    row('Скан материала', m['name'], ', '.join(m['authors']) or {'cgbookcase': 'cgbookcase.com', 'ambientcg': 'Lennart Demes (ambientCG)', 'matsynth': 'авторы MatSynth (смешение сканов CC0)'}.get(m['source'], ''), 'CC0 1.0', m['link'] or 'https://huggingface.co/datasets/gvecchio/MatSynth',
         f"{SITE[m['source']]} через набор MatSynth", 'приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2')
-row('Небо HDRI', 'Kloofendal 48d Partly Cloudy (Pure Sky)', 'Greg Zaal (Poly Haven)', 'CC0 1.0', 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky', 'набор open-hdri-1k', 'солнечный диск убран и заменён источником света, 1K')
+PH = 'автор указан на странице Poly Haven'
+row('Небо HDRI', 'Yellow Field', PH, 'CC0 1.0', 'https://polyhaven.com/a/yellow_field', 'набор env_map_hdri', 'солнечный диск убран и заменён источником света, деревья на горизонте закрашены небом, 2K')
+for t in sorted({*re.findall(r"'ph:(\w+)'", pack), *re.findall(r"\.cache/ph/(\w+?)_disp_1k", open('tools/world/plants.py').read() + open('tools/world/build.py').read())}):
+    row('Скан материала', t.replace('_', ' ').title(), PH, 'CC0 1.0', f'https://polyhaven.com/a/{t}', 'набор polyhaven-textures-1k', 'приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии')
+for t in sorted(set(re.findall(r"'((?:Leaf|LeafSet|Foliage|FlowerSet|Grass|Twig|Moss)\d+)'", open('tools/textures/flora.py').read()))):
+    row('Скан растения', t, 'Lennart Demes (ambientCG)', 'CC0 1.0', f'https://ambientcg.com/view?id={t}', 'набор nyuuzyou/ambientcg', 'листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад')
 cars = open('tools/world/cars.py').read()
 paint = {'car_logan', 'car_2107', 'car_sedan'}
 for name, uid in re.findall(r"'?(car_\w+)'?\s*[:=]\s*(?:dict\()?\(?'([0-9a-f]{32})'", cars):
@@ -44,7 +49,8 @@ own = """## Сделано в этом проекте
 Процедурный код лежит в `tools/`, сторонних файлов в нём нет:
 
 - геометрия земли, домов, подъездов, балконов, окон, оград, лавок, контейнеров, гаражей, столбов и проводов — `tools/world/`;
-- деревья, кусты, трава, опавшие листья (модели и рисунок листьев) — `tools/world/plants.py`, `tools/textures/pack.py`;
+- модели деревьев, кустов, травы и сорняков — `tools/world/plants.py`; рисунок листьев собран из сканов ambientCG — `tools/textures/flora.py`;
+- протектор шин и колпаки — `tools/world/build.py`;
 - объявления, таблички, занавески, виды комнат за стеклом — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
 - запечённый свет — расчёт Blender Cycles по этой геометрии.
 """

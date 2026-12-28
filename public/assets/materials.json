@@ -287,7 +287,8 @@
    "light": "probe",
    "a": "plaster",
    "gain": 2.0,
-   "detail": false
+   "detail": false,
+   "indoor": true
   },
   "brick": {
    "light": "probe",

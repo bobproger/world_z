@@ -120,6 +120,7 @@ export class App {
     u.uProbeMin.value.set(...L.probe.min);
     u.uProbeInv.value.set(1 / L.probe.size[0], 1 / L.probe.size[1], 1 / L.probe.size[2]);
     u.uLightScale.value.set(L.ground.scale, L.walls.scale, L.probe.scale, L.open);
+    (this.def.blocks ?? []).slice(0, 6).forEach((b, i) => { u.uBlocks.value[i]!.set(b[0]!, b[1]!, b[2]!, b[3]!); u.uBlockDir.value[i]!.set(b[4]!, b[5]!); });
     this.sky = sky;
     this.applySky();
     this.host.gl.toneMappingExposure = this.def.exposure;

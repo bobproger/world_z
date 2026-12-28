@@ -33,6 +33,7 @@ export interface SurfaceSpec {
   envIntensity?: number;
   specularOpen?: number;
   vertexTint?: boolean;
+  indoor?: boolean;            // комнаты за открытыми окнами: запечённого света внутри стен нет
   doubleSide?: boolean;
   triplanar?: boolean;
   atlas?: boolean;             // своя развёртка: альфа цвета — металл, альфа рельефа — затенение
@@ -46,7 +47,7 @@ varying vec3 vWNormal;
 #ifdef BLEND_SOIL
 uniform vec4 uSoilSink;
 #endif
-#if defined(BLEND_RUST) || defined(BLEND_WALL)
+#if defined(BLEND_RUST) || defined(BLEND_WALL) || defined(INDOOR)
 varying float vBase; // что под краской: 1 — сталь, 0.5 — дерево, 0 — пластик; у стен 0 — дно скола
 #endif
 varying vec2 vMUv;
@@ -76,7 +77,7 @@ const VERT_MAIN = /* glsl */ `
   #ifdef USE_INSTANCING
     vPaint.a = fract( vPaint.a + instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.71 ); // двух одинаковых предметов рядом не бывает
   #endif
-  #if defined(BLEND_RUST) || defined(BLEND_WALL)
+  #if defined(BLEND_RUST) || defined(BLEND_WALL) || defined(INDOOR)
     vBase = tint.a;
   #endif
   vTint = tint.rgb * tint.rgb; // в вершине хранится корень из линейного альбедо
@@ -90,7 +91,7 @@ const FRAG_PARS = /* glsl */ `
 varying vec3 vWNormal;
 varying vec2 vMUv;
 varying vec3 vTint;
-#if defined(BLEND_RUST) || defined(BLEND_WALL)
+#if defined(BLEND_RUST) || defined(BLEND_WALL) || defined(INDOOR)
 varying float vBase;
 #endif
 varying vec4 vPaint; // R затенение, G грязь, B сырость, A индивидуальная вариация
@@ -265,11 +266,13 @@ const FRAG_SURFACE = /* glsl */ `
       mixScan(s, readScan(cColor, cNrh, rot(vWPos.xz) / cSize), leafK * 0.96);
     #endif
     // Дальше последних травинок газон остаётся травой: тот же средний цвет и рябь пучков вместо голой земли.
-    float lawn = smoothstep(0.30, 0.62, m.r + (brk - 0.5) * 0.35) * smoothstep(uGrassEnd * 0.40, uGrassEnd * 0.85, camDist);
+    float lawn = smoothstep(0.30, 0.62, m.r + (brk - 0.5) * 0.35) * smoothstep(uGrassEnd * 0.26, uGrassEnd * 0.62, camDist);
     float tuft = vnoise(vWPos.xz * vec2(9.0, 9.7)) * 0.5 + vnoise(vWPos.xz * 3.1 + 5.0) * 0.5;
-    s.color = mix(s.color, mix(vec3(0.036, 0.056, 0.014), vec3(0.088, 0.108, 0.036), tuft), lawn);
+    float patchy = vnoise(vWPos.xz * 0.31 + 2.0) * 0.55 + vnoise(vWPos.xz * 1.15) * 0.45; // куртины: где гуще и темнее, где подсохло
+    tuft = clamp(tuft * 0.75 + (patchy - 0.5) * 1.1 + 0.10, 0.0, 1.0);
+    s.color = mix(s.color, mix(vec3(0.028, 0.050, 0.010), vec3(0.084, 0.098, 0.030), tuft), lawn);
     s.n *= 1.0 - 0.6 * lawn; s.rough = mix(s.rough, 0.92, lawn);
-    surfaceGloss = 1.0 - max(0.85 * lawn, 0.45 * smoothstep(0.35, 0.6, m.r));
+    surfaceGloss = 1.0 - max(0.92 * lawn, 0.75 * smoothstep(0.30, 0.55, m.r));
     wetK += m.b * (0.75 + 0.5 * brk) * (1.0 - lawn);
     contact = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).b;
   }
@@ -449,6 +452,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.blend === 'wall') defs['BLEND_WALL'] = 1;
   if (spec.blend === 'ground') defs['BLEND_GROUND'] = 1;
   if (spec.blend === 'soil') defs['BLEND_SOIL'] = 1;
+  if (spec.indoor) defs['INDOOR'] = 1;
   if (spec.blend === 'rust') defs['BLEND_RUST'] = 1;
   if (spec.blend === 'moss') defs['BLEND_MOSS'] = 1;
   if (spec.antiTile) defs['ANTI_TILE'] = 1;

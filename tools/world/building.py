@@ -272,13 +272,21 @@ def sash_frame(g, d, mat, a0, a1, b0, b1, z, sw, pt, gp, u0, v0, W, H, f, moved=
 
 
 def room(g, a0, a1, b0, b1, z, apt):
-    """Неглубокая настоящая комната за открытой створкой."""
+    """Неглубокая настоящая комната за открытой створкой: у окна светло, вглубь темнеет, в проёме висит занавеска."""
     x0, x1, y0, y1, zb = a0 - 0.5, a1 + 0.5, b0 - 0.5, b1 + 0.35, z - 1.7
-    for q, ao in (((x0, y0, zb), (x1, y0, zb), (x1, y1, zb), (x0, y1, zb)), 0.10), (((x0, y0, z), (x0, y0, zb), (x0, y1, zb), (x0, y1, z)), 0.2), \
-            (((x1, y0, zb), (x1, y0, z), (x1, y1, z), (x1, y1, zb)), 0.2), (((x0, y1, zb), (x1, y1, zb), (x1, y1, z), (x0, y1, z)), 0.25), (((x0, y0, z), (x1, y0, z), (x1, y0, zb), (x0, y0, zb)), 0.2):
-        g.quad('interior', *q, paint=(ao, 0, 0, (apt % 7) / 7))
+    lit = lambda P, k: np.array([[k * (.95 if p[2] > z - .2 else .42), .1, 0, (apt % 7) / 7] for p in P])
+    for q, k in (((x0, y0, zb), (x1, y0, zb), (x1, y1, zb), (x0, y1, zb)), 1.0), (((x0, y0, z), (x0, y0, zb), (x0, y1, zb), (x0, y1, z)), .8), \
+            (((x1, y0, zb), (x1, y0, z), (x1, y1, z), (x1, y1, zb)), .8), (((x0, y1, zb), (x1, y1, zb), (x1, y1, z), (x0, y1, z)), .7), (((x0, y0, z), (x1, y0, z), (x1, y0, zb), (x0, y0, zb)), .9):
+        g.quad('interior_room', *q, paint=lit(q, k))
     for (p, q) in ((x0, a0), (a1, x1)):
-        g.quad('interior', (q, y0, z), (p, y0, z), (p, y1, z), (q, y1, z), paint=(0.05, 0, 0, 0.5))
+        g.quad('interior_room', (q, y0, z), (p, y0, z), (p, y1, z), (q, y1, z), paint=(0.05, 0, 0, 0.5))
+    w = (a1 - a0) * (.34 + .05 * (apt % 5)); s = a0 if apt % 2 else a1 - w
+    t = np.linspace(0, 1, 15); X = s + t * w; Z = z - .10 + .022 * np.sin(t * w * 52 + apt) + .010 * np.sin(t * w * 97)
+    V = np.concatenate([np.stack([X, np.full(15, y), Z], 1) for y in (b0 - .3, b1 + .2)])
+    N = norm(np.stack([-np.gradient(Z, X), np.zeros(15), np.ones(15)], 1))
+    i = np.arange(14); I = np.concatenate([np.stack([i, i + 1, i + 16], 1), np.stack([i, i + 16, i + 15], 1)])
+    pp = np.zeros((30, 4)); pp[:, 0] = np.tile(.72 + 9 * (Z - z + .10), 2).clip(.4, 1); pp[:, 3] = .5
+    g.add(('cloth_a', 'cloth_b', 'cloth_c')[apt % 3], V, np.tile(N, (2, 1)), V[:, :2], I, pp)
 
 
 def window_grille(d, u0, u1, v0, v1, rng):
