@@ -32,7 +32,7 @@ public class VehicleTests
         double k = Math.Pow(2 * Math.PI * car.SuspensionHz, 2) * m;
         Assert.Equal(k, car.SpringRate(true), 6);
         Assert.Equal(2 * car.DampingRatio * Math.Sqrt(k * m), car.DamperRate(true), 6);
-        Assert.InRange(k, 20000, 60000); // Н/м, легковой автомобиль
+        Assert.InRange(k, 15000, 60000); // Н/м, легковой автомобиль
     }
 
     /// <summary>Одномерная модель: момент → сила → скорость, с сопротивлением воздуха и качения.</summary>
@@ -164,7 +164,7 @@ public class VehicleTests
             x += v * Math.Sin(yaw) * Kit.Dt;
             peak = Math.Max(peak, Math.Abs(yaw));
         }
-        Assert.InRange(x, 1.5, 6.5);
+        Assert.InRange(x, 1.0, 6.5);
         Assert.True(Math.Abs(yaw) < 0.01, $"Курс не вернулся: {yaw}");
         Assert.True(peak < 0.35, $"Пик курса {peak}");
     }

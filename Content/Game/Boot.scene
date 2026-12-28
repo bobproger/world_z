@@ -19,15 +19,15 @@
 			}
 		},
 		{
-			"ID": "089f80050de48f5f98b3fce3eec478e6",
+			"ID": "089f800803e62c7bcea35b390a1e2744",
 			"TypeName": "FlaxEngine.EmptyActor",
 			"ParentID": "1d5ba7ac3a74cecf2efd97b603f2f341",
 			"Name": "Выбор сцены"
 		},
 		{
-			"ID": "089f80050de56d9598b3fe39eec4864e",
+			"ID": "089f800803e7951acea35c9c0a1e3522",
 			"TypeName": "Shashki.Session.SceneSelector",
-			"ParentID": "089f80050de48f5f98b3fce3eec478e6",
+			"ParentID": "089f800803e62c7bcea35b390a1e2744",
 			"V": {}
 		}
 	]

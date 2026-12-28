@@ -1,0 +1,14 @@
+settle: y=-0.05 cm, ripple=0.001 cm, wheels=4, drift_z=0.00 cm
+accelerate: 0-60=2.55 s, 0-100=5.18 s, 0-200=20.78 s, peak=1.06 g, shifts=4, top=264 km/h
+brake: 60.1-0 km/h in 16.5 m, 1.92 s, peak=-1.02 g, dive=-1.72 deg, ideal=13.5 m, heading=-0.01 deg
+brake: 99.9-0 km/h in 45.0 m, 3.20 s, peak=-1.02 g, dive=-1.73 deg, ideal=37.4 m, heading=0.00 deg
+brake: 149.2-0 km/h in 98.9 m, 4.75 s, peak=-1.02 g, dive=-1.74 deg, ideal=83.4 m, heading=0.00 deg
+coast: 99.9 -> 91.4 km/h in 5 s, mean=-0.048 g
+lane change 60 km/h: 210 cm in 0.90 s, final dx=514 cm, max dx=514 cm, lat=0.72 g, roll=1.09 deg, heading=19.4 deg, residual=0.00 deg, slip=0.080
+lane change 100 km/h: 210 cm in 0.95 s, final dx=556 cm, max dx=557 cm, lat=0.71 g, roll=1.08 deg, heading=12.4 deg, residual=0.00 deg, slip=0.058
+lane change 160 km/h: 210 cm in 1.02 s, final dx=610 cm, max dx=610 cm, lat=0.68 g, roll=1.04 deg, heading=8.4 deg, residual=0.00 deg, slip=0.056
+lane change 200 km/h: 210 cm in 1.03 s, final dx=611 cm, max dx=611 cm, lat=0.66 g, roll=1.02 deg, heading=7.0 deg, residual=0.00 deg, slip=0.055
+bumps 3 cm at 80 km/h: y -0.08..0.13 cm, roll=0.30 deg, steps with a wheel in air=0, rest y=-0.06 cm, contacts dv=0.0 km/h
+barrier: 100 -> 93 km/h, dv=9.8 km/h, closing=13.5 km/h, max heading=8.1 deg, x=848 cm
+crash 100 km/h: dv=62.7 km/h, closing=98.4 km/h, end=0.0 km/h, max y=3.9 cm, target moved 26.2 m, roll=-0.0 deg
+crash 12 km/h: dv=7.6 km/h, closing=11.9 km/h, end=-0.0 km/h, max y=0.0 cm, target moved 0.4 m, roll=0.0 deg

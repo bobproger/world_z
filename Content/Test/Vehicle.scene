@@ -1,0 +1,199 @@
+{
+	"ID": "748298e1b6536175ed861f60643e85af",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7015,
+	"Data": [
+		{
+			"ID": "748298e1b6536175ed861f60643e85af",
+			"TypeName": "FlaxEngine.Scene",
+			"Name": "Vehicle",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "089f8008046d91d5ceb0c9320aa472fa",
+			"TypeName": "FlaxEngine.DirectionalLight",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Солнце",
+			"Transform": {
+				"Orientation": {
+					"X": -0.410064697265625,
+					"Y": 0.21925565600395203,
+					"Z": -0.10224059969186783,
+					"W": -0.8793865442276001
+				}
+			},
+			"Color": {
+				"R": 1.0,
+				"G": 0.9449999928474426,
+				"B": 0.8600000143051147,
+				"A": 1.0
+			},
+			"Brightness": 9.0,
+			"ShadowsDistance": 9000.0,
+			"ShadowsFadeDistance": 1200.0,
+			"ShadowsDepthBias": 0.004999999888241291,
+			"ShadowsNormalOffsetScale": 8.0,
+			"CascadeCount": 3
+		},
+		{
+			"ID": "089f8008046ee43dceb0c9480aa473e4",
+			"TypeName": "FlaxEngine.Skybox",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Небо",
+			"CustomMaterial": "b164ee7362257acccd520b6d3a52f6f9"
+		},
+		{
+			"ID": "089f8008046fe05fceb0c97f0aa47606",
+			"TypeName": "FlaxEngine.SkyLight",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Рассеянный свет",
+			"Color": {
+				"R": 1.0,
+				"G": 0.9300000071525574,
+				"B": 0.8299999833106995,
+				"A": 1.0
+			},
+			"Brightness": 2.200000047683716,
+			"Radius": 100000000.0,
+			"CustomTexture": "6c4ebc2e2905e54d8a99d321009757bd"
+		},
+		{
+			"ID": "089f800804700530ceb0c9880aa47660",
+			"TypeName": "FlaxEngine.EnvironmentProbe",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Отражения улицы",
+			"Radius": 100000000.0,
+			"Brightness": 1.350000023841858,
+			"IsCustomProbe": true,
+			"ProbeID": "6c4ebc2e2905e54d8a99d321009757bd"
+		},
+		{
+			"ID": "089f80080471fa46ceb0c98f0aa476a4",
+			"TypeName": "FlaxEngine.PostFxVolume",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Постобработка",
+			"IsBounded": false,
+			"Settings": {
+				"AO": {
+					"OverrideFlags": 27,
+					"Intensity": 0.6000000238418579,
+					"Power": 0.0,
+					"FadeOutDistance": 6000.0,
+					"FadeDistance": 0.0,
+					"DepthResolution": 0
+				},
+				"GI": {},
+				"Bloom": {
+					"OverrideFlags": 7,
+					"Intensity": 0.3499999940395355,
+					"Threshold": 2.5,
+					"ThresholdKnee": 0.0,
+					"Clamp": 0.0,
+					"BaseMix": 0.0,
+					"HighMix": 0.0
+				},
+				"ToneMapping": {
+					"OverrideFlags": 4,
+					"WhiteTemperature": 0.0
+				},
+				"ColorGrading": {},
+				"EyeAdaptation": {
+					"OverrideFlags": 25,
+					"SpeedUp": 0.0,
+					"SpeedDown": 0.0,
+					"MinBrightness": 0.0,
+					"MaxBrightness": 0.0,
+					"HistogramLowPercent": 0.0,
+					"HistogramHighPercent": 0.0
+				},
+				"CameraArtifacts": {
+					"OverrideFlags": 73,
+					"VignetteIntensity": 0.0,
+					"VignetteColor": {
+						"X": 0.0,
+						"Y": 0.0,
+						"Z": 0.0
+					},
+					"VignetteShapeFactor": 0.0,
+					"GrainAmount": 0.0,
+					"GrainParticleSize": 0.0,
+					"GrainSpeed": 0.0
+				},
+				"LensFlares": {},
+				"DepthOfField": {},
+				"MotionBlur": {
+					"OverrideFlags": 1,
+					"Scale": 0.0,
+					"SampleCount": 0,
+					"MotionVectorsResolution": 0
+				},
+				"SSR": {
+					"OverrideFlags": 1,
+					"Intensity": 0.0,
+					"DepthResolution": 0,
+					"RayTracePassResolution": 0,
+					"BRDFBias": 0.0,
+					"RoughnessThreshold": 0.0,
+					"WorldAntiSelfOcclusionBias": 0.0,
+					"ResolvePassResolution": 0,
+					"ResolveSamples": 0,
+					"EdgeFadeFactor": 0.0,
+					"FadeOutDistance": 0.0,
+					"FadeDistance": 0.0,
+					"UseColorBufferMips": false,
+					"TemporalEffect": false,
+					"TemporalScale": 0.0,
+					"TemporalResponse": 0.0
+				},
+				"AA": {
+					"OverrideFlags": 1,
+					"Mode": 1,
+					"TAA_JitterSpread": 0.0,
+					"TAA_Sharpness": 0.0,
+					"TAA_StationaryBlending": 0.0,
+					"TAA_MotionBlending": 0.0,
+					"CAS_EdgeSharpening": 0.0,
+					"CAS_MinEdgeThreshold": 0.0,
+					"CAS_OverBlurLimit": 0.0
+				},
+				"PostFxMaterials": {}
+			}
+		},
+		{
+			"ID": "089f80080472dcc6ceb0c99b0aa47720",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "748298e1b6536175ed861f60643e85af",
+			"Name": "Камера",
+			"Transform": {
+				"Translation": {
+					"X": 600.0,
+					"Y": 220.0,
+					"Z": -500.0
+				},
+				"Orientation": {
+					"X": 0.09473495930433273,
+					"Y": -0.4203031361103058,
+					"Z": 0.0441756397485733,
+					"W": 0.9013429284095764
+				}
+			},
+			"FOV": 50.0,
+			"Far": 100000.0
+		},
+		{
+			"ID": "089f8008047352b2ceb0c9fe0aa47b00",
+			"TypeName": "Shashki.Diagnostics.VehicleTest",
+			"ParentID": "089f80080472dcc6ceb0c99b0aa47720",
+			"V": {}
+		}
+	]
+}

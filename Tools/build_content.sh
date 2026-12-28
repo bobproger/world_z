@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Собирает Content/ из ArtSource: текстуры, материалы, модели, сцены. Порядок важен: материалы ссылаются на ID текстур, модели - на материалы.
-# Использование: Tools/build_content.sh [шаги через запятую]; по умолчанию settings,textures,materials,models,scenes
+# Использование: Tools/build_content.sh [шаги через запятую]; по умолчанию settings,textures,materials,models,collision,scenes
 set -euo pipefail
 cd "$(dirname "$0")/.."
-STEPS=${1:-settings,textures,materials,models,scenes}
+STEPS=${1:-settings,textures,materials,models,collision,scenes}
 has() { [[ ",$STEPS," == *",$1,"* ]]; }
 if has materials; then
   has textures && Tools/editor.sh -shashki=textures

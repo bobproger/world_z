@@ -63,14 +63,14 @@ public sealed class VehicleSpec
     public double RollingResistance = 0.013;
 
     // Подвеска: собственная частота (Гц) и относительное демпфирование
-    public double SuspensionHz = 1.55;
+    public double SuspensionHz = 1.114; // Flax 1.13 зашивает 7 рад/с; множитель массы поднял бы и клиренс (ADR-0004)
     public double DampingRatio = 0.55;
     public double SuspensionTravelUpCm = 8;
     public double SuspensionTravelDownCm = 9;
 
     // Тормоза и руль
     public double MaxDecelerationG = 1.05;
-    public double FrontBrakeShare = 0.64;
+    public double FrontBrakeShare = 0.70; // доля нагрузки передней оси при 1 g: 0.52 + 50/270·1.05
     public double MaxSteerDeg = 34;
     /// <summary>Предел бокового ускорения, на который рассчитан руль на скорости, g.</summary>
     public double MaxLateralG = 0.72;

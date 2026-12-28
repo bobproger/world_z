@@ -8,6 +8,15 @@ namespace Shashki.Core;
 /// </summary>
 public sealed class SteeringModel
 {
+    /// <summary>Наибольшая боковая скорость при полном вводе, м/с: полоса 3.5 м пересекается примерно за секунду на любой скорости.</summary>
+    private const double LateralSpeed = 5.8;
+    /// <summary>Отношение угловой скорости к ошибке курса, 1/с.</summary>
+    private const double HeadingGain = 4.2;
+    /// <summary>Добавка угла колёс на недостаточную поворачиваемость, рад на 1 g.</summary>
+    private const double UndersteerRad = 0.012;
+    /// <summary>Угол колёс на ошибку угловой скорости, рад/(рад/с).</summary>
+    private const double RateGain = 0.16;
+
     private readonly VehicleSpec _spec;
     private double _filtered;
 
@@ -36,6 +45,13 @@ public sealed class SteeringModel
         return Math.Min(_spec.MaxSteerDeg, angle);
     }
 
+    /// <summary>Наибольший угол курса к оси дороги, который держит полный ввод, рад.</summary>
+    public double MaxHeadingRad(double speedCms)
+    {
+        double v = Math.Max(1.0, Math.Abs(speedCms) / Units.CmPerMeter);
+        return Math.Asin(Math.Min(0.5, LateralSpeed / v));
+    }
+
     /// <param name="input">Руление игрока -1..1, вправо положительно.</param>
     /// <param name="speedCms">Скорость вперёд, см/с.</param>
     /// <param name="headingRad">Курс относительно оси дороги, рад; вправо положительно.</param>
@@ -53,19 +69,19 @@ public sealed class SteeringModel
             _filtered = 0;
 
         double max = MaxAngleDeg(speedCms);
-        double angle = _filtered * max;
+        double direct = _filtered * max;
 
+        // На парковочной скорости руль прямой, на магистрали палец задаёт курс: ввод -> курс -> угловая скорость -> угол колёс
         double v = Math.Max(0, speedCms) / Units.CmPerMeter;
-        double fade = Math.Clamp((v - 4) / 10, 0, 1) * Assist;
-        if (fade > 0)
-        {
-            // Ограничение угла курса: на магистрали не нужны развороты поперёк дороги
-            double headingLimit = 0.30 * Math.Min(1, 22 / Math.Max(v, 1));
-            double wanted = _filtered * headingLimit;
-            double release = 1 - Math.Min(1, Math.Abs(_filtered) * 1.4);
-            double correction = (wanted - headingRad) * (0.55 + 0.45 * release) - yawRate * 0.10;
-            angle += correction * 180 / Math.PI * fade * Math.Min(1, 14 / Math.Max(v, 1));
-        }
+        double fade = Math.Clamp((v - 4) / 6, 0, 1) * Assist;
+        if (fade <= 0)
+            return Math.Clamp(direct, -max, max);
+        double wantedHeading = _filtered * MaxHeadingRad(speedCms);
+        double rateLimit = _spec.MaxLateralG * 9.81 / v;
+        double wantedRate = Math.Clamp((wantedHeading - headingRad) * HeadingGain, -rateLimit, rateLimit);
+        double wheelbase = _spec.WheelbaseCm / Units.CmPerMeter;
+        double held = Math.Atan(wheelbase * wantedRate / v) + UndersteerRad * wantedRate * v / 9.81 + (wantedRate - yawRate) * RateGain * Math.Min(1, 14 / v);
+        double angle = direct + (held * 180 / Math.PI - direct) * fade;
         return Math.Clamp(angle, -max * 1.15, max * 1.15);
     }
 }

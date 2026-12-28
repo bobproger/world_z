@@ -15,7 +15,7 @@ namespace Shashki.EditorTools
     {
         internal static IEnumerator<int> Run()
         {
-            foreach (var step in new Action[] { BuildBoot, BuildProbe, BuildStudio, BuildStreet })
+            foreach (var step in new Action[] { BuildBoot, BuildProbe, BuildStudio, BuildStreet, BuildVehicle })
             {
                 step();
                 yield return 2;
@@ -114,6 +114,15 @@ namespace Shashki.EditorTools
             camera.AddScript<Diagnostics.ShotCamera>().DefaultViews = "road:175,205,0:175,110,1000:58";
             actors.Add(camera);
             Save("Test/Street", actors);
+        }
+
+        private static void BuildVehicle()
+        {
+            var actors = Atmosphere(false);
+            var camera = new Camera { Name = "Камера", FieldOfView = 50, NearPlane = 10, FarPlane = 100000, Position = new Vector3(600, 220, -500), Orientation = Quaternion.Euler(12, -50, 0) };
+            camera.AddScript<Diagnostics.VehicleTest>();
+            actors.Add(camera);
+            Save("Test/Vehicle", actors);
         }
 
         internal static Guid Save(string name, List<Actor> actors)

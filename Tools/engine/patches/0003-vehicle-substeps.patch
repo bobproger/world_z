@@ -1,0 +1,13 @@
+diff --git a/Source/Engine/Physics/PhysX/PhysicsBackendPhysX.cpp b/Source/Engine/Physics/PhysX/PhysicsBackendPhysX.cpp
+index b875179..7c3ad69 100644
+--- a/Source/Engine/Physics/PhysX/PhysicsBackendPhysX.cpp
++++ b/Source/Engine/Physics/PhysX/PhysicsBackendPhysX.cpp
+@@ -3653,7 +3653,7 @@ void* PhysicsBackend::CreateVehicle(WheeledVehicle* actor)
+         wheelsSimData->setWheelCentreOffset(i, centreOffset);
+         wheelsSimData->setSuspForceAppPointOffset(i, forceAppPointOffset);
+         wheelsSimData->setTireForceAppPointOffset(i, forceAppPointOffset);
+-        wheelsSimData->setSubStepCount(4.0f * 100.0f, 3, 1);
++        wheelsSimData->setSubStepCount(4.0f * 100.0f, 8, 4); // stiff tires oscillate with a single 1/60 s substep
+         wheelsSimData->setMinLongSlipDenominator(4.0f * 100.0f);
+ 
+         PxShape* wheelShape = (PxShape*)wheel.Collider->GetPhysicsShape();
