@@ -70,9 +70,9 @@ export function createWindowGlass(dirt: Texture, sh: SurfaceShared, env: Texture
           float x = size.x * (0.14 + 0.72 * h11(s + 3.0)), sc = 0.75 + 0.55 * h11(s + 5.0);
           vec2 p = vec2(q.x - x, q.y - 0.02) / sc;
           float pot = step(0.0, p.y) * step(p.y, 0.13) * step(abs(p.x), 0.058 + p.y * 0.22);
-          float leaf = smoothstep(0.55, 0.47, length((p - vec2(0.0, 0.26)) * vec2(3.4, 2.7)) + (n21(p * 34.0 + s) - 0.5) * 0.75);
+          float leaf = smoothstep(0.56, 0.44, length((p - vec2(0.0, 0.27)) * vec2(3.2, 2.5)) + (n21(p * 26.0 + s) - 0.5) * 0.62 + (n21(p * 74.0 + s) - 0.5) * 0.55);
           vec3 pc = mix(vec3(0.40, 0.17, 0.09), vec3(0.50, 0.48, 0.42), step(0.5, h11(s + 7.0))) * (0.75 + 0.4 * smoothstep(-0.07, 0.03, p.x));
-          vec3 lc = vec3(0.10, 0.19, 0.05) * (0.55 + 1.1 * n21(p * 46.0 + s * 2.0));
+          vec3 lc = vec3(0.055, 0.105, 0.030) * (0.35 + 1.5 * n21(p * 62.0 + s * 2.0));
           r = mix(r, vec4(pc, 1.0), pot * on * (1.0 - r.a)); r = mix(r, vec4(lc, 1.0), leaf * on * (1.0 - r.a));
         }
         return r;

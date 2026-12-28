@@ -22,7 +22,7 @@ def bark_height(path):
 
 # Сканы коры: файл высот, ширина скана (м), глубина рельефа (м). Те же размеры стоят в tools/textures/pack.py.
 BARK = {
-    'bark_rough': ('.cache/ms/th_tree_bark_003/height.png', .80, .030),
+    'bark_rough': ('.cache/ph/bark_brown_01_disp_1k.png', 1.00, .030),
     'bark_smooth': ('.cache/ms/cgbc_bark_001/height.png', .70, .010),
     'bark_brown': ('.cache/ph/bark_brown_02_disp_1k.png', 1.00, .024),
     'bark_birch': ('.cache/ms/acg_bark_009/height.png', .50, .008),
@@ -308,7 +308,7 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
     hp, size, depth = BARK[bark]
     depth *= min(1, r_trunk / .15)
     dirt = lambda y: np.exp(-np.maximum(y, 0) / .55)
-    for lod, (rmin, seg) in enumerate(((.0062, 12), (.013, 7), (.034, 5), (.07, 4))):
+    for lod, (rmin, seg) in enumerate(((.0080, 11), (.015, 7), (.034, 5), (.07, 4))):
         g = Geo()
         for bi, b in enumerate(B):
             P, R = b['P'], b['R']
@@ -328,7 +328,7 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
             sg = seg if R.max() > .07 else max(4, seg * 2 // 3) if R.max() > .03 else 4 if lod == 0 and R.max() > .016 else 3
             trunk = b['parent'] < 0 and not bush
             if trunk and lod == 0:  # комель до 2,6 м — частая сетка с рельефом коры
-                hh = np.arange(-.18, 2.62, .036)
+                hh = np.arange(-.18, 2.62, .044)
                 Pf = np.stack([np.interp(hh, P[:, 1], P[:, c]) for c in range(3)], 1)
                 Rf = np.interp(hh, P[:, 1], R)
                 fade = np.clip((2.60 - hh) / .30, 0, 1)
@@ -366,7 +366,7 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
             pp = np.stack([lit, ph, np.full(len(at), .75), rng.random(len(at))], 1)
             cards(g, leaf, at, di, s['card'] * rng.uniform(.78, 1.18, len(at)), bent, rng, pp, TWIG, .5, fold=1)
         else:  # дальше листва собирается в скопления: число карточек падает, а размер листа на экране остаётся прежним
-            K = max(6, int(len(at) * ((.21, .080, .032) if not bush else (.30, .12, .05))[lod - 1]))
+            K = max(6, int(len(at) * ((.26, .085, .030) if not bush else (.36, .13, .05))[lod - 1]))
             K = min(K, len(at))
             C = at[rng.choice(len(at), K, replace=False)]
             for _ in range(4):
@@ -376,7 +376,7 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
             mean = lambda A: np.stack([np.bincount(lab, A[:, c], K) / cn for c in range(3)], 1)
             D, Nn = norm(mean(di) + rng.normal(0, .25, (K, 3)) + [0, .15, 0]), norm(mean(bent) + 1e-6)
             spread = np.sqrt(np.bincount(lab, ((at - C[lab]) ** 2).sum(1), K) / cn)
-            sz = np.clip(spread * (2.5, 2.35, 2.3)[lod - 1] + s['card'] * (.75, .9, 1.0)[lod - 1], .2, 4)
+            sz = np.clip(spread * (2.35, 2.35, 2.35)[lod - 1] + s['card'] * (.60, .8, 1.0)[lod - 1], .2, 4)
             ok = np.bincount(lab, minlength=K) > 0
             pp = np.stack([np.bincount(lab, lit, K) / cn, rng.random(K), np.full(K, .7), rng.random(K)], 1)
             cards(g, leaf, (C - D * sz[:, None] * .42)[ok], D[ok], sz[ok], Nn[ok], rng, pp[ok], CLUMP, .25, fold=1 if lod < 2 else 0)
@@ -436,6 +436,23 @@ def grass_clump(seed, blades, h, spread, segs, tufts, tcells, wide=.44, dry=.12)
     return g
 
 
+def turf_tuft(seed):
+    """Низкая густая травка у самых ног: девять коротких травинок без полупрозрачных карточек."""
+    rng = np.random.default_rng(seed)
+    g = Geo()
+    for k in range(9):
+        a, d = k * 2.4 + rng.normal(0, .4), rng.uniform(0, 6.28)
+        L = rng.uniform(.035, .095)
+        f = np.array([math.cos(d), 0, math.sin(d)])
+        t = np.array([0, .5, 1.])
+        th = rng.uniform(.15, .65) + rng.uniform(.2, 1.1) * t
+        C = np.array([math.cos(a), 0, math.sin(a)]) * .045 * math.sqrt((k + .5) / 9) + np.array([0, -.006, 0]) + np.outer(np.sin(th) * t * L, f) + np.outer(np.cos(th * .8) * t * L, [0, 1, 0])
+        s = norm(np.array([-f[2], 0, f[0]]) + f * rng.normal(0, .4))
+        c = int(rng.integers(13, 16)) if rng.random() < .15 else int(rng.integers(0, 13))
+        strip(g, 'grass', C, s, np.full(3, rng.uniform(.0022, .0042)), (c / 16, 0), (1 / 16, .5), norm(np.array([0, 1, 0]) - f * .25), np.stack([.45 + .55 * t, np.full(3, rng.random()), t ** 2 * .5, np.full(3, rng.random())], 1))
+    return g
+
+
 WCELL = lambda i: ((i % 4) / 4, (i // 4) / 4)
 
 
@@ -486,16 +503,16 @@ def weed(kind, seed, lod=0):
             L = rng.uniform(.07, .105)
             leaf_strip(g, top - np.array([math.cos(a), 0, math.sin(a)]) * L * .45, a + rng.normal(0, .5), L, L, int(rng.integers(7, 10)), 1.35 + rng.normal(0, .12), .25, 2, rng, .85, .4)
     elif kind == 'gout':
-        for i in range(11 if lod == 0 else 7):
+        for i in range(11 if lod == 0 else 5):
             leaf_strip(g, (rng.normal(0, .05), 0, rng.normal(0, .05)), i * GOLD, rng.uniform(.22, .42), .24 * rng.uniform(.8, 1.2), int(rng.integers(10, 12)), rng.uniform(.15, .75), rng.uniform(.35, .9), sg, rng, .4)
     elif kind == 'nettle':
-        for k in range(4 if lod == 0 else 3):
+        for k in range(4 if lod == 0 else 2):
             a = rng.uniform(0, 6.28); H = rng.uniform(.40, .75)
             lean = np.array([math.cos(a) * .22, 1, math.sin(a) * .22])
             P = np.array([rng.normal(0, .07), 0, rng.normal(0, .07)]) + np.outer(np.linspace(0, 1, 5), lean * H)
             stalk(g, P, .0028)
-            for j in range(9 if lod == 0 else 5):
-                t = .18 + .82 * j / (8 if lod == 0 else 4)
+            for j in range(9 if lod == 0 else 4):
+                t = .18 + .82 * j / (8 if lod == 0 else 3)
                 p = P[0] + (P[-1] - P[0]) * t
                 for s in (0, math.pi):
                     L = .125 * (1.12 - .72 * t)

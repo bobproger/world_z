@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, type IUniform, type Material, type Mesh, type Texture } from 'three';
+import { Color, Vector4, MeshStandardMaterial, type IUniform, type Material, type Mesh, type Texture } from 'three';
 import type { Assets } from '../resources/Assets';
 import type { QualityProfile } from '../perf/Quality';
 import type { Part } from '../world/InstancedLod';
@@ -21,10 +21,14 @@ export class MaterialLibrary {
   readonly fades = new Map<string, FoliageMaterials>();
   private mats = new Map<string, Material>();
   private depth = new Map<string, Material>();
+  /** Где общую сетку газона надо опустить под подробный участок: xz — центр, z — включено, w — на сколько метров. */
+  readonly soilSink = new Vector4(0, 0, 0, 0);
   private tex = new Map<string, Promise<Texture>>();
   readonly unknown = new Set<string>();
 
   constructor(private assets: Assets, private json: MaterialsJson, light: LightUniforms, extra: Record<string, IUniform>, private q: QualityProfile) {
+    extra['uGrassEnd'] = { value: q.grassRadius };
+    extra['uSoilSink'] = { value: this.soilSink };
     this.shared = { light, extra, sunTaps: q.name === 'low' ? 5 : 9, parallax: q.parallax, detail: q.detailMaps, reflect: q.reflection === 'planar' };
   }
 

@@ -130,16 +130,17 @@ _rim = None
 
 
 def soil(x, z):
-    """Газон: пологие бугры, кочки, ямки; тропинки ниже дёрна, у стволов земля приподнята корнями."""
+    """Газон: пологие бугры, кочки, ямки; тропинки ниже дёрна, у стволов земля приподнята корнями.
+    Волны короче 60 см сетке не передать — они превратились бы в грани, их рисуют комья, параллакс и нормали."""
     global _rim
     _rim = _rim or Rim()
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
     t = trod(x, z)
     d = _tree_kd.query(np.stack([x, z], -1))[0]
     q, top = _rim(x, z)
-    h = .085 + .080 * N1.fbm(x, z, .35, 4) + (.034 * N2.fbm(x, z, 1.7, 3) + .013 * N3.fbm(x, z, 5.7, 2)) * (1 - .75 * t) - .042 * t + .055 * np.exp(-(d / .60) ** 2)
+    h = .085 + .085 * N1.fbm(x, z, .35, 3) + .020 * N2(x, z, 1.25) * (1 - .75 * t) - .042 * t + .055 * np.exp(-(d / .60) ** 2)
     k = np.clip(q / .55, 0, 1); k = k * k * (3 - 2 * k)
-    return dry(x, z) + h * k + (top + .012 * N2(x, z, 6.0) + .010 * N1(x, z, 1.3)) * (1 - k)
+    return dry(x, z) + h * k + (top + .016 * N1(x, z, 1.3)) * (1 - k)
 
 
 # --- маски -----------------------------------------------------------------
@@ -191,7 +192,7 @@ class Masks:
             crown[c:e, a:b] += np.exp(-((cx[c:e, a:b] - tx) ** 2 + (cz[c:e, a:b] - tz) ** 2) / r2 ** 2)
         crown = cv2.resize(np.minimum(crown, 1.4), (self.nx, self.nz), interpolation=cv2.INTER_LINEAR)
         n1, n2, n3 = lo(lambda x, z: N1.fbm(x, z, .23, 4)), lo(lambda x, z: N2.fbm(x, z, .75, 3)), lo(lambda x, z: N3.fbm(x, z, .5, 4))
-        self.turf = np.clip(.70 + .55 * n1 + .40 * n2 - .16 * np.clip(crown - .5, 0, 1) - 1.25 * t - .95 * np.exp(-(near / .55) ** 2) - .50 * np.exp(-inner / .13) - .8 * np.exp(-(wall / 1.0) ** 2), 0, 1)
+        self.turf = np.clip(.90 + .50 * n1 + .42 * n2 - .16 * np.clip(crown - .5, 0, 1) - 1.25 * t - .95 * np.exp(-(near / .55) ** 2) - .50 * np.exp(-inner / .13) - .8 * np.exp(-(wall / 1.0) ** 2), 0, 1)
         self.leafy = np.clip(.02 + .50 * np.clip(crown, 0, 1.2) * (.55 + 1.1 * n3) + .42 * np.exp(-inner / .20) * (.5 + n2) + .45 * np.exp(-(near / .75) ** 2) + .38 * np.exp(-(wall / 1.3) ** 2) - .85 * t, 0, 1)
         moist = np.clip(.34 + .75 * lo(lambda x, z: N2.fbm(x, z, .33, 4)) + .30 * np.exp(-(near / .6) ** 2) - .22 * t, 0, 1)
         self.trod = t
@@ -578,9 +579,9 @@ def curb_ring(g, line, poly, width, other, rng, coll):
         jag = rng.normal(0, 1, (4, m + 1)) * (.0012 + .0050 * cr)
         lo_ = np.minimum(r * rng.uniform(.9, 1.5), .09)
         # поперечный профиль снаружи внутрь: низ, грань, верх грани, излом скола, верх, внутренняя кромка, низ
-        prof = [(np.full(m + 1, w / 2), base - .16, (1, 0)), (np.full(m + 1, w / 2) + jag[0] * .3, top - lo_, (.95, .28)),
-                (w / 2 - r * (.34 + .22 * cr) + jag[1], top - lo_ * (.34 + .26 * cr) + jag[2], (.72, .70)), (w / 2 - r + jag[3] * .5, top - .0008 * cr, (.22, .97)),
-                (np.full(m + 1, -w / 2) + ri, top.copy(), (-.22, .97)), (np.full(m + 1, -w / 2), top - ri, (-.92, .38)), (np.full(m + 1, -w / 2), base - .16, (-1, 0))]
+        prof = [(np.full(m + 1, w / 2), base - .16, (1, 0)), (np.full(m + 1, w / 2) + jag[0] * .3, top - lo_, (1, .05)),
+                (w / 2 - r * (.34 + .22 * cr) + jag[1], top - lo_ * (.34 + .26 * cr) + jag[2], (.72, .70)), (w / 2 - r + jag[3] * .5, top - .0008 * cr, (.05, 1)),
+                (np.full(m + 1, -w / 2) + ri, top.copy(), (-.05, 1)), (np.full(m + 1, -w / 2), top - ri, (-1, .08)), (np.full(m + 1, -w / 2), base - .16, (-1, 0))]
         rows, nr = [], []
         for off, y, nn in prof:
             o = off + shift
@@ -706,7 +707,7 @@ def build(rng):
             for V, T in tri_mesh(a, .10 if near else .35, .5):  # в столкновениях трещин нет: нога в щель не проваливается
                 lay(full, 'asphalt', V, T, surface_height, (1, 0, 0, .5))  # и вдали щели тоже ни к чему: рисунок даёт маска
                 coll.append((np.stack([V[:, 0], surface_height(V[:, 0], V[:, 1]), V[:, 1]], 1), T, 0))
-            for V, T in tri_mesh(L.intersection(cell), .055 if near else .3, .25):
+            for V, T in tri_mesh(L.intersection(cell), .034 if near else .3, .22):
                 lay(g, 'soil', V, T, soil, (1, 0, .2, .5)); lay(full, 'soil', V, T, soil, (1, 0, .2, .5))
                 coll.append((np.stack([V[:, 0], soil(V[:, 0], V[:, 1]), V[:, 1]], 1), T, 4))
             for V, T in tri_mesh(Pv.intersection(cell), .5, .6):
@@ -728,10 +729,10 @@ def build(rng):
         for r in [l['poly'].exterior, *l['poly'].interiors]:
             if r.length < 3:
                 continue
-            C, O = edge_strip(r, l['curb'] / 2 + .002)
+            C, O = edge_strip(r, l['curb'] / 2 + .002, .15)
             for q in runs(M.at(M.asph, *(C + O * .06).T) & (M.at(M.depth, *(C + O * .05).T) < .002)):
                 berm(extra, C[q], O[q], surface_height(*C[q].T), 'asphalt', pr, .15 if l['curb'] > .1 else .10, .016 if l['curb'] > .1 else .011, (.72, .35, 0, .5))
-            C, O = edge_strip(r, -(l['curb'] / 2 - .012))
+            C, O = edge_strip(r, -(l['curb'] / 2 - .012), .19)
             for q in runs(M.at(M.lawn, *(C + O * .10).T)):
                 berm(extra, C[q], O[q], np.maximum(soil(*C[q].T), dry(*C[q].T) + (.132 if l['curb'] > .1 else .052)), 'soil', pr, .10, .012, (.8, .2, .2, .5), lift=soil, cover=.62)
     del M.X, M.Z

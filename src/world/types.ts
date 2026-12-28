@@ -37,6 +37,8 @@ export interface WorldDef {
   };
   masks: { ground: string; detail: string; walls: string };
   water: { file: string; dims: [number, number]; rect: [number, number, number, number]; planes: Array<[number, number, number]> };
+  /** Высоты газона для подробного участка у ног: растр u16 + расстояние до кромки + сила рельефа + дёрн + плитка скана. */
+  soil?: { file: string; dims: [number, number]; cell: number; origin: [number, number]; min: number; scale: number; scanSize: number };
   pvs?: { file: string; cell: number; origin: [number, number]; dims: [number, number]; ids: string[] };
   colliders: ColliderSetJson;
   sounds: SoundBank;

@@ -23,15 +23,16 @@ SCANS = {
     'aggregate': ('acg_concrete_018', 1024, .55, dict(gain=.72, sat=.55)),
     'plinth': ('th_concrete_wall_007', 1024, 2.0, dict(gain=1.9, sat=.7)),
     'concrete': ('acg_concrete_037', 1024, 1.0, dict(gain=.95, sat=.45)),
-    'soil': ('ph:brown_mud_02', 1024, 1.5, dict(gain=1.55, sat=.72, hue=(1.05, 1.0, .92))),
-    'turf': ('ph:forrest_ground_01', 1024, 1.7, dict(gain=.42, sat=.85, hue=(.92, 1.02, .72), rough=(.88, .5))),
+    'concrete_old': ('th_gravel_concrete_002', 1024, 1.0, dict(gain=1.55, sat=.42, hue=(1.02, 1.0, .95))),
+    'soil': ('ph:brown_mud_02', 1024, 1.5, dict(gain=1.12, sat=1.0, hue=(1.08, 1.0, .88))),
+    'turf': ('ph:forrest_ground_01', 1024, 1.25, dict(gain=.40, sat=.95, hue=(.90, 1.02, .66), rough=(.88, .5))),
     'leafmat': ('ph:forest_leaves_03', 1024, 1.6, dict(gain=1.7, sat=.80)),
     'moss': ('ph:concrete_moss', 1024, 1.1, dict(gain=1.05, sat=.85, hue=(.98, .98, .85), rough=(.92, .4))),
     'painted': ('th_dirty_concrete', 1024, 1.6, dict(neutral=.35, contrast=.45, flat=.30)),
     'rust': ('acg_rust_003', 1024, .9, dict(gain=1.35, sat=.80)),
-    'bark_rough': ('th_tree_bark_003', 1024, .80, dict(gain=.40, sat=.42, hue=(1.05, 1.0, .92))),
-    'bark_smooth': ('cgbc_bark_001', 1024, .70, dict(gain=.62, sat=.62)),
-    'bark_brown': ('ph:bark_brown_02', 1024, 1.0, dict(gain=.70, sat=.60, hue=(1.05, 1.0, .92))),
+    'bark_rough': ('ph:bark_brown_01', 1024, 1.0, dict(gain=.62, sat=.42, hue=(1.02, 1.0, .96), even=True, cavity=.45)),
+    'bark_smooth': ('cgbc_bark_001', 1024, .70, dict(gain=.44, sat=.50, hue=(1.04, 1.0, .92))),
+    'bark_brown': ('ph:bark_brown_02', 1024, 1.0, dict(gain=.70, sat=.60, hue=(1.05, 1.0, .92), even=True, cavity=.30)),
     'bark_birch': ('acg_bark_009', 1024, .5, dict(gain=.80, sat=.40, lent=True)),
 }
 PH = {'basecolor': 'diff_1k.jpg', 'normal': 'nor_gl_1k.jpg', 'roughness': 'rough_1k.jpg', 'height': 'disp_1k.png'}
@@ -64,6 +65,9 @@ def scan(id):
     else:
         c = c * o.get('gain', 1)
     c = c * np.array(o.get('hue', (1, 1, 1)), np.float32)
+    if 'even' in o:  # на снимке ствола одна сторона освещена сильнее: выравниваем по столбцам, свет даёт сама игра
+        y = cv2.GaussianBlur(np.pad(c.mean((0, 2)), S // 4, 'wrap')[None], (0, 0), S / 24)[0, S // 4:-S // 4]
+        c = c * (y.mean() / y)[None, :, None] ** .85
     if o.get('lent'):  # берёста: поперечные чечевички и чёрные расщелины поверх настоящего скана коры
         rng = np.random.default_rng(21)
         m = np.zeros((S, S), np.uint8)
@@ -93,6 +97,8 @@ def scan(id):
         h = .5 + (h - .5) * o['flat']; r = .42 + (r - r.mean()) * .5
     # Срезаем только низкочастотный рельеф: он нужен геометрии, а в шейдере выдаёт повтор плитки.
     h = np.clip(h - cv2.GaussianBlur(np.pad(h, S // 4, 'wrap'), (0, 0), S / 14)[S // 4:-S // 4, S // 4:-S // 4] + .5, 0, 1)
+    if 'cavity' in o:  # в щелях коры копится пыль и не доходит рассеянный свет
+        c = c * (1 - o['cavity'] + o['cavity'] * np.clip(h * 1.7, 0, 1))[..., None]
     nrh = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, r, h], -1)
     Image.fromarray((srgb(np.clip(c, 0, 1)) * 255 + .5).astype('u1')).save(f'{OUT}/s_{id}_c.png', compress_level=1)
     Image.fromarray((np.clip(nrh, 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(f'{OUT}/s_{id}_n.png', compress_level=1)
@@ -224,9 +230,9 @@ if __name__ == '__main__':
     tint = 2.0
     M['surfaces'] = {
         'asphalt': dict(light='ground', a='asphalt', b='asphalt_new', c='grit', d='asphalt_raw', blend='ground', puddles=True, parallax=True, antiTile=True, normal=1.0, specularOpen=.35),
-        'soil': dict(light='ground', a='soil', b='turf', c='leafmat', blend='soil', antiTile=True, parallax=True, depth=.014, normal=1.1, wet=.12),
+        'soil': dict(light='ground', a='soil', b='turf', c='leafmat', blend='soil', antiTile=True, parallax=True, depth=.008, normal=1.15, wet=.12),
         'clod': dict(light='probe', a='soil', normal=1.0, wet=.15, vertexTint=True),
-        'curb': dict(light='probe', a='concrete', b='moss', blend='moss', normal=1.2, vertexTint=True),
+        'curb': dict(light='probe', a='concrete_old', b='moss', blend='moss', normal=1.2, vertexTint=True),
         'plaster': dict(light='wall', a='plaster', b='plaster_old', c='aggregate', blend='wall', gain=tint, antiTile=True, normal=1.1),
         'plinth': dict(light='wall', a='plinth', b='aggregate', blend='wall', antiTile=True, normal=1.2),
         'concrete': dict(light='probe', a='concrete', normal=1.1, vertexTint=True),

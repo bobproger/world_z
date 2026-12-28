@@ -69,6 +69,7 @@ float pcfSun(vec2 uv, float z, float r) {
   #endif
 }
 
+float surfaceGloss = 1.0; // множитель отражения неба: у травы вдали его гасят сами стебли
 float staticSun(vec3 p, vec3 n) {
   vec4 c = uSunMatrix * vec4(p + n * uSunParams.z, 1.0);
   c.xyz /= c.w;
@@ -131,7 +132,9 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
     #ifdef FOLIAGE
       // Лист тонкий: если солнце с нашей стороны, видно отражённый свет, если с обратной — просвет.
       vec3 faceN = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) );
-      vec3 leafN = normalize( faceN + ( geometryNormal - nonPerturbedNormal ) * 1.2 );
+      // Вдали карточка — это десятки листьев в разные стороны: светим её как часть кроны, иначе она читается одним огромным листом.
+      float mass = smoothstep( 1.2, 3.2, leafLod );
+      vec3 leafN = normalize( mix( faceN, nonPerturbedNormal * 1.6 + faceN * 0.3, mass ) + ( geometryNormal - nonPerturbedNormal ) * mix( 1.2, 2.2, mass ) );
       float side = dot( leafN, directLight.direction );
       float glow = pow( saturate( dot( -geometryViewDir, directLight.direction ) ), 4.0 );
       float crown = mix( 0.42, 1.0, smoothstep( -0.35, 0.75, dot( nonPerturbedNormal, directLight.direction ) ) );
@@ -144,7 +147,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
 
   // Рассеянный свет дальше считается уже по нормали кроны, а не отдельной карточки.
   const call = begin.indexOf(';', begin.indexOf('RE_Direct( directLight', begin.indexOf('sunVis'))) + 1;
-  begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN;\n    #endif' + begin.slice(call);
+  begin = begin.slice(0, call) + '\n    #ifdef FOLIAGE\n      geometryNormal = bentN; reflectedLight.directSpecular *= 0.28; // против солнца блик выбеливал бы всю крону\n    #endif' + begin.slice(call);
 
   let maps = chunk('lights_fragment_maps');
   maps = must(maps, 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */ `
@@ -157,7 +160,7 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
   // Затенённые места не должны отражать открытое небо: отражение гасится по запечённому свету.
   maps = must(maps, 'radiance += iblRadiance;', /* glsl */ `
       float openness = saturate( luminance( bakedE ) / uLightScale.w * 1.35 );
-      iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 );
+      iblRadiance *= mix( openness, 1.0, specularOpen ) * mix( surfaceAO, 1.0, 0.35 ) * surfaceGloss;
       #ifdef FOLIAGE
         iblRadiance *= 0.22; // восковой блеск неба делал кроны серыми
       #endif

@@ -88,23 +88,37 @@ export function createFoliage(spec: FoliageSpec, sh: SurfaceShared): FoliageMate
         #endif
         vWPos = (modelMatrix * wp).xyz; vPaint = paint; }`);
     let f = s.fragmentShader;
-    f = must(f, '#include <common>', `#include <common>\nvarying vec4 vPaint; varying float vVar; uniform vec3 uTrans;\n${LIGHT_PARS}`);
+    f = must(f, '#include <common>', `#include <common>\nvarying vec4 vPaint; varying float vVar; uniform vec3 uTrans;\n${LIGHT_PARS}
+float leafHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`);
     f = must(f, '#include <map_fragment>', /* glsl */ `
       vec4 leaf = texture2D(map, vMapUv);
-      // На мелких mip-уровнях альфа усредняется до доли листвы в пикселе. С одним порогом карточка вдали либо слиплась бы
-      // в сплошной лоскут, либо рассыпалась бы в точки; у каждой карточки порог свой, и крона в сумме сохраняет плотность.
       vec2 tsz = vec2(textureSize(map, 0)), tdx = dFdx(vMapUv) * tsz, tdy = dFdy(vMapUv) * tsz;
-      float lod = max(0.0, 0.5 * log2(max(1e-8, max(dot(tdx, tdx), dot(tdy, tdy)))));
+      float leafLod = max(0.0, 0.5 * log2(max(1e-8, max(dot(tdx, tdx), dot(tdy, tdy)))));
       #ifdef CROWN
-        float own = fract(vPaint.a * 7.13 + vPaint.g * 3.71 + vVar);
-        leaf.a = leaf.a * (1.0 + 0.05 * min(lod, 4.0)) + (0.42 - mix(0.40, 0.20 + 0.44 * own, smoothstep(1.5, 4.0, lod)));
+        // Вдали mip-уровни усредняют листья в ровное пятно, и карточка слипается в лоскут. Возвращаем ей листья: клетки
+        // привязаны к рисунку, а их размер идёт за расстоянием и не бывает меньше пары пикселей, поэтому крона не мерцает.
+        float far = smoothstep(1.3, 3.2, leafLod), oct = max(3.2, leafLod + 1.0), o0 = floor(oct), oF = oct - o0;
+        vec2 lt = mat2(0.819, 0.574, -0.574, 0.819) * vMapUv * tsz + vPaint.ga * 517.0;
+        vec2 c0 = floor(lt * exp2(-o0)), c1 = floor(lt * exp2(-o0 - 1.0));
+        float fleck = (mix(leafHash(c0), leafHash(c1 + 71.0), oF) - 0.5) / sqrt(oF * oF + (1.0 - oF) * (1.0 - oF)) + 0.5;
+        float shine = (mix(leafHash(c0 + 19.0), leafHash(c1 + 43.0), oF) - 0.5) / sqrt(oF * oF + (1.0 - oF) * (1.0 - oF));
+        leaf.a = leaf.a * (1.0 + 0.05 * min(leafLod, 4.0)) + (0.42 - mix(0.40, 0.12 + 0.66 * fleck, far));
+        leaf.rgb *= 1.0 + shine * far * 1.05;
       #else
-        leaf.a *= 1.0 + min(lod, 6.0) * 0.16;
+        leaf.a *= 1.0 + min(leafLod, 6.0) * 0.16;
       #endif
       vec3 hue = mix(vec3(0.86, 0.95, 0.90), vec3(1.16, 1.05, 0.84), vPaint.a * 0.6 + vVar * 0.4);
       diffuseColor.rgb *= leaf.rgb * hue; diffuseColor.a *= leaf.a;
       float surfaceAO = vPaint.r; float surfaceSunOcclusion = mix(0.62, 1.0, vPaint.r); float specularOpen = 0.0;
-      vec3 leafTransmission = leaf.rgb * uTrans * 2.1 * mix(0.6, 1.0, vPaint.r);`);
+      vec3 leafTransmission = leaf.rgb * uTrans * 1.75 * mix(0.6, 1.0, vPaint.r);`);
+    // Порог центрируем по градиенту альфы: штатный вариант three.js съедает кончики травинок, и они рвутся на точки.
+    f = must(f, '#include <alphatest_fragment>', `
+      #ifdef ALPHA_TO_COVERAGE
+        diffuseColor.a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);
+        if (diffuseColor.a <= 0.0) discard;
+      #else
+        if (diffuseColor.a < alphaTest) discard;
+      #endif`);
     // Нормаль листа указывает, откуда к нему приходит свет, а не куда повёрнута карточка: у обеих сторон она одна.
     f = must(f, '#include <normal_fragment_begin>', must(ShaderChunk.normal_fragment_begin, 'gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     s.fragmentShader = patchLighting(f, (n) => ShaderChunk[n as keyof typeof ShaderChunk]);

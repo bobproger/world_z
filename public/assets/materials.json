@@ -53,7 +53,7 @@
   "turf": {
    "color": "tex/s_turf_c.ktx2",
    "nrh": "tex/s_turf_n.ktx2",
-   "size": 1.7
+   "size": 1.25
   },
   "leafmat": {
    "color": "tex/s_leafmat_c.ktx2",
@@ -78,7 +78,7 @@
   "bark_rough": {
    "color": "tex/s_bark_rough_c.ktx2",
    "nrh": "tex/s_bark_rough_n.ktx2",
-   "size": 0.8
+   "size": 1.0
   },
   "bark_smooth": {
    "color": "tex/s_bark_smooth_c.ktx2",
@@ -149,6 +149,11 @@
    "color": "tex/s_car_volga_c.ktx2",
    "nrh": "tex/s_car_volga_n.ktx2",
    "size": 1.0
+  },
+  "concrete_old": {
+   "color": "tex/s_concrete_old_c.ktx2",
+   "nrh": "tex/s_concrete_old_n.ktx2",
+   "size": 1.0
   }
  },
  "foliage": {
@@ -206,8 +211,8 @@
    "blend": "soil",
    "antiTile": true,
    "parallax": true,
-   "depth": 0.014,
-   "normal": 1.1,
+   "depth": 0.008,
+   "normal": 1.15,
    "wet": 0.12
   },
   "clod": {
@@ -219,7 +224,7 @@
   },
   "curb": {
    "light": "probe",
-   "a": "concrete",
+   "a": "concrete_old",
    "b": "moss",
    "blend": "moss",
    "normal": 1.2,

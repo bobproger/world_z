@@ -207,24 +207,33 @@ def tree_atlas(kind, S=2048):
     q = h // 2
     for c in range(4):
         D = np.zeros((h, h, 6), np.float32)
-        stem = [(h * .5 + h * .03 * math.sin(t * 7 + c), h * (.995 - .62 * t)) for t in np.linspace(0, 1, 20)]
-        rod(D, stem, h * .016, h * .006)
+        # Скопление занимает всю плитку и ветвится неровно, с просветами: сплошной силуэт читался бы вдали как один огромный лист.
         O = []
-        for i in range(17):
-            t = i / 16
-            x, y = stem[min(19, int((.10 + .85 * t) * 19))]
-            s = 1 if i % 2 else -1
-            a = s * rng.uniform(.25, 1.45) * (1.1 - .75 * t)
-            O.append((rng.random() + .4 * t, x, y, a, h * rng.uniform(.34, .46)))
+        lean = rng.uniform(-.25, .25)
+        for j, (a0, ln) in enumerate(zip(lean + np.array([-1.15, -.62, -.12, .38, .92]) + rng.normal(0, .10, 5), rng.uniform(.46, .80, 5))):
+            q0 = np.array([h * (.5 + .015 * j), h * .995])
+            P = [q0]
+            for t in np.linspace(.1, 1, 10):
+                P.append(q0 + h * ln * t * np.array([math.sin(a0 * (.75 + .35 * t)), -math.cos(a0 * (.75 + .35 * t))]) + rng.normal(0, h * .006, 2))
+            P = np.array(P)
+            rod(D, [tuple(p) for p in P], h * .009, h * .003)
+            n = int(5 + 8 * ln)
+            for i in range(n):
+                t = .22 + .78 * i / (n - 1)
+                x, y = P[min(10, int(t * 10))]
+                s = 1 if i % 2 else -1
+                O.append((rng.random() + .3 * t, x, y, a0 + (s * rng.uniform(.35, 1.25) if i < n - 1 else 0), h * rng.uniform(.17, .27)))
         O.sort()
         for i, (_, x, y, a, z) in enumerate(O):
+            if rng.random() < .10:
+                continue
             d = i / len(O)
             for _t in range(6):
                 tx, ty = x + math.sin(a) * z, y - math.cos(a) * z
                 if z * .32 < tx < h - z * .32 and ty > z * .25:
                     break
                 z *= .9; a *= .93
-            lay(D, sm[rng.integers(0, 4)], x, y, a, z, .60 + .50 * d, np.clip(rng.normal(0, .35), -.8, .8), np.clip(rng.normal(0, .3), -.6, .7), shadow=.5, mirror=rng.random() < .5)
+            lay(D, sm[rng.integers(0, 4)], x, y, a, z, .55 + .55 * d, np.clip(rng.normal(0, .4), -.8, .8), np.clip(rng.normal(0, .35), -.7, .7), shadow=.4, mirror=rng.random() < .5)
         e = 4
         D[:e, :, 5] = D[-e:, :, 5] = D[:, :e, 5] = D[:, -e:, 5] = 0
         D = rs(D, (q, q), interpolation=cv2.INTER_AREA)

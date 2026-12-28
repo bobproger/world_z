@@ -6,6 +6,7 @@ import { LAYER } from '../render/layers';
 import { InstancedLod } from './InstancedLod';
 import { Life } from './Life';
 import { ScatterField } from './ScatterField';
+import { SoilPatch } from './SoilPatch';
 import type { StaticDef, WorldDef } from './types';
 
 interface Chunk { def: StaticDef; box: Box3; root: Object3D | null; loading: boolean; detail: boolean; index: number; near: Mesh[]; far: Mesh[]; mirror: Mesh[]; level: number }
@@ -27,6 +28,8 @@ export class World {
   private vp = new Matrix4();
   private lastPvs = -1;
   private life: Life | null = null;
+  private soil: SoilPatch | null = null;
+  private fwd = new Vector3();
   /** Уровень воды для отбора отражений; null — зеркальный проход сейчас не рисуется. */
   mirrorY: number | null = null;
 
@@ -59,6 +62,13 @@ export class World {
         this.fields.push({ f, kind: s.radius, split: s.lodSplit ?? 5 });
       }),
       (async () => { this.water = new Uint8Array(await this.assets.binary(w.water.file)); })(),
+      (async () => { if (w.soil && this.q.turfRadius > 0) {
+          const [buf, model] = await Promise.all([this.assets.binary(w.soil.file), this.assets.model(w.protos['turf']!.url)]);
+          let tuft: Mesh | null = null;
+          model.traverse((o) => { if ((o as Mesh).isMesh) tuft = o as Mesh; });
+          if (tuft) this.soil = new SoilPatch(buf, w.soil, this.lib.get('soil'), this.scene, this.lib.soilSink, { g: (tuft as Mesh).geometry, m: this.lib.resolve(tuft).material }, this.q.turfRadius);
+        }
+      })(),
       (async () => { if (w.pvs) this.pvs = new Uint8Array(await this.assets.binary(w.pvs.file)); })(),
     ]);
     if (w.life) {
@@ -91,7 +101,7 @@ export class World {
         else if (node.includes('mirror_')) { m.layers.set(LAYER.REFLECT); c.mirror.push(m); }
         else if (node.includes('far_')) { m.layers.disableAll(); c.far.push(m); }
         else if (hasFar) c.near.push(m);
-        if (c.detail && !node.includes('nocast_')) { m.layers.enable(LAYER.NEAR_SHADOW); m.castShadow = true; }
+        if (c.detail && !node.includes('nocast_')) { m.layers.enable(LAYER.NEAR_SHADOW); m.castShadow = true; c.near.push(m); }
       });
       c.root = root; c.level = 0;
       this.scene.add(root);
@@ -103,7 +113,7 @@ export class World {
     if (!c.root) return;
     this.scene.remove(c.root);
     c.root.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose(); });
-    c.root = null;
+    c.root = null; c.near.length = 0;
     this.chunksLoaded--;
   }
 
@@ -140,6 +150,7 @@ export class World {
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.vp);
     this.lastPvs = this.pvsRow(p.x, p.z);
+    if (this.soil) { cam.getWorldDirection(this.fwd); this.soil.update(p, this.fwd.x, this.fwd.z); }
     const tan = Math.tan((cam.fov * Math.PI) / 360);
     this.visibleObjects = 0;
     for (const l of this.lods) { l.update(this.frustum, p, tan, this.q.lodBias, shadowC, shadowR, this.hidden, this.mirrorY); this.visibleObjects += l.visible; }
@@ -165,7 +176,9 @@ export class World {
       const d = c.box.distanceToPoint(p), r = this.reach(c);
       if (!c.root && !c.loading && d < r + 8) void this.loadChunk(c).catch((e: unknown) => console.warn(e)); // соседняя ячейка заранее
       else if (c.root && d > r + 22) this.unload(c);
-      if (c.root) { c.root.visible = d < r && !this.chunkHidden(c); if (c.root.visible) this.visibleObjects++; }
+      if (c.root) { c.root.visible = d < r && !this.chunkHidden(c); if (c.root.visible) this.visibleObjects++;
+        const cast = d < 9; // тень скобы или прутка дальше девяти метров тоньше пикселя карты
+        if (c.near.length && c.near[0]!.castShadow !== cast) for (const m of c.near) m.castShadow = cast; }
     }
   }
 

@@ -106,7 +106,7 @@ def flat(g, f, mat, poly, z, paint, area, step=.3, bump=0., rng=None):
         P = np.column_stack([V, np.full(len(V), z)])
         N = np.tile([0, 0, 1.], (len(V), 1))
         if bump:
-            P[:, 2] += rng.normal(0, bump, len(V)); N[:, :2] += rng.normal(0, .30, (len(V), 2))
+            P[:, 2] += rng.normal(0, bump, len(V)); N[:, :2] += rng.normal(0, .10, (len(V), 2))
         a, b, c = P[T[0]]
         if np.cross(b - a, c - a)[2] < 0:
             T = T[:, ::-1]
@@ -137,7 +137,7 @@ def spall(g, f, mat, rng, cu, cv, w, h, var, zp=0., core='spall'):
     g.add(core, V, norm(N), V[:, :2], I, A, f.uv1(V))
     inner = Polygon(V[3 * n:, :2]).buffer(0)
     if not inner.is_empty:
-        flat(g, f, core, inner, zp - dep, (.72, .25, .1, rng.random()), .0022, .06, .0022, rng)
+        flat(g, f, core, inner, zp - dep, (.72, .25, .1, rng.random()), .0035, .08, .0013, rng)
     f.spalls.append((cu, cv, max(w, h) * .4))
 
 
@@ -707,7 +707,7 @@ def build(name, M, sections, depth, style, atlas, rng, out, front_detail=True, b
                 if kind != 'S' or not front:
                     for _ in range(int(w2.random() < ((.75 if fl == 0 else .16) if det else 0)) + int(w2.random() < (.30 if det and fl == 0 else 0))):
                         for _ in range(12):
-                            sw, sh = w2.uniform(.22, .75), w2.uniform(.18, .60)
+                            sw, sh = w2.uniform(.35, 1.05), w2.uniform(.25, .75)
                             low = fl == 0 and w2.random() < .65
                             cu, cv = w2.uniform(u + sw / 2 + .05, u + w - sw / 2 - .05), (y0 + .03 + sh / 2 if low else w2.uniform(y0 + sh / 2 + .04, y1 - sh / 2 - .04))
                             if free(cu - sw / 2, cu + sw / 2, cv - sh / 2, cv + sh / 2):

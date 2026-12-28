@@ -43,6 +43,9 @@ export interface SurfaceShared { light: LightUniforms; extra: Record<string, IUn
 const VERT_PARS = /* glsl */ `
 varying vec3 vWPos;
 varying vec3 vWNormal;
+#ifdef BLEND_SOIL
+uniform vec4 uSoilSink;
+#endif
 varying vec2 vMUv;
 varying vec4 vPaint;
 varying vec3 vTint;
@@ -52,6 +55,9 @@ varying vec2 vWallUv;
 #endif
 `;
 const VERT_MAIN = /* glsl */ `
+#ifdef BLEND_SOIL
+  transformed.y -= uSoilSink.w * uSoilSink.z * tint.a * (1.0 - smoothstep(1.45, 2.05, distance((modelMatrix * vec4(transformed, 1.0)).xz, uSoilSink.xy)));
+#endif
 #include <project_vertex>
 {
   vec4 wp = vec4( transformed, 1.0 );
@@ -99,6 +105,7 @@ uniform sampler2D uMask;
 uniform sampler2D uGroundMask;
 // Общая: R следы шин и масло, G мох в стыках, B затенение у опор, стволов и под машинами.
 uniform sampler2D uDetailMask;
+uniform float uGrassEnd;
 #endif
 #ifdef PLANAR_REFLECT
 uniform sampler2D uReflect; uniform mat4 uReflectMatrix; uniform float uReflectLod; uniform float uReflectOn;
@@ -228,7 +235,13 @@ const FRAG_SURFACE = /* glsl */ `
       float leafK = smoothstep(0.46, 0.62, m.g + (brk - 0.5) * 0.60 + (0.5 - s.h) * 0.25);
       mixScan(s, readScan(cColor, cNrh, rot(vWPos.xz) / cSize), leafK * 0.96);
     #endif
-    wetK += m.b * (0.75 + 0.5 * brk);
+    // Дальше последних травинок газон остаётся травой: тот же средний цвет и рябь пучков вместо голой земли.
+    float lawn = smoothstep(0.30, 0.62, m.r + (brk - 0.5) * 0.35) * smoothstep(uGrassEnd * 0.40, uGrassEnd * 0.85, camDist);
+    float tuft = vnoise(vWPos.xz * vec2(9.0, 9.7)) * 0.5 + vnoise(vWPos.xz * 3.1 + 5.0) * 0.5;
+    s.color = mix(s.color, mix(vec3(0.036, 0.056, 0.014), vec3(0.088, 0.108, 0.036), tuft), lawn);
+    s.n *= 1.0 - 0.6 * lawn; s.rough = mix(s.rough, 0.92, lawn);
+    surfaceGloss = 1.0 - max(0.85 * lawn, 0.45 * smoothstep(0.35, 0.6, m.r));
+    wetK += m.b * (0.75 + 0.5 * brk) * (1.0 - lawn);
     contact = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).b;
   }
   #endif
@@ -265,6 +278,7 @@ const FRAG_SURFACE = /* glsl */ `
       float sand = smoothstep(0.50, 0.66, m.g + (0.5 - s.h) * 0.50 + (brk - 0.5) * 0.22);
       mixScan(s, readScan(cColor, cNrh, vWPos.xz / cSize), sand * 0.94);
     #endif
+    s.color *= mix(0.34, 1.0, smoothstep(0.12, 0.72, vPaint.r)); // дно щели сырое и забито грязью
     dirtK += m.g * 0.22;
     vec3 dm = texture2D(uDetailMask, (vWPos.xz - uGroundRect.xy) * uGroundRect.zw).rgb;
     contact = dm.b;
@@ -317,7 +331,7 @@ const FRAG_SURFACE = /* glsl */ `
   #ifdef PUDDLES
     if (waterK > 0.0) {
       vec2 rp = vWPos.xz * 7.0;
-      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.0055;
+      ripple = (vec2(vnoise(rp + uTime * vec2(0.9, 0.35)), vnoise(rp.yx + uTime * vec2(-0.5, 0.8))) - 0.5) * 0.0032;
       s.n.xy = mix(s.n.xy, ripple, waterK);
       s.rough = mix(s.rough, 0.03, waterK);
     }
@@ -334,14 +348,14 @@ const FRAG_SURFACE = /* glsl */ `
       float dust = clamp(0.10 + 0.22 * max(0.0, wN.y) + 0.95 * vPaint.g, 0.0, 1.0) * smoothstep(0.18, 0.75, grain + vPaint.g * 0.7);
       s.color = mix(max(s.color, vec3(0.012)), vec3(0.135, 0.115, 0.090), dust * 0.62);
       s.rough = mix(s.rough, 0.82, dust * 0.75);
-      if (camDist < 4.5 && wN.y > 0.35) { // капли собираются на капоте и крыше
+      if (camDist < 3.2 && wN.y > 0.35) { // капли собираются на капоте и крыше
         vec2 g = vWPos.xz * 95.0, id = floor(g), q = fract(g) - 0.5;
-        float r0 = hash12(id), rad = 0.10 + 0.30 * r0 * r0;
+        float r0 = hash12(id), rad = 0.08 + 0.26 * r0 * r0;
         q -= (vec2(hash12(id + 7.0), hash12(id + 13.0)) - 0.5) * (0.9 - 2.0 * rad);
-        float dd = length(q), on = step(0.45, hash12(id + 3.0)) * smoothstep(4.5, 2.0, camDist);
+        float dd = length(q), on = step(0.62, hash12(id + 3.0)) * smoothstep(3.2, 1.3, camDist);
         float bead = smoothstep(rad, rad * 0.75, dd) * on;
-        gN = normalize(gN + vec3(q.x, 0.0, q.y) / rad * 0.75 * bead);
-        s.rough = mix(s.rough, 0.04, bead); s.color *= 1.0 - 0.25 * bead;
+        gN = normalize(gN + vec3(q.x, 0.0, q.y) / rad * 0.45 * bead);
+        s.rough = mix(s.rough, 0.10, bead); s.color *= 1.0 - 0.10 * bead;
       }
     }
     #endif

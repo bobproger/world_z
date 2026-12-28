@@ -14,6 +14,23 @@ else:
     im = cv2.imread(src, cv2.IMREAD_UNCHANGED)[..., 2::-1].astype(np.float32)
 H, W = im.shape[:2]
 lum = im @ np.array([.2126, .7152, .0722], np.float32)
+# Деревья на горизонте панорамы: у квартала свои. Закрываем их отражённым вверх небом, которое к горизонту тонет в дымке.
+el0 = 90 - (np.arange(H) + .5) / H * 180
+sm = cv2.erode(cv2.GaussianBlur(im[..., 2], (0, 0), H / 1400), np.ones((H // 90, H // 60)))  # синего в небе много всегда, в ветках — почти нет
+sky = (sm > .62 * np.median(im[(el0 > 28) & (el0 < 45), :, 2])) | (el0 > 34)[:, None]
+sky = np.cumprod(sky, 0).astype(bool)
+top = H - 1 - np.argmax(sky[::-1], 0)  # последняя строка чистого неба в столбце
+k = int(W * .020) | 1
+top = cv2.erode(np.pad(top.astype(np.float32), k, 'wrap')[None], np.ones((1, k)))[0, k:-k]
+top = cv2.GaussianBlur(np.pad(top, 4 * k, 'wrap')[None], (0, 0), k)[0, 4 * k:-4 * k] - H * .012
+row = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32)
+row = np.where((row > top) & (el0 > -3)[:, None], np.maximum(2 * top - row, 0), row).astype(np.float32)
+im = cv2.remap(im, np.tile(np.arange(W, dtype=np.float32), (H, 1)), row, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+band = (el0 > 8) & (el0 < 22)
+haze = np.median(im[band], (0, 1)) * 1.05
+f = np.clip(1 - el0 / 16, 0, 1)[:, None, None] ** 1.6 * .85
+im = np.where((el0 > -3)[:, None, None], im * (1 - f) + haze * f, im).astype(np.float32)
+lum = im @ np.array([.2126, .7152, .0722], np.float32)
 v, u = np.unravel_index(np.argmax(cv2.GaussianBlur(lum, (0, 0), 1.2)), lum.shape)
 el = math.pi / 2 - (v + .5) / H * math.pi
 if EL:  # небо плавно растягивается по высоте, чтобы солнце встало на нужный угол; горизонт и зенит на месте

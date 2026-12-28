@@ -22,7 +22,7 @@ const statics = new Set(world.statics.filter((s) => s.detailRadius === undefined
  */
 function addFar(doc, file) {
   const kind = file[0], buf = doc.getRoot().listBuffers()[0], scene = doc.getRoot().listScenes()[0];
-  const levels = kind === 'g' ? [['far_', 0.012]] : kind === 'c' ? [['far_', 0.02]] : kind === 'b' ? [['far_', 0.035], ['mirror_', 0.13]] : [];
+  const levels = kind === 'g' ? [['far_', 0.012]] : kind === 'c' ? [['far_', 0.02]] : kind === 'b' ? [['far_', 0.045], ['mirror_', 0.20]] : [];
   const whole = doc.getRoot().listNodes().some((n) => n.getName().startsWith('whole_')); // земля без вырезанных трещин — только для дали
   for (const n of doc.getRoot().listNodes()) {
     if (!n.getMesh() || n.getName().startsWith('sun_') || (whole && !n.getName().startsWith('whole_'))) continue;
