@@ -1,3 +1,4 @@
+using System;
 using FlaxEngine;
 using Shashki.Core;
 
@@ -8,10 +9,15 @@ namespace Shashki.Rendering
     {
         private readonly DirectionalLight _sun;
         private readonly PostFxVolume _post;
+        private readonly ResolutionGovernor _governor;
 
         /// <summary>Запоминает солнце и постобработку сцены.</summary>
-        public QualityControl(Scene scene)
+        /// <param name="scene">Сцена заезда.</param>
+        /// <param name="adaptive">Снижать разрешение картинки, если телефон не держит частоту кадров.</param>
+        public QualityControl(Scene scene, bool adaptive)
         {
+            if (adaptive)
+                _governor = new ResolutionGovernor(1000.0 / Math.Max(Time.DrawFPS, 24), 0.6);
             _sun = scene.GetChild<DirectionalLight>();
             _post = scene.GetChild<PostFxVolume>();
         }
@@ -32,11 +38,8 @@ namespace Shashki.Rendering
             Applied = true;
             bool low = level == GraphicsQualityLevel.Low, high = level == GraphicsQualityLevel.High;
             RenderScale = low ? 0.70f : high ? 1.0f : 0.85f;
-            var task = MainRenderTask.Instance;
-            if (task != null)
-            {
-                task.RenderingPercentage = RenderScale;
-            }
+            _governor?.Reset(RenderScale);
+            ApplyScale();
             Graphics.ShadowsQuality = low ? Quality.Low : Quality.Medium;
             Graphics.ShadowMapsQuality = low ? Quality.Low : high ? Quality.High : Quality.Medium;
             Graphics.AAQuality = high ? Quality.High : Quality.Medium;
@@ -56,6 +59,30 @@ namespace Shashki.Rendering
                 bloom.Enabled = !low;
                 _post.Bloom = bloom;
             }
+        }
+
+        /// <summary>Учитывает длину кадра заезда и при нехватке мощности меняет разрешение картинки.</summary>
+        public void Measure(double seconds, bool driving)
+        {
+            if (_governor == null)
+                return;
+            if (!driving)
+            {
+                _governor.Interrupt();
+                return;
+            }
+            if (!_governor.Add(seconds * 1000))
+                return;
+            RenderScale = (float)_governor.Scale;
+            ApplyScale();
+            GameLog.Info(FormattableString.Invariant($"Разрешение картинки {RenderScale:F2}"));
+        }
+
+        private void ApplyScale()
+        {
+            var task = MainRenderTask.Instance;
+            if (task != null)
+                task.RenderingPercentage = RenderScale;
         }
     }
 }

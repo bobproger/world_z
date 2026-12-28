@@ -27,8 +27,8 @@ if has tools; then
   # Newtonsoft.Json - форк Flax: обычная сборка и вариант без генерации кода для AOT
   N="$ENGINE/Cache/Intermediate/Deps/newtonsoft"; [ -d "$N" ] || git clone -q --depth 1 -b flax-net100 https://github.com/FlaxEngine/Newtonsoft.Json.git "$N"
   P="$N/Src/Newtonsoft.Json/Newtonsoft.Json.csproj"; B="$N/Src/Newtonsoft.Json/bin/Release/net10.0"; D="$ENGINE/Source/Platforms/DotNet"
-  git -C "$N" checkout -q -- .; rm -f "$N/Src/global.json"; dotnet build "$P" -c Release -v q; cp "$B"/Newtonsoft.Json.{dll,pdb,xml} "$D/"
-  sed -i 's/HAVE_REFLECTION_EMIT;/;/g;s/HAVE_DYNAMIC;/;/g;s/HAVE_EXPRESSIONS;/;/g;s/HAVE_REGEX;/;/g' "$P"; dotnet build "$P" -c Release -v q; cp "$B/Newtonsoft.Json.dll" "$D/AOT/"
+  git -C "$N" checkout -q -- .; rm -f "$N/Src/global.json"; dotnet build "$P" -c Release -v q -clp:ErrorsOnly; cp "$B"/Newtonsoft.Json.{dll,pdb,xml} "$D/"
+  sed -i 's/HAVE_REFLECTION_EMIT;/;/g;s/HAVE_DYNAMIC;/;/g;s/HAVE_EXPRESSIONS;/;/g;s/HAVE_REGEX;/;/g' "$P"; dotnet build "$P" -c Release -v q -clp:ErrorsOnly; cp "$B/Newtonsoft.Json.dll" "$D/AOT/"
   (cd "$ENGINE" && dotnet msbuild /nologo /verbosity:quiet Source/Tools/Flax.Build/Flax.Build.csproj /property:Configuration=Release /target:Restore,Build /property:RestorePackagesConfig=True /p:RuntimeIdentifiers=linux-x64)
 fi
 if has deps; then "$HERE/build_deps_linux.sh" "$ENGINE" all; fi

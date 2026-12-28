@@ -116,7 +116,7 @@ namespace Shashki.Session
             _world.Hit += OnHit;
             _mirror = new MirrorView(_world.Hero);
             _audio = new AudioRig(Actor.Parent, View, _world, _rig, _save.Settings);
-            _quality = new QualityControl(Scene);
+            _quality = new QualityControl(Scene, _device.AdaptiveResolution);
             BuildInterface();
             ApplySettings();
             _state.Changed += OnPhase;
@@ -134,6 +134,7 @@ namespace Shashki.Session
             WatchFocus(real);
             HandleKeys();
             UpdateLoading(dt);
+            _quality.Measure(real, _state.Phase == SessionPhase.Running);
 
             // В меню и за экраном итогов улица живёт дальше, но очки там не идут
             double sim = 0;

@@ -27,6 +27,8 @@ namespace Shashki.Platforms
         void TrackTilt(bool on);
         /// <summary>Крен телефона вправо, градусы, или NaN, если показаний ещё нет.</summary>
         double ReadTilt();
+        /// <summary>Подбирать разрешение картинки под мощность. На компьютере включается ключом <c>-adaptive</c>.</summary>
+        bool AdaptiveResolution { get; }
     }
 
     /// <summary>Компьютер: вибрации нет, вырез задаётся ключом <c>-safe=лево,верх,право,низ</c>, а датчик наклона - ключом <c>-tilt=градусы</c>.</summary>
@@ -65,6 +67,9 @@ namespace Shashki.Platforms
         /// <inheritdoc />
         public double ReadTilt() => _tilt ? LaunchArgs.Number("tilt", 0) : double.NaN;
 
+        /// <inheritdoc />
+        public bool AdaptiveResolution => LaunchArgs.Has("adaptive");
+
         private static float Parse(string text) => float.Parse(text, CultureInfo.InvariantCulture);
     }
 
@@ -90,6 +95,9 @@ namespace Shashki.Platforms
 
         /// <inheritdoc />
         public void TrackTilt(bool on) => AndroidSensors.TrackGravity(on);
+
+        /// <inheritdoc />
+        public bool AdaptiveResolution => true;
 
         /// <inheritdoc />
         public double ReadTilt()

@@ -10,7 +10,12 @@ namespace Shashki.EditorTools
     {
         internal static IEnumerator<int> Run()
         {
-            Save(new GameSettings { ProductName = "Шашки по городу", CompanyName = "Shashki Gorod", CopyrightNotice = string.Empty, NoSplashScreen = true });
+            var old = GameSettings.Load(); // первую сцену и значок назначает SceneBuilder: отдельный запуск этого шага не должен их терять
+            Save(new GameSettings
+            {
+                ProductName = "Шашки по городу", CompanyName = "Shashki Gorod", CopyrightNotice = string.Empty, NoSplashScreen = true,
+                FirstScene = old?.FirstScene ?? default, Icon = old?.Icon,
+            });
             yield return 4; // редактор перечитывает файл настроек в фоне
             Save(new TimeSettings
             {
