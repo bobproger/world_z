@@ -2,7 +2,7 @@
 import json, math, os
 import numpy as np
 import triangle
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from shapely import contains_xy
@@ -117,6 +117,8 @@ class Rim:
         for l in lawns:
             q = [((a - RECT[0]) / self.F, (b - RECT[1]) / self.F) for a, b in l['poly'].exterior.coords]
             ImageDraw.Draw(m).polygon(q, fill=1); ImageDraw.Draw(t).polygon(q, fill=10 if l['curb'] > .1 else 3)
+            for r in l['poly'].interiors:  # у дорожки посреди газона земля тоже опускается к бордюру
+                ImageDraw.Draw(m).polygon([((a - RECT[0]) / self.F, (b - RECT[1]) / self.F) for a, b in r.coords], fill=0)
         self.d = ndi.distance_transform_edt(np.array(m, bool)).astype(np.float32) * self.F
         self.top = np.array(t, np.float32) / 100
 
@@ -260,9 +262,14 @@ class Masks:
 
     def fill(self, polys):
         im = Image.new('L', (self.nx, self.nz), 0)
-        d = ImageDraw.Draw(im)
+        q = lambda r: [((a - RECT[0]) / PX, (b - RECT[1]) / PX) for a, b in r.coords]
         for p in polys:
-            d.polygon([((a - RECT[0]) / PX, (b - RECT[1]) / PX) for a, b in p.exterior.coords], fill=1)
+            m = Image.new('L', im.size, 0) if p.interiors else im
+            ImageDraw.Draw(m).polygon(q(p.exterior), fill=1)
+            for r in p.interiors:  # дорожка посреди газона — не газон
+                ImageDraw.Draw(m).polygon(q(r), fill=0)
+            if p.interiors:
+                im = ImageChops.lighter(im, m)
         return np.array(im, bool)
 
     def cracks(self, rng):
