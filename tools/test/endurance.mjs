@@ -21,7 +21,9 @@ const r = await pg.evaluate(async (laps) => {
   }
   return { log, frames, cells: [minC, maxC], peakTri, peakCalls, err: a.errors, scale: a.adaptive.scale };
 }, Math.max(3, +laps));
-const L = r.log, x = L[Math.min(1, L.length - 2)], y = L.at(-1);
+// Сравниваем с наибольшим из прошлых кругов: сколько сеток уже попало в кадр, зависит от того, когда догрузились ячейки, и число гуляет.
+// Утечка превышала бы прежний максимум на каждом круге.
+const L = r.log, y = L.at(-1), top = (k) => Math.max(...L.slice(0, -1).map((m) => m[k])), x = { heap: top('heap'), geo: top('geo'), tex: top('tex') };
 check(`${r.frames} кадров по всему кварталу, ячейки подгружаются и освобождаются`, r.cells[1] > r.cells[0] && !r.err.length, { cells: r.cells, peakTri: r.peakTri, peakCalls: r.peakCalls, err: r.err });
 check('память не растёт от круга к кругу', y.heap - x.heap < 12 && y.geo <= x.geo + 4 && y.tex <= x.tex + 1, L);
 const lod = await pg.evaluate(() => {
