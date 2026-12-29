@@ -255,6 +255,9 @@ const FRAG_SURFACE = /* glsl */ `
     float north = smoothstep(-0.3, 0.9, dot(wN.xz, vec2(-0.67, -0.74))) * 0.55 + max(0.0, wN.y) * 0.45;
     float mk = vPaint.b * (0.62 + 0.70 * north) + (vnoise(vWPos.xz * 3.1 + vWPos.y * vec2(4.0, 2.7)) - 0.5) * 0.85 + (0.5 - s.h) * 0.45;
     float k = smoothstep(0.50, 0.72, mk) * step(0.02, vPaint.b);
+    #ifdef BARK
+      surfaceGloss = 0.45; // ветка внутри куста видит листья, а не открытое небо: с полным отражением кора отливает сталью
+    #endif
     #ifdef LAYER_B
       Scan mo = readScan(bColor, bNrh, muv / bSize); mo.color *= uTintB * (0.72 + 0.6 * vnoise(vWPos.xz * 11.0 + vWPos.y * 9.0));
       mixScan(s, mo, k);
@@ -520,6 +523,7 @@ export function createSurface(spec: SurfaceSpec, sh: SurfaceShared): MeshStandar
   if (spec.puddles) defs['PUDDLES'] = 1;
   if (planar) defs['PLANAR_REFLECT'] = 1;
   if (spec.atlas) defs['ATLAS'] = 1;
+  if (spec.name.startsWith('bark_')) defs['BARK'] = 1;
   if (spec.name.startsWith('car_')) defs['CAR'] = defs['SURROUND'] = 1;
   if (spec.vertexTint) defs['VERTEX_TINT'] = 1;
   if (spec.detail !== false && sh.detail) defs['DETAIL'] = 1;

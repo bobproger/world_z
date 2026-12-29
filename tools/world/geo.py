@@ -182,7 +182,7 @@ class Geo:
                 ring = V[k * w:k * w + seg]
                 t = T[k] * sg
                 I = [[0, 1 + (m + 1) % seg, 1 + m] if sg < 0 else [0, 1 + m, 1 + (m + 1) % seg] for m in range(seg)]
-                self.add(mat, np.vstack([P[k], ring]), np.tile(t, (seg + 1, 1)), np.zeros((seg + 1, 2)) + 0.01 * np.random.rand(seg + 1, 2), I,
+                self.add(mat, np.vstack([P[k], ring]), np.tile(t, (seg + 1, 1)), 0.01 * np.random.default_rng(seg).random((seg + 1, 2)), I,
                          paint if np.ndim(paint) == 1 else np.asarray(paint)[k])
 
     def bar(self, mat, a, b, w, h=None, ch=0.0, paint=(1, 0, 0, 0.5), up=UP):

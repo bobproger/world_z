@@ -155,6 +155,16 @@ def radii(B, r_trunk, tip=.0035, e=2.3):
         b['R'] = tip + (acc[i] ** (1 / e) - 1) * (r_trunk - tip) / (top ** (1 / e) - 1)
 
 
+def supple(P, R, m=2):
+    """Плавный побег через те же узлы (Катмулл — Ром): листья, посаженные на узлы, остаются на ветке."""
+    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    t = np.linspace(0, 1, m, endpoint=False)[None, :, None]
+    a, b, c, d = (Q[i:len(Q) - 3 + i, None] for i in range(4))
+    C = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3)
+    x = np.arange((len(P) - 1) * m + 1) / m
+    return np.vstack([C.reshape(-1, 3), P[-1:]]), np.interp(x, np.arange(len(P)), R)
+
+
 def tube(g, mat, P, R, seg, paint, lobes=None, relief=None, size=1.0, rng=None, uoff=0.0, wav=.04):
     """Труба вдоль ветви. lobes — корневые наплывы у комля, relief — карта высот коры."""
     n = len(P)
@@ -315,12 +325,19 @@ def tree(seed, height, clear, radii_, r_trunk, leaf, bark, **s):
             k = int(np.count_nonzero(R >= rmin * (1 if not bush else .45)))
             if k < 2:
                 continue
+            whip = lod == 0 and height < 4 and R.max() < .02  # гибкие побеги у самых глаз
+            if whip:  # доводим до конца и сводим на нет: обрезанный прут выглядит проволокой
+                k = min(len(P), k + 3)
             P, R = P[:k].copy(), R[:k].copy()
+            if whip:
+                R *= np.interp(np.linspace(0, 1, k), [0, .55, 1], [1, .85, .28])
             if b['parent'] >= 0:  # ветвь выходит изнутри материнской, у основания — воротник
                 R[0] *= 1.28
                 pr = B[b['parent']]['R'][b['at']]
                 R[:2] = np.minimum(R[:2], pr * .98)
-            if len(P) > 4 and (lod or R.max() < .02):
+            if whip:
+                P, R = supple(P, R)
+            elif len(P) > 4 and (lod or R.max() < .02):
                 q = np.unique(np.r_[0:len(P):max(2, lod + 1), len(P) - 1]); P, R = P[q], R[q]
             y = P[:, 1]
             inside = np.interp(y, [clear, clear + .5, height], [1, .72, .8])
