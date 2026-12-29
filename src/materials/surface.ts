@@ -271,7 +271,8 @@ const FRAG_SURFACE = /* glsl */ `
     // Плетение травинок: тёмные просветы и светлые стебли, вытянутые вразнобой.
     vec2 bp = vWPos.xz + (vec2(vnoise(vWPos.xz * 9.0), vnoise(vWPos.zx * 9.0 + 3.0)) - 0.5) * 0.09;
     float blade = vnoise(vec2(bp.x + bp.y, bp.x - bp.y) * vec2(21.0, 88.0)) * 0.5 + vnoise(bp.yx * vec2(27.0, 104.0) + 7.0) * 0.5;
-    float nearK = smoothstep(11.0, 3.5, camDist); // дальше рисунок мельче пикселя и рябил бы
+    // Дальше рисунок мельче пикселя и рябил бы, а ближе полутора метров «травинки» шума крупнее настоящих: там работает сам скан.
+    float nearK = smoothstep(11.0, 3.5, camDist) * smoothstep(0.6, 1.9, camDist);
     #ifdef LAYER_B
       float turf = smoothstep(0.42, 0.60, m.r + (brk - 0.5) * 0.62 + (s.h - 0.5) * 0.22);
       Scan tf = readScanFree(bColor, bNrh, vWPos.xz / bSize, vnoise(vWPos.zx * 0.7));
