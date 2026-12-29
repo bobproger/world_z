@@ -6,6 +6,7 @@
 |---|---|
 | [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | объём работы для GPU, память, размеры, результаты проверок |
 | [`docs/CHANGES_V2.md`](docs/CHANGES_V2.md) | что исправлено во второй версии |
+| [`docs/REPORT_FOR_GPT.md`](docs/REPORT_FOR_GPT.md) | полный технический отчёт для ИИ-ассистента: устройство, цифры, проблемы, вопросы |
 | [`docs/LIMITS.md`](docs/LIMITS.md) | что не проверено и где картинка уступает фотографии |
 | [`ASSETS.md`](ASSETS.md) | все сторонние материалы, авторы и лицензии |
 | [`docs/screenshots`](docs/screenshots) | снимки из работающей игры |
