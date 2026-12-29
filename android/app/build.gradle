@@ -13,8 +13,8 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-             // Эти форматы уже сжаты: повторное сжатие только замедлило бы загрузку.
-            noCompress 'ktx2', 'glb', 'ogg', 'bin', 'hdr', 'wasm'
+             // Звук уже сжат. Страницы и геометрию упаковываем: APK легче на треть, распаковка страницы занимает миллисекунды.
+            noCompress 'ogg'
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }

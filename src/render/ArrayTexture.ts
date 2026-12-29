@@ -7,6 +7,21 @@ export const levelBytes = (w: number, h = w, block: Block = 6): number => Math.c
 
 interface Options { codec?: Codec; wrap?: 'clamp' | 'repeat'; aniso?: number; block?: Block; height?: number }
 
+/**
+ * Весь мир лежит в массивах ASTC. Отдельные драйверы (эмулятор Android) объявляют ASTC, но слой массива не принимают: без проверки
+ * игрок увидел бы чёрный квартал без единой ошибки. Пробуем один блок при запуске.
+ */
+export function arraysWork(gl: WebGL2RenderingContext): boolean {
+  while (gl.getError() !== gl.NO_ERROR) if (gl.isContextLost()) return true;
+  const t = gl.createTexture(), f = ASTC[6].linear;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, f, 6, 6, 2);
+  gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 1, 6, 6, 1, f, new Uint8Array([0xfc, 0xfd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 128, 0, 128, 0, 128, 255, 255]));
+  const ok = gl.getError() === gl.NO_ERROR;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(t);
+  return ok;
+}
+
 /** Массив сжатых картинок ASTC. Слои меняются по одному, поэтому страницы мира можно подгружать на ходу. */
 export class ArrayTexture {
   readonly tex = new ExternalTexture(null);

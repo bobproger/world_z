@@ -10,6 +10,7 @@ import { GpuTimer, gpuInfo } from '../perf/GpuTimer';
 import { AutoProfiler, PROFILES, initialProfile, launchSettled, launchStarted, type QualityProfile } from '../perf/Quality';
 import { Physics } from '../physics/Physics';
 import { PlayerController } from '../physics/PlayerController';
+import { arraysWork } from '../render/ArrayTexture';
 import { ExposureMap } from '../render/Exposure';
 import { PlanarReflection } from '../render/Reflections';
 import { RenderHost, UnsupportedError } from '../render/Renderer';
@@ -122,6 +123,7 @@ export class App {
   private enable(gl: WebGL2RenderingContext): void {
     gl.getExtension('WEBGL_multi_draw');
     if (!gl.getExtension('WEBGL_compressed_texture_astc')) throw new UnsupportedError('Видеокарта не поддерживает сжатие ASTC');
+    if (!arraysWork(gl)) throw new UnsupportedError('Драйвер не принимает массивы текстур ASTC');
   }
 
   /** Кнопка «Назад» на Android: сначала закрывает меню. Возвращает false, если закрывать нечего и приложение можно свернуть. */

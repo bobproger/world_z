@@ -21,3 +21,8 @@ BT=$(ls -d "$SDK"/build-tools/* | tail -1)
 "$BT/zipalign" -c 4 "build/quarter-$MODE.apk" && echo "выравнивание в порядке"
 [ "$MODE" = release ] || "$BT/apksigner" verify --print-certs "build/quarter-$MODE.apk" | head -2
 ls -la "build/quarter-$MODE.apk"
+# THIN=1 — облегчённый APK: похожие блоки текстур объединены, файлы сжаты сильнее. Нужны Python-пакеты из requirements.txt и отладочный ключ.
+if [ -n "$THIN" ] && [ "$MODE" = debug ]; then
+  python3 tools/bake/thin.py public/assets/v3/pages .cache/v3/thin 5
+  python3 tools/pack-apk.py build/quarter-debug.apk .cache/v3/thin build/quarter-thin.apk
+fi
