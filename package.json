@@ -11,7 +11,7 @@
     "test:walk": "node tools/test/walk.mjs",
     "test:system": "node tools/test/system.mjs",
     "test:endurance": "node tools/test/endurance.mjs medium 3",
-    "shots": "CAMS=tools/test/cameras.json node tools/test/shot.mjs docs/screenshots high 1200x540 2",
+    "shots": "JPG=1 CAMS=tools/test/cameras.json node tools/test/shot.mjs docs/screenshots high 1200x540 2",
     "android": "tools/build-android.sh debug"
   },
   "dependencies": {

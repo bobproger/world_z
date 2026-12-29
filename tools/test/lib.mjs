@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
-const root = resolve('dist');
+const root = resolve(process.env.DIST ?? 'dist');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.ogg': 'audio/ogg', '.glb': 'model/gltf-binary' };
 const srv = await new Promise((ok) => { const s = createServer((q, r) => { const f = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const p = existsSync(f) && statSync(f).isDirectory() ? join(f, 'index.html') : f; if (!p.startsWith(root) || !existsSync(p)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': mime[extname(p)] ?? 'application/octet-stream', 'content-length': statSync(p).size }); createReadStream(p).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
 export const base = `http://127.0.0.1:${srv.address().port}/`;
