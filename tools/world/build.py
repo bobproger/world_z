@@ -105,6 +105,20 @@ def hubcap(g, mat, uv, side, x, y0, zc, r):
     g.add(mat, V, N, np.tile(uv, (len(V), 1)), I, (1, .12, .06, .5))
 
 
+# У модели ВАЗ-2104 в лобовом и заднем стекле нет средних треугольников: на их месте дыра с прямыми краями.
+PANES = {'car_2104': (((-.36, 1.35, -1.48), (.36, 1.35, -1.48), (0, 1.00, -1.75)), ((-.38, 1.37, .63), (.38, 1.37, .63), (0, 1.03, .97)))}
+
+
+def close_panes(P, N, I, panes):
+    for c in panes:
+        t = [int(np.argmin(((P - v) ** 2).sum(1) - .001 * np.abs(N[:, 2]))) for v in np.array(c)]
+        out = N[t].sum(0)
+        if np.dot(np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]]), out) < 0:
+            t[1], t[2] = t[2], t[1]
+        I = np.vstack([I, [t]])
+    return I
+
+
 def do_car(k):
     d = np.load(f'.cache/cars/{k}.npz')
     nodes = {}
@@ -115,7 +129,10 @@ def do_car(k):
                 P = d[f'{l}_{tag}_pos']
                 c = np.tile((1., 0., .06, .5), (len(P), 1))
                 c[:, 1] = .55 * np.clip(1 - P[:, 1] / .55, 0, 1) ** 1.5 * (tag == 'body')  # брызги после дождя
-                g.add(mat, P, d[f'{l}_{tag}_nrm'], d[f'{l}_{tag}_uv'], d[f'{l}_{tag}_idx'].astype(int), c)
+                I = d[f'{l}_{tag}_idx'].astype(int)
+                if tag == 'glass' and k in PANES:
+                    I = close_panes(P, d[f'{l}_{tag}_nrm'], I, PANES[k])
+                g.add(mat, P, d[f'{l}_{tag}_nrm'], d[f'{l}_{tag}_uv'], I, c)
         if l < 1 and k in WHEELS:
             *ax, rim, wide = WHEELS[k]
             P, q = d['0_body_pos'], np.random.default_rng(len(k))
