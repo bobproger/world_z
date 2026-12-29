@@ -60,7 +60,7 @@ in highp vec2 vUv;
 in mediump vec4 vLight;
 uniform sampler2DArray uAtlas;
 void main() {
-  outColor = vec4(develop(mix(texture(uAtlas, vec3(vUv, 0.0)).rgb * vLight.rgb, uHaze, vLight.w)), 1.0);
+  outColor = vec4(develop(mix(foliage(texture(uAtlas, vec3(vUv, 0.0)).rgb * vLight.rgb), uHaze, vLight.w)), 1.0);
 }`;
 
 export const WOOD_VERT = TREE_COMMON + /* glsl */ `

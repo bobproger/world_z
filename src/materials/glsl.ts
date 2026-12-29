@@ -36,6 +36,14 @@ uniform float uExposure;
 uniform vec3 uHaze;
 out vec4 outColor;
 // Кривая настоящей камеры, приближённая дробью от корня яркости: ошибка меньше 0,4 %, цена — девять умножений.
+// Сканы листьев сняты под лампой и на солнце выходят ядовитыми. Снимки крон хранят исходный цвет, чтобы поправка не легла дважды.
+vec3 foliage(vec3 c) {
+#ifdef CAPTURE
+  return c;
+#else
+  return mix(dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.10, 1.0, 0.72), c, 0.70);
+#endif
+}
 vec3 develop(vec3 c) {
 #if defined(MIRROR) || defined(CAPTURE)
   return sqrt(min(c, 4.0) * 0.25);

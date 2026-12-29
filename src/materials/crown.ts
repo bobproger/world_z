@@ -54,5 +54,5 @@ void main() {
   vec3 l = mix(texture(uCrownLight, vec3(vLv.xy, vLayer.z)).rgb, texture(uCrownLight, vec3(vLv.zw, vLayer.w)).rgb, vMix.y);
   vec3 c = (a.rgb * a.rgb * wa + b.rgb * b.rgb * wb) * (4.0 / w) * (l * l * 4.0);
   // Прозрачность уходит в покрытие отсчётов сглаживания: край кроны мягкий, а сортировать и смешивать слои не нужно.
-  outColor = vec4(develop(mix(c, uHaze, vMix.w)), clamp(w * vMix.z * 1.25 - 0.06, 0.0, 1.0));
+  outColor = vec4(develop(mix(foliage(c), uHaze, vMix.w)), clamp(w * vMix.z * 1.25 - 0.06, 0.0, 1.0));
 }`;
