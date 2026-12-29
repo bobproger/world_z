@@ -539,7 +539,7 @@ screen = radius / (distance × tan(fov / 2)) × lodBias × ease
 | Свет и тень | <https://raw.githubusercontent.com/bobproger/world_z/claude/gifted-einstein-sgxkkr/docs/screenshots/16_%D1%81%D0%B2%D0%B5%D1%82_%D0%B8_%D1%82%D0%B5%D0%BD%D1%8C.jpg> |
 | Под деревьями | <https://raw.githubusercontent.com/bobproger/world_z/claude/gifted-einstein-sgxkkr/docs/screenshots/17_%D0%BF%D0%BE%D0%B4_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8C%D1%8F%D0%BC%D0%B8.jpg> |
 | Газон | <https://raw.githubusercontent.com/bobproger/world_z/claude/gifted-einstein-sgxkkr/docs/screenshots/18_%D0%B3%D0%B0%D0%B7%D0%BE%D0%BD.jpg> |
-| Круг: 400 тыс., 700 тыс., всё | <https://raw.githubusercontent.com/bobproger/world_z/claude/gifted-einstein-sgxkkr/docs/screenshots/circle_400_700_all.jpg> |
+| Круг: 400 тыс., 700 тыс., всё | снимок удалён вместе с ползунком в версии 3.0 |
 
 Сравнение первой и второй версии с одинаковых точек:
 
