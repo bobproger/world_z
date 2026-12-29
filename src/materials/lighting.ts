@@ -26,6 +26,8 @@ export interface LightUniforms {
   uWind: IUniform<Vector4>;          // направление xz, сила, порывы
   uCam: IUniform<Vector3>;
   uRes: IUniform<Vector2>;
+  uEdge: IUniform<Vector2>;          // край рисуемого круга: где начинает таять, где исчезает, м
+  uPeak: IUniform<number>;           // предел яркости: ограничен только в проходе отражения
 }
 
 export function createLightUniforms(): LightUniforms {
@@ -36,9 +38,19 @@ export function createLightUniforms(): LightUniforms {
     uProbe: { value: null }, uProbeMin: { value: new Vector3() }, uProbeInv: { value: new Vector3(1, 1, 1) },
     uLightScale: { value: new Vector4(1, 1, 1, 1) }, uSunDir: { value: new Vector3(0, 1, 0) },
     uBlocks: { value: Array.from({ length: 6 }, () => new Vector4(1e4, 1e4, 1, 1)) }, uBlockDir: { value: Array.from({ length: 6 }, () => new Vector2(1, 0)) },
-    uTime: { value: 0 }, uWind: { value: new Vector4(0.8, 0.6, 1, 0) }, uCam: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) },
+    uTime: { value: 0 }, uWind: { value: new Vector4(0.8, 0.6, 1, 0) }, uCam: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uEdge: { value: new Vector2(1e5, 2e5) }, uPeak: { value: 1e4 },
   };
 }
+
+/**
+ * Край круга. Предмет у границы принимает цвет неба ровно за ним, поэтому исчезает без щелчка и без силуэта.
+ * Ниже горизонта берётся цвет самого горизонта.
+ */
+export const EDGE_SKY = /* glsl */ `
+      vec3 edgeDir = inverseTransformDirection( -normalize( vViewPosition ), viewMatrix );
+      float edgeLow = 1.0 - smoothstep( -0.12, 0.02, edgeDir.y ); // ниже горизонта цвет размываем: иначе от облаков вниз тянутся полосы
+      edgeDir.y = max( edgeDir.y, 0.02 );
+      vec3 edgeSky = textureLod( envMap, envMapRotation * normalize( edgeDir ), 3.0 * edgeLow ).rgb * envMapIntensity;`;
 
 export const LIGHT_PARS = /* glsl */ `
 uniform highp sampler2DShadow uSunMap;
@@ -48,6 +60,8 @@ uniform vec4 uNear;
 uniform vec4 uGroundRect;
 uniform vec4 uLightScale;
 uniform float uTime;
+uniform vec2 uEdge;
+uniform float uPeak;
 varying vec3 vWPos;
 #ifndef SUN_SOFT
 #define SUN_SOFT 1.0
@@ -253,6 +267,13 @@ export function patchLighting(fragment: string, chunk: (name: string) => string)
       outgoingLight = mix( outgoingLight, vec3( 0.42, 0.47, 0.54 ) + vec3( 0.62, 0.48, 0.32 ) * pow( toSun, 5.0 ), airK );
     }
     #endif
+    #ifdef USE_ENVMAP
+    float edgeK = smoothstep( uEdge.x, uEdge.y, length( vViewPosition ) );
+    if ( edgeK > 0.0 ) {${EDGE_SKY}
+      outgoingLight = mix( outgoingLight, edgeSky, edgeK );
+    }
+    #endif
+    outgoingLight = min( outgoingLight, vec3( uPeak ) );
     #include <opaque_fragment>`);
   fragment = must(fragment, '#include <lights_fragment_begin>', begin);
   return must(fragment, '#include <lights_fragment_maps>', maps);

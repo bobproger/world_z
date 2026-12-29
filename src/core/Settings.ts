@@ -8,12 +8,13 @@ export interface UserSettings {
   hideControls: boolean;
   invertY: boolean;
   diagnostics: boolean;
+  triangles: number; // тысяч за кадр вокруг игрока; 0 — рисовать весь квартал
 }
 
 const KEY = 'reality.settings.v1';
 const DEFAULTS: UserSettings = {
   profile: 'auto', lookSensitivity: 1, headMotion: 1, volume: 0.85,
-  hideControls: false, invertY: false, diagnostics: false,
+  hideControls: false, invertY: false, diagnostics: false, triangles: 0,
 };
 
 type Listener = (s: Readonly<UserSettings>, changed: keyof UserSettings) => void;

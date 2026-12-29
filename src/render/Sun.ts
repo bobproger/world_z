@@ -1,4 +1,4 @@
-import { DirectionalLight, Matrix4, PerspectiveCamera, Scene, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { DirectionalLight, Matrix4, PerspectiveCamera, Scene, Vector3, Vector4, WebGLRenderTarget, type Frustum, type WebGLRenderer } from 'three';
 import type { LightUniforms } from '../materials/lighting';
 import type { QualityProfile } from '../perf/Quality';
 import { LAYER } from './layers';
@@ -58,6 +58,9 @@ export class Sun {
     this.u.uSunParams.value = new Vector4(1 / size, 0.045 / 299, texel * 1.4, Math.max(1.1, 0.055 / texel));
   }
 
+  /** Радиус подробной тени, м. */
+  setRadius(q: QualityProfile, radius: number): void { if (q.shadowMapSize && Math.abs(radius - this.u.uNear.value.z) > 0.5) this.setQuality({ ...q, shadowRadius: radius }); }
+
   setQuality(q: QualityProfile): void {
     const on = q.shadowMapSize > 0, s = this.light.shadow;
     if (s.map && s.mapSize.x !== q.shadowMapSize) { s.map.dispose(); s.map = null; }
@@ -84,8 +87,12 @@ export class Sun {
     const z = Math.round((p.z + fwd.z * R * 0.45) / this.stepSize) * this.stepSize;
     this.place(this.light, new Vector3(x, 0, z), 60);
     this.u.uNear.value.x = x; this.u.uNear.value.y = z;
+    this.light.shadow.updateMatrices(this.light);
     this.light.shadow.needsUpdate = true;
   }
+
+  /** Объём, предметы из которого бросают подробную тень. */
+  get box(): Frustum { return this.light.shadow.getFrustum(); }
 
   private place(l: DirectionalLight, at: Vector3, dist: number): void {
     l.target.position.copy(at);

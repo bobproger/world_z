@@ -6,10 +6,11 @@ import { LAYER } from '../render/layers';
 import { InstancedLod } from './InstancedLod';
 import { Life } from './Life';
 import { ScatterField } from './ScatterField';
+import { Slices, flat } from './Slices';
 import { SoilPatch } from './SoilPatch';
 import type { StaticDef, WorldDef } from './types';
 
-interface Chunk { def: StaticDef; box: Box3; root: Object3D | null; loading: boolean; detail: boolean; index: number; near: Mesh[]; far: Mesh[]; mirror: Mesh[]; level: number }
+interface Chunk { def: StaticDef; box: Box3; root: Object3D | null; loading: boolean; detail: boolean; index: number; near: Mesh[]; far: Mesh[]; mirror: Mesh[]; level: number; slices: Map<Mesh, Slices> }
 
 /** Ближе этого расстояния (м) постоянная геометрия рисуется полностью, дальше — упрощённой. */
 const FAR = { b: 16, g: 9, c: 9 } as const;
@@ -32,6 +33,10 @@ export class World {
   private fwd = new Vector3();
   /** Уровень воды для отбора отражений; null — зеркальный проход сейчас не рисуется. */
   mirrorY: number | null = null;
+  /** Дальше этого расстояния (м) от игрока ничего не рисуем: край круга растворяется в шейдере. */
+  circle = Infinity;
+  /** Множитель детализации: круг совсем мал, а треугольников всё ещё много. Ближнее не страдает: оно крупное на экране. */
+  ease = 1;
 
   constructor(readonly def: WorldDef, private scene: Scene, private assets: Assets, private lib: MaterialLibrary, private q: QualityProfile) {}
 
@@ -39,7 +44,7 @@ export class World {
   async loadBase(spawn: Vector3): Promise<void> {
     const w = this.def;
     this.chunks = w.statics.map((def, index) => ({
-      def, index, root: null, loading: false, detail: def.detailRadius !== undefined, near: [], far: [], mirror: [], level: 0,
+      def, index, root: null, loading: false, detail: def.detailRadius !== undefined, near: [], far: [], mirror: [], level: 0, slices: new Map(),
       box: new Box3(new Vector3(def.box[0], def.box[1], def.box[2]), new Vector3(def.box[3], def.box[4], def.box[5])),
     }));
     const now = this.chunks.filter((c) => !c.detail || c.box.distanceToPoint(spawn) < this.reach(c) + 6);
@@ -80,7 +85,7 @@ export class World {
     for (const x of this.fields) x.f.prime(spawn, x.kind === 'grass' ? this.q.grassRadius : this.q.debrisRadius);
   }
 
-  private reach(c: Chunk): number { return Math.min(this.q.activeRadius, (c.def.detailRadius ?? 0) * this.q.lodBias); }
+  private reach(c: Chunk): number { return Math.min(this.q.activeRadius, (c.def.detailRadius ?? 0) * this.q.lodBias * this.ease); }
 
   private async loadChunk(c: Chunk): Promise<void> {
     c.loading = true;
@@ -103,6 +108,7 @@ export class World {
         else if (hasFar) c.near.push(m);
         if (c.detail && !node.includes('nocast_')) { m.layers.enable(LAYER.NEAR_SHADOW); m.castShadow = true; c.near.push(m); }
       });
+      for (const m of [...c.near, ...c.far]) { const s = Slices.of(m); if (s) c.slices.set(m, s); }
       c.root = root; c.level = 0;
       this.scene.add(root);
       this.chunksLoaded++;
@@ -113,6 +119,8 @@ export class World {
     if (!c.root) return;
     this.scene.remove(c.root);
     c.root.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose(); });
+    for (const s of c.slices.values()) s.dispose();
+    c.slices.clear();
     c.root = null; c.near.length = 0;
     this.chunksLoaded--;
   }
@@ -145,7 +153,7 @@ export class World {
     this.life?.update(dt, cam);
   }
 
-  update(cam: PerspectiveCamera, shadowC: Vector3, shadowR: number): void {
+  update(cam: PerspectiveCamera, shadowC: Vector3, shadowR: number, shadowBox: Frustum): void {
     const p = cam.position;
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.vp);
@@ -153,33 +161,43 @@ export class World {
     if (this.soil) { cam.getWorldDirection(this.fwd); this.soil.update(p, this.fwd.x, this.fwd.z); }
     const tan = Math.tan((cam.fov * Math.PI) / 360);
     this.visibleObjects = 0;
-    for (const l of this.lods) { l.update(this.frustum, p, tan, this.q.lodBias, shadowC, shadowR, this.hidden, this.mirrorY); this.visibleObjects += l.visible; }
+    const bias = this.q.lodBias * this.ease;
+    for (const l of this.lods) { l.update(this.frustum, p, tan, bias, shadowC, shadowR, shadowBox, this.hidden, this.mirrorY, this.circle); this.visibleObjects += l.visible; }
     for (const x of this.fields) {
       const g = x.kind === 'grass';
-      x.f.update(p, this.frustum, g ? this.q.grassRadius : this.q.debrisRadius, g ? this.q.grassDensity : 1, x.split * this.q.lodBias, this.hidden);
+      x.f.update(p, this.frustum, Math.min(this.circle, g ? this.q.grassRadius : this.q.debrisRadius), g ? this.q.grassDensity : 1, x.split * bias, this.hidden);
       this.visibleObjects += x.f.active;
     }
     for (const c of this.chunks) {
       if (!c.detail) {
         if (!c.root) continue;
+        c.root.visible = flat(c.box, p) < this.circle;
+        if (!c.root.visible) continue;
         this.visibleObjects++;
-        const lim = (FAR[c.def.id[0] as keyof typeof FAR] ?? 12) * this.q.lodBias, d = c.box.distanceToPoint(p);
-        if (!c.far.length) continue;
-        const very = VERY_FAR * this.q.lodBias, h = (l: number): number => (c.level >= l ? 0.92 : 1);
+        const lim = (FAR[c.def.id[0] as keyof typeof FAR] ?? 12) * bias, d = c.box.distanceToPoint(p);
+        if (!c.far.length) { this.slice(c, c.near, p, shadowBox); continue; }
+        const very = VERY_FAR * bias, h = (l: number): number => (c.level >= l ? 0.92 : 1);
         const level = c.mirror.length && d > very * h(2) ? 2 : d > lim * h(1) ? 1 : 0;
-        if (level === c.level) continue;
+        if (level === c.level) { this.slice(c, level ? c.far : c.near, p, shadowBox); continue; }
         c.level = level; // переключаем слой, а не visible: у отражения и теней свои наборы
         const on = (list: Mesh[], v: boolean): void => { for (const m of list) if (v) m.layers.enable(LAYER.MAIN); else m.layers.disable(LAYER.MAIN); };
         on(c.near, level === 0); on(c.far, level === 1); on(c.mirror, level === 2);
+        this.slice(c, level ? c.far : c.near, p, shadowBox);
         continue;
       }
-      const d = c.box.distanceToPoint(p), r = this.reach(c);
+      const d = c.box.distanceToPoint(p), r = Math.min(this.reach(c), this.circle);
       if (!c.root && !c.loading && d < r + 8) void this.loadChunk(c).catch((e: unknown) => console.warn(e)); // соседняя ячейка заранее
       else if (c.root && d > r + 22) this.unload(c);
       if (c.root) { c.root.visible = d < r && !this.chunkHidden(c); if (c.root.visible) this.visibleObjects++;
         const cast = d < 9; // тень скобы или прутка дальше девяти метров тоньше пикселя карты
-        if (c.near.length && c.near[0]!.castShadow !== cast) for (const m of c.near) m.castShadow = cast; }
+        if (c.near.length && c.near[0]!.castShadow !== cast) for (const m of c.near) m.castShadow = cast;
+        if (c.root.visible) this.slice(c, c.near, p, shadowBox); }
     }
+  }
+
+  /** Рисуем только ломтики, которые видны. Тени нужна своя часть предмета: она падает и из-за спины. */
+  private slice(c: Chunk, list: Mesh[], p: Vector3, shadowBox: Frustum): void {
+    for (const m of list) c.slices.get(m)?.show(this.frustum, p, this.circle, m.castShadow && this.q.shadowMapSize ? shadowBox : null);
   }
 
   /** Глубина воды под стопой: 0 — сухо, 1 — лужа. */
@@ -202,6 +220,9 @@ export class World {
     }
     return { y, near: Math.min(1, Math.max(0, (reach - best) / 4)) };
   }
+
+  /** Запечённая тень солнца снимается со всего квартала, даже если сейчас виден лишь круг. */
+  showAll(): void { for (const c of this.chunks) if (c.root && !c.detail) c.root.visible = true; }
 
   get cells(): string { return `${this.chunksLoaded}/${this.chunks.length}`; }
 }

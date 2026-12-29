@@ -15,7 +15,7 @@ export class PlanarReflection {
   private plane = new Plane();
   private blank = new DataTexture(new Uint8Array([90, 100, 115, 255]), 1, 1);
 
-  constructor(private scale: number) {
+  constructor(private scale: number, private peak: IUniform<number>) {
     this.rt = new WebGLRenderTarget(16, 16, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, samples: 4 });
     this.uniforms = { uReflect: { value: this.rt.texture }, uReflectMatrix: { value: this.matrix }, uReflectLod: { value: 4.2 }, uReflectOn: { value: 1 } };
     this.blank.needsUpdate = true;
@@ -60,9 +60,13 @@ export class PlanarReflection {
     r.toneMapping = NoToneMapping;
     // Сама лужа тоже попадает в кадр: читать карту, в которую рисуем, нельзя.
     this.uniforms['uReflect']!.value = this.blank;
+    // Отражение мельче экрана: солнечный блик в одну точку, в сотни раз ярче соседей, раздулся бы в белый квадрат.
+    const peak = this.peak.value;
+    this.peak.value = 2;
     r.setRenderTarget(this.rt);
     r.clear();
     r.render(scene, c);
+    this.peak.value = peak;
     r.setRenderTarget(rt);
     this.uniforms['uReflect']!.value = this.rt.texture;
     r.toneMapping = tm;

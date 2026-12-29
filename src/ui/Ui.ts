@@ -67,6 +67,7 @@ export class Menu {
     sel.value = s.values.profile;
     sel.onchange = () => s.set('profile', sel.value as UserSettings['profile']);
     this.row('Качество графики', sel);
+    this.triangles();
     this.range('Чувствительность взгляда', 'lookSensitivity', 0.3, 2.5);
     this.range('Движение камеры при ходьбе', 'headMotion', 0, 1.5);
     this.range('Громкость', 'volume', 0, 1);
@@ -94,6 +95,17 @@ export class Menu {
   }
   private row(text: string, ctl: HTMLElement, out?: HTMLElement): void {
     const l = h('label'); l.append(h('span', '', text)); if (out) l.append(out); l.append(ctl); this.panel.append(l);
+  }
+  /** Крайнее правое положение — весь квартал. Число — тысячи треугольников за кадр. */
+  private triangles(): void {
+    const i = h('input'), out = h('output'), all = 1500, step = 50;
+    i.type = 'range'; i.min = '200'; i.max = String(all + step); i.step = String(step); i.value = String(this.settings.values.triangles || all + step);
+    const limit = (): number => (Number(i.value) > all ? 0 : Number(i.value));
+    const show = (): void => { out.textContent = limit() ? `≈ ${limit()} тыс.` : 'всё'; };
+    show();
+    i.oninput = () => { this.settings.set('triangles', limit()); show(); };
+    this.row('Сколько треугольников рисовать', i, out);
+    this.panel.append(h('p', 'hint', 'Меньше число — меньше круг вокруг вас. Вблизи качество остаётся высоким, даль тает в дымке.'));
   }
   private range(text: string, key: 'lookSensitivity' | 'headMotion' | 'volume', min: number, max: number): void {
     const i = h('input'), out = h('output');

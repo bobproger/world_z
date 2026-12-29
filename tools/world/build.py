@@ -175,8 +175,8 @@ def main():
     fc = list(pool.map(do_car, sorted(f[:-4] for f in os.listdir('.cache/cars') if f.endswith('.npz'))))
     statics = []
 
-    def static(id, nodes, detail=None):
-        allp = np.concatenate([p[0] for g in nodes.values() for l in g.parts.values() for p in l])
+    def static(id, nodes, detail=None, like=None):  # like — чью рамку повторить: трещины включаются вместе со своей землёй
+        allp = np.concatenate([p[0] for g in (*nodes.values(), *([like] if like else [])) for l in g.parts.values() for p in l])
         write_glb(f'{RAW}/{id}.glb', nodes)
         d = dict(url=f'geo/{id}.glb', id=id, box=[R(v, 2) for v in (*allp.min(0), *allp.max(0))])
         if detail:
@@ -218,22 +218,30 @@ def main():
         G = pickle.load(h)
     M = G['masks']
     say('земля', sum(c.tris() for c in G['cells'].values()), '+', G['extra'].tris(), 'треугольников; трещин с геометрией', G['cracks'])
+    ex = {}
+    for m, l in G['extra'].parts.items():  # бордюры, плитка и трещины режутся на те же ячейки
+        for p in l:  # по треугольникам, а не целыми кусками: валик земли вдоль бордюра тянется на весь квартал и не дал бы своей ячейке погаснуть
+            c = p[0][p[5]].mean(1)
+            at = np.stack([(c[:, 0] - layout.RECT[0]) // 22, (c[:, 2] - layout.RECT[1]) // 22], 1).astype(int)
+            for key in np.unique(at, axis=0):
+                I = p[5][(at == key).all(1)]
+                u, inv = np.unique(I, return_inverse=True)
+                ex.setdefault(tuple(key.tolist()), Geo()).parts.setdefault(m, []).append((*(a[u] for a in p[:5]), inv.reshape(-1, 3)))
+    for key, g in ex.items():  # валик земли у бордюра — часть своей земли: отдельная сетка стоила бы лишнего вызова
+        strip = g.parts.pop('soil', None) if key in G['cells'] else None
+        for part in (G['cells'], G['whole']) if strip else ():
+            part[key].parts.setdefault('soil', []).extend(strip)
     for (i, j), g in G['cells'].items():
         if g.tris():
             static(f'g_{i}_{j}', {'ground': g, 'whole_ground': G['whole'][(i, j)]})
-    ex = {}
-    for m, l in G['extra'].parts.items():  # бордюры, плитка и трещины режутся на те же ячейки
-        for p in l:
-            c = p[0].mean(0)
-            ex.setdefault((int((c[0] - layout.RECT[0]) // 22), int((c[2] - layout.RECT[1]) // 22)), Geo()).parts.setdefault(m, []).append(p)
     for (i, j), g in ex.items():
         curb = Geo(); fine = Geo()
         for m, l in g.parts.items():
-            (fine if m in ('asphalt', 'soil') else curb).parts['crack' if m == 'asphalt' else m] = l
+            (fine if m == 'asphalt' else curb).parts['crack' if m == 'asphalt' else m] = l
         if curb.tris():
             static(f'c_{i}_{j}', {'curb': curb})
         if fine.tris():
-            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 9)  # та же граница, что у вырезанной земли (FAR.g в World.ts)
+            static(f'x_{i}_{j}', {'nocast_cracks': fine}, 9, like=G['cells'].get((i, j)))  # та же граница, что у вырезанной земли (FAR.g в World.ts)
     say('ячейки земли')
 
     # --- растения ---

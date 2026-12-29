@@ -115,5 +115,26 @@ if (want('start')) {
   check('предел текстуры 4096: берутся маски, которые в него помещаются', r3.length === 3 && r3.every((n) => n.includes('.half.')), r3); await p3.context().close();
 }
 const ext = [...requests].filter((u) => !u.startsWith(base) && !/^(blob|data):/.test(u));
+if (want('circle')) {
+  const pg = await open(br, { size: [192, 88], profile: 'high' }); await ready(pg);
+  // Ползунок двигаем настоящий: от него до числа нарисованных треугольников.
+  await pg.click('.gear'); await pg.waitForSelector('.panel', { state: 'visible' });
+  const r = await pg.evaluate(async () => {
+    const a = window.__app, V = a.camera.position.constructor, g = a.host.gl.info.render, out = {}, el = [...document.querySelectorAll('.panel input[type=range]')].find((i) => i.max === '1550'); a.host.gl.setAnimationLoop(null);
+    const views = a.def.views.filter((_, i) => [0, 6, 18].includes(i));
+    const see = async (v, n) => { a.freeView = { p: new V(...v.p), yaw: v.yaw, pitch: v.pitch }; const t = []; for (let i = 0; i < n; i++) { a.renderFrame(1 / 8); t.push(g.triangles); await new Promise((r) => setTimeout(r, 0)); } return t.slice(-4).reduce((x, y) => x + y) / 4000; };
+    for (const n of [1550, 300, 600]) {
+      el.value = String(n); el.dispatchEvent(new Event('input')); out[n] = [];
+      for (const v of views) out[n].push([Math.round(await see(v, n > 1500 ? 4 : 20)), Math.round(a.circle.reach)]);
+    }
+    return { out, saved: a.settings.values.triangles, label: el.parentElement.textContent, q: a.quality.name };
+  });
+  const full = r.out[1550];
+  check('ограничение держит число треугольников', [300, 600].every((n) => r.out[n].every(([t, R], i) => t < n * 1.12 || R <= 9) && r.out[n].every(([t], i) => t > Math.min(n * 0.6, full[i][0] * 0.6))), r.out);
+  check('без ограничения виден весь квартал', full.every(([, R]) => R === 0 || !Number.isFinite(R)));
+  check('выбор запомнен, качество прежнее', r.saved === 600 && r.label.includes('600') && r.q === 'high', { saved: r.saved, q: r.q });
+  await pg.context().close();
+}
+
 check('ни одного запроса наружу', ext.length === 0, ext.slice(0, 5));
 await finish(br);

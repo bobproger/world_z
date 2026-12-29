@@ -21,6 +21,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #14161a; col
 .panel button, .fail button { font: inherit; font-size: 15px; color: #14161a; background: #d8c9a4; border: 0; border-radius: 8px; padding: 12px 18px; min-height: 44px; margin-top: 10px; }
 .panel button { width: 100%; }
 .panel p { font-size: 13px; line-height: 1.45; color: #aaa59a; }
+.panel .hint { margin: -4px 0 12px; }
 .panel details { margin-top: 14px; font-size: 13px; line-height: 1.45; color: #aaa59a; }
 .panel summary { min-height: 44px; display: flex; align-items: center; color: #e9e7e2; font-size: 14px; }
 .panel ul { margin: 0; padding-left: 18px; }

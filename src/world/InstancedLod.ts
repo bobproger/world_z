@@ -81,18 +81,20 @@ export class InstancedLod {
     }
   }
 
-  update(frustum: Frustum, cam: Vector3, tanHalfFov: number, bias: number, shadowC: Vector3, shadowR: number, hidden: ((x: number, z: number) => boolean) | null, mirrorY: number | null): void {
+  update(frustum: Frustum, cam: Vector3, tanHalfFov: number, bias: number, shadowC: Vector3, shadowR: number, shadowBox: Frustum, hidden: ((x: number, z: number) => boolean) | null, mirrorY: number | null, circle: number): void {
     const n = this.lods.length, fill = new Array<number>(n).fill(0);
     let sf = 0, mf = 0;
     this.visible = 0;
     for (let i = 0; i < this.count; i++) {
       const x = this.centers[i * 3]!, y = this.centers[i * 3 + 1]!, z = this.centers[i * 3 + 2]!, r = this.radii[i]!;
       if (this.near.length && shadowR > 0 && Math.hypot(x - shadowC.x, z - shadowC.z) < shadowR + r + 7) {
-        for (const im of this.near) copy16(this.matrices, i, im.instanceMatrix.array as Float32Array, sf);
-        sf++;
+        this.sphere.center.set(x, y, z); this.sphere.radius = r;
+        if (shadowBox.intersectsSphere(this.sphere)) { for (const im of this.near) copy16(this.matrices, i, im.instanceMatrix.array as Float32Array, sf); sf++; }
       }
+      const flat = Math.hypot(x - cam.x, z - cam.z);
+      if (flat - r > circle) continue; // за краем круга; порядок важен: тень от предмета за краем всё ещё нужна
       this.sphere.radius = r;
-      if (mirrorY !== null && this.mirror.length && Math.hypot(x - cam.x, z - cam.z) < 26 + r * 5) {
+      if (mirrorY !== null && this.mirror.length && flat < 26 + r * 5) {
         this.sphere.center.set(x, 2 * mirrorY - y, z); // отражение видно там же, где зеркальная копия
         if (frustum.intersectsSphere(this.sphere) && !hidden?.(x, z)) { for (const im of this.mirror) copy16(this.matrices, i, im.instanceMatrix.array as Float32Array, mf); mf++; }
       }

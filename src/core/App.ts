@@ -7,9 +7,11 @@ import { MaterialLibrary, type MaterialsJson } from '../materials/MaterialLibrar
 import { createLightUniforms } from '../materials/lighting';
 import { AdaptiveResolution } from '../perf/AdaptiveResolution';
 import { Diagnostics } from '../perf/Diagnostics';
-import { AutoProfiler, PROFILES, initialProfile, launchSettled, launchStarted, type QualityProfile } from '../perf/Quality';
+import { AutoProfiler, PROFILES, initialProfile, launchSettled, launchStarted, limitedProfile, type QualityProfile } from '../perf/Quality';
 import { Physics } from '../physics/Physics';
 import { PlayerController } from '../physics/PlayerController';
+import { DrawCircle } from '../render/DrawCircle';
+import { LAYER } from '../render/layers';
 import { PlanarReflection } from '../render/Reflections';
 import { RenderHost } from '../render/Renderer';
 import { Sun } from '../render/Sun';
@@ -49,6 +51,7 @@ export class App {
   private lib!: MaterialLibrary;
   private sun!: Sun;
   private reflection: PlanarReflection | null = null;
+  private circle!: DrawCircle;
   private adaptive!: AdaptiveResolution;
   private auto!: AutoProfiler;
   private menu!: Menu;
@@ -68,7 +71,7 @@ export class App {
     const forced = new URLSearchParams(location.search).get('profile') as ProfileName | null;
     const back = this.resumePoint(), chosen = this.settings.values.profile;
     const want = forced ?? (chosen === 'auto' && back ? back.profile : chosen);
-    this.quality = PROFILES[want === 'auto' ? initialProfile(this.host.gl.getContext() as WebGL2RenderingContext) : want] ?? PROFILES.low;
+    this.quality = PROFILES[want === 'auto' ? this.autoProfile() : want] ?? PROFILES.low;
     launchStarted(this.quality.name);
     this.host.setQuality(this.quality);
     this.assets = new Assets(BASE, this.host.gl);
@@ -113,6 +116,12 @@ export class App {
   /** Кнопка «Назад» на Android: сначала закрывает меню. Возвращает false, если закрывать нечего и приложение можно свернуть. */
   back(): boolean { if (!this.menu?.open) return false; this.menu.toggle(false); return true; }
 
+  /** «Автоматически»: без ограничения треугольников решает замер скорости, с ограничением — высокое качество в малом круге. */
+  private autoProfile(): ProfileName {
+    const p = initialProfile(this.host.gl.getContext() as WebGL2RenderingContext); // заодно запоминает оборванный запуск
+    return this.settings.values.triangles ? limitedProfile() : p;
+  }
+
   private async loadLight(): Promise<void> {
     const L = this.def.light, u = this.light;
     const [sky, ground, walls, probe] = await Promise.all([
@@ -152,7 +161,7 @@ export class App {
   }
 
   private async loadScene(mats: MaterialsJson): Promise<void> {
-    if (this.quality.reflection === 'planar') { this.reflection = new PlanarReflection(this.quality.reflectionScale); Object.assign(this.extra, this.reflection.uniforms); }
+    if (this.quality.reflection === 'planar') { this.reflection = new PlanarReflection(this.quality.reflectionScale, this.light.uPeak); Object.assign(this.extra, this.reflection.uniforms); }
     this.assets.stage(0.14, 0.60);
     // Маска земли 2816×4224: при пределе текстуры 4096 (старые телефоны, эмулятор) она не загрузилась бы, и пропали бы лужи и трещины.
     const fit = (url: string): string => (this.host.gl.capabilities.maxTextureSize < 8192 ? url.replace('.ktx2', '.half.ktx2') : url);
@@ -166,6 +175,8 @@ export class App {
     this.assets.stage(0.60, 0.95);
     this.world = new World(this.def, this.scene, this.assets, this.lib, this.quality);
     await this.world.loadBase(new Vector3(...this.def.spawn.p));
+    this.circle = new DrawCircle(this.light.uEdge, this.scene, LAYER.MAIN);
+    this.circle.setLimit(this.settings.values.triangles * 1000);
     if (this.lib.unknown.size) this.errors.push(`материалы без описания: ${[...this.lib.unknown].join(', ')}`);
     this.bakeSun();
     this.sun.setQuality(this.quality);
@@ -181,12 +192,17 @@ export class App {
 
   private bakeSun(): void {
     const b = this.def.bounds;
+    this.world.showAll();
     this.sun.bakeStatic(this.host.gl, new Vector3(...b.min), new Vector3(...b.max), this.quality.name === 'low' ? 2048 : 4096);
   }
 
   private bindUi(): void {
     this.menu = new Menu(this.ui, this.settings);
-    this.menu.onOpen = (o) => { this.input.enabled = !o; this.input.release(); };
+    this.menu.onOpen = (o) => { this.input.enabled = !o; this.input.release();
+      // Перезагрузка со сменой качества — только когда игрок закончил двигать ползунок и закрыл меню.
+      const s = this.settings.values;
+      if (!o && s.profile === 'auto' && s.triangles) this.switchProfile(limitedProfile());
+    };
     this.menu.onRespawn = () => { this.player.teleport(new Vector3(...this.def.spawn.p)); this.input.setView(this.def.spawn.yaw, this.def.spawn.pitch); };
     this.input.onToggleMenu = () => this.menu.toggle();
     this.input.onFirstGesture = () => void this.audio.resume(this.settings.values.volume);
@@ -197,6 +213,7 @@ export class App {
     this.settings.onChange((s, k) => {
       if (k === 'volume') this.audio.setVolume(s.volume);
       if (k === 'headMotion') this.head.intensity = s.headMotion;
+      if (k === 'triangles') this.circle.setLimit(s.triangles * 1000);
       if (k === 'diagnostics') this.diag.show(s.diagnostics);
       if (k === 'profile' && s.profile !== 'auto') this.switchProfile(s.profile);
     });
@@ -239,12 +256,12 @@ export class App {
     if (this.diag.frame(ms, this.host.gl, () => ({
       profile: this.quality.name, auto: this.settings.values.profile === 'auto', scale: this.adaptive.scale, objects: this.world.visibleObjects,
       cells: this.world.cells, voices: this.audio.active, memoryMB: this.assets.bytes / 1048576,
-      extra: `${this.player.surface}  вода ${this.world.waterAt(this.player.eye.x, this.player.eye.z).toFixed(2)}  x ${this.player.eye.x.toFixed(1)} z ${this.player.eye.z.toFixed(1)}`,
+      extra: `${this.player.surface}  круг ${this.circle.active ? this.circle.radius.toFixed(0) + ' м' : 'весь квартал'}  вода ${this.world.waterAt(this.player.eye.x, this.player.eye.z).toFixed(2)}  x ${this.player.eye.x.toFixed(1)} z ${this.player.eye.z.toFixed(1)}`,
     }))) {
       const q = this.quality, slow = this.diag.frameMs > q.targetMs * 1.18 && this.adaptive.scale <= q.minScale + 0.03;
       // Ниже LOW профиля нет: если не хватает и его при наименьшем разрешении, первым уходит зеркальный проход.
       if (q.name === 'low' && this.strain < 6) this.strain = slow ? this.strain + 1 : 0;
-      const auto = this.settings.values.profile === 'auto';
+      const auto = this.settings.values.profile === 'auto' && !this.settings.values.triangles; // с ограничением скорость держит круг, а качество остаётся
       if (auto) this.auto.sample(q.name, this.diag.frameMs, this.adaptive.scale);
       this.adaptive.settled = !auto || this.auto.settled(q.name);
     }
@@ -271,15 +288,20 @@ export class App {
     if (this.exposureMap) this.host.gl.toneMappingExposure = this.def.exposure * this.exposureMap.update(c.position.x, c.position.z, yaw, pitch, v || this.frames === 0 ? 1e3 : dt);
     u.uCam.value.copy(c.position);
     const q = this.quality, gl = this.host.gl;
+    const shade = this.circle.shadow(q.shadowRadius);
+    this.sun.setRadius(q, shade);
     this.sun.follow(c.position, this.fwd, q.shadowEveryN);
     this.world.animate(dt, c.position);
     const w = this.reflection ? this.world.waterPlane(c.position.x, c.position.z, this.fwd, this.strain < 6 ? q.reflectionReach : 0) : null;
     const mirror = w && w.near > 0 && (this.frames % q.reflectionEveryN === 0 || v) ? w : null; // при обычной ходьбе лужа терпит обновление через кадр
     this.world.mirrorY = mirror ? mirror.y : null;
-    this.world.update(c, new Vector3(u.uNear.value.x, 0, u.uNear.value.y), q.shadowMapSize ? q.shadowRadius : 0);
+    this.world.circle = this.circle.reach; this.world.ease = this.circle.ease;
+    this.circle.follow(c.position);
+    this.world.update(c, new Vector3(u.uNear.value.x, 0, u.uNear.value.y), q.shadowMapSize ? shade : 0, this.sun.box);
     gl.info.reset();
     if (this.reflection && w && (mirror || w.near <= 0)) this.reflection.render(gl, this.scene, c, w.y, w.near);
     gl.render(this.scene, c);
+    this.circle.update(dt, gl.info.render.triangles);
     this.frames++;
   }
 }

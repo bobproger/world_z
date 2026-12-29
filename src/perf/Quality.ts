@@ -52,7 +52,7 @@ export const PROFILES: Record<ProfileName, QualityProfile> = {
 export const ORDER: ProfileName[] = ['low', 'medium', 'high', 'ultra'];
 
 /** Что показали прошлые запуски на этом устройстве: рабочий профиль и потолок, который оно уже не вытянуло. */
-interface Memory { profile: ProfileName; ceiling: number }
+interface Memory { profile: ProfileName; ceiling: number; crash?: number }
 const KEY = 'reality.auto';
 function recall(): Memory | null {
   try {
@@ -60,7 +60,7 @@ function recall(): Memory | null {
     return m && ORDER.includes(m.profile) && Number.isInteger(m.ceiling) ? m : null;
   } catch { return null; }
 }
-function remember(m: Memory): void { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* без памяти каждый запуск подбирает заново */ } }
+function remember(m: Memory): void { try { localStorage.setItem(KEY, JSON.stringify({ crash: recall()?.crash, ...m })); } catch { /* без памяти каждый запуск подбирает заново */ } }
 
 const LAUNCH = 'reality.launch';
 /**
@@ -77,7 +77,7 @@ function brokenLaunch(): number { try { return ORDER.indexOf(localStorage.getIte
  */
 export function initialProfile(gl: WebGL2RenderingContext): ProfileName {
   const broken = brokenLaunch();
-  if (broken > 0) { const p = ORDER[broken - 1]!; remember({ profile: p, ceiling: broken - 1 }); return p; }
+  if (broken > 0) { const p = ORDER[broken - 1]!; remember({ profile: p, ceiling: broken - 1, crash: broken - 1 }); return p; }
   const known = recall();
   if (known) return known.profile;
   // Android WebView не всегда сообщает о грубом указателе, поэтому смотрим и на строку браузера.
@@ -87,6 +87,12 @@ export function initialProfile(gl: WebGL2RenderingContext): ProfileName {
   if (!mobile) return maxTex >= 16384 && cores >= 8 ? 'high' : 'medium';
   return 'low'; // телефон начинает с лёгкого профиля: повысить по замеру безопаснее, чем начать с рывков
 }
+
+/**
+ * Игрок сам ограничил число треугольников: нагрузку держит круг вокруг него, поэтому качество берём высокое, а не лёгкое.
+ * Ниже опускаемся, только если на этом устройстве высокое качество уже обрывало запуск.
+ */
+export function limitedProfile(): ProfileName { return ORDER[Math.min(ORDER.indexOf('high'), recall()?.crash ?? ORDER.length)]!; }
 
 /** Повышает или понижает профиль по устойчивому времени кадра, с длинным гистерезисом. */
 export class AutoProfiler {
