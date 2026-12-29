@@ -12,19 +12,22 @@ def row(kind, name, author, lic, url, via, change):
 
 SITE = {'cgbookcase': 'cgbookcase', 'ambientcg': 'ambientCG', 'textures_heaven': 'Poly Haven', 'matsynth': 'MatSynth'}
 pack = open('tools/textures/pack.py').read()
+bake = '\n'.join(open(f).read() for f in sorted(glob.glob('tools/bake/*.py')))
 for f in sorted(glob.glob('.cache/ms/*/meta.json')):
     m = json.load(open(f))
     assert m['license'] == 'CC0', m
-    if m['name'] not in pack:
+    if m['name'] not in pack and f.split('/')[-2] not in bake:
         continue
     row('Скан материала', m['name'], ', '.join(m['authors']) or {'cgbookcase': 'cgbookcase.com', 'ambientcg': 'Lennart Demes (ambientCG)', 'matsynth': 'авторы MatSynth (смешение сканов CC0)'}.get(m['source'], ''), 'CC0 1.0', m['link'] or 'https://huggingface.co/datasets/gvecchio/MatSynth',
         f"{SITE[m['source']]} через набор MatSynth", 'приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2')
 PH = 'автор указан на странице Poly Haven'
 row('Небо HDRI', 'Yellow Field', PH, 'CC0 1.0', 'https://polyhaven.com/a/yellow_field', 'набор env_map_hdri', 'солнечный диск убран и заменён источником света, деревья на горизонте закрашены небом, 2K')
-for t in sorted({*re.findall(r"'ph:(\w+)'", pack), *re.findall(r"\.cache/ph/(\w+?)_disp_1k", open('tools/world/plants.py').read() + open('tools/world/build.py').read())}):
+for t in sorted({*re.findall(r"'ph:(\w+)'", pack + bake), *re.findall(r"\.cache/ph/(\w+?)_disp_1k", open('tools/world/plants.py').read() + open('tools/world/build.py').read())}):
     row('Скан материала', t.replace('_', ' ').title(), PH, 'CC0 1.0', f'https://polyhaven.com/a/{t}', 'набор polyhaven-textures-1k', 'приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии')
 for t in sorted(set(re.findall(r"'((?:Leaf|LeafSet|Foliage|FlowerSet|Grass|Twig|Moss)\d+)'", open('tools/textures/flora.py').read()))):
     row('Скан растения', t, 'Lennart Demes (ambientCG)', 'CC0 1.0', f'https://ambientcg.com/view?id={t}', 'набор nyuuzyou/ambientcg', 'листья и стебли вырезаны поштучно и собраны в ветки, пучки и опад')
+for t in sorted(t for t in {*re.findall(r"'([A-Z][A-Za-z]+\d{3}[A-Z]?)'", bake), *re.findall(r'acg/([A-Za-z]+\d{3}[A-Z]?)_', bake)} if t not in open('tools/textures/flora.py').read()):
+    row('Скан материала', t, 'Lennart Demes (ambientCG)', 'CC0 1.0', f'https://ambientcg.com/view?id={t}', 'набор nyuuzyou/ambientcg', 'смешан с другими сканами и запечён на страницы земли и стен вместе со светом')
 cars = open('tools/world/cars.py').read()
 paint = {'car_logan', 'car_2107', 'car_sedan'}
 for name, uid in re.findall(r"'?(car_\w+)'?\s*[:=]\s*(?:dict\()?\(?'([0-9a-f]{32})'", cars):
@@ -51,8 +54,10 @@ own = """## Сделано в этом проекте
 - геометрия земли, домов, подъездов, балконов, окон, оград, лавок, контейнеров, гаражей, столбов и проводов — `tools/world/`;
 - модели деревьев, кустов, травы и сорняков — `tools/world/plants.py`; рисунок листьев собран из сканов ambientCG — `tools/textures/flora.py`;
 - протектор шин и колпаки — `tools/world/build.py`;
-- объявления, таблички, занавески, виды комнат за стеклом — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
-- запечённый свет — расчёт Blender Cycles по этой геометрии.
+- объявления, таблички, занавески — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
+- свет на земле, стенах, предметах и листьях — трассировка путей по этой геометрии, `tools/bake/light.cpp` (библиотека Embree);
+- комнаты за окнами — `tools/bake/rooms.py`, расчёт Blender Cycles;
+- дальние деревья и карты отражений — снимки самой игры, `tools/bake/capture.mjs`.
 """
 head = f"""# Реестр ассетов и лицензий
 

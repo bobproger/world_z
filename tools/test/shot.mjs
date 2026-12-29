@@ -10,7 +10,7 @@ const root = resolve(process.env.DIST ?? 'dist');
 const type = process.env.JPG ? 'image/jpeg' : 'image/png'; // для документации PNG слишком велик
 const cams = process.env.CAMS ? JSON.parse(readFileSync(process.env.CAMS, 'utf8')) : null;
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.ogg': 'audio/ogg', '.glb': 'model/gltf-binary' };
-export const serve = () => new Promise((ok) => { const s = createServer((q, r) => { const f = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const p = existsSync(f) && statSync(f).isDirectory() ? join(f, 'index.html') : f; if (!p.startsWith(root) || !existsSync(p)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': mime[extname(p)] ?? 'application/octet-stream', 'content-length': statSync(p).size }); createReadStream(p).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
+export const serve = () => new Promise((ok) => { const s = createServer((q, r) => { const n = decodeURIComponent(new URL(q.url, 'http://x').pathname); let f = join(root, n); if (!existsSync(f)) f = join(resolve('public'), n); const p = existsSync(f) && statSync(f).isDirectory() ? join(f, 'index.html') : f; if (!(p.startsWith(root) || p.startsWith(resolve('public'))) || !existsSync(p)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': mime[extname(p)] ?? 'application/octet-stream', 'content-length': statSync(p).size }); createReadStream(p).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
 const srv = await serve();
 const [w, h] = size.split('x').map(Number);
 mkdirSync(out, { recursive: true });
@@ -31,19 +31,17 @@ if (st.ready) {
   for (const n of views.filter((v) => !only.length || only.some((o) => v.includes(o)))) {
     const t1 = Date.now();
     const r = await pg.evaluate(async ({ n, type }) => {
+      const process_rep = (a) => ({ кадр: a.world.report(), отражение: a.world.report(true) });
       const a = window.__app, v = a.def.views.find((x) => x.name === n), P = a.camera.position.clone().set(...v.p);
       a.freeView = { p: P, yaw: v.yaw, pitch: v.pitch };
       document.querySelector('#ui').style.display = 'none'; document.querySelector('#touch').style.display = 'none';
-      a.camera.position.copy(P); a.world.update(a.camera, P, 0); // запускает загрузку соседних ячеек
-      for (let i = 0; i < 40 && a.world.chunks.some((c) => c.loading); i++) await new Promise((r) => setTimeout(r, 100));
-      a.world.fields.forEach((x) => x.f.prime?.(P, x.kind === 'grass' ? a.quality.grassRadius : a.quality.debrisRadius));
-      if (a.reflection) a.reflection.snap = true;
-      a.sun.frame = 0; a.renderFrame(0.4); a.sun.frame = 0; a.renderFrame(0.016);
+      await a.settle(8000); a.renderFrame(0.4); a.renderFrame(0.016);
       const c = a.host.gl.domElement, g = a.host.gl.info;
-      return { url: c.toDataURL(type, 0.92), calls: g.render.calls, tris: g.render.triangles, obj: a.world.visibleObjects };
+      return { url: c.toDataURL(type, 0.92), calls: g.render.calls, tris: Math.round(a.world.triangles), obj: a.world.visibleObjects, rep: process_rep(a) };
     }, { n, type });
     (await import('node:fs')).writeFileSync(join(out, n + (type === 'image/jpeg' ? '.jpg' : '.png')), Buffer.from(r.url.split(',')[1], 'base64'));
     console.log(n, `вызовов ${r.calls}, треугольников ${r.tris}, объектов ${r.obj}, ${((Date.now() - t1) / 1000).toFixed(1)} с`);
+    if (process.env.REP) console.log(Object.entries(r.rep).map(([k, v]) => k + ': ' + Object.entries(v).filter((x) => x[1][0]).map(([a, b]) => `${a} ${(b[0] / 1000).toFixed(0)}k/${b[1]}`).join(', ')).join('\n'));
   }
 }
 [...new Set(log)].slice(0, 12).forEach((l) => console.log(l));

@@ -42,6 +42,7 @@ export class Menu {
   private panel = h('div', 'panel');
   onOpen: ((open: boolean) => void) | null = null;
   onRespawn: (() => void) | null = null;
+  onBenchmark: (() => void) | null = null;
 
   constructor(host: HTMLElement, private settings: Settings) {
     this.gear.setAttribute('aria-label', 'Настройки');
@@ -67,7 +68,11 @@ export class Menu {
     sel.value = s.values.profile;
     sel.onchange = () => s.set('profile', sel.value as UserSettings['profile']);
     this.row('Качество графики', sel);
-    this.triangles();
+    const fps = h('select');
+    for (const [v, t] of [['auto', 'Автоматически'], ['30', '30 — ровно, меньше нагрев'], ['60', '60'], ['0', 'Без ограничения']] as const) { const o = h('option', '', t); o.value = v; fps.append(o); }
+    fps.value = String(s.values.fps);
+    fps.onchange = () => s.set('fps', fps.value === 'auto' ? 'auto' : (Number(fps.value) as UserSettings['fps']));
+    this.row('Кадров в секунду', fps);
     this.range('Чувствительность взгляда', 'lookSensitivity', 0.3, 2.5);
     this.range('Движение камеры при ходьбе', 'headMotion', 0, 1.5);
     this.range('Громкость', 'volume', 0, 1);
@@ -76,9 +81,11 @@ export class Menu {
     this.check('Диагностика', 'diagnostics');
     const back = h('button', '', 'Вернуться к подъезду');
     back.onclick = () => { this.onRespawn?.(); this.toggle(false); };
+    const test = h('button', '', 'Замер скорости (33 секунды)');
+    test.onclick = () => { this.toggle(false); this.onBenchmark?.(); };
     const close = h('button', '', 'Продолжить прогулку');
     close.onclick = () => this.toggle(false);
-    this.panel.append(back, close, h('p', '', 'На телефоне: левая часть экрана — ходьба, правая — взгляд. Отведите палец дальше от круга, чтобы идти быстрее. На компьютере: WASD, мышь, Shift — быстрее, C — медленнее, Esc — меню.'), this.credits());
+    this.panel.append(back, test, close, h('p', '', 'На телефоне: левая часть экрана — ходьба, правая — взгляд. Отведите палец дальше от круга, чтобы идти быстрее. На компьютере: WASD, мышь, Shift — быстрее, C — медленнее, Esc — меню.'), this.credits());
   }
   /** Лицензия CC BY требует назвать авторов; список лежит рядом с ассетами. */
   private credits(): HTMLElement {
@@ -95,17 +102,6 @@ export class Menu {
   }
   private row(text: string, ctl: HTMLElement, out?: HTMLElement): void {
     const l = h('label'); l.append(h('span', '', text)); if (out) l.append(out); l.append(ctl); this.panel.append(l);
-  }
-  /** Крайнее правое положение — весь квартал. Число — тысячи треугольников за кадр. */
-  private triangles(): void {
-    const i = h('input'), out = h('output'), all = 1500, step = 50;
-    i.type = 'range'; i.min = '200'; i.max = String(all + step); i.step = String(step); i.value = String(this.settings.values.triangles || all + step);
-    const limit = (): number => (Number(i.value) > all ? 0 : Number(i.value));
-    const show = (): void => { out.textContent = limit() ? `≈ ${limit()} тыс.` : 'всё'; };
-    show();
-    i.oninput = () => { this.settings.set('triangles', limit()); show(); };
-    this.row('Сколько треугольников рисовать', i, out);
-    this.panel.append(h('p', 'hint', 'Меньше число — меньше круг вокруг вас. Вблизи качество остаётся высоким, даль тает в дымке.'));
   }
   private range(text: string, key: 'lookSensitivity' | 'headMotion' | 'volume', min: number, max: number): void {
     const i = h('input'), out = h('output');

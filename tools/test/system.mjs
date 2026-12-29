@@ -80,10 +80,10 @@ if (want('life')) {
   check('возврат: кадры и звук продолжаются', h3.f > h2 && h3.s === 'running', h3);
   await pg.evaluate(() => window.__app.renderFrame(8)); // глаз привык к свету, а ветер замер: иначе сравниваем не контекст, а подстройку яркости и качание теней
   const pic = () => pg.evaluate(() => { const a = window.__app; a.time = 5; a.renderFrame(0.016); const c = a.host.gl.domElement, k = document.createElement('canvas'); k.width = 64; k.height = 36; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 64, 36); return [...x.getImageData(0, 0, 64, 36).data]; });
-  const e0 = await pg.evaluate(() => window.__app.host.gl.toneMappingExposure), p0 = await pic(), p1 = await pic(), base0 = p0.reduce((s, v, i) => s + Math.abs(v - p1[i]), 0) / p1.length;
+  const e0 = await pg.evaluate(() => window.__app.world.uniforms.uExposure.value), p0 = await pic(), p1 = await pic(), base0 = p0.reduce((s, v, i) => s + Math.abs(v - p1[i]), 0) / p1.length;
   await pg.evaluate(async () => { const e = (window.EX = window.__app.host.gl.getContext().getExtension('WEBGL_lose_context')); e.loseContext(); }); await pg.waitForTimeout(700);
   const lost = await pg.evaluate(() => window.__app.paused); await pg.evaluate(() => window.EX.restoreContext()); await pg.waitForTimeout(9000); const p2 = await pic(); const diff = p1.reduce((s, v, i) => s + Math.abs(v - p2[i]), 0) / p1.length;
-  check('потеря и восстановление WebGL-контекста: картинка та же', lost && diff < base0 + 4, { paused: lost, diff, обычнаяРазницаКадров: base0, экспозиция: [e0, await pg.evaluate(() => window.__app.host.gl.toneMappingExposure)] });
+  check('потеря и восстановление WebGL-контекста: картинка та же', lost && diff < base0 + 4, { paused: lost, diff, обычнаяРазницаКадров: base0, экспозиция: [e0, await pg.evaluate(() => window.__app.world.uniforms.uExposure.value)] });
   const before = await pg.evaluate(() => { const a = window.__app; a.player.teleport(a.player.eye.clone().set(a.def.views[2].p[0], a.def.views[2].p[1] - 1.6, a.def.views[2].p[2])); a.input.setView(1.1, 0.05); const p = a.player.eye.toArray(); history.replaceState(null, '', '?fixed'); a.settings.set('profile', 'medium'); return p; });
   await pg.waitForTimeout(1500); await ready(pg); const after = await pg.evaluate(() => ({ q: window.__app.quality.name, p: window.__app.player.eye.toArray(), yaw: window.__app.input.yaw, e: window.__app.errors }));
   check('смена профиля сохраняет место и взгляд', after.q === 'medium' && Math.hypot(after.p[0] - before[0], after.p[2] - before[2]) < 0.2 && Math.abs(after.yaw - 1.1) < 0.01 && !after.e.length, after);
@@ -94,9 +94,11 @@ if (want('life')) {
 }
 
 if (want('fail')) {
-  const p1 = await open(br, { before: (pg) => pg.route('**/assets/tex/s_asphalt*', (r) => r.abort()) }); const t1 = await p1.waitForSelector('.fail', { timeout: 60000 }).then((e) => e.innerText(), () => ''); check('нет файла материала — понятный экран, а не чернота', /Не удалось загрузить/.test(t1), t1.slice(0, 160)); await p1.context().close();
+  const p1 = await open(br, { before: (pg) => pg.route('**/assets/v3/far.bin', (r) => r.abort()) }); const t1 = await p1.waitForSelector('.fail', { timeout: 60000 }).then((e) => e.innerText(), () => ''); check('нет файла с землёй и стенами — понятный экран, а не чернота', /Не удалось загрузить/.test(t1), t1.slice(0, 160)); await p1.context().close();
   const p2 = await open(br, { before: (pg) => pg.route('**/assets/audio/bed_city*', (r) => r.abort()) }); await ready(p2); check('нет одной записи — прогулка всё равно запускается', (await p2.evaluate(() => window.__app.errors)).some((e) => /звук/.test(e))); await p2.context().close();
   const p3 = await open(br, { before: (pg) => pg.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : o.call(this, t, ...a); }; }) }); const t3 = await p3.waitForSelector('.fail', { timeout: 20000 }).then((e) => e.innerText(), () => ''); check('нет WebGL 2 — сообщение', /не поддерживает/.test(t3), t3.slice(0, 160)); await p3.context().close();
+  const p4 = await open(br, { before: (pg) => pg.addInitScript(() => { const g = WebGL2RenderingContext.prototype, o = g.getExtension; g.getExtension = function (n) { return /astc/.test(n) ? null : o.call(this, n); }; }) }); const t4 = await p4.waitForSelector('.fail', { timeout: 20000 }).then((e) => e.innerText(), () => ''); check('нет сжатия ASTC — сообщение', /ASTC/.test(t4), t4.slice(0, 160)); await p4.context().close();
+  const p5 = await open(br, { before: (pg) => pg.route('**/assets/v3/pages/**', (r) => r.abort()) }); await ready(p5); check('страницы не читаются — земля и стены остаются в дальнем варианте, прогулка идёт', await p5.waitForFunction(() => window.__app.world.pages.failed > 2, null, { timeout: 30000 }).then(() => p5.evaluate(() => window.__app.world.pages.resident === 0), () => false)); await p5.context().close();
   log.length = 0;
 }
 if (want('start')) {
@@ -110,29 +112,21 @@ if (want('start')) {
   check('отметка запуска снята после удачного старта', r1.mark === 'low' && cleared, { была: r1.mark, снята: cleared }); await p1.context().close();
   const p2 = await open(br, { profile: null, before: (pg) => pg.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('reality.launch', 'medium'); } }) }); await ready(p2);
   check('после оборванного запуска профиль на ступень ниже', (await p2.evaluate(() => window.__app.quality.name)) === 'low'); await p2.context().close();
-  const p3 = await open(br, { profile: 'medium', before: (pg) => pg.addInitScript(() => { const g = WebGL2RenderingContext.prototype, o = g.getParameter; g.getParameter = function (k) { return k === 0x0d33 ? 4096 : o.call(this, k); }; }) }); await ready(p3);
-  const r3 = await p3.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').pop()).filter((n) => n.startsWith('mask_')));
-  check('предел текстуры 4096: берутся маски, которые в него помещаются', r3.length === 3 && r3.every((n) => n.includes('.half.')), r3); await p3.context().close();
 }
 const ext = [...requests].filter((u) => !u.startsWith(base) && !/^(blob|data):/.test(u));
-if (want('circle')) {
-  const pg = await open(br, { size: [192, 88], profile: 'high' }); await ready(pg);
-  // Ползунок двигаем настоящий: от него до числа нарисованных треугольников.
-  await pg.click('.gear'); await pg.waitForSelector('.panel', { state: 'visible' });
+if (want('governor')) {
+  const pg = await open(br, { size: [320, 144], profile: 'medium' }); await ready(pg);
+  // Регулятору подсовываем время кадра и смотрим, чем он жертвует и в каком порядке: даль → отражение → разрешение, ближнее — никогда.
   const r = await pg.evaluate(async () => {
-    const a = window.__app, V = a.camera.position.constructor, g = a.host.gl.info.render, out = {}, el = [...document.querySelectorAll('.panel input[type=range]')].find((i) => i.max === '1550'); a.host.gl.setAnimationLoop(null);
-    const views = a.def.views.filter((_, i) => [0, 6, 18].includes(i));
-    const see = async (v, n) => { a.freeView = { p: new V(...v.p), yaw: v.yaw, pitch: v.pitch }; const t = []; for (let i = 0; i < n; i++) { a.renderFrame(1 / 8); t.push(g.triangles); await new Promise((r) => setTimeout(r, 0)); } return t.slice(-4).reduce((x, y) => x + y) / 4000; };
-    for (const n of [1550, 300, 600]) {
-      el.value = String(n); el.dispatchEvent(new Event('input')); out[n] = [];
-      for (const v of views) out[n].push([Math.round(await see(v, n > 1500 ? 4 : 20)), Math.round(a.circle.reach)]);
-    }
-    return { out, saved: a.settings.values.triangles, label: el.parentElement.textContent, q: a.quality.name };
+    const a = window.__app, G = a.governor, V = a.camera.position.constructor, v = a.def.views[10], P = (a.host.gl.setAnimationLoop(null), G.enabled = true, new V(...v.p)); a.freeView = { p: P, yaw: v.yaw, pitch: v.pitch };
+    const near = () => { const w = a.world, out = [0, 0]; for (const [i, b] of [w.main.props, w.main.wood].entries()) out[i] = b.triangles; return out; };
+    const at = async () => { await a.settle(3000); a.renderFrame(0.016); return { level: +G.level.toFixed(2), detail: +G.detail.toFixed(2), scale: a.host.scale, skip: G.mirrorSkip, tri: Math.round(a.world.triangles), near: near() }; };
+    const feed = (ms, s) => { for (let t = 0; t < s * 1000; t += ms) G.update(ms, 0); };
+    const full = await at(); feed(40, 5); const mid = await at(); feed(60, 20); const low = await at(); feed(16.7, 60); const back = await at();
+    return { full, mid, low, back };
   });
-  const full = r.out[1550];
-  check('ограничение держит число треугольников', [300, 600].every((n) => r.out[n].every(([t, R], i) => t < n * 1.12 || R <= 9) && r.out[n].every(([t], i) => t > Math.min(n * 0.6, full[i][0] * 0.6))), r.out);
-  check('без ограничения виден весь квартал', full.every(([, R]) => R === 0 || !Number.isFinite(R)));
-  check('выбор запомнен, качество прежнее', r.saved === 600 && r.label.includes('600') && r.q === 'high', { saved: r.saved, q: r.q });
+  check('медленные кадры: сначала редеет даль, потом падает разрешение', r.mid.detail < 1 && r.mid.scale === 1 && r.low.scale < 1 && r.low.level === 0 && r.low.tri < r.full.tri, r);
+  check('быстрые кадры: качество возвращается', r.back.level === 1 && r.back.scale === 1 && Math.abs(r.back.tri / r.full.tri - 1) < 0.02);
   await pg.context().close();
 }
 

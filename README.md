@@ -4,6 +4,7 @@
 
 | Документ | О чём |
 |---|---|
+| [`docs/REPORT_V3.md`](docs/REPORT_V3.md) | версия 3.0: что переделано, измерения, недостатки |
 | [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | объём работы для GPU, память, размеры, результаты проверок |
 | [`docs/CHANGES_V2.md`](docs/CHANGES_V2.md) | что исправлено во второй версии |
 | [`docs/REPORT_FOR_GPT.md`](docs/REPORT_FOR_GPT.md) | полный технический отчёт для ИИ-ассистента: устройство, цифры, проблемы, вопросы |
@@ -49,7 +50,7 @@ tools/build-android.sh debug       # build/quarter-debug.apk
 
 APK подписан отладочным ключом. Для магазина нужна сборка `tools/build-android.sh release` и ваш собственный ключ подписи: в проекте его нет.
 
-Требования к телефону: Android 7 и новее, WebView с WebGL 2, свободные 400 МБ.
+Требования к телефону: Android 7 и новее, WebView с WebGL 2, поддержка ASTC, свободные 1,5 ГБ.
 
 ## Пересборка мира
 
@@ -61,6 +62,7 @@ python3 -m venv /opt/bpy-venv && /opt/bpy-venv/bin/pip install bpy   # Blender �
 tools/fetch-sources.sh                   # исходные сканы, модели и записи, несколько гигабайт
 python3 tools/textures/pack.py .cache/ms .cache/world/raw .cache/tex
 Q=1.0 tools/build-world.sh bake          # геометрия, свет, текстуры
+# дальше tools/bake превращает сцену в готовые страницы v3: порядок шагов — в AGENTS.md
 npm run build && node tools/world/exposure.mjs   # карта автоэкспозиции: её измеряет сама игра
 python3 tools/audio.py .cache/fsd public/assets/audio .cache/world/world.json
 python3 tools/registry.py                # обновить реестр лицензий

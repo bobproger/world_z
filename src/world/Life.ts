@@ -1,18 +1,21 @@
-import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Euler, Vector3, type IUniform, type Material, type Scene } from 'three';
-import { LAYER } from '../render/layers';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Euler, GLSL3, InstancedMesh, Matrix4, Quaternion, RawShaderMaterial, Vector3, type IUniform, type Scene } from 'three';
+import { FRAG, VERT } from '../materials/glsl';
 
 /** Дерево: x, z, высота кроны, радиус. */
 export interface Crown { x: number; z: number; top: number; r: number; ground: number }
 /** Капёж: x, верх, z, низ. */
 export type Drip = [number, number, number, number];
 
-/** Небольшие живые движения: листья падают, птицы кружат над крышами, с козырьков капает. */
+/** Лопасти вентиляторов кондиционеров: общая модель и места [x, y, z, поворот]. */
+export interface Fans { v: number[]; i: number[]; at: number[][] }
+
+/** Небольшие живые движения: листья падают, птицы кружат над крышами, с козырьков капает, крутятся вентиляторы. */
 export class Life {
-  private leaves: InstancedMesh | null = null;
+  private leaves: InstancedMesh;
   private leaf: Array<{ p: Vector3; v: number; ph: number; rest: number; floor: number }> = [];
   private birds: InstancedMesh;
-  private flap: IUniform<number> = { value: 0 };
   private drops: InstancedMesh | null = null;
+  private fans: InstancedMesh;
   private t = 0;
   private m = new Matrix4();
   private q = new Quaternion();
@@ -20,33 +23,42 @@ export class Life {
   private p = new Vector3();
   private s = new Vector3();
 
-  constructor(scene: Scene, private crowns: Crown[], private drips: Drip[], leaf: { geometry: BufferGeometry; material: Material } | null, density: number) {
-    if (leaf && crowns.length) {
-      const n = Math.round(34 * density);
-      this.leaves = new InstancedMesh(leaf.geometry, leaf.material, n);
-      this.setup(this.leaves, scene);
-      for (let i = 0; i < n; i++) this.leaf.push({ p: new Vector3(0, -99, 0), v: 1, ph: i * 1.7, rest: Math.random() * 14, floor: 0 });
-    }
-    this.birds = new InstancedMesh(birdGeometry(), birdMaterial(this.flap), 11);
-    this.setup(this.birds, scene);
-    if (drips.length) {
-      this.drops = new InstancedMesh(dropGeometry(), new MeshStandardMaterial({ color: new Color(0.75, 0.8, 0.86), roughness: 0.05, transparent: true, opacity: 0.55 }), Math.min(48, drips.length * 2));
-      this.setup(this.drops, scene);
-    }
+  constructor(scene: Scene, private crowns: Crown[], private drips: Drip[], private fan: Fans, private u: Record<string, IUniform>) {
+    const n = crowns.length ? 34 : 0;
+    this.leaves = this.add(scene, leafGeometry(), LEAF_V, LEAF_F, Math.max(1, n));
+    this.leaves.visible = n > 0;
+    for (let i = 0; i < n; i++) this.leaf.push({ p: new Vector3(0, -99, 0), v: 1, ph: i * 1.7, rest: Math.random() * 14, floor: 0 });
+    this.birds = this.add(scene, birdGeometry(), BIRD_V, FLAT('0.008, 0.008, 0.010'), 11);
+    if (drips.length) this.drops = this.add(scene, dropGeometry(), MOVE_V, FLAT('0.55, 0.60, 0.66'), Math.min(48, drips.length * 2));
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(fan.v), 3)); g.setIndex(fan.i);
+    this.fans = this.add(scene, g, MOVE_V, FLAT('0.045, 0.045, 0.045'), Math.max(1, fan.at.length));
   }
 
-  private setup(im: InstancedMesh, scene: Scene): void {
-    im.frustumCulled = false; im.matrixAutoUpdate = false; im.layers.set(LAYER.MAIN);
+  private add(scene: Scene, g: BufferGeometry, vert: string, frag: string, n: number): InstancedMesh {
+    const im = new InstancedMesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT + vert, fragmentShader: FRAG + frag, uniforms: this.u, side: DoubleSide }), n);
+    im.frustumCulled = false; im.matrixAutoUpdate = false; im.renderOrder = 1.5;
     im.instanceMatrix.setUsage(DynamicDrawUsage);
     scene.add(im);
+    return im;
   }
 
   update(dt: number, cam: Vector3): void {
     this.t += dt;
-    this.flap.value = this.t;
-    if (this.leaves) this.fall(this.leaves, dt, cam);
+    this.fall(this.leaves, dt, cam);
     this.fly(this.birds);
     if (this.drops) this.drip(this.drops, cam);
+    this.spin(this.fans, cam);
+  }
+
+  private spin(im: InstancedMesh, cam: Vector3): void {
+    let n = 0;
+    this.fan.at.forEach(([x, y, z, yaw], i) => {
+      if (Math.hypot(x! - cam.x, z! - cam.z) > 26) return;           // дальше лопасти за решёткой не различить
+      const on = (i * 0.618) % 1 < 0.45 ? this.t * (9 + (i % 5)) : i;
+      this.e.set(0, yaw!, on, 'YXZ');
+      im.setMatrixAt(n++, this.m.compose(this.p.set(x!, y!, z!), this.q.setFromEuler(this.e), this.s.setScalar(1)));
+    });
+    im.count = Math.max(1, n); im.visible = n > 0; im.instanceMatrix.needsUpdate = true;
   }
 
   private fall(im: InstancedMesh, dt: number, cam: Vector3): void {
@@ -126,14 +138,43 @@ function birdGeometry(): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I);
   return g;
 }
-function birdMaterial(time: IUniform<number>): MeshBasicMaterial {
-  const m = new MeshBasicMaterial({ color: 0x15161a, side: 2 });
-  m.onBeforeCompile = (s) => {
-    s.uniforms['uFlap'] = time;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlap;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float ph = float(gl_InstanceID) * 1.9; float glide = smoothstep(-0.1, 0.5, sin(uFlap * 0.7 + ph));
-        float a = abs(position.x); float f = sin(uFlap * 17.0 + ph) * glide + 0.18;
-        transformed.y += f * (a * 0.75 + max(0.0, a - 0.16) * 0.9); }`);
-  };
-  return m;
+
+/** Восемь точек настоящего контура листа берутся из той же таблицы, что у крон. */
+function leafGeometry(): BufferGeometry {
+  const g = new BufferGeometry(); g.setIndex([0, 1, 2, 0, 2, 4, 2, 3, 4, 0, 6, 7, 0, 4, 6, 4, 5, 6]); return g;
 }
+
+const MOVE_V = /* glsl */ `
+in vec3 position;
+in mat4 instanceMatrix;
+out mediump float vHaze;
+void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vHaze = haze(w.xyz); gl_Position = project(w.xyz); }`;
+const FLAT = (c: string): string => /* glsl */ `
+in mediump float vHaze;
+void main() { outColor = vec4(develop(mix(vec3(${c}), uHaze, vHaze)), 1.0); }`;
+const BIRD_V = /* glsl */ `
+in vec3 position;
+in mat4 instanceMatrix;
+out mediump float vHaze;
+void main() {
+  vec3 p = position;
+  float ph = float(gl_InstanceID) * 1.9, glide = smoothstep(-0.1, 0.5, sin(uTime * 0.7 + ph)), a = abs(p.x), f = sin(uTime * 17.0 + ph) * glide + 0.18;
+  p.y += f * (a * 0.75 + max(0.0, a - 0.16) * 0.9);
+  vec4 w = instanceMatrix * vec4(p, 1.0); vHaze = haze(w.xyz); gl_Position = project(w.xyz);
+}`;
+const LEAF_V = /* glsl */ `
+in mat4 instanceMatrix;
+uniform sampler2D uShape;
+out highp vec2 vUv;
+out mediump float vLit;
+void main() {
+  vec4 s = texelFetch(uShape, ivec2(gl_VertexID & 7, (gl_InstanceID * 5) % 32), 0);
+  vec4 w = instanceMatrix * vec4(s.z * 0.06, (abs(s.z) * 0.25 - 0.14 * s.w * s.w) * 0.06, (s.w - 0.5) * 0.06, 1.0);
+  vUv = s.xy; vLit = 0.7 + 0.5 * abs(instanceMatrix[1].y);
+  gl_Position = project(w.xyz);
+}`;
+const LEAF_F = /* glsl */ `
+in highp vec2 vUv;
+in mediump float vLit;
+uniform sampler2DArray uAtlas;
+void main() { outColor = vec4(develop(texture(uAtlas, vec3(vUv, 0.0)).rgb * vec3(1.7, 1.25, 0.6) * vLit), 1.0); }`;

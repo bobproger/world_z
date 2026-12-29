@@ -1,6 +1,6 @@
 # Реестр ассетов и лицензий
 
-Файл создаёт `python3 tools/registry.py` из метаданных, сохранённых при загрузке. Использованы только бесплатные материалы с лицензиями CC0 и CC BY, всего 98: скан материала — 19, небо hdri — 1, скан растения — 28, автомобиль — 8, звук — 42.
+Файл создаёт `python3 tools/registry.py` из метаданных, сохранённых при загрузке. Использованы только бесплатные материалы с лицензиями CC0 и CC BY, всего 133: скан материала — 54, небо hdri — 1, скан растения — 28, автомобиль — 8, звук — 42.
 Лицензия CC BY требует указывать автора: эти авторы перечислены и в самой игре (меню → «Авторы и лицензии»).
 
 Сайты Poly Haven, ambientCG, Sketchfab и Freesound из среды разработки напрямую недоступны, поэтому материалы взяты из открытых наборов на Hugging Face, которые хранят лицензию каждого файла. Ссылки ведут на исходные страницы; открыть их из этой среды и сверить нельзя.
@@ -18,16 +18,51 @@
 | [acg_concrete_039](https://www.ambientcg.com/view?id=Concrete039) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [acg_rust_003](https://www.ambientcg.com/view?id=Rust003) | Lennart Demes (ambientCG) | CC0 1.0 | ambientCG через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [cgbc_bark_001](https://www.cgbookcase.com/textures/bark-01) | cgbookcase.com | CC0 1.0 | cgbookcase через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [ms_ground_067__grass_001](https://huggingface.co/datasets/gvecchio/MatSynth) | авторы MatSynth (смешение сканов CC0) | CC0 1.0 | MatSynth через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_concrete_wall_007](https://polyhaven.com/a/concrete_wall_007) | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_dirty_concrete](https://polyhaven.com/a/dirty_concrete) | Rob Tuytel | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_gravel_concrete_002](https://polyhaven.com/a/gravel_concrete_02) | Dario Barresi, Charlotte Baglioni | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
+| [th_grey_plaster_002](https://polyhaven.com/a/grey_plaster_02) | Rob Tuytel | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [th_plastered_wall](https://polyhaven.com/a/plastered_wall) | Amal Kumar | CC0 1.0 | Poly Haven через набор MatSynth | приведён к физическому масштабу, цвет и шероховатость откалиброваны, упакован в KTX2 |
 | [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 | [Brown Mud 02](https://polyhaven.com/a/brown_mud_02) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 | [Concrete Moss](https://polyhaven.com/a/concrete_moss) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 | [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
 | [Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Rough Concrete](https://polyhaven.com/a/rough_concrete) | автор указан на странице Poly Haven | CC0 1.0 | набор polyhaven-textures-1k | приведён к физическому масштабу, цвет откалиброван, упакован в KTX2; высоты использованы и в геометрии |
+| [Asphalt001](https://ambientcg.com/view?id=Asphalt001) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Asphalt015](https://ambientcg.com/view?id=Asphalt015) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Asphalt020S](https://ambientcg.com/view?id=Asphalt020S) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Asphalt023S](https://ambientcg.com/view?id=Asphalt023S) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Asphalt025A](https://ambientcg.com/view?id=Asphalt025A) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Asphalt031](https://ambientcg.com/view?id=Asphalt031) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Bark007](https://ambientcg.com/view?id=Bark007) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Bark009](https://ambientcg.com/view?id=Bark009) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Concrete015](https://ambientcg.com/view?id=Concrete015) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Concrete025](https://ambientcg.com/view?id=Concrete025) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Grass004](https://ambientcg.com/view?id=Grass004) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Gravel033](https://ambientcg.com/view?id=Gravel033) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Gravel042](https://ambientcg.com/view?id=Gravel042) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground003](https://ambientcg.com/view?id=Ground003) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground007](https://ambientcg.com/view?id=Ground007) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground037](https://ambientcg.com/view?id=Ground037) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground038](https://ambientcg.com/view?id=Ground038) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground048](https://ambientcg.com/view?id=Ground048) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Ground062S](https://ambientcg.com/view?id=Ground062S) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Moss001](https://ambientcg.com/view?id=Moss001) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedMetal006](https://ambientcg.com/view?id=PaintedMetal006) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedMetal010](https://ambientcg.com/view?id=PaintedMetal010) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedMetal012](https://ambientcg.com/view?id=PaintedMetal012) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedPlaster008](https://ambientcg.com/view?id=PaintedPlaster008) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedPlaster011](https://ambientcg.com/view?id=PaintedPlaster011) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [PaintedPlaster012](https://ambientcg.com/view?id=PaintedPlaster012) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Plaster005](https://ambientcg.com/view?id=Plaster005) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Plaster007](https://ambientcg.com/view?id=Plaster007) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Rust003](https://ambientcg.com/view?id=Rust003) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
+| [Rust006](https://ambientcg.com/view?id=Rust006) | Lennart Demes (ambientCG) | CC0 1.0 | набор nyuuzyou/ambientcg | смешан с другими сканами и запечён на страницы земли и стен вместе со светом |
 
 ## Небо HDRI
 
@@ -135,8 +170,10 @@
 - геометрия земли, домов, подъездов, балконов, окон, оград, лавок, контейнеров, гаражей, столбов и проводов — `tools/world/`;
 - модели деревьев, кустов, травы и сорняков — `tools/world/plants.py`; рисунок листьев собран из сканов ambientCG — `tools/textures/flora.py`;
 - протектор шин и колпаки — `tools/world/build.py`;
-- объявления, таблички, занавески, виды комнат за стеклом — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
-- запечённый свет — расчёт Blender Cycles по этой геометрии.
+- объявления, таблички, занавески — `tools/textures/pack.py`; надписи набраны шрифтом DejaVu Sans, сам шрифт не распространяется;
+- свет на земле, стенах, предметах и листьях — трассировка путей по этой геометрии, `tools/bake/light.cpp` (библиотека Embree);
+- комнаты за окнами — `tools/bake/rooms.py`, расчёт Blender Cycles;
+- дальние деревья и карты отражений — снимки самой игры, `tools/bake/capture.mjs`.
 
 ## Библиотеки
 

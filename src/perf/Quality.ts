@@ -1,66 +1,59 @@
 import type { ProfileName } from '../core/Settings';
 
+/**
+ * Профили отличаются дальностью подробностей, отражением и чёткостью. Картинка ближе десяти метров у всех одна и та же:
+ * те же страницы земли и стен, те же модели, те же листья.
+ */
 export interface QualityProfile {
   name: ProfileName;
   maxPixelRatio: number;
   minScale: number;          // нижняя граница динамического разрешения
-  maxScale: number;          // верхняя: на экране телефона три точки на пиксель CSS, запас скорости тратим на чёткость
+  maxScale: number;
   targetMs: number;
-  shadowMapSize: number;     // 0 — только запечённая тень
-  shadowRadius: number;      // радиус зоны динамических теней, м
-  shadowEveryN: number;      // обновлять карту теней раз в N кадров
-  reflection: 'probe' | 'planar';
+  minDetail: number;         // до какой доли регулятор может проредить даль
+  detail: number;            // густота дальних крон и травы
+  lod: number;               // >1 — подробные модели держатся дальше
+  pageReach: number;         // >1 — полные страницы держатся дальше
+  groundLayers: number;      // сколько полных страниц земли помещается в видеопамять
+  wallLayers: number;
+  anisotropy: number;
+  grassRadius: number;
+  grassDensity: number;      // доля от полной густоты (около 2400 травинок на квадратный метр)
   reflectionScale: number;
   reflectionEveryN: number;
-  reflectionReach: number;   // дальше этого расстояния до воды зеркальный проход не нужен, м
-  parallax: boolean;
-  detailMaps: boolean;
-  grassRadius: number;
-  grassDensity: number;
-  turfRadius: number;        // густая короткая трава и подробная земля у ног, м; 0 — нет
-  debrisRadius: number;
-  lodBias: number;           // >1 — детальные LOD держатся дальше
-  anisotropy: number;
-  textureTier: 0 | 1;        // 0 — половинное разрешение, 1 — полное
-  post: boolean;
-  activeRadius: number;      // радиус загрузки детальных ячеек
   maxVoices: number;
 }
 
 export const PROFILES: Record<ProfileName, QualityProfile> = {
   low: {
-    name: 'low', maxPixelRatio: 1.0, minScale: 0.55, maxScale: 2, targetMs: 33.3, shadowMapSize: 0, shadowRadius: 0, shadowEveryN: 0,
-    reflection: 'planar', reflectionScale: 0.3, reflectionEveryN: 3, reflectionReach: 13, parallax: false, detailMaps: true, grassRadius: 11, grassDensity: 0.45, turfRadius: 0,
-    debrisRadius: 8, lodBias: 0.6, anisotropy: 4, textureTier: 0, post: false, activeRadius: 38, maxVoices: 10,
+    name: 'low', maxPixelRatio: 1.0, minScale: 0.7, maxScale: 2, targetMs: 33.3, minDetail: 0.35, detail: 0.7, lod: 0.8, pageReach: 1, groundLayers: 36, wallLayers: 18, anisotropy: 4,
+    grassRadius: 16, grassDensity: 0.6, reflectionScale: 0.3, reflectionEveryN: 3, maxVoices: 10,
   },
   medium: {
-    name: 'medium', maxPixelRatio: 1.25, minScale: 0.6, maxScale: 1.7, targetMs: 33.3, shadowMapSize: 1024, shadowRadius: 14, shadowEveryN: 2,
-    reflection: 'planar', reflectionScale: 0.25, reflectionEveryN: 2, reflectionReach: 17, parallax: false, detailMaps: true, grassRadius: 17, grassDensity: 0.7, turfRadius: 1.6,
-    debrisRadius: 13, lodBias: 1.0, anisotropy: 4, textureTier: 1, post: false, activeRadius: 50, maxVoices: 16,
+    name: 'medium', maxPixelRatio: 1.25, minScale: 0.7, maxScale: 1.7, targetMs: 33.3, minDetail: 0.4, detail: 1, lod: 1, pageReach: 1.1, groundLayers: 40, wallLayers: 20, anisotropy: 4,
+    grassRadius: 22, grassDensity: 0.8, reflectionScale: 0.33, reflectionEveryN: 2, maxVoices: 16,
   },
   high: {
-    name: 'high', maxPixelRatio: 1.5, minScale: 0.65, maxScale: 1.35, targetMs: 25, shadowMapSize: 2048, shadowRadius: 20, shadowEveryN: 1,
-    reflection: 'planar', reflectionScale: 0.4, reflectionEveryN: 1, reflectionReach: 17, parallax: true, detailMaps: true, grassRadius: 26, grassDensity: 1.0, turfRadius: 2.2,
-    debrisRadius: 20, lodBias: 1.45, anisotropy: 8, textureTier: 1, post: false, activeRadius: 70, maxVoices: 20,
+    name: 'high', maxPixelRatio: 1.75, minScale: 0.7, maxScale: 1.3, targetMs: 25, minDetail: 0.5, detail: 2, lod: 1.6, pageReach: 1.5, groundLayers: 72, wallLayers: 32, anisotropy: 8,
+    grassRadius: 34, grassDensity: 1, reflectionScale: 0.45, reflectionEveryN: 1, maxVoices: 20,
   },
   ultra: {
-    name: 'ultra', maxPixelRatio: 2, minScale: 0.75, maxScale: 1, targetMs: 16.7, shadowMapSize: 4096, shadowRadius: 26, shadowEveryN: 1,
-    reflection: 'planar', reflectionScale: 0.6, reflectionEveryN: 1, reflectionReach: 17, parallax: true, detailMaps: true, grassRadius: 38, grassDensity: 1.35, turfRadius: 2.3,
-    debrisRadius: 30, lodBias: 2.2, anisotropy: 16, textureTier: 1, post: true, activeRadius: 120, maxVoices: 28,
+    name: 'ultra', maxPixelRatio: 2, minScale: 0.75, maxScale: 1, targetMs: 16.7, minDetail: 0.6, detail: 3.5, lod: 2.4, pageReach: 2, groundLayers: 110, wallLayers: 48, anisotropy: 16,
+    grassRadius: 48, grassDensity: 1, reflectionScale: 0.6, reflectionEveryN: 1, maxVoices: 28,
   },
 };
 export const ORDER: ProfileName[] = ['low', 'medium', 'high', 'ultra'];
 
 /** Что показали прошлые запуски на этом устройстве: рабочий профиль и потолок, который оно уже не вытянуло. */
-interface Memory { profile: ProfileName; ceiling: number; crash?: number }
-const KEY = 'reality.auto';
+interface Memory { profile: ProfileName; ceiling: number }
+const KEY = 'reality.auto.v3';                       // замеры прошлых версий к новому движку не относятся
 function recall(): Memory | null {
   try {
     const m = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Memory | null;
     return m && ORDER.includes(m.profile) && Number.isInteger(m.ceiling) ? m : null;
   } catch { return null; }
 }
-function remember(m: Memory): void { try { localStorage.setItem(KEY, JSON.stringify({ crash: recall()?.crash, ...m })); } catch { /* без памяти каждый запуск подбирает заново */ } }
+function remember(m: Memory): void { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* без памяти каждый запуск подбирает заново */ } }
 
 const LAUNCH = 'reality.launch';
 /**
@@ -71,13 +64,10 @@ export function launchStarted(p: ProfileName): void { try { localStorage.setItem
 export function launchSettled(): void { try { localStorage.removeItem(LAUNCH); } catch { /* не критично */ } }
 function brokenLaunch(): number { try { return ORDER.indexOf(localStorage.getItem(LAUNCH) as ProfileName); } catch { return -1; } }
 
-/**
- * Стартовая оценка по возможностям рендерера. Это только отправная точка:
- * окончательный профиль выбирает AutoProfiler по измеренному времени кадра.
- */
+/** Стартовая оценка. Окончательный профиль выбирает AutoProfiler по измеренному времени кадра. */
 export function initialProfile(gl: WebGL2RenderingContext): ProfileName {
   const broken = brokenLaunch();
-  if (broken > 0) { const p = ORDER[broken - 1]!; remember({ profile: p, ceiling: broken - 1, crash: broken - 1 }); return p; }
+  if (broken > 0) { const p = ORDER[broken - 1]!; remember({ profile: p, ceiling: broken - 1 }); return p; }
   const known = recall();
   if (known) return known.profile;
   // Android WebView не всегда сообщает о грубом указателе, поэтому смотрим и на строку браузера.
@@ -88,18 +78,12 @@ export function initialProfile(gl: WebGL2RenderingContext): ProfileName {
   return 'low'; // телефон начинает с лёгкого профиля: повысить по замеру безопаснее, чем начать с рывков
 }
 
-/**
- * Игрок сам ограничил число треугольников: нагрузку держит круг вокруг него, поэтому качество берём высокое, а не лёгкое.
- * Ниже опускаемся, только если на этом устройстве высокое качество уже обрывало запуск.
- */
-export function limitedProfile(): ProfileName { return ORDER[Math.min(ORDER.indexOf('high'), recall()?.crash ?? ORDER.length)]!; }
-
 /** Повышает или понижает профиль по устойчивому времени кадра, с длинным гистерезисом. */
 export class AutoProfiler {
   private seconds = 0;
   private good = 0;
   private bad = 0;
-  private cooldown = 6;
+  private cooldown = 8;
   private ceiling: number = recall()?.ceiling ?? ORDER.length - 1;
 
   constructor(private apply: (p: ProfileName) => void) {}
@@ -107,14 +91,13 @@ export class AutoProfiler {
   /** Дальше повышать нечего или незачем: потолок известен либо за полминуты запаса не нашлось. */
   settled(current: ProfileName): boolean { return ORDER.indexOf(current) >= this.ceiling || this.seconds > 30; }
 
-  /** Вызывается раз в секунду со средним временем кадра и текущей долей разрешения. */
-  sample(current: ProfileName, avgMs: number, scale: number): void {
+  /** Вызывается раз в секунду. load — доля времени кадра, занятая работой; at — насколько регулятор уже урезал кадр (1 — ничего). */
+  sample(current: ProfileName, load: number, at: number): void {
     this.seconds++;
     if (this.cooldown > 0) { this.cooldown--; return; }
-    const p = PROFILES[current];
     const i = ORDER.indexOf(current);
-    if (avgMs > p.targetMs * 1.18 && scale <= p.minScale + 0.03) { this.bad++; this.good = 0; }
-    else if (avgMs < p.targetMs * 0.62 && scale >= 0.99) { this.good++; this.bad = 0; }
+    if (load > 1.18 && at <= 0.05) { this.bad++; this.good = 0; }
+    else if (load < 0.62 && at >= 0.99) { this.good++; this.bad = 0; }
     else { this.good = Math.max(0, this.good - 1); this.bad = Math.max(0, this.bad - 1); }
     if (this.bad >= 4 && i > 0) {
       this.ceiling = i - 1; // не возвращаемся на профиль, который устройство уже не вытянуло

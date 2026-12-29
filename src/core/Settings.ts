@@ -2,19 +2,20 @@ export type ProfileName = 'low' | 'medium' | 'high' | 'ultra';
 
 export interface UserSettings {
   profile: ProfileName | 'auto';
+  /** Частота кадров: 0 — сколько успеет, auto — 30 на телефоне и без ограничения на компьютере. */
+  fps: 'auto' | 30 | 60 | 0;
   lookSensitivity: number;
   headMotion: number; // 0..1.5, 0 отключает покачивание полностью
   volume: number;
   hideControls: boolean;
   invertY: boolean;
   diagnostics: boolean;
-  triangles: number; // тысяч за кадр вокруг игрока; 0 — рисовать весь квартал
 }
 
 const KEY = 'reality.settings.v1';
 const DEFAULTS: UserSettings = {
-  profile: 'auto', lookSensitivity: 1, headMotion: 1, volume: 0.85,
-  hideControls: false, invertY: false, diagnostics: false, triangles: 0,
+  profile: 'auto', fps: 'auto', lookSensitivity: 1, headMotion: 1, volume: 0.85,
+  hideControls: false, invertY: false, diagnostics: false,
 };
 
 type Listener = (s: Readonly<UserSettings>, changed: keyof UserSettings) => void;
