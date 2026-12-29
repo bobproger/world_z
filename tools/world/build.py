@@ -618,7 +618,7 @@ def main():
             drips.append([R(a[0]), R(a[1], 2), R(a[2]), R(b2[1], 2)])
     ov = [[R(v, 2) for v in f2.world(u2, 1.6, .4)] for f2, u2 in doors]
 
-    world = dict(version=1, bounds=dict(min=[x0, -1, z0], max=[x0 + w, 17, z0 + h]), sun=dict(dir=SKY['dir'], color=0xffeed8, intensity=8.0, skyIntensity=1.0, skyRotation=0), exposure=1.42, exposureMap=dict(file='exposure.bin', cell=4),
+    world = dict(version=1, bounds=dict(min=[x0, -1, z0], max=[x0 + w, 17, z0 + h]), sun=dict(dir=SKY['dir'], color=0xffeed8, intensity=8.0, skyIntensity=1.0, skyRotation=0), exposure=1.704, exposureMap=dict(file='exposure.bin', cell=4),
                  spawn=dict(p=views[0]['p'][:1] + [R(gy(*s0) + .05)] + views[0]['p'][2:], yaw=views[0]['yaw'], pitch=0), views=views, statics=statics, protos=protos, instances=inst, scatter=scatter,
                  light=dict(ground=dict(url='tex/light_ground.ktx2', rect=[x0, z0, 1 / w, 1 / h], scale=1), walls=dict(url='tex/light_walls.ktx2', scale=1), probe=dict(url='geo/probe.bin', dims=[int(w / 2), 14, int(h / 2)], min=[x0, -.4, z0], size=[w, 17.5, h], scale=1), open=1),
                  masks=dict(ground='tex/mask_ground.ktx2', detail='tex/mask_detail.ktx2', walls='tex/mask_walls.ktx2'), soil=soil_def, blocks=layout.blocks(), water=dict(file='geo/water.bin', dims=[M.nx // q, M.nz // q], rect=[x0, z0, 1 / w, 1 / h], planes=M.planes),
